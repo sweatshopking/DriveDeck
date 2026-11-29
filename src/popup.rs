@@ -102,6 +102,28 @@ mod tests {
     use super::*;
 
     #[test]
+    fn panel_fits_the_screen() {
+        // issue #8: 1366x768 at 1.42 (Xft.dpi 136), tray in a bottom panel at y=750
+        assert_eq!(room_for_panel(Some(750), 0, 768, 1.42), 750 - 2 * 11);
+        // a top bar click: the space below it
+        assert_eq!(room_for_panel(Some(15), 0, 768, 1.42), 768 - 15 - 22);
+        // a second screen stacked below the first
+        assert_eq!(
+            room_for_panel(Some(1900), 1080, 1080, 1.0),
+            1900 - 1080 - 16
+        );
+        assert_eq!(
+            room_for_panel(Some(1100), 1080, 1080, 1.0),
+            2160 - 1100 - 16
+        );
+        // no click: the screen less margins and a bar
+        assert_eq!(room_for_panel(None, 0, 768, 1.0), 768 - 16 - 48);
+        assert_eq!(room_for_panel(None, 0, 1600, 2.0), 1600 - 32 - 96);
+        // a big screen leaves the 600px panel alone (fit_panel only ever shrinks)
+        assert!(room_for_panel(Some(1060), 0, 1080, 1.0) > 600);
+    }
+
+    #[test]
     fn time_left() {
         assert_eq!(
             eta_words("00:00:30").as_deref(),
@@ -842,7 +864,7 @@ fn place_with_kwin(at: Option<(i32, i32)>) -> Option<String> {
         ),
     };
     let debug_print = if std::env::var_os("LODG_POPUP_DEBUG").is_some() {
-        r#"print("lodg-popup placed " + x + "," + y + " " + g.width + "x" + g.height + " in " + area.x + "," + area.y + " " + area.width + "x" + area.height);"#
+        r#"print("lodg-popup placed " + x + "," + y + " " + g.width + "x" + h + " in " + area.x + "," + area.y + " " + area.width + "x" + area.height);"#
     } else {
         ""
     };
@@ -855,9 +877,11 @@ fn place_with_kwin(at: Option<(i32, i32)>) -> Option<String> {
         const g = w.frameGeometry;
         const m = 8;
         const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+        // a short screen (or big text): no taller than the free space, the lists show fewer rows
+        const h = Math.min(g.height, area.height - 2 * m);
         const x = clamp({px} - g.width / 2, area.x + m, area.x + area.width - g.width - m);
-        const y = clamp({py} - g.height / 2, area.y + m, area.y + area.height - g.height - m);
-        w.frameGeometry = {{ x: x, y: y, width: g.width, height: g.height }};
+        const y = clamp({py} - h / 2, area.y + m, area.y + area.height - h - m);
+        w.frameGeometry = {{ x: x, y: y, width: g.width, height: h }};
         {debug_print}
         w.keepAbove = true;
         w.skipTaskbar = true;
@@ -884,23 +908,78 @@ fn place_with_kwin(at: Option<(i32, i32)>) -> Option<String> {
     ok.then_some(name)
 }
 
-/// Elsewhere on X11 the window can be moved by itself: next to the click, inside its screen.
-/// Called with the real window, which only exists once the event loop runs.
-fn place_on_x11(w: &slint::winit_030::winit::window::Window, at: (i32, i32)) {
-    use slint::winit_030::winit::dpi::PhysicalPosition;
-    let (x, y) = at;
+/// The tallest the panel may be on a screen (physical pixels), so it never runs off it: a small
+/// screen, or big text (a raised DPI makes the 600px panel ~850 pixels on a 768-pixel screen,
+/// issue #8). With the click: the space between it and the far edge (the panel opens above a
+/// click in the lower half, below one in the upper half), less a margin each side. Without
+/// (the desktop places it): the screen less room for a top or bottom bar.
+fn room_for_panel(click_y: Option<i32>, screen_y: i32, screen_h: i32, scale: f64) -> i32 {
+    let m = (8.0 * scale) as i32;
+    match click_y {
+        Some(y) if y > screen_y + screen_h / 2 => y - screen_y - 2 * m,
+        Some(y) => screen_y + screen_h - y - 2 * m,
+        None => screen_h - 2 * m - (48.0 * scale) as i32,
+    }
+}
+
+/// The screen with the click on it, else the one the window is on, else the first.
+fn screen_for(
+    w: &slint::winit_030::winit::window::Window,
+    at: Option<(i32, i32)>,
+) -> Option<slint::winit_030::winit::monitor::MonitorHandle> {
+    if let Some((x, y)) = at {
+        return w.available_monitors().find(|m| {
+            let p = m.position();
+            let s = m.size();
+            x >= p.x && y >= p.y && x < p.x + s.width as i32 && y < p.y + s.height as i32
+        });
+    }
+    w.current_monitor()
+        .or_else(|| w.primary_monitor())
+        .or_else(|| w.available_monitors().next())
+}
+
+/// Makes the panel shorter when it wouldn't fit `room`; returns the height it now has.
+fn fit_panel(w: &slint::winit_030::winit::window::Window, room: i32) -> i32 {
+    use slint::winit_030::winit::dpi::PhysicalSize;
     let size = w.outer_size();
-    let Some(mon) = w.available_monitors().find(|m| {
-        let p = m.position();
-        let s = m.size();
-        x >= p.x && y >= p.y && x < p.x + s.width as i32 && y < p.y + s.height as i32
-    }) else {
+    let h = size.height as i32;
+    if room <= 0 || h <= room {
+        return h;
+    }
+    debug(&format!("too tall for the screen: {h} -> {room}"));
+    let _ = w.request_inner_size(PhysicalSize::new(w.inner_size().width, room as u32));
+    room
+}
+
+/// Wayland without KWin: the desktop places the panel, but it can still be made to fit.
+fn fit_on_wayland(w: &slint::winit_030::winit::window::Window) {
+    let Some(mon) = screen_for(w, None) else {
+        debug("no screen to fit to");
+        return;
+    };
+    let room = room_for_panel(None, 0, mon.size().height as i32, mon.scale_factor());
+    fit_panel(w, room);
+}
+
+/// Elsewhere on X11 the window can be moved by itself: next to the click, inside its screen,
+/// and no taller than the room there. Without a click it's only made to fit.
+/// Called with the real window, which only exists once the event loop runs.
+fn place_on_x11(w: &slint::winit_030::winit::window::Window, at: Option<(i32, i32)>) {
+    use slint::winit_030::winit::dpi::PhysicalPosition;
+    let Some(mon) = screen_for(w, at) else {
         debug("no screen at the click");
         return;
     };
     let (mp, ms) = (mon.position(), mon.size());
-    let m = (8.0 * mon.scale_factor()) as i32;
-    let (w_, h_) = (size.width as i32, size.height as i32);
+    let scale = mon.scale_factor();
+    let room = room_for_panel(at.map(|a| a.1), mp.y, ms.height as i32, scale);
+    let h_ = fit_panel(w, room);
+    let Some((x, y)) = at else {
+        return;
+    };
+    let m = (8.0 * scale) as i32;
+    let w_ = w.outer_size().width as i32;
     let clamp = |v: i32, lo: i32, hi: i32| v.max(lo).min(hi.max(lo));
     // above a click in the lower half (a bottom panel), below one in the upper half
     let ny = if y > mp.y + ms.height as i32 / 2 {
@@ -1193,12 +1272,8 @@ pub fn run(at: Option<(i32, i32)>) {
     } else {
         None
     };
-    // X11 without KWin: placed by us, once the window exists
-    let mut x11_at = if kwin_script.is_none() && !wayland {
-        at
-    } else {
-        None
-    };
+    // Without KWin: placed (on X11) and made to fit the screen by us, once the window exists
+    let mut fit_pending = kwin_script.is_none();
 
     // closes once it has had focus and loses it (a click elsewhere, another window opening)
     static FOCUSED: AtomicBool = AtomicBool::new(false);
@@ -1210,8 +1285,12 @@ pub fn run(at: Option<(i32, i32)>) {
         use slint::winit_030::winit::event::WindowEvent;
         use slint::winit_030::{EventResult, WinitWindowAccessor};
         ui.window().on_winit_window_event(move |w, ev| {
-            if let Some(at) = x11_at.take() {
-                w.with_winit_window(|ww| place_on_x11(ww, at));
+            if std::mem::take(&mut fit_pending) {
+                if wayland {
+                    w.with_winit_window(fit_on_wayland);
+                } else {
+                    w.with_winit_window(|ww| place_on_x11(ww, at));
+                }
             }
             w.with_winit_window(crate::activation::track);
             // each click or key press asks the desktop for a token to bring what it opens to

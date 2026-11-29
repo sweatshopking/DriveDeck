@@ -3806,7 +3806,15 @@ export component PopupPanel inherits Window {
     icon: @image-url("../assets/drivedeck.svg");
     no-frame: true;
     width: 380px;
-    height: 600px;
+    // 600px where there's room; on a short screen (or with big text) the desktop or the panel
+    // itself makes it shorter (see popup.rs), and the lists show fewer rows
+    preferred-height: 600px;
+    max-height: 600px;
+    // set on a change, not bound: the lists' heights feed the window's size
+    property <bool> short;
+    changed height => {
+        self.short = self.height < 560px;
+    }
     // rounded corners only where the window can be see-through (a compositor; always on Wayland)
     in property <bool> rounded;
     background: rounded ? transparent : Theme.dialog;
@@ -3817,6 +3825,7 @@ export component PopupPanel inherits Window {
         Theme.dark = self.dark;
     }
     init => {
+        self.short = self.height < 560px;
         Palette.color-scheme = self.dark ? ColorScheme.dark : ColorScheme.light;
         Theme.dark = self.dark;
     }
@@ -3965,7 +3974,7 @@ export component PopupPanel inherits Window {
 
                 // ---- accounts
                 Rectangle {
-                    height: max(1, min(3, root.accounts.length)) * root.acc-row-h + 2px;
+                    height: max(1, min(root.short ? 2 : 3, root.accounts.length)) * root.acc-row-h + 2px;
                     border-radius: 10px;
                     background: Theme.card;
                     border-width: acc-keys.has-focus ? 2px : 1px;
@@ -4037,7 +4046,7 @@ export component PopupPanel inherits Window {
                     color: Theme.problem;
                 }
                 if root.blocked.length > 0: FileList {
-                    height: min(2, root.blocked.length) * 50px + 2px;
+                    height: min(root.short ? 1 : 2, root.blocked.length) * 50px + 2px;
                     rows: root.blocked;
                     empty-text: "";
                     current <=> root.bl-current;
@@ -4054,7 +4063,7 @@ export component PopupPanel inherits Window {
                     text: root.transfers.length == 0 ? @tr("Syncing now") : @tr("Syncing now (") + root.transfers.length + ")";
                 }
                 tr := FileList {
-                    height: root.transfers.length == 0 ? 40px : min(3, root.transfers.length) * 50px + 2px;
+                    height: root.transfers.length == 0 ? 40px : min(root.short ? 1 : 3, root.transfers.length) * 50px + 2px;
                     rows: root.transfers;
                     empty-text: @tr("No large files are transferring right now.");
                     current <=> root.tr-current;
@@ -4086,6 +4095,8 @@ export component PopupPanel inherits Window {
                 }
                 rec := FileList {
                     vertical-stretch: 1;
+                    // two rows at least
+                    min-height: 102px;
                     rows: root.recent;
                     empty-text: @tr("Nothing has synced recently.");
                     current <=> root.rec-current;
