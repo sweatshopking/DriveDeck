@@ -4098,7 +4098,7 @@ export component PopupPanel inherits Window {
                 }
                 rec := FileList {
                     vertical-stretch: 1;
-                    // two rows at least
+                    // two rows at least (one in the short layout)
                     min-height: root.short ? 52px : 102px;
                     rows: root.recent;
                     empty-text: @tr("Nothing has synced recently.");

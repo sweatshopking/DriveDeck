@@ -2757,30 +2757,38 @@ fn new_folders_fit(tree: &Tree, free: Option<u64>) -> bool {
     total.saturating_add((total / 20).max(1 << 30)) <= free
 }
 
-/// Whether the folder `path` (as in the tree, "/A/B") holds anything on this computer that didn't sync before. Anything
-/// that can't be read counts as holding something.
+/// Whether the folder `path` (as in the tree, "/A/B") holds anything on this computer that didn't sync before. OneDrive
+/// ignores letter case and this computer doesn't, so a name on the way there that differs only in case ("docs" next to
+/// the online "Docs") counts too: the sync engine would meet it. Anything that can't be read counts as well.
 fn has_unsynced_local_items(tree: &Tree, sync_dir: &Path, path: &str) -> bool {
-    let dir = sync_dir.join(path.trim_start_matches('/'));
-    let entries = match fs::read_dir(&dir) {
-        Ok(e) => e,
-        // OneDrive ignores case, this computer doesn't: a "photos" next to the online "Photos" would meet it
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            let (Some(parent), Some(name)) =
-                (dir.parent(), dir.file_name().and_then(|n| n.to_str()))
-            else {
+    let mut dir = sync_dir.to_path_buf();
+    for part in path.split('/').filter(|p| !p.is_empty()) {
+        let kids = match fs::read_dir(&dir) {
+            Ok(k) => k,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return false,
+            Err(_) => return true,
+        };
+        let mut exact = false;
+        for k in kids {
+            let Ok(k) = k else { return true };
+            let name = k.file_name();
+            let Some(name) = name.to_str() else {
                 return true;
             };
-            return match fs::read_dir(parent) {
-                Ok(kids) => kids.into_iter().any(|k| {
-                    k.map_or(true, |k| {
-                        k.file_name()
-                            .to_str()
-                            .is_none_or(|n| n.to_lowercase() == name.to_lowercase())
-                    })
-                }),
-                Err(e) => e.kind() != std::io::ErrorKind::NotFound,
-            };
+            if name == part {
+                exact = true;
+            } else if name.to_lowercase() == part.to_lowercase() {
+                return true;
+            }
         }
+        if !exact {
+            return false;
+        }
+        dir.push(part);
+    }
+    let entries = match fs::read_dir(&dir) {
+        Ok(e) => e,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return false,
         Err(_) => return true,
     };
     entries.into_iter().any(|e| {
@@ -8071,6 +8079,12 @@ mod tests {
         fs::create_dir_all(dir.join("photos")).unwrap();
         assert!(has_unsynced_local_items(&t, &dir, "/Photos"));
         assert!(!has_unsynced_local_items(&t, &dir, "/Music"));
+        // ... further down: "photos/Trip" for the online "Photos/Trip"
+        fs::create_dir_all(dir.join("photos/Trip")).unwrap();
+        assert!(has_unsynced_local_items(&t, &dir, "/Photos/Trip"));
+        // ... and next to the exact name, even when that one is empty
+        fs::create_dir_all(dir.join("Photos")).unwrap();
+        assert!(has_unsynced_local_items(&t, &dir, "/Photos"));
         // a file or another folder next to it: something
         fs::write(dir.join("Docs/notes.txt"), "x").unwrap();
         assert!(has_unsynced_local_items(&t, &dir, "/Docs"));
