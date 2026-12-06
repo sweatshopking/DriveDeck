@@ -2753,7 +2753,8 @@ fn new_folders_fit(tree: &Tree, free: Option<u64>) -> bool {
             None => return false,
         }
     }
-    total <= free
+    // with room to spare: a nearly full disk still gets the dry run and its space warning
+    total.saturating_add((total / 20).max(1 << 30)) <= free
 }
 
 /// Whether the folder `path` (as in the tree, "/A/B") holds anything on this computer that didn't sync before. Anything
@@ -2762,7 +2763,24 @@ fn has_unsynced_local_items(tree: &Tree, sync_dir: &Path, path: &str) -> bool {
     let dir = sync_dir.join(path.trim_start_matches('/'));
     let entries = match fs::read_dir(&dir) {
         Ok(e) => e,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return false,
+        // OneDrive ignores case, this computer doesn't: a "photos" next to the online "Photos" would meet it
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            let (Some(parent), Some(name)) =
+                (dir.parent(), dir.file_name().and_then(|n| n.to_str()))
+            else {
+                return true;
+            };
+            return match fs::read_dir(parent) {
+                Ok(kids) => kids.into_iter().any(|k| {
+                    k.map_or(true, |k| {
+                        k.file_name()
+                            .to_str()
+                            .is_none_or(|n| n.to_lowercase() == name.to_lowercase())
+                    })
+                }),
+                Err(e) => e.kind() != std::io::ErrorKind::NotFound,
+            };
+        }
         Err(_) => return true,
     };
     entries.into_iter().any(|e| {
@@ -8006,6 +8024,8 @@ mod tests {
         set(&mut t, "/Docs/Old", Some(50 * gb));
         assert!(!new_folders_fit(&t, Some(10 * gb)));
         assert!(new_folders_fit(&t, Some(60 * gb)));
+        // not without room to spare
+        assert!(!new_folders_fit(&t, Some(50 * gb)));
         // free space unknown, or a size not known yet: not known to fit
         assert!(!new_folders_fit(&t, None));
         set(&mut t, "/Docs/Old", None);
@@ -8017,7 +8037,7 @@ mod tests {
         set(&mut t, "/Pics", Some(6 * gb));
         set(&mut t, "/Music", Some(6 * gb));
         assert!(!new_folders_fit(&t, Some(10 * gb)));
-        assert!(new_folders_fit(&t, Some(12 * gb)));
+        assert!(new_folders_fit(&t, Some(14 * gb)));
     }
 
     #[test]
@@ -8047,6 +8067,10 @@ mod tests {
         // not on this computer, or empty: nothing
         assert!(!has_unsynced_local_items(&t, &dir, "/Missing"));
         assert!(!has_unsynced_local_items(&t, &dir, "/Empty"));
+        // the same name in other letter case (OneDrive ignores case): counts as already there
+        fs::create_dir_all(dir.join("photos")).unwrap();
+        assert!(has_unsynced_local_items(&t, &dir, "/Photos"));
+        assert!(!has_unsynced_local_items(&t, &dir, "/Music"));
         // a file or another folder next to it: something
         fs::write(dir.join("Docs/notes.txt"), "x").unwrap();
         assert!(has_unsynced_local_items(&t, &dir, "/Docs"));

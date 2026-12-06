@@ -987,7 +987,15 @@ fn place_on_x11(w: &slint::winit_030::winit::window::Window, at: Option<(i32, i3
     };
     let (mp, ms) = (mon.position(), mon.size());
     let scale = mon.scale_factor();
-    let room = room_for_panel(at.map(|a| a.1), mp.y, ms.height as i32, scale);
+    let room = match at {
+        Some((_, y)) => room_for_panel(Some(y), mp.y, ms.height as i32, scale),
+        // no click: the window manager puts it on a screen we can't know yet, so it must fit the shortest
+        None => w
+            .available_monitors()
+            .map(|m| room_for_panel(None, 0, m.size().height as i32, m.scale_factor()))
+            .min()
+            .unwrap_or(room_for_panel(None, 0, ms.height as i32, scale)),
+    };
     let h_ = fit_panel(w, room);
     let Some((x, y)) = at else {
         return;
