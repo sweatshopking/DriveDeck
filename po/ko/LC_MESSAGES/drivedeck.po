@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-11-26 23:43+0000\n"
+"POT-Creation-Date: 2026-12-06 19:14+0000\n"
 "PO-Revision-Date: 2026-10-30 06:36+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -88,7 +88,7 @@ msgstr "그대로 두기"
 msgid "DriveDeck for OneDrive"
 msgstr "OneDrive용 DriveDeck"
 
-#: ui/app.slint:983 ui/app.slint:3974
+#: ui/app.slint:983 ui/app.slint:3983
 msgid "Accounts"
 msgstr "계정"
 
@@ -152,7 +152,7 @@ msgstr "유형"
 msgid "Folder"
 msgstr "폴더"
 
-#: ui/app.slint:1325 ui/app.slint:4395
+#: ui/app.slint:1325 ui/app.slint:4406
 msgid "Open"
 msgstr "열기"
 
@@ -164,15 +164,15 @@ msgstr "이동…"
 msgid "Online ▾"
 msgstr "온라인 ▾"
 
-#: ui/app.slint:1348 ui/app.slint:4177 ui/app.slint:4195
+#: ui/app.slint:1348 ui/app.slint:4188 ui/app.slint:4206
 msgid "OneDrive website"
 msgstr "OneDrive 웹사이트"
 
-#: ui/app.slint:1354 ui/app.slint:4183 ui/app.slint:4204
+#: ui/app.slint:1354 ui/app.slint:4194 ui/app.slint:4215
 msgid "Recycle bin"
 msgstr "휴지통"
 
-#: ui/app.slint:1360 ui/app.slint:4189 ui/app.slint:4213
+#: ui/app.slint:1360 ui/app.slint:4200 ui/app.slint:4224
 msgid "Restore your OneDrive"
 msgstr "OneDrive 복원"
 
@@ -204,7 +204,7 @@ msgstr "백그라운드 동기화"
 msgid "Keeps this folder in sync all the time, including after you restart."
 msgstr "재시작한 후에도 이 폴더를 항상 동기화합니다."
 
-#: ui/app.slint:1467 ui/app.slint:3918
+#: ui/app.slint:1467 ui/app.slint:3927
 msgid "Sync now"
 msgstr "지금 동기화"
 
@@ -657,7 +657,7 @@ msgstr "계정 추가"
 msgid "What would you like to sync?"
 msgstr "무엇을 동기화하시겠습니까?"
 
-#: ui/app.slint:2369 ui/app.slint:3805 ui/app.slint:3894
+#: ui/app.slint:2369 ui/app.slint:3805 ui/app.slint:3903
 msgid "OneDrive"
 msgstr "OneDrive"
 
@@ -869,7 +869,7 @@ msgstr "새 버전이 나오면 알림"
 msgid "Looks at this app's page on GitHub once a day. Nothing is downloaded or installed until you press Update now."
 msgstr "하루에 한 번 GitHub에서 이 앱의 페이지를 확인합니다. 지금 업데이트를 누르기 전에는 아무것도 다운로드하거나 설치하지 않습니다."
 
-#: ui/app.slint:2724 ui/app.slint:3951
+#: ui/app.slint:2724 ui/app.slint:3960
 msgid "Version "
 msgstr "버전 "
 
@@ -877,7 +877,7 @@ msgstr "버전 "
 msgid " is out."
 msgstr " 출시되었습니다."
 
-#: ui/app.slint:2729 ui/app.slint:3957
+#: ui/app.slint:2729 ui/app.slint:3966
 msgid "Update now"
 msgstr "지금 업데이트"
 
@@ -938,7 +938,7 @@ msgid "Save as a file"
 msgstr "파일로 저장"
 
 #: ui/app.slint:2855 ui/app.slint:3042 ui/app.slint:3098 ui/app.slint:3170
-#: ui/app.slint:3304 ui/app.slint:3402 ui/app.slint:3454 ui/app.slint:4612
+#: ui/app.slint:3304 ui/app.slint:3402 ui/app.slint:3454 ui/app.slint:4623
 msgid "Cancel"
 msgstr "취소"
 
@@ -1034,7 +1034,7 @@ msgstr "로그인 페이지 다시 열기"
 msgid "Finish sign-in"
 msgstr "로그인 완료"
 
-#: ui/app.slint:3042 ui/app.slint:3195 ui/app.slint:3361 ui/app.slint:4577
+#: ui/app.slint:3042 ui/app.slint:3195 ui/app.slint:3361 ui/app.slint:4588
 msgid "Close"
 msgstr "닫기"
 
@@ -1188,187 +1188,187 @@ msgstr "표시 "
 msgid " in its folder"
 msgstr " 폴더에서"
 
-#: ui/app.slint:3927
+#: ui/app.slint:3936
 msgid "Pause syncing"
 msgstr "동기화 일시 중지"
 
-#: ui/app.slint:3935
+#: ui/app.slint:3944
 msgid "Settings and accounts"
 msgstr "설정 및 계정"
 
-#: ui/app.slint:3951
+#: ui/app.slint:3960
 msgid " of this app is out."
 msgstr " 버전이 출시되었습니다."
 
-#: ui/app.slint:4036
+#: ui/app.slint:4045
 msgid "Not synced ("
 msgstr "동기화되지 않음("
 
-#: ui/app.slint:4054
+#: ui/app.slint:4063
 msgid "Syncing now"
 msgstr "지금 동기화"
 
-#: ui/app.slint:4054
+#: ui/app.slint:4063
 msgid "Syncing now ("
 msgstr "지금 동기화("
 
-#: ui/app.slint:4059
+#: ui/app.slint:4068
 msgid "No large files are transferring right now."
 msgstr "현재 전송 중인 대용량 파일이 없습니다."
 
-#: ui/app.slint:4073
+#: ui/app.slint:4082
 msgid "Recent files"
 msgstr "최근 파일"
 
-#: ui/app.slint:4078
+#: ui/app.slint:4087
 msgid "Show recent files for account"
 msgstr "계정의 최근 파일 표시"
 
-#: ui/app.slint:4090
+#: ui/app.slint:4101
 msgid "Nothing has synced recently."
 msgstr "최근에 동기화된 항목이 없습니다."
 
-#: ui/app.slint:4104
+#: ui/app.slint:4115
 msgid "Open folder"
 msgstr "폴더 열기"
 
-#: ui/app.slint:4118
+#: ui/app.slint:4129
 msgid "View online"
 msgstr "온라인에서 보기"
 
-#: ui/app.slint:4135
+#: ui/app.slint:4146
 msgid "Pause for 1 hour"
 msgstr "1시간 동안 일시 중지"
 
-#: ui/app.slint:4141
+#: ui/app.slint:4152
 msgid "Pause for 4 hours"
 msgstr "4시간 동안 일시 중지"
 
-#: ui/app.slint:4147
+#: ui/app.slint:4158
 msgid "Pause until tomorrow morning"
 msgstr "내일 아침까지 일시 중지"
 
-#: ui/app.slint:4154
+#: ui/app.slint:4165
 msgid "Resume syncing"
 msgstr "동기화 다시 시작"
 
-#: ui/app.slint:4243
+#: ui/app.slint:4254
 msgid "Version history — "
 msgstr "버전 기록 — "
 
-#: ui/app.slint:4243
+#: ui/app.slint:4254
 msgid "Who has access — "
 msgstr "액세스 권한이 있는 사용자 — "
 
-#: ui/app.slint:4243
+#: ui/app.slint:4254
 msgid "Share — "
 msgstr "공유 — "
 
-#: ui/app.slint:4303
+#: ui/app.slint:4314
 msgid "Version history"
 msgstr "버전 기록"
 
-#: ui/app.slint:4303
+#: ui/app.slint:4314
 msgid "Who has access"
 msgstr "액세스 권한이 있는 사용자"
 
-#: ui/app.slint:4303
+#: ui/app.slint:4314
 msgid "Share with people"
 msgstr "사용자와 공유"
 
-#: ui/app.slint:4329
+#: ui/app.slint:4340
 msgid "Getting the saved versions…"
 msgstr "저장된 버전 가져오는 중…"
 
-#: ui/app.slint:4378
+#: ui/app.slint:4389
 msgid "Current"
 msgstr "현재"
 
-#: ui/app.slint:4402 ui/app.slint:4618
+#: ui/app.slint:4413 ui/app.slint:4629
 msgid "Restore"
 msgstr "복원"
 
-#: ui/app.slint:4416
+#: ui/app.slint:4427
 msgid "\"Open\" saves a copy of that version and opens it, without changing anything. \"Restore\" makes it the current version everywhere; the version it replaces is kept here too, so nothing is lost."
 msgstr "“열기”는 해당 버전의 복사본을 저장하고 열며 아무것도 변경하지 않습니다. “복원”은 모든 위치에서 현재 버전으로 설정합니다. 대체된 버전도 이곳에 보관되므로 손실되지 않습니다."
 
-#: ui/app.slint:4425
+#: ui/app.slint:4436
 msgid "Invite people by email"
 msgstr "이메일로 사용자 초대"
 
-#: ui/app.slint:4429
+#: ui/app.slint:4440
 msgid "Email addresses to invite"
 msgstr "초대할 이메일 주소"
 
-#: ui/app.slint:4431
+#: ui/app.slint:4442
 msgid "name@example.com, another@example.com"
 msgstr "name@example.com, another@example.com"
 
-#: ui/app.slint:4436
+#: ui/app.slint:4447
 msgid "Separate addresses with commas. Each person gets an email and signs in to open it. People outside your organization can only be added if your IT team allows it."
 msgstr "주소를 쉼표로 구분하세요. 각 사용자에게 이메일이 전송되며, 로그인해야 열 수 있습니다. 조직 외부 사용자는 IT 부서에서 허용한 경우에만 추가할 수 있습니다."
 
-#: ui/app.slint:4436
+#: ui/app.slint:4447
 msgid "Separate addresses with commas. Each person gets an email and signs in with a Microsoft account to open it."
 msgstr "주소를 쉼표로 구분하세요. 각 사용자에게 이메일이 전송되며, Microsoft 계정으로 로그인해야 열 수 있습니다."
 
-#: ui/app.slint:4444 ui/app.slint:4454
+#: ui/app.slint:4455 ui/app.slint:4465
 msgid "Can edit"
 msgstr "편집 가능"
 
-#: ui/app.slint:4448
+#: ui/app.slint:4459
 msgid "They can change it (and add or delete files in a folder)."
 msgstr "내용을 변경할 수 있습니다(폴더에서는 파일 추가 및 삭제도 가능)."
 
-#: ui/app.slint:4448
+#: ui/app.slint:4459
 msgid "They can view and download it, but not change it."
 msgstr "보기 및 다운로드는 가능하지만 변경할 수는 없습니다."
 
-#: ui/app.slint:4458
+#: ui/app.slint:4469
 msgid "Message (optional)"
 msgstr "메시지(선택 사항)"
 
-#: ui/app.slint:4462
+#: ui/app.slint:4473
 msgid "Invitation message"
 msgstr "초대 메시지"
 
-#: ui/app.slint:4483
+#: ui/app.slint:4494
 msgid "It isn't shared: only you can open it."
 msgstr "공유되지 않았습니다. 본인만 열 수 있습니다."
 
-#: ui/app.slint:4523
+#: ui/app.slint:4534
 msgid "Keep"
 msgstr "유지"
 
-#: ui/app.slint:4529
+#: ui/app.slint:4540
 msgid "Stop it"
 msgstr "중지"
 
-#: ui/app.slint:4529
+#: ui/app.slint:4540
 msgid "Stop sharing"
 msgstr "공유 중지"
 
-#: ui/app.slint:4532
+#: ui/app.slint:4543
 msgid "Stop sharing with "
 msgstr "다음 사용자와의 공유 중지: "
 
-#: ui/app.slint:4550
+#: ui/app.slint:4561
 msgid "Stopping a link makes it stop working for everyone who has it. Stopping a person's access takes the file away from their \"Shared\" list. Access that comes from a folder above can only be changed on that folder."
 msgstr "링크를 중지하면 링크를 가진 모든 사용자가 더 이상 사용할 수 없습니다. 사용자 액세스를 중지하면 해당 사용자의 “공유됨” 목록에서 파일이 사라집니다. 상위 폴더에서 상속된 액세스는 해당 폴더에서만 변경할 수 있습니다."
 
-#: ui/app.slint:4569
+#: ui/app.slint:4580
 msgid "Send invitation"
 msgstr "초대 보내기"
 
-#: ui/app.slint:4601
+#: ui/app.slint:4612
 msgid "Restore this version?"
 msgstr "이 버전을 복원하시겠습니까?"
 
-#: ui/app.slint:4605
+#: ui/app.slint:4616
 msgid "The version from "
 msgstr "버전 날짜: "
 
-#: ui/app.slint:4605
+#: ui/app.slint:4616
 msgid " becomes the current one, online and on this computer. The current version is kept in the history, so you can switch back."
 msgstr "이 온라인 및 이 컴퓨터의 현재 버전이 됩니다. 현재 버전은 기록에 보관되므로 다시 전환할 수 있습니다."
 
@@ -2631,6 +2631,9 @@ msgstr "두 번째 동기화 프로세스로부터 계정을 보호할 수 없�
 
 msgid "Couldn't safely prepare the preview because {} couldn't be read: {}"
 msgstr "{}을(를) 읽을 수 없어 미리보기를 안전하게 준비할 수 없습니다: {}"
+
+msgid "Adding the folders. You are only adding folders, so there is no dry run first: syncing starts in a moment. Large accounts can take several minutes."
+msgstr "폴더를 추가하는 중입니다. 폴더만 추가하므로 미리 테스트 실행을 하지 않습니다. 곧 동기화가 시작됩니다. 큰 계정은 몇 분 정도 걸릴 수 있습니다."
 
 msgid "Checking what a full resync would do. Nothing is changed while this runs — it's a dry run. Large accounts can take several minutes."
 msgstr "전체 재동기화가 무엇을 할지 확인하는 중입니다. 이 동안에는 아무것도 바뀌지 않습니다(시험 실행). 큰 계정은 몇 분 걸릴 수 있습니다."

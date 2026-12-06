@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-11-26 23:43+0000\n"
+"POT-Creation-Date: 2026-12-06 19:14+0000\n"
 "PO-Revision-Date: 2026-10-30 06:36+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -88,7 +88,7 @@ msgstr "そのままにする"
 msgid "DriveDeck for OneDrive"
 msgstr "DriveDeck for OneDrive"
 
-#: ui/app.slint:983 ui/app.slint:3974
+#: ui/app.slint:983 ui/app.slint:3983
 msgid "Accounts"
 msgstr "アカウント"
 
@@ -152,7 +152,7 @@ msgstr "種類"
 msgid "Folder"
 msgstr "フォルダー"
 
-#: ui/app.slint:1325 ui/app.slint:4395
+#: ui/app.slint:1325 ui/app.slint:4406
 msgid "Open"
 msgstr "開く"
 
@@ -164,15 +164,15 @@ msgstr "移動…"
 msgid "Online ▾"
 msgstr "オンライン ▾"
 
-#: ui/app.slint:1348 ui/app.slint:4177 ui/app.slint:4195
+#: ui/app.slint:1348 ui/app.slint:4188 ui/app.slint:4206
 msgid "OneDrive website"
 msgstr "OneDriveのウェブサイト"
 
-#: ui/app.slint:1354 ui/app.slint:4183 ui/app.slint:4204
+#: ui/app.slint:1354 ui/app.slint:4194 ui/app.slint:4215
 msgid "Recycle bin"
 msgstr "ごみ箱"
 
-#: ui/app.slint:1360 ui/app.slint:4189 ui/app.slint:4213
+#: ui/app.slint:1360 ui/app.slint:4200 ui/app.slint:4224
 msgid "Restore your OneDrive"
 msgstr "OneDriveを復元"
 
@@ -204,7 +204,7 @@ msgstr "バックグラウンド同期"
 msgid "Keeps this folder in sync all the time, including after you restart."
 msgstr "パソコンを再起動した後も、このフォルダーを常に同期します。"
 
-#: ui/app.slint:1467 ui/app.slint:3918
+#: ui/app.slint:1467 ui/app.slint:3927
 msgid "Sync now"
 msgstr "今すぐ同期"
 
@@ -657,7 +657,7 @@ msgstr "アカウントを追加"
 msgid "What would you like to sync?"
 msgstr "何を同期しますか？"
 
-#: ui/app.slint:2369 ui/app.slint:3805 ui/app.slint:3894
+#: ui/app.slint:2369 ui/app.slint:3805 ui/app.slint:3903
 msgid "OneDrive"
 msgstr "OneDrive"
 
@@ -869,7 +869,7 @@ msgstr "新しいバージョンが出たら知らせる"
 msgid "Looks at this app's page on GitHub once a day. Nothing is downloaded or installed until you press Update now."
 msgstr "1日に1回、このアプリの GitHub ページを確認します。「今すぐアップデート」を押すまで、何もダウンロードやインストールはされません。"
 
-#: ui/app.slint:2724 ui/app.slint:3951
+#: ui/app.slint:2724 ui/app.slint:3960
 msgid "Version "
 msgstr "バージョン "
 
@@ -877,7 +877,7 @@ msgstr "バージョン "
 msgid " is out."
 msgstr "が公開されました。"
 
-#: ui/app.slint:2729 ui/app.slint:3957
+#: ui/app.slint:2729 ui/app.slint:3966
 msgid "Update now"
 msgstr "今すぐアップデート"
 
@@ -938,7 +938,7 @@ msgid "Save as a file"
 msgstr "ファイルとして保存"
 
 #: ui/app.slint:2855 ui/app.slint:3042 ui/app.slint:3098 ui/app.slint:3170
-#: ui/app.slint:3304 ui/app.slint:3402 ui/app.slint:3454 ui/app.slint:4612
+#: ui/app.slint:3304 ui/app.slint:3402 ui/app.slint:3454 ui/app.slint:4623
 msgid "Cancel"
 msgstr "キャンセル"
 
@@ -1034,7 +1034,7 @@ msgstr "サインインページをもう一度開く"
 msgid "Finish sign-in"
 msgstr "サインインを完了"
 
-#: ui/app.slint:3042 ui/app.slint:3195 ui/app.slint:3361 ui/app.slint:4577
+#: ui/app.slint:3042 ui/app.slint:3195 ui/app.slint:3361 ui/app.slint:4588
 msgid "Close"
 msgstr "閉じる"
 
@@ -1188,187 +1188,187 @@ msgstr "表示："
 msgid " in its folder"
 msgstr "フォルダーで表示"
 
-#: ui/app.slint:3927
+#: ui/app.slint:3936
 msgid "Pause syncing"
 msgstr "同期を一時停止"
 
-#: ui/app.slint:3935
+#: ui/app.slint:3944
 msgid "Settings and accounts"
 msgstr "設定とアカウント"
 
-#: ui/app.slint:3951
+#: ui/app.slint:3960
 msgid " of this app is out."
 msgstr "このアプリのバージョンが公開されました。"
 
-#: ui/app.slint:4036
+#: ui/app.slint:4045
 msgid "Not synced ("
 msgstr "未同期（"
 
-#: ui/app.slint:4054
+#: ui/app.slint:4063
 msgid "Syncing now"
 msgstr "同期中"
 
-#: ui/app.slint:4054
+#: ui/app.slint:4063
 msgid "Syncing now ("
 msgstr "同期中（"
 
-#: ui/app.slint:4059
+#: ui/app.slint:4068
 msgid "No large files are transferring right now."
 msgstr "現在、大きなファイルは転送されていません。"
 
-#: ui/app.slint:4073
+#: ui/app.slint:4082
 msgid "Recent files"
 msgstr "最近のファイル"
 
-#: ui/app.slint:4078
+#: ui/app.slint:4087
 msgid "Show recent files for account"
 msgstr "アカウントの最近のファイルを表示"
 
-#: ui/app.slint:4090
+#: ui/app.slint:4101
 msgid "Nothing has synced recently."
 msgstr "最近同期されたファイルはありません。"
 
-#: ui/app.slint:4104
+#: ui/app.slint:4115
 msgid "Open folder"
 msgstr "フォルダーを開く"
 
-#: ui/app.slint:4118
+#: ui/app.slint:4129
 msgid "View online"
 msgstr "オンラインで表示"
 
-#: ui/app.slint:4135
+#: ui/app.slint:4146
 msgid "Pause for 1 hour"
 msgstr "1時間一時停止"
 
-#: ui/app.slint:4141
+#: ui/app.slint:4152
 msgid "Pause for 4 hours"
 msgstr "4時間一時停止"
 
-#: ui/app.slint:4147
+#: ui/app.slint:4158
 msgid "Pause until tomorrow morning"
 msgstr "明日の朝まで一時停止"
 
-#: ui/app.slint:4154
+#: ui/app.slint:4165
 msgid "Resume syncing"
 msgstr "同期を再開"
 
-#: ui/app.slint:4243
+#: ui/app.slint:4254
 msgid "Version history — "
 msgstr "バージョン履歴 — "
 
-#: ui/app.slint:4243
+#: ui/app.slint:4254
 msgid "Who has access — "
 msgstr "アクセスできるユーザー — "
 
-#: ui/app.slint:4243
+#: ui/app.slint:4254
 msgid "Share — "
 msgstr "共有 — "
 
-#: ui/app.slint:4303
+#: ui/app.slint:4314
 msgid "Version history"
 msgstr "バージョン履歴"
 
-#: ui/app.slint:4303
+#: ui/app.slint:4314
 msgid "Who has access"
 msgstr "アクセスできるユーザー"
 
-#: ui/app.slint:4303
+#: ui/app.slint:4314
 msgid "Share with people"
 msgstr "ユーザーと共有"
 
-#: ui/app.slint:4329
+#: ui/app.slint:4340
 msgid "Getting the saved versions…"
 msgstr "保存済みのバージョンを取得中…"
 
-#: ui/app.slint:4378
+#: ui/app.slint:4389
 msgid "Current"
 msgstr "現在"
 
-#: ui/app.slint:4402 ui/app.slint:4618
+#: ui/app.slint:4413 ui/app.slint:4629
 msgid "Restore"
 msgstr "復元"
 
-#: ui/app.slint:4416
+#: ui/app.slint:4427
 msgid "\"Open\" saves a copy of that version and opens it, without changing anything. \"Restore\" makes it the current version everywhere; the version it replaces is kept here too, so nothing is lost."
 msgstr "「開く」はそのバージョンのコピーを保存して開きます。内容は変更されません。「復元」はそのバージョンをすべての場所で現在の版にします。置き換えられた版も履歴に残るので、失われるものはありません。"
 
-#: ui/app.slint:4425
+#: ui/app.slint:4436
 msgid "Invite people by email"
 msgstr "メールアドレスでユーザーを招待"
 
-#: ui/app.slint:4429
+#: ui/app.slint:4440
 msgid "Email addresses to invite"
 msgstr "招待するメールアドレス"
 
-#: ui/app.slint:4431
+#: ui/app.slint:4442
 msgid "name@example.com, another@example.com"
 msgstr "name@example.com, another@example.com"
 
-#: ui/app.slint:4436
+#: ui/app.slint:4447
 msgid "Separate addresses with commas. Each person gets an email and signs in to open it. People outside your organization can only be added if your IT team allows it."
 msgstr "アドレスはコンマで区切ってください。各ユーザーにメールが届き、サインインすると開けます。組織外のユーザーを追加できるのは、IT担当者が許可している場合のみです。"
 
-#: ui/app.slint:4436
+#: ui/app.slint:4447
 msgid "Separate addresses with commas. Each person gets an email and signs in with a Microsoft account to open it."
 msgstr "アドレスはコンマで区切ってください。各ユーザーにメールが届き、Microsoftアカウントでサインインすると開けます。"
 
-#: ui/app.slint:4444 ui/app.slint:4454
+#: ui/app.slint:4455 ui/app.slint:4465
 msgid "Can edit"
 msgstr "編集できる"
 
-#: ui/app.slint:4448
+#: ui/app.slint:4459
 msgid "They can change it (and add or delete files in a folder)."
 msgstr "ファイルを変更できます（フォルダー内のファイルの追加や削除もできます）。"
 
-#: ui/app.slint:4448
+#: ui/app.slint:4459
 msgid "They can view and download it, but not change it."
 msgstr "表示とダウンロードができますが、変更はできません。"
 
-#: ui/app.slint:4458
+#: ui/app.slint:4469
 msgid "Message (optional)"
 msgstr "メッセージ（省略可）"
 
-#: ui/app.slint:4462
+#: ui/app.slint:4473
 msgid "Invitation message"
 msgstr "招待メッセージ"
 
-#: ui/app.slint:4483
+#: ui/app.slint:4494
 msgid "It isn't shared: only you can open it."
 msgstr "共有されていません。自分だけが開けます。"
 
-#: ui/app.slint:4523
+#: ui/app.slint:4534
 msgid "Keep"
 msgstr "残す"
 
-#: ui/app.slint:4529
+#: ui/app.slint:4540
 msgid "Stop it"
 msgstr "停止する"
 
-#: ui/app.slint:4529
+#: ui/app.slint:4540
 msgid "Stop sharing"
 msgstr "共有を停止"
 
-#: ui/app.slint:4532
+#: ui/app.slint:4543
 msgid "Stop sharing with "
 msgstr "次のユーザーとの共有を停止："
 
-#: ui/app.slint:4550
+#: ui/app.slint:4561
 msgid "Stopping a link makes it stop working for everyone who has it. Stopping a person's access takes the file away from their \"Shared\" list. Access that comes from a folder above can only be changed on that folder."
 msgstr "リンクを停止すると、そのリンクを持つ全員が使えなくなります。ユーザーのアクセスを停止すると、そのファイルは「共有済み」の一覧から消えます。上位フォルダーからのアクセスは、そのフォルダーでのみ変更できます。"
 
-#: ui/app.slint:4569
+#: ui/app.slint:4580
 msgid "Send invitation"
 msgstr "招待を送信"
 
-#: ui/app.slint:4601
+#: ui/app.slint:4612
 msgid "Restore this version?"
 msgstr "このバージョンを復元しますか？"
 
-#: ui/app.slint:4605
+#: ui/app.slint:4616
 msgid "The version from "
 msgstr "次の日時のバージョン："
 
-#: ui/app.slint:4605
+#: ui/app.slint:4616
 msgid " becomes the current one, online and on this computer. The current version is kept in the history, so you can switch back."
 msgstr "が、オンラインとこのパソコンの両方で現在の版になります。現在の版も履歴に残るので、元に戻せます。"
 
@@ -2629,6 +2629,9 @@ msgstr "別の同期プロセスからアカウントを保護できなかった
 
 msgid "Couldn't safely prepare the preview because {} couldn't be read: {}"
 msgstr "{}を読み込めなかったため、プレビューを安全に準備できませんでした：{}"
+
+msgid "Adding the folders. You are only adding folders, so there is no dry run first: syncing starts in a moment. Large accounts can take several minutes."
+msgstr "フォルダーを追加しています。フォルダーを追加するだけなので、事前のテスト実行はありません。まもなく同期が始まります。大きなアカウントでは数分かかることがあります。"
 
 msgid "Checking what a full resync would do. Nothing is changed while this runs — it's a dry run. Large accounts can take several minutes."
 msgstr "完全な再同期で何が起こるかを確認しています。この間は何も変更されません（試行です）。大きなアカウントでは数分かかることがあります。"

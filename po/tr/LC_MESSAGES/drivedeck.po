@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-11-26 23:43+0000\n"
+"POT-Creation-Date: 2026-12-06 19:14+0000\n"
 "PO-Revision-Date: 2026-10-30 06:36+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -88,7 +88,7 @@ msgstr "Olduğu gibi bırak"
 msgid "DriveDeck for OneDrive"
 msgstr "OneDrive için DriveDeck"
 
-#: ui/app.slint:983 ui/app.slint:3974
+#: ui/app.slint:983 ui/app.slint:3983
 msgid "Accounts"
 msgstr "Hesaplar"
 
@@ -152,7 +152,7 @@ msgstr "Tür"
 msgid "Folder"
 msgstr "Klasör"
 
-#: ui/app.slint:1325 ui/app.slint:4395
+#: ui/app.slint:1325 ui/app.slint:4406
 msgid "Open"
 msgstr "Aç"
 
@@ -164,15 +164,15 @@ msgstr "Taşı…"
 msgid "Online ▾"
 msgstr "Çevrimiçi ▾"
 
-#: ui/app.slint:1348 ui/app.slint:4177 ui/app.slint:4195
+#: ui/app.slint:1348 ui/app.slint:4188 ui/app.slint:4206
 msgid "OneDrive website"
 msgstr "OneDrive web sitesi"
 
-#: ui/app.slint:1354 ui/app.slint:4183 ui/app.slint:4204
+#: ui/app.slint:1354 ui/app.slint:4194 ui/app.slint:4215
 msgid "Recycle bin"
 msgstr "Geri dönüşüm kutusu"
 
-#: ui/app.slint:1360 ui/app.slint:4189 ui/app.slint:4213
+#: ui/app.slint:1360 ui/app.slint:4200 ui/app.slint:4224
 msgid "Restore your OneDrive"
 msgstr "OneDrive'ınızı geri yükleyin"
 
@@ -204,7 +204,7 @@ msgstr "Arka planda eşitleme"
 msgid "Keeps this folder in sync all the time, including after you restart."
 msgstr "Bilgisayarınızı yeniden başlattıktan sonra da bu klasörü sürekli eşitler."
 
-#: ui/app.slint:1467 ui/app.slint:3918
+#: ui/app.slint:1467 ui/app.slint:3927
 msgid "Sync now"
 msgstr "Şimdi eşitle"
 
@@ -657,7 +657,7 @@ msgstr "Hesap ekle"
 msgid "What would you like to sync?"
 msgstr "Neleri eşitlemek istiyorsunuz?"
 
-#: ui/app.slint:2369 ui/app.slint:3805 ui/app.slint:3894
+#: ui/app.slint:2369 ui/app.slint:3805 ui/app.slint:3903
 msgid "OneDrive"
 msgstr "OneDrive"
 
@@ -869,7 +869,7 @@ msgstr "Yeni bir sürüm çıktığında bana bildir"
 msgid "Looks at this app's page on GitHub once a day. Nothing is downloaded or installed until you press Update now."
 msgstr "Bu uygulamanın GitHub sayfasına günde bir kez bakar. Şimdi güncelle'ye basana kadar hiçbir şey indirilmez veya kurulmaz."
 
-#: ui/app.slint:2724 ui/app.slint:3951
+#: ui/app.slint:2724 ui/app.slint:3960
 msgid "Version "
 msgstr "Sürüm "
 
@@ -877,7 +877,7 @@ msgstr "Sürüm "
 msgid " is out."
 msgstr " yayımlandı."
 
-#: ui/app.slint:2729 ui/app.slint:3957
+#: ui/app.slint:2729 ui/app.slint:3966
 msgid "Update now"
 msgstr "Şimdi güncelle"
 
@@ -938,7 +938,7 @@ msgid "Save as a file"
 msgstr "Dosya olarak kaydet"
 
 #: ui/app.slint:2855 ui/app.slint:3042 ui/app.slint:3098 ui/app.slint:3170
-#: ui/app.slint:3304 ui/app.slint:3402 ui/app.slint:3454 ui/app.slint:4612
+#: ui/app.slint:3304 ui/app.slint:3402 ui/app.slint:3454 ui/app.slint:4623
 msgid "Cancel"
 msgstr "Vazgeç"
 
@@ -1034,7 +1034,7 @@ msgstr "Oturum açma sayfasını yeniden aç"
 msgid "Finish sign-in"
 msgstr "Oturum açmayı tamamla"
 
-#: ui/app.slint:3042 ui/app.slint:3195 ui/app.slint:3361 ui/app.slint:4577
+#: ui/app.slint:3042 ui/app.slint:3195 ui/app.slint:3361 ui/app.slint:4588
 msgid "Close"
 msgstr "Kapat"
 
@@ -1188,187 +1188,187 @@ msgstr "Göster "
 msgid " in its folder"
 msgstr " klasöründe göster"
 
-#: ui/app.slint:3927
+#: ui/app.slint:3936
 msgid "Pause syncing"
 msgstr "Eşitlemeyi duraklat"
 
-#: ui/app.slint:3935
+#: ui/app.slint:3944
 msgid "Settings and accounts"
 msgstr "Ayarlar ve hesaplar"
 
-#: ui/app.slint:3951
+#: ui/app.slint:3960
 msgid " of this app is out."
 msgstr "Bu uygulamanın "
 
-#: ui/app.slint:4036
+#: ui/app.slint:4045
 msgid "Not synced ("
 msgstr "Eşitlenmiyor ("
 
-#: ui/app.slint:4054
+#: ui/app.slint:4063
 msgid "Syncing now"
 msgstr "Şimdi eşitleniyor"
 
-#: ui/app.slint:4054
+#: ui/app.slint:4063
 msgid "Syncing now ("
 msgstr "Şimdi eşitleniyor ("
 
-#: ui/app.slint:4059
+#: ui/app.slint:4068
 msgid "No large files are transferring right now."
 msgstr "Şu anda büyük dosya aktarılmıyor."
 
-#: ui/app.slint:4073
+#: ui/app.slint:4082
 msgid "Recent files"
 msgstr "Son dosyalar"
 
-#: ui/app.slint:4078
+#: ui/app.slint:4087
 msgid "Show recent files for account"
 msgstr "Hesabın son dosyalarını göster"
 
-#: ui/app.slint:4090
+#: ui/app.slint:4101
 msgid "Nothing has synced recently."
 msgstr "Yakın zamanda hiçbir şey eşitlenmedi."
 
-#: ui/app.slint:4104
+#: ui/app.slint:4115
 msgid "Open folder"
 msgstr "Klasörü aç"
 
-#: ui/app.slint:4118
+#: ui/app.slint:4129
 msgid "View online"
 msgstr "Çevrimiçi görüntüle"
 
-#: ui/app.slint:4135
+#: ui/app.slint:4146
 msgid "Pause for 1 hour"
 msgstr "1 saat duraklat"
 
-#: ui/app.slint:4141
+#: ui/app.slint:4152
 msgid "Pause for 4 hours"
 msgstr "4 saat duraklat"
 
-#: ui/app.slint:4147
+#: ui/app.slint:4158
 msgid "Pause until tomorrow morning"
 msgstr "Yarın sabaha kadar duraklat"
 
-#: ui/app.slint:4154
+#: ui/app.slint:4165
 msgid "Resume syncing"
 msgstr "Eşitlemeye devam et"
 
-#: ui/app.slint:4243
+#: ui/app.slint:4254
 msgid "Version history — "
 msgstr "Sürüm geçmişi — "
 
-#: ui/app.slint:4243
+#: ui/app.slint:4254
 msgid "Who has access — "
 msgstr "Kimlerin erişimi var — "
 
-#: ui/app.slint:4243
+#: ui/app.slint:4254
 msgid "Share — "
 msgstr "Paylaş — "
 
-#: ui/app.slint:4303
+#: ui/app.slint:4314
 msgid "Version history"
 msgstr "Sürüm geçmişi"
 
-#: ui/app.slint:4303
+#: ui/app.slint:4314
 msgid "Who has access"
 msgstr "Kimlerin erişimi var"
 
-#: ui/app.slint:4303
+#: ui/app.slint:4314
 msgid "Share with people"
 msgstr "Kişilerle paylaş"
 
-#: ui/app.slint:4329
+#: ui/app.slint:4340
 msgid "Getting the saved versions…"
 msgstr "Kaydedilen sürümler alınıyor…"
 
-#: ui/app.slint:4378
+#: ui/app.slint:4389
 msgid "Current"
 msgstr "Geçerli"
 
-#: ui/app.slint:4402 ui/app.slint:4618
+#: ui/app.slint:4413 ui/app.slint:4629
 msgid "Restore"
 msgstr "Geri yükle"
 
-#: ui/app.slint:4416
+#: ui/app.slint:4427
 msgid "\"Open\" saves a copy of that version and opens it, without changing anything. \"Restore\" makes it the current version everywhere; the version it replaces is kept here too, so nothing is lost."
 msgstr "“Aç” seçeneği, o sürümün bir kopyasını kaydeder ve hiçbir şeyi değiştirmeden açar. “Geri yükle” seçeneği onu her yerde geçerli sürüm yapar; yerine geçtiği sürüm de burada tutulur, böylece hiçbir şey kaybolmaz."
 
-#: ui/app.slint:4425
+#: ui/app.slint:4436
 msgid "Invite people by email"
 msgstr "E-postayla kişi davet et"
 
-#: ui/app.slint:4429
+#: ui/app.slint:4440
 msgid "Email addresses to invite"
 msgstr "Davet edilecek e-posta adresleri"
 
-#: ui/app.slint:4431
+#: ui/app.slint:4442
 msgid "name@example.com, another@example.com"
 msgstr "name@example.com, another@example.com"
 
-#: ui/app.slint:4436
+#: ui/app.slint:4447
 msgid "Separate addresses with commas. Each person gets an email and signs in to open it. People outside your organization can only be added if your IT team allows it."
 msgstr "Adresleri virgülle ayırın. Her kişiye bir e-posta gönderilir; açmak için oturum açmaları gerekir. Kuruluş dışındaki kişiler yalnızca bilgi işlem ekibiniz izin veriyorsa eklenebilir."
 
-#: ui/app.slint:4436
+#: ui/app.slint:4447
 msgid "Separate addresses with commas. Each person gets an email and signs in with a Microsoft account to open it."
 msgstr "Adresleri virgülle ayırın. Her kişiye bir e-posta gönderilir; açmak için Microsoft hesabıyla oturum açmaları gerekir."
 
-#: ui/app.slint:4444 ui/app.slint:4454
+#: ui/app.slint:4455 ui/app.slint:4465
 msgid "Can edit"
 msgstr "Düzenleyebilir"
 
-#: ui/app.slint:4448
+#: ui/app.slint:4459
 msgid "They can change it (and add or delete files in a folder)."
 msgstr "Değişiklik yapabilir (klasörde dosya ekleyebilir veya silebilir)."
 
-#: ui/app.slint:4448
+#: ui/app.slint:4459
 msgid "They can view and download it, but not change it."
 msgstr "Görüntüleyip indirebilir, ancak değiştiremez."
 
-#: ui/app.slint:4458
+#: ui/app.slint:4469
 msgid "Message (optional)"
 msgstr "İleti (isteğe bağlı)"
 
-#: ui/app.slint:4462
+#: ui/app.slint:4473
 msgid "Invitation message"
 msgstr "Davet iletisi"
 
-#: ui/app.slint:4483
+#: ui/app.slint:4494
 msgid "It isn't shared: only you can open it."
 msgstr "Paylaşılmıyor: yalnızca siz açabilirsiniz."
 
-#: ui/app.slint:4523
+#: ui/app.slint:4534
 msgid "Keep"
 msgstr "Tut"
 
-#: ui/app.slint:4529
+#: ui/app.slint:4540
 msgid "Stop it"
 msgstr "Durdur"
 
-#: ui/app.slint:4529
+#: ui/app.slint:4540
 msgid "Stop sharing"
 msgstr "Paylaşımı durdur"
 
-#: ui/app.slint:4532
+#: ui/app.slint:4543
 msgid "Stop sharing with "
 msgstr "Şununla paylaşmayı durdur: "
 
-#: ui/app.slint:4550
+#: ui/app.slint:4561
 msgid "Stopping a link makes it stop working for everyone who has it. Stopping a person's access takes the file away from their \"Shared\" list. Access that comes from a folder above can only be changed on that folder."
 msgstr "Bir bağlantıyı durdurmak, bağlantıya sahip herkes için bağlantıyı çalışmaz hâle getirir. Bir kişinin erişimini durdurmak dosyayı o kişinin “Paylaşılanlar” listesinden kaldırır. Üst klasörden gelen erişim yalnızca o klasörde değiştirilebilir."
 
-#: ui/app.slint:4569
+#: ui/app.slint:4580
 msgid "Send invitation"
 msgstr "Davet gönder"
 
-#: ui/app.slint:4601
+#: ui/app.slint:4612
 msgid "Restore this version?"
 msgstr "Bu sürüm geri yüklensin mi?"
 
-#: ui/app.slint:4605
+#: ui/app.slint:4616
 msgid "The version from "
 msgstr "Şu tarihteki sürüm: "
 
-#: ui/app.slint:4605
+#: ui/app.slint:4616
 msgid " becomes the current one, online and on this computer. The current version is kept in the history, so you can switch back."
 msgstr " varsayılan sürüm olur; hem çevrimiçi hem bu bilgisayarda. Geçerli sürüm geçmişte tutulur, böylece ona geri dönebilirsiniz."
 
@@ -2637,6 +2637,9 @@ msgstr "Bu hesabı ikinci bir eşitleme işleminden korumak mümkün olmadı; bu
 
 msgid "Couldn't safely prepare the preview because {} couldn't be read: {}"
 msgstr "{} okunamadığı için önizleme güvenli biçimde hazırlanamadı: {}"
+
+msgid "Adding the folders. You are only adding folders, so there is no dry run first: syncing starts in a moment. Large accounts can take several minutes."
+msgstr "Klasörler ekleniyor. Yalnızca klasör eklediğiniz için önce deneme çalıştırması yapılmaz: eşitleme birazdan başlar. Büyük hesaplarda bu birkaç dakika sürebilir."
 
 msgid "Checking what a full resync would do. Nothing is changed while this runs — it's a dry run. Large accounts can take several minutes."
 msgstr "Tam eşitlemenin ne yapacağı denetleniyor. Bu sırada hiçbir şey değiştirilmez; bu bir denemedir. Büyük hesaplarda birkaç dakika sürebilir."

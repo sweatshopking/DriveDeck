@@ -163,6 +163,29 @@ impl Tree {
             .collect()
     }
 
+    /// Whether the edits only add to what syncs: everything that synced before still does, and no folder is newly left
+    /// out. Such a change can't make the sync engine remove or stop anything, so it needs no dry run first.
+    fn only_adds(&self) -> bool {
+        // what synced as loaded: a folder ticked at or above it, none left out at or above it
+        let was_covered = |path: &str| {
+            let mut in_list = false;
+            for p in at_and_above(path) {
+                if self.excluded_original.contains(p) {
+                    return false;
+                }
+                in_list |= self.original.contains(p);
+            }
+            in_list
+        };
+        // a folder newly left out is fine only where it didn't sync anyway (ticking a folder inside a left-out one leaves
+        // out its neighbours, which were out already)
+        self.original.iter().all(|s| self.covered(s))
+            && self
+                .excluded
+                .keys()
+                .all(|e| self.excluded_original.contains(e) || !was_covered(e))
+    }
+
     /// The sync_list this tree stands for: the client wants exclusions before inclusions.
     fn rule_lines(&self) -> Vec<String> {
         let (exclusions, other): (Vec<&String>, Vec<&String>) = self
@@ -2214,6 +2237,7 @@ fn save_options(ctx: &Shared) {
                 sync_list: None,
                 config: direction_changes,
                 mode: PreviewMode::Check,
+                dry_run: true,
                 note,
             },
         );
@@ -2232,6 +2256,7 @@ fn save_options(ctx: &Shared) {
             sync_list: None,
             config: resync,
             mode: PreviewMode::Resync,
+            dry_run: true,
             note: String::new(),
         },
     );
@@ -2278,6 +2303,7 @@ fn big_delete_choose(ctx: &Shared, delete_online: bool) {
                 sync_list: None,
                 config: Vec::new(),
                 mode: PreviewMode::ForceDelete,
+                dry_run: true,
                 note: note.trim().to_string(),
             },
         );
@@ -2290,6 +2316,7 @@ fn big_delete_choose(ctx: &Shared, delete_online: bool) {
                 sync_list: None,
                 config: Vec::new(),
                 mode: PreviewMode::Resync,
+                dry_run: true,
                 note: crate::tr!("The deleted items are downloaded again from OneDrive."),
             },
         );
@@ -2639,6 +2666,7 @@ fn folders_apply(ctx: &Shared) {
                     sync_list: None,
                     config: Vec::new(),
                     mode: PreviewMode::Resync,
+                    dry_run: true,
                     note: String::new(),
                 },
             );
@@ -2646,6 +2674,9 @@ fn folders_apply(ctx: &Shared) {
         }
         _ => return,
     };
+    // adding folders only: the full resync the client needs can start straight away (a dry run would scan everything
+    // once more just to say "nothing goes"); anything else is shown first
+    let dry_run = !adds_only(&ctx.borrow().tree, ui.get_f_sync_all(), root_files);
     let config = root_files
         .map(|r| vec![("sync_root_files".to_string(), r.then(|| "true".to_string()))])
         .unwrap_or_default();
@@ -2657,9 +2688,17 @@ fn folders_apply(ctx: &Shared) {
             sync_list: Some(lines),
             config,
             mode: PreviewMode::Resync,
+            dry_run,
             note: String::new(),
         },
     );
+}
+
+/// Whether the Folders tab's edits only add folders to an existing folder list (no "Sync everything" either way, the
+/// files at the top unchanged, nothing unticked).
+/// `root_files`: the new "files at the top" choice, when it changed.
+fn adds_only(tree: &Tree, sync_all: bool, root_files: Option<bool>) -> bool {
+    !sync_all && !tree.sync_all_original && root_files.is_none() && tree.only_adds()
 }
 
 // ---------------------------------------------------------------- resync preview
@@ -2668,6 +2707,9 @@ struct PreviewChange {
     sync_list: Option<Vec<String>>,
     config: Vec<(String, Option<String>)>,
     mode: PreviewMode,
+    /// Show what it would do first. Without one the change is made and the sync started at once (the same safety copy,
+    /// recovery record and drive check as after a dry run).
+    dry_run: bool,
     /// Added to the dry run's summary
     note: String,
 }
@@ -2958,6 +3000,7 @@ fn start_preview_ready(
     was_active: bool,
 ) {
     let unit = acc.unit.clone();
+    let dry_run = change.dry_run;
     let out = Arc::new(Mutex::new(PreviewLog::default()));
     let cancelled = Arc::new(AtomicBool::new(false));
     let confdir = acc.confdir.clone();
@@ -2992,6 +3035,7 @@ fn start_preview_ready(
         let ui = ctx.borrow().ui();
         ui.set_p_title(ss(crate::tr!(title)));
         ui.set_p_text(ss(crate::tr!(match change.mode {
+            PreviewMode::Resync if !change.dry_run => "Adding the folders. You are only adding folders, so there is no dry run first: syncing starts in a moment. Large accounts can take several minutes.",
             PreviewMode::Resync => "Checking what a full resync would do. Nothing is changed while this runs — it's a dry run. Large accounts can take several minutes.",
             PreviewMode::ForceDelete => "Checking what syncing with the deletions would do. Nothing is changed while this runs — it's a dry run.",
             PreviewMode::Check => "Checking what syncing with the new settings would do. Nothing is changed while this runs — it's a dry run.",
@@ -3067,6 +3111,9 @@ fn start_preview_ready(
                 cfg.save()
                     .map_err(|e| crate::tr!("Couldn't write the settings: {}", e))?;
             }
+            if !change.dry_run {
+                return Ok(true);
+            }
             let mut cmd = core::client_command();
             cmd.arg("--confdir")
                 .arg(&confdir)
@@ -3119,13 +3166,19 @@ fn start_preview_ready(
             finish_reading(readers);
             Ok(ok)
         },
-        |ctx, r| {
+        move |ctx, r| {
             let mut c = ctx.borrow_mut();
             let Some(p) = c.preview.as_mut() else { return };
             p.running = false;
             if p.cancelled.load(Ordering::SeqCst) {
                 drop(c);
                 finish_cancel(ctx);
+                return;
+            }
+            // nothing to show: go ahead as if Apply had been pressed
+            if !dry_run && matches!(r, Ok(true)) {
+                drop(c);
+                preview_apply(ctx);
                 return;
             }
             let output = p.out.lock().unwrap().clone();
@@ -5427,6 +5480,7 @@ fn move_folder_to(ctx: &Shared, acc: &AccountInfo, picked: &Path) {
                             sync_list: None,
                             config: Vec::new(),
                             mode: PreviewMode::Resync,
+                            dry_run: true,
                             note: crate::tr!(
                                 "Your files are already in the new folder, so little or nothing should need to transfer."
                             ),
@@ -7781,6 +7835,73 @@ mod tests {
         t.selected.insert("/Docs".into());
         let (text, _) = space_note(&t, false, None, &dir);
         assert!(text.starts_with("Newly ticked folders: 2.0 GB"), "{text}");
+    }
+
+    /// As tree_with, the choices also being what was loaded (before any click).
+    fn loaded(selected: &[&str], excluded: &[&str]) -> Tree {
+        let mut t = tree_with(selected, excluded);
+        t.original = t.selected.clone();
+        t.excluded_original = t.excluded.keys().cloned().collect();
+        t
+    }
+
+    #[test]
+    fn adding_folders_is_told_apart_from_other_changes() {
+        // nothing clicked
+        assert!(loaded(&["/Docs"], &[]).only_adds());
+        // a new folder ticked
+        let mut t = loaded(&["/Docs"], &[]);
+        t.click("/Pics");
+        assert!(t.only_adds());
+        // the folder above a ticked one: the rule moves up, everything that synced still does
+        let mut t = loaded(&["/Docs/Work"], &[]);
+        t.click("/Docs");
+        assert!(!t.selected.contains("/Docs/Work") && t.only_adds());
+        // a left-out folder ticked again
+        let mut t = loaded(&["/Docs"], &["/Docs/Old"]);
+        t.click("/Docs/Old");
+        assert!(t.only_adds());
+        // ticked inside a left-out folder: its neighbours are left out now, but they were out already
+        let mut t = loaded(&["/Docs"], &["/Docs/Work"]);
+        t.click("/Docs/Work/A");
+        assert!(t.excluded.contains_key("/Docs/Work/B"), "{:?}", t.excluded);
+        assert!(t.covered("/Docs/Work/A") && t.only_adds());
+
+        // a folder unticked
+        let mut t = loaded(&["/Docs", "/Pics"], &[]);
+        t.click("/Pics");
+        assert!(!t.only_adds());
+        // a folder inside a ticked one unticked
+        let mut t = loaded(&["/Docs"], &[]);
+        t.click("/Docs/Old");
+        assert!(!t.only_adds());
+        // one added and one taken away
+        let mut t = loaded(&["/Docs"], &[]);
+        t.click("/Pics");
+        t.click("/Docs/Work/B");
+        assert!(!t.only_adds());
+        // a folder inside a ticked one unticked, then the one above it unticked as well
+        let mut t = loaded(&["/Docs/Work"], &[]);
+        t.click("/Docs/Work");
+        assert!(!t.only_adds());
+    }
+
+    #[test]
+    fn only_folder_additions_skip_the_dry_run() {
+        let mut t = loaded(&["/Docs"], &[]);
+        t.click("/Pics");
+        assert!(adds_only(&t, false, None));
+        // the top files switched on or off as well: shown first
+        assert!(!adds_only(&t, false, Some(true)));
+        assert!(!adds_only(&t, false, Some(false)));
+        // "Sync everything" switched on (the whole account comes down) or off: shown first
+        assert!(!adds_only(&t, true, None));
+        let mut was_all = loaded(&["/Docs"], &[]);
+        was_all.sync_all_original = true;
+        assert!(!adds_only(&was_all, false, None));
+        // something unticked: shown first
+        t.click("/Docs");
+        assert!(!adds_only(&t, false, None));
     }
 
     #[test]

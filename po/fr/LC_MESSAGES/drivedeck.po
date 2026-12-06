@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-11-26 23:43+0000\n"
+"POT-Creation-Date: 2026-12-06 19:14+0000\n"
 "PO-Revision-Date: 2026-10-30 06:36+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -88,7 +88,7 @@ msgstr "Ne rien changer"
 msgid "DriveDeck for OneDrive"
 msgstr "DriveDeck pour OneDrive"
 
-#: ui/app.slint:983 ui/app.slint:3974
+#: ui/app.slint:983 ui/app.slint:3983
 msgid "Accounts"
 msgstr "Comptes"
 
@@ -152,7 +152,7 @@ msgstr "Type"
 msgid "Folder"
 msgstr "Dossier"
 
-#: ui/app.slint:1325 ui/app.slint:4395
+#: ui/app.slint:1325 ui/app.slint:4406
 msgid "Open"
 msgstr "Ouvrir"
 
@@ -164,15 +164,15 @@ msgstr "Déplacer…"
 msgid "Online ▾"
 msgstr "En ligne ▾"
 
-#: ui/app.slint:1348 ui/app.slint:4177 ui/app.slint:4195
+#: ui/app.slint:1348 ui/app.slint:4188 ui/app.slint:4206
 msgid "OneDrive website"
 msgstr "Site web OneDrive"
 
-#: ui/app.slint:1354 ui/app.slint:4183 ui/app.slint:4204
+#: ui/app.slint:1354 ui/app.slint:4194 ui/app.slint:4215
 msgid "Recycle bin"
 msgstr "Corbeille"
 
-#: ui/app.slint:1360 ui/app.slint:4189 ui/app.slint:4213
+#: ui/app.slint:1360 ui/app.slint:4200 ui/app.slint:4224
 msgid "Restore your OneDrive"
 msgstr "Restaurer votre OneDrive"
 
@@ -204,7 +204,7 @@ msgstr "Synchronisation en arrière-plan"
 msgid "Keeps this folder in sync all the time, including after you restart."
 msgstr "Garde ce dossier synchronisé en permanence, même après un redémarrage."
 
-#: ui/app.slint:1467 ui/app.slint:3918
+#: ui/app.slint:1467 ui/app.slint:3927
 msgid "Sync now"
 msgstr "Synchroniser maintenant"
 
@@ -657,7 +657,7 @@ msgstr "Ajouter un compte"
 msgid "What would you like to sync?"
 msgstr "Que souhaitez-vous synchroniser ?"
 
-#: ui/app.slint:2369 ui/app.slint:3805 ui/app.slint:3894
+#: ui/app.slint:2369 ui/app.slint:3805 ui/app.slint:3903
 msgid "OneDrive"
 msgstr "OneDrive"
 
@@ -869,7 +869,7 @@ msgstr "M'avertir lorsqu'une nouvelle version est disponible"
 msgid "Looks at this app's page on GitHub once a day. Nothing is downloaded or installed until you press Update now."
 msgstr "Consulte la page GitHub de cette application une fois par jour. Rien n’est téléchargé ni installé tant que vous n’appuyez pas sur Mettre à jour."
 
-#: ui/app.slint:2724 ui/app.slint:3951
+#: ui/app.slint:2724 ui/app.slint:3960
 msgid "Version "
 msgstr "Version "
 
@@ -877,7 +877,7 @@ msgstr "Version "
 msgid " is out."
 msgstr " est disponible."
 
-#: ui/app.slint:2729 ui/app.slint:3957
+#: ui/app.slint:2729 ui/app.slint:3966
 msgid "Update now"
 msgstr "Mettre à jour"
 
@@ -938,7 +938,7 @@ msgid "Save as a file"
 msgstr "Enregistrer dans un fichier"
 
 #: ui/app.slint:2855 ui/app.slint:3042 ui/app.slint:3098 ui/app.slint:3170
-#: ui/app.slint:3304 ui/app.slint:3402 ui/app.slint:3454 ui/app.slint:4612
+#: ui/app.slint:3304 ui/app.slint:3402 ui/app.slint:3454 ui/app.slint:4623
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -1034,7 +1034,7 @@ msgstr "Rouvrir la page de connexion"
 msgid "Finish sign-in"
 msgstr "Terminer la connexion"
 
-#: ui/app.slint:3042 ui/app.slint:3195 ui/app.slint:3361 ui/app.slint:4577
+#: ui/app.slint:3042 ui/app.slint:3195 ui/app.slint:3361 ui/app.slint:4588
 msgid "Close"
 msgstr "Fermer"
 
@@ -1188,187 +1188,187 @@ msgstr "Afficher "
 msgid " in its folder"
 msgstr " dans son dossier"
 
-#: ui/app.slint:3927
+#: ui/app.slint:3936
 msgid "Pause syncing"
 msgstr "Mettre la synchronisation en pause"
 
-#: ui/app.slint:3935
+#: ui/app.slint:3944
 msgid "Settings and accounts"
 msgstr "Paramètres et comptes"
 
-#: ui/app.slint:3951
+#: ui/app.slint:3960
 msgid " of this app is out."
 msgstr " de cette application est disponible."
 
-#: ui/app.slint:4036
+#: ui/app.slint:4045
 msgid "Not synced ("
 msgstr "Non synchronisé ("
 
-#: ui/app.slint:4054
+#: ui/app.slint:4063
 msgid "Syncing now"
 msgstr "Synchronisation en cours"
 
-#: ui/app.slint:4054
+#: ui/app.slint:4063
 msgid "Syncing now ("
 msgstr "Synchronisation en cours ("
 
-#: ui/app.slint:4059
+#: ui/app.slint:4068
 msgid "No large files are transferring right now."
 msgstr "Aucun fichier volumineux n'est en cours de transfert."
 
-#: ui/app.slint:4073
+#: ui/app.slint:4082
 msgid "Recent files"
 msgstr "Fichiers récents"
 
-#: ui/app.slint:4078
+#: ui/app.slint:4087
 msgid "Show recent files for account"
 msgstr "Afficher les fichiers récents du compte"
 
-#: ui/app.slint:4090
+#: ui/app.slint:4101
 msgid "Nothing has synced recently."
 msgstr "Aucun fichier n'a été synchronisé récemment."
 
-#: ui/app.slint:4104
+#: ui/app.slint:4115
 msgid "Open folder"
 msgstr "Ouvrir le dossier"
 
-#: ui/app.slint:4118
+#: ui/app.slint:4129
 msgid "View online"
 msgstr "Afficher en ligne"
 
-#: ui/app.slint:4135
+#: ui/app.slint:4146
 msgid "Pause for 1 hour"
 msgstr "Mettre en pause pendant 1 heure"
 
-#: ui/app.slint:4141
+#: ui/app.slint:4152
 msgid "Pause for 4 hours"
 msgstr "Mettre en pause pendant 4 heures"
 
-#: ui/app.slint:4147
+#: ui/app.slint:4158
 msgid "Pause until tomorrow morning"
 msgstr "Mettre en pause jusqu'à demain matin"
 
-#: ui/app.slint:4154
+#: ui/app.slint:4165
 msgid "Resume syncing"
 msgstr "Reprendre la synchronisation"
 
-#: ui/app.slint:4243
+#: ui/app.slint:4254
 msgid "Version history — "
 msgstr "Historique des versions — "
 
-#: ui/app.slint:4243
+#: ui/app.slint:4254
 msgid "Who has access — "
 msgstr "Qui y a accès — "
 
-#: ui/app.slint:4243
+#: ui/app.slint:4254
 msgid "Share — "
 msgstr "Partager — "
 
-#: ui/app.slint:4303
+#: ui/app.slint:4314
 msgid "Version history"
 msgstr "Historique des versions"
 
-#: ui/app.slint:4303
+#: ui/app.slint:4314
 msgid "Who has access"
 msgstr "Qui y a accès"
 
-#: ui/app.slint:4303
+#: ui/app.slint:4314
 msgid "Share with people"
 msgstr "Partager avec des personnes"
 
-#: ui/app.slint:4329
+#: ui/app.slint:4340
 msgid "Getting the saved versions…"
 msgstr "Récupération des versions enregistrées…"
 
-#: ui/app.slint:4378
+#: ui/app.slint:4389
 msgid "Current"
 msgstr "Version actuelle"
 
-#: ui/app.slint:4402 ui/app.slint:4618
+#: ui/app.slint:4413 ui/app.slint:4629
 msgid "Restore"
 msgstr "Restaurer"
 
-#: ui/app.slint:4416
+#: ui/app.slint:4427
 msgid "\"Open\" saves a copy of that version and opens it, without changing anything. \"Restore\" makes it the current version everywhere; the version it replaces is kept here too, so nothing is lost."
 msgstr "« Ouvrir » enregistre une copie de cette version et l'ouvre sans rien modifier. « Restaurer » en fait la version actuelle partout ; la version remplacée est également conservée ici, rien n'est donc perdu."
 
-#: ui/app.slint:4425
+#: ui/app.slint:4436
 msgid "Invite people by email"
 msgstr "Inviter des personnes par e-mail"
 
-#: ui/app.slint:4429
+#: ui/app.slint:4440
 msgid "Email addresses to invite"
 msgstr "Adresses e-mail à inviter"
 
-#: ui/app.slint:4431
+#: ui/app.slint:4442
 msgid "name@example.com, another@example.com"
 msgstr "nom@exemple.com, autre@exemple.com"
 
-#: ui/app.slint:4436
+#: ui/app.slint:4447
 msgid "Separate addresses with commas. Each person gets an email and signs in to open it. People outside your organization can only be added if your IT team allows it."
 msgstr "Séparez les adresses par des virgules. Chaque personne reçoit un e-mail et se connecte pour ouvrir le fichier. Les personnes extérieures à votre organisation ne peuvent être ajoutées que si votre équipe informatique l'autorise."
 
-#: ui/app.slint:4436
+#: ui/app.slint:4447
 msgid "Separate addresses with commas. Each person gets an email and signs in with a Microsoft account to open it."
 msgstr "Séparez les adresses par des virgules. Chaque personne reçoit un e-mail et se connecte avec un compte Microsoft pour ouvrir le fichier."
 
-#: ui/app.slint:4444 ui/app.slint:4454
+#: ui/app.slint:4455 ui/app.slint:4465
 msgid "Can edit"
 msgstr "Peut modifier"
 
-#: ui/app.slint:4448
+#: ui/app.slint:4459
 msgid "They can change it (and add or delete files in a folder)."
 msgstr "Cette personne peut le modifier (et ajouter ou supprimer des fichiers dans un dossier)."
 
-#: ui/app.slint:4448
+#: ui/app.slint:4459
 msgid "They can view and download it, but not change it."
 msgstr "Cette personne peut le consulter et le télécharger, mais pas le modifier."
 
-#: ui/app.slint:4458
+#: ui/app.slint:4469
 msgid "Message (optional)"
 msgstr "Message (facultatif)"
 
-#: ui/app.slint:4462
+#: ui/app.slint:4473
 msgid "Invitation message"
 msgstr "Message d'invitation"
 
-#: ui/app.slint:4483
+#: ui/app.slint:4494
 msgid "It isn't shared: only you can open it."
 msgstr "L'élément n'est pas partagé : vous seul pouvez l'ouvrir."
 
-#: ui/app.slint:4523
+#: ui/app.slint:4534
 msgid "Keep"
 msgstr "Conserver"
 
-#: ui/app.slint:4529
+#: ui/app.slint:4540
 msgid "Stop it"
 msgstr "Arrêter"
 
-#: ui/app.slint:4529
+#: ui/app.slint:4540
 msgid "Stop sharing"
 msgstr "Arrêter le partage"
 
-#: ui/app.slint:4532
+#: ui/app.slint:4543
 msgid "Stop sharing with "
 msgstr "Arrêter le partage avec "
 
-#: ui/app.slint:4550
+#: ui/app.slint:4561
 msgid "Stopping a link makes it stop working for everyone who has it. Stopping a person's access takes the file away from their \"Shared\" list. Access that comes from a folder above can only be changed on that folder."
 msgstr "Désactiver un lien le rend inutilisable pour toutes les personnes qui le possèdent. Révoquer l'accès d'une personne retire le fichier de sa liste « Partagés ». Un accès hérité d'un dossier parent ne peut être modifié que depuis ce dossier."
 
-#: ui/app.slint:4569
+#: ui/app.slint:4580
 msgid "Send invitation"
 msgstr "Envoyer l'invitation"
 
-#: ui/app.slint:4601
+#: ui/app.slint:4612
 msgid "Restore this version?"
 msgstr "Restaurer cette version ?"
 
-#: ui/app.slint:4605
+#: ui/app.slint:4616
 msgid "The version from "
 msgstr "La version du "
 
-#: ui/app.slint:4605
+#: ui/app.slint:4616
 msgid " becomes the current one, online and on this computer. The current version is kept in the history, so you can switch back."
 msgstr " devient la version actuelle, en ligne et sur cet ordinateur. La version actuelle est conservée dans l'historique pour pouvoir revenir en arrière."
 
@@ -2641,6 +2641,9 @@ msgstr "Impossible de protéger ce compte contre un second processus de synchron
 
 msgid "Couldn't safely prepare the preview because {} couldn't be read: {}"
 msgstr "Impossible de préparer l’aperçu en toute sécurité, car {} n’a pas pu être lu : {}"
+
+msgid "Adding the folders. You are only adding folders, so there is no dry run first: syncing starts in a moment. Large accounts can take several minutes."
+msgstr "Ajout des dossiers. Comme vous ajoutez seulement des dossiers, il n'y a pas de simulation préalable : la synchronisation commence dans un instant. Sur les comptes volumineux, cela peut prendre plusieurs minutes."
 
 msgid "Checking what a full resync would do. Nothing is changed while this runs — it's a dry run. Large accounts can take several minutes."
 msgstr "Vérification de ce que ferait une resynchronisation complète. Rien n’est modifié pendant cette opération : c’est un essai. Sur les gros comptes, cela peut prendre plusieurs minutes."
