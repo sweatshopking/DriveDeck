@@ -948,21 +948,32 @@ fn fit_panel(w: &slint::winit_030::winit::window::Window, room: i32) -> i32 {
         return h;
     }
     debug(&format!("too tall for the screen: {h} -> {room}"));
-    // the size it got when the change was made at once (it may be held at a minimum); else the room asked for
-    match w.request_inner_size(PhysicalSize::new(w.inner_size().width, room as u32)) {
-        Some(got) => got.height as i32 + (h - w.inner_size().height as i32),
-        None => room,
+    let inner = w.inner_size();
+    // the size it got when the change was made at once; else the room asked for, but never under the panel's
+    // smallest height (app.slint's min-height), which the window can't go below
+    match w.request_inner_size(PhysicalSize::new(inner.width, room as u32)) {
+        Some(got) => got.height as i32 + (h - inner.height as i32),
+        None => room.max((PANEL_MIN_HEIGHT * w.scale_factor()).ceil() as i32),
     }
 }
 
-/// Wayland without KWin: the desktop places the panel, but it can still be made to fit.
-fn fit_on_wayland(w: &slint::winit_030::winit::window::Window) {
-    let Some(mon) = screen_for(w, None) else {
-        debug("no screen to fit to");
-        return;
+/// The panel's smallest height in logical pixels: the min-height in app.slint
+const PANEL_MIN_HEIGHT: f64 = 300.0;
+
+/// Wayland without KWin: the desktop places the panel, but it can still be made to fit. With several screens only once
+/// the window is on one (before that the list's order says nothing about where it opens): returns whether it was done.
+fn fit_on_wayland(w: &slint::winit_030::winit::window::Window) -> bool {
+    // with one screen there's no doubt
+    let only = || {
+        let mut all = w.available_monitors();
+        all.next().filter(|_| all.next().is_none())
+    };
+    let Some(mon) = w.current_monitor().or_else(only) else {
+        return false;
     };
     let room = room_for_panel(None, 0, mon.size().height as i32, mon.scale_factor());
     fit_panel(w, room);
+    true
 }
 
 /// Elsewhere on X11 the window can be moved by itself: next to the click, inside its screen,
@@ -971,7 +982,7 @@ fn fit_on_wayland(w: &slint::winit_030::winit::window::Window) {
 fn place_on_x11(w: &slint::winit_030::winit::window::Window, at: Option<(i32, i32)>) {
     use slint::winit_030::winit::dpi::PhysicalPosition;
     let Some(mon) = screen_for(w, at) else {
-        debug("no screen at the click");
+        debug("no screen to place the panel on");
         return;
     };
     let (mp, ms) = (mon.position(), mon.size());
@@ -1290,7 +1301,8 @@ pub fn run(at: Option<(i32, i32)>) {
         ui.window().on_winit_window_event(move |w, ev| {
             if std::mem::take(&mut fit_pending) {
                 if wayland {
-                    w.with_winit_window(fit_on_wayland);
+                    // tried again on later events until the window is on a screen
+                    fit_pending = !w.with_winit_window(fit_on_wayland).unwrap_or(true);
                 } else {
                     w.with_winit_window(|ww| place_on_x11(ww, at));
                 }

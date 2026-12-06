@@ -169,6 +169,16 @@ impl Driven for PopupPanel {
             "filter" => self.set_filter(i),
             "rec_current" => self.set_rec_current(i),
             "dark" => self.set_dark(v == "true"),
+            // the worst case for a short screen: an update banner, and the first account shown i times
+            "update" => self.set_update(v.into()),
+            "accounts_n" => {
+                use slint::{Model, ModelRc, VecModel};
+                let Some(first) = self.get_accounts().row_data(0) else {
+                    return false;
+                };
+                let many: Vec<PanelAccount> = (0..i).map(|_| first.clone()).collect();
+                self.set_accounts(ModelRc::new(VecModel::from(many)));
+            }
             _ => return false,
         }
         true

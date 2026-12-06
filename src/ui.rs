@@ -2692,7 +2692,9 @@ fn folders_apply(ctx: &Shared) {
         &ctx.borrow().tree,
         ui.get_f_sync_all(),
         root_files,
-        resync || ui.get_f_space_warn(),
+        resync
+            || ui.get_f_space_warn()
+            || !new_folders_fit(&ctx.borrow().tree, core::free_space(&acc.sync_dir)),
         |path| has_unsynced_local_items(&ctx.borrow().tree, &acc.sync_dir, path),
     );
     let config = root_files
@@ -2731,6 +2733,27 @@ fn adds_only(
         && !show_first
         && tree.only_adds()
         && !tree.newly_added().into_iter().any(has_local)
+}
+
+/// Whether every newly added folder's size is known and they all fit in `free` (bytes free where they'll go, None when
+/// that can't be read). Anything unknown counts as not fitting, so the dry run shows it first.
+fn new_folders_fit(tree: &Tree, free: Option<u64>) -> bool {
+    let Some(free) = free else { return false };
+    let mut total: u64 = 0;
+    for p in tree.newly_added() {
+        let (parent, name) = p.rsplit_once('/').unwrap_or(("", p));
+        let parent = if parent.is_empty() { "/" } else { parent };
+        let size = tree
+            .cache
+            .get(parent)
+            .and_then(|kids| kids.iter().find(|e| e.name == name))
+            .and_then(|e| e.size);
+        match size {
+            Some(size) => total = total.saturating_add(size),
+            None => return false,
+        }
+    }
+    total <= free
 }
 
 /// Whether the folder `path` (as in the tree, "/A/B") holds anything on this computer that didn't sync before. Anything
@@ -7960,6 +7983,41 @@ mod tests {
         // something unticked: shown first
         t.click("/Docs");
         assert!(!adds_only(&t, false, None, false, none));
+    }
+
+    #[test]
+    fn new_folders_must_be_known_to_fit() {
+        let gb = 1u64 << 30;
+        let mut t = loaded(&["/Docs"], &["/Docs/Old"]);
+        let set = |t: &mut Tree, path: &str, size: Option<u64>| {
+            let (parent, name) = path.rsplit_once('/').unwrap();
+            let parent = if parent.is_empty() { "/" } else { parent };
+            let e = t
+                .cache
+                .get_mut(parent)
+                .unwrap()
+                .iter_mut()
+                .find(|e| e.name == name)
+                .unwrap();
+            e.size = size;
+        };
+        // a left-out folder ticked again counts too (it isn't a new choice of its own)
+        t.click("/Docs/Old");
+        set(&mut t, "/Docs/Old", Some(50 * gb));
+        assert!(!new_folders_fit(&t, Some(10 * gb)));
+        assert!(new_folders_fit(&t, Some(60 * gb)));
+        // free space unknown, or a size not known yet: not known to fit
+        assert!(!new_folders_fit(&t, None));
+        set(&mut t, "/Docs/Old", None);
+        assert!(!new_folders_fit(&t, Some(60 * gb)));
+        // two new folders: together
+        let mut t = loaded(&["/Docs"], &[]);
+        t.click("/Pics");
+        t.click("/Music");
+        set(&mut t, "/Pics", Some(6 * gb));
+        set(&mut t, "/Music", Some(6 * gb));
+        assert!(!new_folders_fit(&t, Some(10 * gb)));
+        assert!(new_folders_fit(&t, Some(12 * gb)));
     }
 
     #[test]

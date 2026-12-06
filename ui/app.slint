@@ -3977,7 +3977,7 @@ export component PopupPanel inherits Window {
 
                 // ---- accounts
                 Rectangle {
-                    height: max(1, min(root.short ? 2 : 3, root.accounts.length)) * root.acc-row-h + 2px;
+                    height: max(1, min(root.short ? 1 : 3, root.accounts.length)) * root.acc-row-h + 2px;
                     border-radius: 10px;
                     background: Theme.card;
                     border-width: acc-keys.has-focus ? 2px : 1px;
@@ -4099,7 +4099,7 @@ export component PopupPanel inherits Window {
                 rec := FileList {
                     vertical-stretch: 1;
                     // two rows at least
-                    min-height: 102px;
+                    min-height: root.short ? 52px : 102px;
                     rows: root.recent;
                     empty-text: @tr("Nothing has synced recently.");
                     current <=> root.rec-current;
