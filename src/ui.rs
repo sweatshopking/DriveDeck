@@ -164,26 +164,38 @@ impl Tree {
     }
 
     /// Whether the edits only add to what syncs: everything that synced before still does, and no folder is newly left
-    /// out. Such a change can't make the sync engine remove or stop anything, so it needs no dry run first.
+    /// out. Such a change can't make the sync engine remove or stop syncing anything (see adds_only for when it still
+    /// gets a dry run first).
     fn only_adds(&self) -> bool {
-        // what synced as loaded: a folder ticked at or above it, none left out at or above it
-        let was_covered = |path: &str| {
-            let mut in_list = false;
-            for p in at_and_above(path) {
-                if self.excluded_original.contains(p) {
-                    return false;
-                }
-                in_list |= self.original.contains(p);
-            }
-            in_list
-        };
         // a folder newly left out is fine only where it didn't sync anyway (ticking a folder inside a left-out one leaves
         // out its neighbours, which were out already)
         self.original.iter().all(|s| self.covered(s))
             && self
                 .excluded
                 .keys()
-                .all(|e| self.excluded_original.contains(e) || !was_covered(e))
+                .all(|e| self.excluded_original.contains(e) || !self.covered_before(e))
+    }
+
+    /// Whether `path` synced as loaded: a folder ticked at or above it, none left out at or above it.
+    fn covered_before(&self, path: &str) -> bool {
+        let mut in_list = false;
+        for p in at_and_above(path) {
+            if self.excluded_original.contains(p) {
+                return false;
+            }
+            in_list |= self.original.contains(p);
+        }
+        in_list
+    }
+
+    /// The folders that sync now and didn't as loaded: newly ticked ones, and left-out ones ticked again.
+    fn newly_added(&self) -> Vec<&str> {
+        self.selected
+            .iter()
+            .chain(self.excluded_original.iter())
+            .map(String::as_str)
+            .filter(|p| self.covered(p) && !self.covered_before(p))
+            .collect()
     }
 
     /// The sync_list this tree stands for: the client wants exclusions before inclusions.
@@ -2676,7 +2688,13 @@ fn folders_apply(ctx: &Shared) {
     };
     // adding folders only: the full resync the client needs can start straight away (a dry run would scan everything
     // once more just to say "nothing goes"); anything else is shown first
-    let dry_run = !adds_only(&ctx.borrow().tree, ui.get_f_sync_all(), root_files);
+    let dry_run = !adds_only(
+        &ctx.borrow().tree,
+        ui.get_f_sync_all(),
+        root_files,
+        resync || ui.get_f_space_warn(),
+        |path| has_unsynced_local_items(&ctx.borrow().tree, &acc.sync_dir, path),
+    );
     let config = root_files
         .map(|r| vec![("sync_root_files".to_string(), r.then(|| "true".to_string()))])
         .unwrap_or_default();
@@ -2695,10 +2713,44 @@ fn folders_apply(ctx: &Shared) {
 }
 
 /// Whether the Folders tab's edits only add folders to an existing folder list (no "Sync everything" either way, the
-/// files at the top unchanged, nothing unticked).
-/// `root_files`: the new "files at the top" choice, when it changed.
-fn adds_only(tree: &Tree, sync_all: bool, root_files: Option<bool>) -> bool {
-    !sync_all && !tree.sync_all_original && root_files.is_none() && tree.only_adds()
+/// files at the top unchanged, nothing unticked), so they can start without a dry run.
+/// `root_files`: the new "files at the top" choice, when it changed. `show_first`: something else asks for the dry run
+/// (the sync engine wants a resync of its own, or the new folders may not fit on the disk). `has_local`: whether a newly
+/// added folder already holds things on this computer that didn't sync (the resync would upload them or make conflict
+/// copies, so the dry run shows that first).
+fn adds_only(
+    tree: &Tree,
+    sync_all: bool,
+    root_files: Option<bool>,
+    show_first: bool,
+    has_local: impl Fn(&str) -> bool,
+) -> bool {
+    !sync_all
+        && !tree.sync_all_original
+        && root_files.is_none()
+        && !show_first
+        && tree.only_adds()
+        && !tree.newly_added().into_iter().any(has_local)
+}
+
+/// Whether the folder `path` (as in the tree, "/A/B") holds anything on this computer that didn't sync before. Anything
+/// that can't be read counts as holding something.
+fn has_unsynced_local_items(tree: &Tree, sync_dir: &Path, path: &str) -> bool {
+    let dir = sync_dir.join(path.trim_start_matches('/'));
+    let entries = match fs::read_dir(&dir) {
+        Ok(e) => e,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return false,
+        Err(_) => return true,
+    };
+    entries.into_iter().any(|e| {
+        let Ok(e) = e else { return true };
+        let name = e.file_name();
+        let Some(name) = name.to_str() else {
+            return true;
+        };
+        // a folder that synced already (the rule moved up to its parent) is not new
+        !(e.file_type().is_ok_and(|t| t.is_dir()) && tree.covered_before(&format!("{path}/{name}")))
+    })
 }
 
 // ---------------------------------------------------------------- resync preview
@@ -7888,20 +7940,62 @@ mod tests {
 
     #[test]
     fn only_folder_additions_skip_the_dry_run() {
+        let none = |_: &str| false;
         let mut t = loaded(&["/Docs"], &[]);
         t.click("/Pics");
-        assert!(adds_only(&t, false, None));
+        assert!(adds_only(&t, false, None, false, none));
         // the top files switched on or off as well: shown first
-        assert!(!adds_only(&t, false, Some(true)));
-        assert!(!adds_only(&t, false, Some(false)));
+        assert!(!adds_only(&t, false, Some(true), false, none));
+        assert!(!adds_only(&t, false, Some(false), false, none));
         // "Sync everything" switched on (the whole account comes down) or off: shown first
-        assert!(!adds_only(&t, true, None));
+        assert!(!adds_only(&t, true, None, false, none));
         let mut was_all = loaded(&["/Docs"], &[]);
         was_all.sync_all_original = true;
-        assert!(!adds_only(&was_all, false, None));
+        assert!(!adds_only(&was_all, false, None, false, none));
+        // the sync engine wants a resync of its own, or the new folders may not fit: shown first
+        assert!(!adds_only(&t, false, None, true, none));
+        // the new folder already has things on this computer: shown first; only the new folder is looked at
+        assert!(!adds_only(&t, false, None, false, |p: &str| p == "/Pics"));
+        assert!(adds_only(&t, false, None, false, |p: &str| p == "/Docs"));
         // something unticked: shown first
         t.click("/Docs");
-        assert!(!adds_only(&t, false, None));
+        assert!(!adds_only(&t, false, None, false, none));
+    }
+
+    #[test]
+    fn the_newly_added_folders_are_found() {
+        let mut t = loaded(&["/Docs"], &["/Docs/Old"]);
+        t.click("/Pics");
+        t.click("/Docs/Old");
+        let mut added = t.newly_added();
+        added.sort();
+        assert_eq!(added, ["/Docs/Old", "/Pics"]);
+        // the rule moving up to the parent: the parent is new, the child synced already
+        let mut t = loaded(&["/Docs/Work"], &[]);
+        t.click("/Docs");
+        assert_eq!(t.newly_added(), ["/Docs"]);
+    }
+
+    #[test]
+    fn local_items_in_a_newly_added_folder_are_found() {
+        let dir = std::env::temp_dir().join(format!("dd-local-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("Docs/Work")).unwrap();
+        fs::create_dir_all(dir.join("Empty")).unwrap();
+        let mut t = loaded(&["/Docs/Work"], &[]);
+        t.click("/Docs");
+        // only the folder that synced already: nothing new
+        assert!(!has_unsynced_local_items(&t, &dir, "/Docs"));
+        // not on this computer, or empty: nothing
+        assert!(!has_unsynced_local_items(&t, &dir, "/Missing"));
+        assert!(!has_unsynced_local_items(&t, &dir, "/Empty"));
+        // a file or another folder next to it: something
+        fs::write(dir.join("Docs/notes.txt"), "x").unwrap();
+        assert!(has_unsynced_local_items(&t, &dir, "/Docs"));
+        fs::remove_file(dir.join("Docs/notes.txt")).unwrap();
+        fs::create_dir_all(dir.join("Docs/Old")).unwrap();
+        assert!(has_unsynced_local_items(&t, &dir, "/Docs"));
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

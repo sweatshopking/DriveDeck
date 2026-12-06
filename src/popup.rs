@@ -948,8 +948,11 @@ fn fit_panel(w: &slint::winit_030::winit::window::Window, room: i32) -> i32 {
         return h;
     }
     debug(&format!("too tall for the screen: {h} -> {room}"));
-    let _ = w.request_inner_size(PhysicalSize::new(w.inner_size().width, room as u32));
-    room
+    // the size it got when the change was made at once (it may be held at a minimum); else the room asked for
+    match w.request_inner_size(PhysicalSize::new(w.inner_size().width, room as u32)) {
+        Some(got) => got.height as i32 + (h - w.inner_size().height as i32),
+        None => room,
+    }
 }
 
 /// Wayland without KWin: the desktop places the panel, but it can still be made to fit.

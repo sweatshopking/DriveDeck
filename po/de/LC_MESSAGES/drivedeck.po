@@ -2633,7 +2633,7 @@ msgid "Couldn't safely prepare the preview because {} couldn't be read: {}"
 msgstr "Die Vorschau konnte nicht sicher vorbereitet werden, weil {} nicht gelesen werden konnte: {}"
 
 msgid "Adding the folders. You are only adding folders, so there is no dry run first: syncing starts in a moment. Large accounts can take several minutes."
-msgstr "Die Ordner werden hinzugefügt. Da Sie nur Ordner hinzufügen, gibt es vorher keinen Probelauf: Die Synchronisierung beginnt gleich. Bei großen Konten kann das einige Minuten dauern."
+msgstr "Die Ordner werden hinzugefügt. Da du nur Ordner hinzufügst, gibt es vorher keinen Probelauf: Die Synchronisierung beginnt gleich. Bei großen Konten kann das einige Minuten dauern."
 
 msgid "Checking what a full resync would do. Nothing is changed while this runs — it's a dry run. Large accounts can take several minutes."
 msgstr "Es wird geprüft, was ein vollständiger Neuabgleich bewirken würde. Dabei wird nichts geändert – es ist ein Probelauf. Bei großen Konten kann das einige Minuten dauern."

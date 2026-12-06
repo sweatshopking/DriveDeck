@@ -3810,6 +3810,9 @@ export component PopupPanel inherits Window {
     // itself makes it shorter (see popup.rs), and the lists show fewer rows
     preferred-height: 600px;
     max-height: 600px;
+    // fixed, not the lists' own: a window manager that keeps windows at their minimum would
+    // otherwise refuse the shrink before `short` can make the lists smaller (issue #8)
+    min-height: 300px;
     // set on a change, not bound: the lists' heights feed the window's size
     property <bool> short;
     changed height => {
