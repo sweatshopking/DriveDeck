@@ -94,6 +94,15 @@ sync client, syncing issues should go to the original app, which is linked above
   </tr>
 </table>
 
+## New in 1.7.6
+
+- **Adding folders is quicker.** When your changes in the *Folders* tab only add folders, syncing
+  starts straight away instead of first doing a dry run that scans your whole OneDrive. The safety
+  copy and the other safety steps are the same. If you untick a folder or change anything else,
+  you still see what would happen first.
+- **The tray panel fits small screens.** On a short screen, or with a large display scale, the
+  panel now fits on the screen instead of running off the bottom.
+
 ## New in 1.7.5
 
 - **New folders on this computer can be ticked.** The *Folders* tab now also lists folders that are
