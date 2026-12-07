@@ -2575,6 +2575,19 @@ fn apply_action(has_edits: bool, needs_resync: bool) -> ApplyAction {
 }
 
 /// Whether the account on screen is waiting for a full resync.
+/// Whether the account is syncing normally (up to date, or syncing now). Otherwise (signed out, an error, stopped) a
+/// change goes through the dry run, which finds a sync engine that can't run and puts the old settings back.
+fn syncing_normally(c: &Ctx) -> bool {
+    let Some(key) = c.current.as_deref() else {
+        return false;
+    };
+    c.accounts
+        .iter()
+        .position(|a| a.key() == key)
+        .and_then(|i| c.statuses.get(i))
+        .is_some_and(|s| matches!(s.phase, Phase::UpToDate | Phase::Syncing))
+}
+
 fn needs_resync(c: &Ctx) -> bool {
     let Some(key) = c.current.as_deref() else {
         return false;
@@ -2693,6 +2706,7 @@ fn folders_apply(ctx: &Shared) {
         ui.get_f_sync_all(),
         root_files,
         resync
+            || !syncing_normally(&ctx.borrow())
             || ui.get_f_space_warn()
             || !new_folders_fit(&ctx.borrow().tree, core::free_space(&acc.sync_dir)),
         |path| has_unsynced_local_items(&ctx.borrow().tree, &acc.sync_dir, path),

@@ -3809,14 +3809,31 @@ export component PopupPanel inherits Window {
     // 600px where there's room; on a short screen (or with big text) the desktop or the panel
     // itself makes it shorter (see popup.rs), and the lists show fewer rows
     preferred-height: 600px;
-    max-height: 600px;
-    // fixed, not the lists' own: a window manager that keeps windows at their minimum would
-    // otherwise refuse the shrink before `short` can make the lists smaller (issue #8)
-    min-height: 300px;
+    // Without KWin the height is pinned (smallest = largest), so a tiling window manager floats
+    // the panel, and popup.rs lowers it to fit a short screen. With KWin its script makes it fit:
+    // the smallest height is fixed then, not the lists' own, so the shrink can't be refused
+    // before `short` makes the lists smaller (issue #8).
+    in property <bool> pinned;
+    in property <length> fit-height: 600px;
+    max-height: pinned ? fit-height : 600px;
+    min-height: pinned ? fit-height : 300px;
     // set on a change, not bound: the lists' heights feed the window's size
     property <bool> short;
+    // what the full layout needs (as the layout below, with each list at its full count): more than
+    // the window has, as with an update, several accounts, files not synced and transfers all at
+    // once, and the short layout is used even at full height
+    property <length> full-need: 2 * 14px + hdr.preferred-height + 10px
+        + (root.update != "" ? 48px + 10px : 0px)
+        + max(1, min(3, root.accounts.length)) * root.acc-row-h + 2px + 10px
+        + (root.blocked.length > 0 ? tr-title.preferred-height + 10px + min(2, root.blocked.length) * 50px + 2px + 10px : 0px)
+        + tr-title.preferred-height + 10px
+        + (root.transfers.length == 0 ? 40px : min(3, root.transfers.length) * 50px + 2px) + 10px
+        + rec-head.preferred-height + 10px + 102px + 10px + btns.preferred-height;
     changed height => {
-        self.short = self.height < 560px;
+        self.short = self.height < max(560px, self.full-need);
+    }
+    changed full-need => {
+        self.short = self.height < max(560px, self.full-need);
     }
     // rounded corners only where the window can be see-through (a compositor; always on Wayland)
     in property <bool> rounded;
@@ -3828,7 +3845,7 @@ export component PopupPanel inherits Window {
         Theme.dark = self.dark;
     }
     init => {
-        self.short = self.height < 560px;
+        self.short = self.height < max(560px, self.full-need);
         Palette.color-scheme = self.dark ? ColorScheme.dark : ColorScheme.light;
         Theme.dark = self.dark;
     }
@@ -3891,7 +3908,7 @@ export component PopupPanel inherits Window {
                 spacing: 10px;
 
                 // ---- header
-                HorizontalLayout {
+                hdr := HorizontalLayout {
                     spacing: 10px;
                     Image {
                         width: 30px;
@@ -4062,7 +4079,7 @@ export component PopupPanel inherits Window {
                 }
 
                 // ---- syncing now
-                SectionTitle {
+                tr-title := SectionTitle {
                     text: root.transfers.length == 0 ? @tr("Syncing now") : @tr("Syncing now (") + root.transfers.length + ")";
                 }
                 tr := FileList {
@@ -4079,7 +4096,7 @@ export component PopupPanel inherits Window {
                 }
 
                 // ---- recent
-                HorizontalLayout {
+                rec-head := HorizontalLayout {
                     spacing: 8px;
                     SectionTitle {
                         text: @tr("Recent files");
@@ -4112,7 +4129,7 @@ export component PopupPanel inherits Window {
                 }
 
                 // ---- footer
-                HorizontalLayout {
+                btns := HorizontalLayout {
                     spacing: 8px;
                     folder-btn := Button {
                         text: @tr("Open folder");

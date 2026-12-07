@@ -939,30 +939,30 @@ fn screen_for(
         .or_else(|| w.available_monitors().next())
 }
 
-/// Makes the panel shorter when it wouldn't fit `room`; returns the height it now has.
-fn fit_panel(w: &slint::winit_030::winit::window::Window, room: i32) -> i32 {
+/// Makes the panel shorter when it wouldn't fit `room`; returns the height it now has. The height is pinned (the
+/// window's smallest and largest height are the same), so a window manager takes it as it is and a tiling one still
+/// floats it.
+fn fit_panel(w: &slint::winit_030::winit::window::Window, ui: &PopupPanel, room: i32) -> i32 {
     use slint::winit_030::winit::dpi::PhysicalSize;
-    let size = w.outer_size();
-    let h = size.height as i32;
+    let h = w.outer_size().height as i32;
     if room <= 0 || h <= room {
         return h;
     }
-    debug(&format!("too tall for the screen: {h} -> {room}"));
-    let inner = w.inner_size();
-    // the size it got when the change was made at once; else the room asked for, but never under the panel's
-    // smallest height (app.slint's min-height), which the window can't go below
-    match w.request_inner_size(PhysicalSize::new(inner.width, room as u32)) {
-        Some(got) => got.height as i32 + (h - inner.height as i32),
-        None => room.max((PANEL_MIN_HEIGHT * w.scale_factor()).ceil() as i32),
-    }
+    let scale = w.scale_factor();
+    // never under the panel's smallest height
+    let target = room.max((PANEL_MIN_HEIGHT * scale).ceil() as i32);
+    debug(&format!("too tall for the screen: {h} -> {target}"));
+    ui.set_fit_height((target as f64 / scale) as f32);
+    let _ = w.request_inner_size(PhysicalSize::new(w.inner_size().width, target as u32));
+    target
 }
 
-/// The panel's smallest height in logical pixels: the min-height in app.slint
+/// The panel's smallest height in logical pixels (the fitted height never goes below it)
 const PANEL_MIN_HEIGHT: f64 = 300.0;
 
 /// Wayland without KWin: the desktop places the panel, but it can still be made to fit. With several screens only once
 /// the window is on one (before that the list's order says nothing about where it opens): returns whether it was done.
-fn fit_on_wayland(w: &slint::winit_030::winit::window::Window) -> bool {
+fn fit_on_wayland(w: &slint::winit_030::winit::window::Window, ui: &PopupPanel) -> bool {
     // with one screen there's no doubt
     let only = || {
         let mut all = w.available_monitors();
@@ -972,17 +972,31 @@ fn fit_on_wayland(w: &slint::winit_030::winit::window::Window) -> bool {
         return false;
     };
     let room = room_for_panel(None, 0, mon.size().height as i32, mon.scale_factor());
-    fit_panel(w, room);
+    fit_panel(w, ui, room);
     true
 }
 
 /// Elsewhere on X11 the window can be moved by itself: next to the click, inside its screen,
 /// and no taller than the room there. Without a click it's only made to fit.
 /// Called with the real window, which only exists once the event loop runs.
-fn place_on_x11(w: &slint::winit_030::winit::window::Window, at: Option<(i32, i32)>) {
+fn place_on_x11(
+    w: &slint::winit_030::winit::window::Window,
+    ui: &PopupPanel,
+    at: Option<(i32, i32)>,
+) {
     use slint::winit_030::winit::dpi::PhysicalPosition;
+    // the room on the shortest screen: for a panel the window manager puts on a screen we can't know yet
+    let shortest = || {
+        w.available_monitors()
+            .map(|m| room_for_panel(None, 0, m.size().height as i32, m.scale_factor()))
+            .min()
+    };
     let Some(mon) = screen_for(w, at) else {
-        debug("no screen to place the panel on");
+        // a click on no screen (at its very edge, say): it can't be placed by it, but it must still fit
+        debug("no screen at the click: fitted to the shortest screen");
+        if let Some(room) = shortest() {
+            fit_panel(w, ui, room);
+        }
         return;
     };
     let (mp, ms) = (mon.position(), mon.size());
@@ -990,13 +1004,9 @@ fn place_on_x11(w: &slint::winit_030::winit::window::Window, at: Option<(i32, i3
     let room = match at {
         Some((_, y)) => room_for_panel(Some(y), mp.y, ms.height as i32, scale),
         // no click: the window manager puts it on a screen we can't know yet, so it must fit the shortest
-        None => w
-            .available_monitors()
-            .map(|m| room_for_panel(None, 0, m.size().height as i32, m.scale_factor()))
-            .min()
-            .unwrap_or(room_for_panel(None, 0, ms.height as i32, scale)),
+        None => shortest().unwrap_or(room_for_panel(None, 0, ms.height as i32, scale)),
     };
-    let h_ = fit_panel(w, room);
+    let h_ = fit_panel(w, ui, room);
     let Some((x, y)) = at else {
         return;
     };
@@ -1294,8 +1304,11 @@ pub fn run(at: Option<(i32, i32)>) {
     } else {
         None
     };
-    // Without KWin: placed (on X11) and made to fit the screen by us, once the window exists
+    // Without KWin: placed (on X11) and made to fit the screen by us, once the window exists. Its height is pinned
+    // meanwhile, so a tiling window manager floats it (KWin's script sizes it itself)
     let mut fit_pending = kwin_script.is_none();
+    ui.set_pinned(fit_pending);
+    let fit_ui = ui.as_weak();
 
     // closes once it has had focus and loses it (a click elsewhere, another window opening)
     static FOCUSED: AtomicBool = AtomicBool::new(false);
@@ -1310,9 +1323,16 @@ pub fn run(at: Option<(i32, i32)>) {
             if std::mem::take(&mut fit_pending) {
                 if wayland {
                     // tried again on later events until the window is on a screen
-                    fit_pending = !w.with_winit_window(fit_on_wayland).unwrap_or(true);
+                    fit_pending = match fit_ui.upgrade() {
+                        Some(ui) => !w
+                            .with_winit_window(|ww| fit_on_wayland(ww, &ui))
+                            .unwrap_or(true),
+                        None => false,
+                    };
                 } else {
-                    w.with_winit_window(|ww| place_on_x11(ww, at));
+                    if let Some(ui) = fit_ui.upgrade() {
+                        w.with_winit_window(|ww| place_on_x11(ww, &ui, at));
+                    }
                 }
             }
             w.with_winit_window(crate::activation::track);

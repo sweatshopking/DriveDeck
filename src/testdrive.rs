@@ -179,6 +179,14 @@ impl Driven for PopupPanel {
                 let many: Vec<PanelAccount> = (0..i).map(|_| first.clone()).collect();
                 self.set_accounts(ModelRc::new(VecModel::from(many)));
             }
+            "blocked_n" => {
+                use slint::{Model, ModelRc, VecModel};
+                let Some(first) = self.get_blocked().row_data(0) else {
+                    return false;
+                };
+                let many: Vec<PanelFile> = (0..i).map(|_| first.clone()).collect();
+                self.set_blocked(ModelRc::new(VecModel::from(many)));
+            }
             _ => return false,
         }
         true
