@@ -878,7 +878,9 @@ fn place_with_kwin(at: Option<(i32, i32)>) -> Option<String> {
         const m = 8;
         const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
         // a short screen (or big text): no taller than the free space, the lists show fewer rows
-        const h = Math.min(g.height, area.height - 2 * m);
+        // but never below the window's own smallest height, which KWin keeps to
+        const min = w.minSize ? w.minSize.height : 0;
+        const h = Math.max(Math.min(g.height, area.height - 2 * m), min);
         const x = clamp({px} - g.width / 2, area.x + m, area.x + area.width - g.width - m);
         const y = clamp({py} - h / 2, area.y + m, area.y + area.height - h - m);
         w.frameGeometry = {{ x: x, y: y, width: g.width, height: h }};
@@ -1324,9 +1326,10 @@ pub fn run(at: Option<(i32, i32)>) {
                 if wayland {
                     // tried again on later events until the window is on a screen
                     fit_pending = match fit_ui.upgrade() {
+                        // no window to look at yet: next time
                         Some(ui) => !w
                             .with_winit_window(|ww| fit_on_wayland(ww, &ui))
-                            .unwrap_or(true),
+                            .unwrap_or(false),
                         None => false,
                     };
                 } else {

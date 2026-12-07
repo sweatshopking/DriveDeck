@@ -178,14 +178,7 @@ impl Tree {
 
     /// Whether `path` synced as loaded: a folder ticked at or above it, none left out at or above it.
     fn covered_before(&self, path: &str) -> bool {
-        let mut in_list = false;
-        for p in at_and_above(path) {
-            if self.excluded_original.contains(p) {
-                return false;
-            }
-            in_list |= self.original.contains(p);
-        }
-        in_list
+        covered_in(&self.original, &self.excluded_original, path)
     }
 
     /// The folders that sync now and didn't as loaded: newly ticked ones, and left-out ones ticked again.
@@ -280,6 +273,19 @@ impl Tree {
 }
 
 /// `path`, then each folder above it, down to the top-level one ("/A/B/C", "/A/B", "/A").
+/// Whether `path` is in what syncs with these ticked and left-out folders: one ticked at or above it, none left out
+/// at or above it.
+fn covered_in(selected: &BTreeSet<String>, excluded: &BTreeSet<String>, path: &str) -> bool {
+    let mut in_list = false;
+    for p in at_and_above(path) {
+        if excluded.contains(p) {
+            return false;
+        }
+        in_list |= selected.contains(p);
+    }
+    in_list
+}
+
 fn at_and_above(path: &str) -> impl Iterator<Item = &str> {
     let mut next = Some(path);
     std::iter::from_fn(move || {
@@ -2574,7 +2580,6 @@ fn apply_action(has_edits: bool, needs_resync: bool) -> ApplyAction {
     }
 }
 
-/// Whether the account on screen is waiting for a full resync.
 /// Whether the account is syncing normally (up to date, or syncing now). Otherwise (signed out, an error, stopped) a
 /// change goes through the dry run, which finds a sync engine that can't run and puts the old settings back.
 fn syncing_normally(c: &Ctx) -> bool {
@@ -2588,6 +2593,7 @@ fn syncing_normally(c: &Ctx) -> bool {
         .is_some_and(|s| matches!(s.phase, Phase::UpToDate | Phase::Syncing))
 }
 
+/// Whether the account on screen is waiting for a full resync.
 fn needs_resync(c: &Ctx) -> bool {
     let Some(key) = c.current.as_deref() else {
         return false;
@@ -2699,31 +2705,53 @@ fn folders_apply(ctx: &Shared) {
         }
         _ => return,
     };
-    // adding folders only: the full resync the client needs can start straight away (a dry run would scan everything
-    // once more just to say "nothing goes"); anything else is shown first
-    let dry_run = !adds_only(
-        &ctx.borrow().tree,
-        ui.get_f_sync_all(),
-        root_files,
-        resync
-            || !syncing_normally(&ctx.borrow())
-            || ui.get_f_space_warn()
-            || !new_folders_fit(&ctx.borrow().tree, core::free_space(&acc.sync_dir)),
-        |path| has_unsynced_local_items(&ctx.borrow().tree, &acc.sync_dir, path),
-    );
     let config = root_files
         .map(|r| vec![("sync_root_files".to_string(), r.then(|| "true".to_string()))])
         .unwrap_or_default();
-    start_preview(
-        ctx,
-        &acc,
-        &crate::tr!("Change synced folders"),
-        PreviewChange {
-            sync_list: Some(lines),
-            config,
-            mode: PreviewMode::Resync,
-            dry_run,
-            note: String::new(),
+    let change = |dry_run| PreviewChange {
+        sync_list: Some(lines),
+        config,
+        mode: PreviewMode::Resync,
+        dry_run,
+        note: String::new(),
+    };
+    // adding folders only: the full resync the client needs can start straight away (a dry run would scan everything
+    // once more just to say "nothing goes"); anything else is shown first
+    let maybe = adds_only(
+        &ctx.borrow().tree,
+        ui.get_f_sync_all(),
+        root_files,
+        resync || !syncing_normally(&ctx.borrow()) || ui.get_f_space_warn(),
+        |_| false,
+    );
+    let title = crate::tr!("Change synced folders");
+    let size = new_folders_size(&ctx.borrow().tree);
+    if !maybe || size.is_none() {
+        start_preview(ctx, &acc, &title, change(true));
+        return;
+    }
+    // the disk checks (free space, what's already there) in the background: the folder may be on a slow or stuck drive
+    static CHECKING: AtomicBool = AtomicBool::new(false);
+    if CHECKING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let t = &ctx.borrow().tree;
+    let added: Vec<String> = t.newly_added().into_iter().map(String::from).collect();
+    let (selected, excluded) = (t.original.clone(), t.excluded_original.clone());
+    let check_acc = acc.clone();
+    bg(
+        move || {
+            core::drive_missing(&check_acc).is_none()
+                && size.is_some_and(|n| fits_with_room(n, core::free_space(&check_acc.sync_dir)))
+                && !added.iter().any(|p| {
+                    local_items_in(&check_acc.sync_dir, p, &|q| {
+                        covered_in(&selected, &excluded, q)
+                    })
+                })
+        },
+        move |ctx, go| {
+            CHECKING.store(false, Ordering::SeqCst);
+            start_preview(ctx, &acc, &title, change(!go));
         },
     );
 }
@@ -2749,10 +2777,15 @@ fn adds_only(
         && !tree.newly_added().into_iter().any(has_local)
 }
 
+#[cfg(test)]
 /// Whether every newly added folder's size is known and they all fit in `free` (bytes free where they'll go, None when
 /// that can't be read). Anything unknown counts as not fitting, so the dry run shows it first.
 fn new_folders_fit(tree: &Tree, free: Option<u64>) -> bool {
-    let Some(free) = free else { return false };
+    new_folders_size(tree).is_some_and(|n| fits_with_room(n, free))
+}
+
+/// What the newly added folders hold in all, or None when a size isn't known.
+fn new_folders_size(tree: &Tree) -> Option<u64> {
     let mut total: u64 = 0;
     for p in tree.newly_added() {
         let (parent, name) = p.rsplit_once('/').unwrap_or(("", p));
@@ -2762,19 +2795,27 @@ fn new_folders_fit(tree: &Tree, free: Option<u64>) -> bool {
             .get(parent)
             .and_then(|kids| kids.iter().find(|e| e.name == name))
             .and_then(|e| e.size);
-        match size {
-            Some(size) => total = total.saturating_add(size),
-            None => return false,
-        }
+        total = total.saturating_add(size?);
     }
-    // with room to spare: a nearly full disk still gets the dry run and its space warning
-    total.saturating_add((total / 20).max(1 << 30)) <= free
+    Some(total)
 }
 
+/// Whether `total` bytes fit in `free` (None: not known) with room to spare: a nearly full disk still gets the dry run
+/// and its space warning.
+fn fits_with_room(total: u64, free: Option<u64>) -> bool {
+    free.is_some_and(|free| total.saturating_add((total / 20).max(1 << 30)) <= free)
+}
+
+#[cfg(test)]
 /// Whether the folder `path` (as in the tree, "/A/B") holds anything on this computer that didn't sync before. OneDrive
 /// ignores letter case and this computer doesn't, so a name on the way there that differs only in case ("docs" next to
 /// the online "Docs") counts too: the sync engine would meet it. Anything that can't be read counts as well.
 fn has_unsynced_local_items(tree: &Tree, sync_dir: &Path, path: &str) -> bool {
+    local_items_in(sync_dir, path, &|p| tree.covered_before(p))
+}
+
+/// As has_unsynced_local_items, with `covered_before` telling which folders synced before.
+fn local_items_in(sync_dir: &Path, path: &str, covered_before: &dyn Fn(&str) -> bool) -> bool {
     let mut dir = sync_dir.to_path_buf();
     for part in path.split('/').filter(|p| !p.is_empty()) {
         let kids = match fs::read_dir(&dir) {
@@ -2812,7 +2853,7 @@ fn has_unsynced_local_items(tree: &Tree, sync_dir: &Path, path: &str) -> bool {
             return true;
         };
         // a folder that synced already (the rule moved up to its parent) is not new
-        !(e.file_type().is_ok_and(|t| t.is_dir()) && tree.covered_before(&format!("{path}/{name}")))
+        !(e.file_type().is_ok_and(|t| t.is_dir()) && covered_before(&format!("{path}/{name}")))
     })
 }
 
