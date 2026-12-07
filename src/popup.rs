@@ -941,22 +941,45 @@ fn screen_for(
         .or_else(|| w.available_monitors().next())
 }
 
-/// Makes the panel shorter when it wouldn't fit `room`; returns the height it now has. The height is pinned (the
-/// window's smallest and largest height are the same), so a window manager takes it as it is and a tiling one still
-/// floats it.
-fn fit_panel(w: &slint::winit_030::winit::window::Window, ui: &PopupPanel, room: i32) -> i32 {
-    use slint::winit_030::winit::dpi::PhysicalSize;
-    let h = w.outer_size().height as i32;
-    if room <= 0 || h <= room {
-        return h;
+/// The room (physical pixels) and scale of the screen with the least room in logical pixels: for a panel the desktop
+/// may put on any of them.
+fn shortest_room(w: &slint::winit_030::winit::window::Window) -> Option<(i32, f64)> {
+    w.available_monitors()
+        .map(|m| {
+            let scale = m.scale_factor();
+            (
+                room_for_panel(None, 0, m.size().height as i32, scale),
+                scale,
+            )
+        })
+        .min_by(|a, b| (a.0 as f64 / a.1).total_cmp(&(b.0 as f64 / b.1)))
+}
+
+/// Makes the panel shorter when it wouldn't fit `room` (physical pixels on a screen of scale `scale`); returns the
+/// height it now has there. Worked out in logical pixels, which stay the same when the window moves to a screen with
+/// another scale. The height is pinned (the window's smallest and largest height are the same), so a window manager
+/// takes it as it is and a tiling one still floats it.
+fn fit_panel(
+    w: &slint::winit_030::winit::window::Window,
+    ui: &PopupPanel,
+    room: i32,
+    scale: f64,
+) -> i32 {
+    use slint::winit_030::winit::dpi::LogicalSize;
+    let now = w.outer_size().height as f64 / w.scale_factor();
+    let room = room as f64 / scale;
+    if room <= 0.0 || now <= room {
+        return (now * scale).round() as i32;
     }
-    let scale = w.scale_factor();
     // never under the panel's smallest height
-    let target = room.max((PANEL_MIN_HEIGHT * scale).ceil() as i32);
-    debug(&format!("too tall for the screen: {h} -> {target}"));
-    ui.set_fit_height((target as f64 / scale) as f32);
-    let _ = w.request_inner_size(PhysicalSize::new(w.inner_size().width, target as u32));
-    target
+    let target = room.max(PANEL_MIN_HEIGHT);
+    debug(&format!(
+        "too tall for the screen: {now:.0} -> {target:.0} (logical)"
+    ));
+    ui.set_fit_height(target as f32);
+    let width = w.inner_size().width as f64 / w.scale_factor();
+    let _ = w.request_inner_size(LogicalSize::new(width, target));
+    (target * scale).round() as i32
 }
 
 /// The panel's smallest height in logical pixels (the fitted height never goes below it)
@@ -967,21 +990,16 @@ const PANEL_MIN_HEIGHT: f64 = 300.0;
 /// opens. Returns whether it was done (false: no screens listed yet).
 fn fit_on_wayland(w: &slint::winit_030::winit::window::Window, ui: &PopupPanel) -> bool {
     let room = match w.current_monitor() {
-        Some(mon) => Some(room_for_panel(
-            None,
-            0,
-            mon.size().height as i32,
+        Some(mon) => Some((
+            room_for_panel(None, 0, mon.size().height as i32, mon.scale_factor()),
             mon.scale_factor(),
         )),
-        None => w
-            .available_monitors()
-            .map(|m| room_for_panel(None, 0, m.size().height as i32, m.scale_factor()))
-            .min(),
+        None => shortest_room(w),
     };
-    let Some(room) = room else {
+    let Some((room, scale)) = room else {
         return false;
     };
-    fit_panel(w, ui, room);
+    fit_panel(w, ui, room, scale);
     true
 }
 
@@ -994,28 +1012,27 @@ fn place_on_x11(
     at: Option<(i32, i32)>,
 ) {
     use slint::winit_030::winit::dpi::PhysicalPosition;
-    // the room on the shortest screen: for a panel the window manager puts on a screen we can't know yet
-    let shortest = || {
-        w.available_monitors()
-            .map(|m| room_for_panel(None, 0, m.size().height as i32, m.scale_factor()))
-            .min()
-    };
     let Some(mon) = screen_for(w, at) else {
         // a click on no screen (at its very edge, say): it can't be placed by it, but it must still fit
         debug("no screen at the click: fitted to the shortest screen");
-        if let Some(room) = shortest() {
-            fit_panel(w, ui, room);
+        if let Some((room, scale)) = shortest_room(w) {
+            fit_panel(w, ui, room, scale);
         }
         return;
     };
     let (mp, ms) = (mon.position(), mon.size());
     let scale = mon.scale_factor();
-    let room = match at {
-        Some((_, y)) => room_for_panel(Some(y), mp.y, ms.height as i32, scale),
+    let (room, room_scale) = match at {
+        Some((_, y)) => (
+            room_for_panel(Some(y), mp.y, ms.height as i32, scale),
+            scale,
+        ),
         // no click: the window manager puts it on a screen we can't know yet, so it must fit the shortest
-        None => shortest().unwrap_or(room_for_panel(None, 0, ms.height as i32, scale)),
+        None => {
+            shortest_room(w).unwrap_or((room_for_panel(None, 0, ms.height as i32, scale), scale))
+        }
     };
-    let h_ = fit_panel(w, ui, room);
+    let h_ = fit_panel(w, ui, room, room_scale);
     let Some((x, y)) = at else {
         return;
     };

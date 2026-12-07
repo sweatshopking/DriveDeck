@@ -2584,8 +2584,9 @@ fn apply_action(has_edits: bool, needs_resync: bool) -> ApplyAction {
     }
 }
 
-/// Whether the account is syncing normally (up to date, or syncing now). Otherwise (signed out, an error, stopped) a
-/// change goes through the dry run, which finds a sync engine that can't run and puts the old settings back.
+/// Whether the account is up to date. Otherwise (still syncing, signed out, an error, stopped) a change goes through the
+/// dry run: changes still on their way (a file deleted online, not yet here) would be lost to a resync without it, and
+/// a sync engine that can't run is found and the old settings put back.
 fn syncing_normally(c: &Ctx) -> bool {
     let Some(key) = c.current.as_deref() else {
         return false;
@@ -2594,7 +2595,7 @@ fn syncing_normally(c: &Ctx) -> bool {
         .iter()
         .position(|a| a.key() == key)
         .and_then(|i| c.statuses.get(i))
-        .is_some_and(|s| matches!(s.phase, Phase::UpToDate | Phase::Syncing))
+        .is_some_and(|s| s.phase == Phase::UpToDate)
 }
 
 /// Whether the account on screen is waiting for a full resync.
