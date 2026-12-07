@@ -962,18 +962,25 @@ fn fit_panel(w: &slint::winit_030::winit::window::Window, ui: &PopupPanel, room:
 /// The panel's smallest height in logical pixels (the fitted height never goes below it)
 const PANEL_MIN_HEIGHT: f64 = 300.0;
 
-/// Wayland without KWin: the desktop places the panel, but it can still be made to fit. With several screens only once
-/// the window is on one (before that the list's order says nothing about where it opens): returns whether it was done.
+/// Wayland without KWin: the desktop places the panel, but it can still be made to fit: to the screen it is on, or,
+/// while that isn't known (the desktop may not say before it shows), to the shortest screen, where it fits wherever it
+/// opens. Returns whether it was done (false: no screens listed yet).
 fn fit_on_wayland(w: &slint::winit_030::winit::window::Window, ui: &PopupPanel) -> bool {
-    // with one screen there's no doubt
-    let only = || {
-        let mut all = w.available_monitors();
-        all.next().filter(|_| all.next().is_none())
+    let room = match w.current_monitor() {
+        Some(mon) => Some(room_for_panel(
+            None,
+            0,
+            mon.size().height as i32,
+            mon.scale_factor(),
+        )),
+        None => w
+            .available_monitors()
+            .map(|m| room_for_panel(None, 0, m.size().height as i32, m.scale_factor()))
+            .min(),
     };
-    let Some(mon) = w.current_monitor().or_else(only) else {
+    let Some(room) = room else {
         return false;
     };
-    let room = room_for_panel(None, 0, mon.size().height as i32, mon.scale_factor());
     fit_panel(w, ui, room);
     true
 }

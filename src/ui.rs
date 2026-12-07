@@ -272,7 +272,6 @@ impl Tree {
     }
 }
 
-/// `path`, then each folder above it, down to the top-level one ("/A/B/C", "/A/B", "/A").
 /// Whether `path` is in what syncs with these ticked and left-out folders: one ticked at or above it, none left out
 /// at or above it.
 fn covered_in(selected: &BTreeSet<String>, excluded: &BTreeSet<String>, path: &str) -> bool {
@@ -286,6 +285,7 @@ fn covered_in(selected: &BTreeSet<String>, excluded: &BTreeSet<String>, path: &s
     in_list
 }
 
+/// `path`, then each folder above it, down to the top-level one ("/A/B/C", "/A/B", "/A").
 fn at_and_above(path: &str) -> impl Iterator<Item = &str> {
     let mut next = Some(path);
     std::iter::from_fn(move || {
@@ -2723,7 +2723,6 @@ fn folders_apply(ctx: &Shared) {
         ui.get_f_sync_all(),
         root_files,
         resync || !syncing_normally(&c) || ui.get_f_space_warn(),
-        |_| false,
     )
     .then(|| new_folders_size(t))
     .flatten()
@@ -2763,6 +2762,27 @@ struct SkipChecks {
 }
 
 impl SkipChecks {
+    /// As pass, on a thread of its own so a stuck drive can't hold up Cancel: None when cancelled, and false (a dry
+    /// run, which can be stopped) when the checks take more than 30 s.
+    fn pass_unless(self, cancelled: &AtomicBool) -> Option<bool> {
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(self.pass());
+        });
+        let started = std::time::Instant::now();
+        loop {
+            if cancelled.load(Ordering::SeqCst) {
+                return None;
+            }
+            match rx.recv_timeout(std::time::Duration::from_millis(200)) {
+                Ok(pass) => return Some(pass),
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+                    if started.elapsed() < std::time::Duration::from_secs(30) => {}
+                Err(_) => return Some(false),
+            }
+        }
+    }
+
     /// The drive is there, the folders fit with room to spare, and none of them already holds things on this computer.
     fn pass(&self) -> bool {
         let dir = &self.account.sync_dir;
@@ -2778,22 +2798,10 @@ impl SkipChecks {
 /// Whether the Folders tab's edits only add folders to an existing folder list (no "Sync everything" either way, the
 /// files at the top unchanged, nothing unticked), so they can start without a dry run.
 /// `root_files`: the new "files at the top" choice, when it changed. `show_first`: something else asks for the dry run
-/// (the sync engine wants a resync of its own, or the new folders may not fit on the disk). `has_local`: whether a newly
-/// added folder already holds things on this computer that didn't sync (the resync would upload them or make conflict
-/// copies, so the dry run shows that first).
-fn adds_only(
-    tree: &Tree,
-    sync_all: bool,
-    root_files: Option<bool>,
-    show_first: bool,
-    has_local: impl Fn(&str) -> bool,
-) -> bool {
-    !sync_all
-        && !tree.sync_all_original
-        && root_files.is_none()
-        && !show_first
-        && tree.only_adds()
-        && !tree.newly_added().into_iter().any(has_local)
+/// (the sync engine wants a resync of its own, or the new folders may not fit on the disk). The disk checks come later,
+/// off the window's thread (SkipChecks).
+fn adds_only(tree: &Tree, sync_all: bool, root_files: Option<bool>, show_first: bool) -> bool {
+    !sync_all && !tree.sync_all_original && root_files.is_none() && !show_first && tree.only_adds()
 }
 
 #[cfg(test)]
@@ -3291,9 +3299,16 @@ fn start_preview_ready(
                     .map_err(|e| crate::tr!("Couldn't write the settings: {}", e))?;
             }
             if !change.dry_run {
-                if change.checks.as_ref().is_none_or(SkipChecks::pass) {
-                    skipped.store(true, Ordering::SeqCst);
-                    return Ok(true);
+                match change
+                    .checks
+                    .map_or(Some(true), |c| c.pass_unless(&cancelled))
+                {
+                    Some(true) => {
+                        skipped.store(true, Ordering::SeqCst);
+                        return Ok(true);
+                    }
+                    Some(false) => {}
+                    None => return Ok(false),
                 }
                 // the checks want it shown first after all
                 let _ = slint::invoke_from_event_loop(|| {
@@ -3758,6 +3773,7 @@ fn preview_apply(ctx: &Shared) {
     };
     let ui = ctx.borrow().ui();
     ui.set_p_busy(true);
+    ui.set_p_applying(true);
     ui.set_p_can_apply(false);
     ui.set_p_live(ss(if p.mode == PreviewMode::Resync {
         "Making a safety copy, then starting…"
@@ -3770,6 +3786,7 @@ fn preview_apply(ctx: &Shared) {
         |ctx, result| {
             let ui = ctx.borrow().ui();
             ui.set_p_busy(false);
+            ui.set_p_applying(false);
             match result {
                 PreviewApplyResult::Started {
                     title,
@@ -8079,26 +8096,22 @@ mod tests {
 
     #[test]
     fn only_folder_additions_skip_the_dry_run() {
-        let none = |_: &str| false;
         let mut t = loaded(&["/Docs"], &[]);
         t.click("/Pics");
-        assert!(adds_only(&t, false, None, false, none));
+        assert!(adds_only(&t, false, None, false));
         // the top files switched on or off as well: shown first
-        assert!(!adds_only(&t, false, Some(true), false, none));
-        assert!(!adds_only(&t, false, Some(false), false, none));
+        assert!(!adds_only(&t, false, Some(true), false));
+        assert!(!adds_only(&t, false, Some(false), false));
         // "Sync everything" switched on (the whole account comes down) or off: shown first
-        assert!(!adds_only(&t, true, None, false, none));
+        assert!(!adds_only(&t, true, None, false));
         let mut was_all = loaded(&["/Docs"], &[]);
         was_all.sync_all_original = true;
-        assert!(!adds_only(&was_all, false, None, false, none));
+        assert!(!adds_only(&was_all, false, None, false));
         // the sync engine wants a resync of its own, or the new folders may not fit: shown first
-        assert!(!adds_only(&t, false, None, true, none));
-        // the new folder already has things on this computer: shown first; only the new folder is looked at
-        assert!(!adds_only(&t, false, None, false, |p: &str| p == "/Pics"));
-        assert!(adds_only(&t, false, None, false, |p: &str| p == "/Docs"));
+        assert!(!adds_only(&t, false, None, true));
         // something unticked: shown first
         t.click("/Docs");
-        assert!(!adds_only(&t, false, None, false, none));
+        assert!(!adds_only(&t, false, None, false));
     }
 
     #[test]
@@ -8136,6 +8149,63 @@ mod tests {
         set(&mut t, "/Music", Some(6 * gb));
         assert!(!new_folders_fit(&t, Some(10 * gb)));
         assert!(new_folders_fit(&t, Some(14 * gb)));
+    }
+
+    #[test]
+    fn a_left_out_folder_inside_a_newly_ticked_one_is_checked_too() {
+        // /Docs/Work synced with /Docs/Work/Tmp left out; ticking /Docs takes the left-out rule away
+        let mut t = loaded(&["/Docs/Work"], &["/Docs/Work/Tmp"]);
+        t.click("/Docs");
+        let added = t.newly_added();
+        if t.covered("/Docs/Work/Tmp") {
+            // syncs now: it is checked on its own (its files are new to the sync engine)
+            assert!(added.contains(&"/Docs/Work/Tmp"), "{added:?}");
+        }
+        assert!(added.contains(&"/Docs"), "{added:?}");
+        // and its local files are found
+        let dir = std::env::temp_dir().join(format!("dd-tmp-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("Docs/Work/Tmp")).unwrap();
+        fs::write(dir.join("Docs/Work/Tmp/old.txt"), "x").unwrap();
+        let found = added
+            .iter()
+            .any(|p| local_items_in(&dir, p, &|q| t.covered_before(q)));
+        assert_eq!(found, t.covered("/Docs/Work/Tmp"));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn the_skip_checks_pass_fail_and_give_way_to_cancel() {
+        let dir = std::env::temp_dir().join(format!("dd-skip-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let checks = |added: &[&str]| SkipChecks {
+            size: 1 << 20,
+            added: added.iter().map(|s| s.to_string()).collect(),
+            selected: ["/Docs".to_string()].into(),
+            excluded: BTreeSet::new(),
+            account: AccountInfo {
+                name: "t".into(),
+                confdir: dir.join("conf"),
+                unit: None,
+                managed: true,
+                sync_dir: dir.clone(),
+                drive_id: None,
+                kind: "personal".into(),
+                signed_in: true,
+            },
+        };
+        let go = AtomicBool::new(false);
+        // a small new folder not on this computer: no dry run
+        assert_eq!(checks(&["/Pics"]).pass_unless(&go), Some(true));
+        // already there with things in it: the dry run
+        fs::create_dir_all(dir.join("Pics")).unwrap();
+        fs::write(dir.join("Pics/a.jpg"), "x").unwrap();
+        assert_eq!(checks(&["/Pics"]).pass_unless(&go), Some(false));
+        // Cancel wins
+        let stop = AtomicBool::new(true);
+        assert_eq!(checks(&["/Music"]).pass_unless(&stop), None);
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

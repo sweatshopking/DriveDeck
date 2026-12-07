@@ -820,6 +820,8 @@ export component AppWindow inherits Window {
     // ---------------- resync preview dialog
     in property <bool> p-visible;
     in property <bool> p-busy;
+    // the change is being made (after Apply): there is nothing to cancel any more
+    in property <bool> p-applying;
     in property <string> p-title;
     in property <string> p-text;
     in property <string> p-warn;
@@ -3096,6 +3098,7 @@ export component AppWindow inherits Window {
                     alignment: end;
                     Button {
                         text: @tr("Cancel");
+                        enabled: !root.p-applying;
                         clicked => {
                             root.p-cancel();
                         }
