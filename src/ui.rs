@@ -2256,6 +2256,7 @@ fn save_options(ctx: &Shared) {
                 config: direction_changes,
                 mode: PreviewMode::Check,
                 dry_run: true,
+                checks: None,
                 note,
             },
         );
@@ -2275,6 +2276,7 @@ fn save_options(ctx: &Shared) {
             config: resync,
             mode: PreviewMode::Resync,
             dry_run: true,
+            checks: None,
             note: String::new(),
         },
     );
@@ -2322,6 +2324,7 @@ fn big_delete_choose(ctx: &Shared, delete_online: bool) {
                 config: Vec::new(),
                 mode: PreviewMode::ForceDelete,
                 dry_run: true,
+                checks: None,
                 note: note.trim().to_string(),
             },
         );
@@ -2335,6 +2338,7 @@ fn big_delete_choose(ctx: &Shared, delete_online: bool) {
                 config: Vec::new(),
                 mode: PreviewMode::Resync,
                 dry_run: true,
+                checks: None,
                 note: crate::tr!("The deleted items are downloaded again from OneDrive."),
             },
         );
@@ -2698,6 +2702,7 @@ fn folders_apply(ctx: &Shared) {
                     config: Vec::new(),
                     mode: PreviewMode::Resync,
                     dry_run: true,
+                    checks: None,
                     note: String::new(),
                 },
             );
@@ -2708,52 +2713,66 @@ fn folders_apply(ctx: &Shared) {
     let config = root_files
         .map(|r| vec![("sync_root_files".to_string(), r.then(|| "true".to_string()))])
         .unwrap_or_default();
-    let change = |dry_run| PreviewChange {
-        sync_list: Some(lines),
-        config,
-        mode: PreviewMode::Resync,
-        dry_run,
-        note: String::new(),
-    };
+    let c = ctx.borrow();
+    let t = &c.tree;
     // adding folders only: the full resync the client needs can start straight away (a dry run would scan everything
-    // once more just to say "nothing goes"); anything else is shown first
-    let maybe = adds_only(
-        &ctx.borrow().tree,
+    // once more just to say "nothing goes"), if the disk checks agree (made once the preview has started, off this
+    // thread: the folder may be on a slow or stuck drive); anything else is shown first
+    let checks = adds_only(
+        t,
         ui.get_f_sync_all(),
         root_files,
-        resync || !syncing_normally(&ctx.borrow()) || ui.get_f_space_warn(),
+        resync || !syncing_normally(&c) || ui.get_f_space_warn(),
         |_| false,
-    );
-    let title = crate::tr!("Change synced folders");
-    let size = new_folders_size(&ctx.borrow().tree);
-    if !maybe || size.is_none() {
-        start_preview(ctx, &acc, &title, change(true));
-        return;
-    }
-    // the disk checks (free space, what's already there) in the background: the folder may be on a slow or stuck drive
-    static CHECKING: AtomicBool = AtomicBool::new(false);
-    if CHECKING.swap(true, Ordering::SeqCst) {
-        return;
-    }
-    let t = &ctx.borrow().tree;
-    let added: Vec<String> = t.newly_added().into_iter().map(String::from).collect();
-    let (selected, excluded) = (t.original.clone(), t.excluded_original.clone());
-    let check_acc = acc.clone();
-    bg(
-        move || {
-            core::drive_missing(&check_acc).is_none()
-                && size.is_some_and(|n| fits_with_room(n, core::free_space(&check_acc.sync_dir)))
-                && !added.iter().any(|p| {
-                    local_items_in(&check_acc.sync_dir, p, &|q| {
-                        covered_in(&selected, &excluded, q)
-                    })
-                })
-        },
-        move |ctx, go| {
-            CHECKING.store(false, Ordering::SeqCst);
-            start_preview(ctx, &acc, &title, change(!go));
+    )
+    .then(|| new_folders_size(t))
+    .flatten()
+    .map(|size| SkipChecks {
+        size,
+        added: t.newly_added().into_iter().map(String::from).collect(),
+        selected: t.original.clone(),
+        excluded: t.excluded_original.clone(),
+        account: acc.clone(),
+    });
+    // the state is borrowed again while the preview starts
+    drop(c);
+    start_preview(
+        ctx,
+        &acc,
+        &crate::tr!("Change synced folders"),
+        PreviewChange {
+            sync_list: Some(lines),
+            config,
+            mode: PreviewMode::Resync,
+            dry_run: checks.is_none(),
+            checks,
+            note: String::new(),
         },
     );
+}
+
+/// What decides, off the window's thread, whether added folders can start without a dry run.
+struct SkipChecks {
+    /// What the added folders hold in all
+    size: u64,
+    added: Vec<String>,
+    /// The ticked and left-out folders as loaded
+    selected: BTreeSet<String>,
+    excluded: BTreeSet<String>,
+    account: AccountInfo,
+}
+
+impl SkipChecks {
+    /// The drive is there, the folders fit with room to spare, and none of them already holds things on this computer.
+    fn pass(&self) -> bool {
+        let dir = &self.account.sync_dir;
+        core::drive_missing(&self.account).is_none()
+            && fits_with_room(self.size, core::free_space(dir))
+            && !self
+                .added
+                .iter()
+                .any(|p| local_items_in(dir, p, &|q| covered_in(&self.selected, &self.excluded, q)))
+    }
 }
 
 /// Whether the Folders tab's edits only add folders to an existing folder list (no "Sync everything" either way, the
@@ -2866,6 +2885,8 @@ struct PreviewChange {
     /// Show what it would do first. Without one the change is made and the sync started at once (the same safety copy,
     /// recovery record and drive check as after a dry run).
     dry_run: bool,
+    /// Without a dry run: what must hold for that, else the dry run is made after all
+    checks: Option<SkipChecks>,
     /// Added to the dry run's summary
     note: String,
 }
@@ -3156,7 +3177,9 @@ fn start_preview_ready(
     was_active: bool,
 ) {
     let unit = acc.unit.clone();
-    let dry_run = change.dry_run;
+    // set when it goes ahead without a dry run
+    let skipped = Arc::new(AtomicBool::new(false));
+    let skipped_seen = skipped.clone();
     let out = Arc::new(Mutex::new(PreviewLog::default()));
     let cancelled = Arc::new(AtomicBool::new(false));
     let confdir = acc.confdir.clone();
@@ -3268,7 +3291,18 @@ fn start_preview_ready(
                     .map_err(|e| crate::tr!("Couldn't write the settings: {}", e))?;
             }
             if !change.dry_run {
-                return Ok(true);
+                if change.checks.as_ref().is_none_or(SkipChecks::pass) {
+                    skipped.store(true, Ordering::SeqCst);
+                    return Ok(true);
+                }
+                // the checks want it shown first after all
+                let _ = slint::invoke_from_event_loop(|| {
+                    with_ctx(|c| {
+                        c.borrow().ui().set_p_text(ss(crate::tr!(
+                            "Checking what a full resync would do. Nothing is changed while this runs — it's a dry run. Large accounts can take several minutes."
+                        )))
+                    })
+                });
             }
             let mut cmd = core::client_command();
             cmd.arg("--confdir")
@@ -3332,7 +3366,7 @@ fn start_preview_ready(
                 return;
             }
             // nothing to show: go ahead as if Apply had been pressed
-            if !dry_run && matches!(r, Ok(true)) {
+            if skipped_seen.load(Ordering::SeqCst) && matches!(r, Ok(true)) {
                 drop(c);
                 preview_apply(ctx);
                 return;
@@ -5637,6 +5671,7 @@ fn move_folder_to(ctx: &Shared, acc: &AccountInfo, picked: &Path) {
                             config: Vec::new(),
                             mode: PreviewMode::Resync,
                             dry_run: true,
+                            checks: None,
                             note: crate::tr!(
                                 "Your files are already in the new folder, so little or nothing should need to transfer."
                             ),
