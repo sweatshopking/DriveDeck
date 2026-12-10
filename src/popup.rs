@@ -1432,33 +1432,52 @@ pub fn run(at: Option<(i32, i32)>) {
             if std::mem::take(&mut fit_pending) {
                 if wayland {
                     // tried again on later events until the window is on a screen
-                    // (an ask not there yet counts toward WAYLAND_FIT_TRIES; waiting for the screen to be known doesn't)
-                    let fit = fit_ui.upgrade().and_then(|ui| {
-                        w.with_winit_window(|ww| {
-                            fit_on_wayland(ww, &ui, &mut natural_height, &mut asked_height)
-                        })
-                    });
-                    fit_pending = match fit {
-                        // no window to look at yet, or fitted to the shortest screen for now: next time
-                        None => fit_ui.upgrade().is_some(),
-                        Some(WaylandFit::Done) => false,
-                        Some(WaylandFit::Asked) => {
-                            let since = *asked_since.get_or_insert_with(std::time::Instant::now);
-                            let waiting = since.elapsed() < WAYLAND_FIT_WAIT;
-                            if !waiting && let Some(ui) = fit_ui.upgrade() {
-                                // the desktop never gave it: laid out to the height it has, so nothing is cut off
-                                w.with_winit_window(|ww| {
-                                    let h = ww.outer_size().height as f64 / ww.scale_factor();
-                                    debug(&format!(
-                                        "the desktop kept it at {h:.0} (logical): left so"
-                                    ));
-                                    ui.set_fit_height(h as f32);
-                                });
-                            }
-                            waiting
+                    // An ask the desktop hasn't answered: looked at again only when it resizes the window (its answer),
+                    // not on every pointer move, and given up WAYLAND_FIT_WAIT after that ask (review 2026-12-11)
+                    let answer = matches!(
+                        ev,
+                        WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. }
+                    );
+                    let gave_up = asked_since.is_some_and(|t| t.elapsed() >= WAYLAND_FIT_WAIT);
+                    if gave_up || (asked_since.is_some() && !answer) {
+                        // (gave up: even a desktop answering again and again with another height isn't asked forever)
+                        fit_pending = !gave_up;
+                        if gave_up && let Some(ui) = fit_ui.upgrade() {
+                            // never given: laid out to the smaller of what it has and what was asked, so nothing is
+                            // cut off by the window and nothing runs past the screen (no new ask: it would race this)
+                            w.with_winit_window(|ww| {
+                                let h = ww.outer_size().height as f64 / ww.scale_factor();
+                                let fit = asked_height.map_or(h, |a| a.min(h));
+                                debug(&format!(
+                                    "the desktop kept it at {h:.0} (logical): laid out to {fit:.0}"
+                                ));
+                                ui.set_fit_height(fit as f32);
+                            });
                         }
-                        Some(_) => true,
-                    };
+                    } else {
+                        let before = asked_height;
+                        let fit = fit_ui.upgrade().and_then(|ui| {
+                            w.with_winit_window(|ww| {
+                                fit_on_wayland(ww, &ui, &mut natural_height, &mut asked_height)
+                            })
+                        });
+                        fit_pending = match fit {
+                            // no window to look at yet, or fitted to the shortest screen for now: next time
+                            None => fit_ui.upgrade().is_some(),
+                            Some(WaylandFit::Done) => false,
+                            Some(_) => true,
+                        };
+                        // the wait starts at each new ask (another height, or after a provisional step)
+                        asked_since = match fit {
+                            Some(WaylandFit::Asked)
+                                if before == asked_height && asked_since.is_some() =>
+                            {
+                                asked_since
+                            }
+                            Some(WaylandFit::Asked) => Some(std::time::Instant::now()),
+                            _ => None,
+                        };
+                    }
                 } else {
                     if let Some(ui) = fit_ui.upgrade() {
                         w.with_winit_window(|ww| place_on_x11(ww, &ui, at));
