@@ -1060,16 +1060,16 @@ fn fit_on_wayland(
         *asked = Some(target);
     }
     // done once the window measures what was asked (review 2026-12-11: an ignored ask is asked again on later events,
-    // a few times - the caller stops after WAYLAND_FIT_TRIES)
+    // for a while - the caller stops after WAYLAND_FIT_WAIT)
     match *asked {
         Some(a) if (measured - a).abs() > 1.0 => WaylandFit::Asked,
         _ => WaylandFit::Done,
     }
 }
 
-/// How many window events the Wayland fit is tried on before it's left as it is (a desktop that never gives the asked
-/// height: not asked forever)
-const WAYLAND_FIT_TRIES: u32 = 40;
+/// How long an asked height is waited for on Wayland before the panel is left at the height the desktop gave (a time,
+/// not a number of events: a moving pointer sends many - review 2026-12-11)
+const WAYLAND_FIT_WAIT: std::time::Duration = std::time::Duration::from_secs(3);
 
 /// The panel's height on a screen with `room` (logical) to spare: its own height (`natural`) when that fits, else the
 /// room, never under its smallest; None when `now` is that already (within a pixel).
@@ -1415,7 +1415,7 @@ pub fn run(at: Option<(i32, i32)>) {
     let mut fit_pending = kwin_script.is_none();
     let mut natural_height: Option<f64> = None; // (the panel's own height, before any fitting: Wayland)
     let mut asked_height: Option<f64> = None; // (the height last asked for: Wayland)
-    let mut fit_tries = 0u32;
+    let mut asked_since: Option<std::time::Instant> = None;
     ui.set_pinned(fit_pending);
     let fit_ui = ui.as_weak();
 
@@ -1438,14 +1438,25 @@ pub fn run(at: Option<(i32, i32)>) {
                             fit_on_wayland(ww, &ui, &mut natural_height, &mut asked_height)
                         })
                     });
-                    if fit == Some(WaylandFit::Asked) {
-                        fit_tries += 1;
-                    }
                     fit_pending = match fit {
                         // no window to look at yet, or fitted to the shortest screen for now: next time
                         None => fit_ui.upgrade().is_some(),
                         Some(WaylandFit::Done) => false,
-                        Some(WaylandFit::Asked) => fit_tries < WAYLAND_FIT_TRIES,
+                        Some(WaylandFit::Asked) => {
+                            let since = *asked_since.get_or_insert_with(std::time::Instant::now);
+                            let waiting = since.elapsed() < WAYLAND_FIT_WAIT;
+                            if !waiting && let Some(ui) = fit_ui.upgrade() {
+                                // the desktop never gave it: laid out to the height it has, so nothing is cut off
+                                w.with_winit_window(|ww| {
+                                    let h = ww.outer_size().height as f64 / ww.scale_factor();
+                                    debug(&format!(
+                                        "the desktop kept it at {h:.0} (logical): left so"
+                                    ));
+                                    ui.set_fit_height(h as f32);
+                                });
+                            }
+                            waiting
+                        }
                         Some(_) => true,
                     };
                 } else {
