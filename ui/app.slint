@@ -3093,6 +3093,12 @@ export component AppWindow inherits Window {
                     wrap: word-wrap;
                     color: Theme.problem;
                 }
+                // (Cancel is off while the change is being made: say why, a slow safety copy can take a while)
+                if root.p-applying: Text {
+                    text: @tr("Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done.");
+                    wrap: word-wrap;
+                    color: Theme.subtle-text;
+                }
                 HorizontalLayout {
                     spacing: 8px;
                     alignment: end;
@@ -3824,7 +3830,9 @@ export component PopupPanel inherits Window {
     property <bool> short;
     // what the full layout needs (as the layout below, with each list at its full count): more than
     // the window has, as with an update, several accounts, files not synced and transfers all at
-    // once, and the short layout is used even at full height
+    // once, and the short layout is used even at full height. (The "Not synced" title is measured by tr-title: it only exists
+    // while there are blocked files, so it can't be named here, and every SectionTitle is one line in the same font, so
+    // the two are always the same height. The 10px steps are the column's spacing.)
     property <length> full-need: 2 * 14px + hdr.preferred-height + 10px
         + (root.update != "" ? 48px + 10px : 0px)
         + max(1, min(3, root.accounts.length)) * root.acc-row-h + 2px + 10px

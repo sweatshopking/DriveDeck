@@ -3572,3 +3572,18 @@ msgstr "비디오"
 
 #~ msgid "Upload every file in pieces"
 #~ msgstr "모든 파일을 나누어 업로드"
+
+msgid "A new folder's size wasn't known yet, so this was checked first instead of starting straight away."
+msgstr "새 폴더의 크기를 아직 알 수 없어서 바로 시작하지 않고 먼저 확인했습니다."
+
+msgid "The drive with your OneDrive folder isn't responding, so nothing was changed. Your previous settings come back when you close this. Check the drive, then try again."
+msgstr "OneDrive 폴더가 있는 드라이브가 응답하지 않아 아무것도 변경되지 않았습니다. 이 창을 닫으면 이전 설정이 복원됩니다. 드라이브를 확인한 다음 다시 시도하세요."
+
+msgid "Making a safety copy, then starting…"
+msgstr "안전 사본을 만든 다음 시작합니다…"
+
+msgid "Starting sync…"
+msgstr "동기화를 시작하는 중…"
+
+msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
+msgstr "지금은 취소할 수 없습니다. 파일을 안전한 곳에 복사하고 동기화를 시작하는 중입니다. 완료되면 자동으로 닫힙니다."

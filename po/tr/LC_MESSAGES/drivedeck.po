@@ -3571,3 +3571,18 @@ msgstr "Videolar"
 
 #~ msgid "Upload every file in pieces"
 #~ msgstr "Her dosyayı parçalara bölerek yükle"
+
+msgid "A new folder's size wasn't known yet, so this was checked first instead of starting straight away."
+msgstr "Yeni bir klasörün boyutu henüz bilinmiyordu, bu yüzden hemen başlamak yerine önce kontrol edildi."
+
+msgid "The drive with your OneDrive folder isn't responding, so nothing was changed. Your previous settings come back when you close this. Check the drive, then try again."
+msgstr "OneDrive klasörünüzün bulunduğu sürücü yanıt vermiyor, bu yüzden hiçbir şey değiştirilmedi. Bunu kapattığınızda önceki ayarlarınız geri gelir. Sürücüyü kontrol edip yeniden deneyin."
+
+msgid "Making a safety copy, then starting…"
+msgstr "Güvenlik kopyası oluşturuluyor, ardından başlatılıyor…"
+
+msgid "Starting sync…"
+msgstr "Eşitleme başlatılıyor…"
+
+msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
+msgstr "Şu anda iptal edilemez: dosyalarınız güvenli bir yere kopyalanıyor ve eşitleme başlıyor. Bu iş bitince kendiliğinden kapanır."

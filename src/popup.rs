@@ -102,6 +102,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn wayland_fit_grows_back_once_its_screen_is_known() {
+        // fitted to a short screen first (600 -> 420), then known to be on a tall one: back to its own 600
+        assert_eq!(wayland_target(420.0, 600.0, 1000.0), Some(600.0));
+        // on a screen with less room than its own height: the room
+        assert_eq!(wayland_target(600.0, 600.0, 450.0), Some(450.0));
+        // already right: nothing to do
+        assert_eq!(wayland_target(600.0, 600.0, 1000.0), None);
+        assert_eq!(wayland_target(450.4, 600.0, 450.0), None);
+        // never under the smallest height, and an unknown room (0) leaves its own height
+        assert_eq!(wayland_target(600.0, 600.0, 120.0), Some(PANEL_MIN_HEIGHT));
+        assert_eq!(wayland_target(420.0, 600.0, 0.0), Some(600.0));
+    }
+
+    #[test]
     fn panel_fits_the_screen() {
         // issue #8: 1366x768 at 1.42 (Xft.dpi 136), tray in a bottom panel at y=750
         assert_eq!(room_for_panel(Some(750), 0, 768, 1.42), 750 - 2 * 11);
@@ -985,22 +999,61 @@ fn fit_panel(
 /// The panel's smallest height in logical pixels (the fitted height never goes below it)
 const PANEL_MIN_HEIGHT: f64 = 300.0;
 
+/// How far fitting the panel on Wayland got
+#[derive(Debug, PartialEq, Clone, Copy)]
+enum WaylandFit {
+    /// No screens listed yet: try again
+    NotYet,
+    /// Fitted to the shortest screen while its own screen isn't known: try again, to fit (or grow back to) its own
+    Provisional,
+    /// Fitted to the screen it is on
+    Done,
+}
+
 /// Wayland without KWin: the desktop places the panel, but it can still be made to fit: to the screen it is on, or,
 /// while that isn't known (the desktop may not say before it shows), to the shortest screen, where it fits wherever it
-/// opens. Returns whether it was done (false: no screens listed yet).
-fn fit_on_wayland(w: &slint::winit_030::winit::window::Window, ui: &PopupPanel) -> bool {
-    let room = match w.current_monitor() {
-        Some(mon) => Some((
-            room_for_panel(None, 0, mon.size().height as i32, mon.scale_factor()),
-            mon.scale_factor(),
-        )),
-        None => shortest_room(w),
+/// opens. Once its screen is known it is fitted to that one, growing back up to its own height (`natural`, logical,
+/// noted the first time) when the shortest screen had made it smaller.
+fn fit_on_wayland(
+    w: &slint::winit_030::winit::window::Window,
+    ui: &PopupPanel,
+    natural: &mut Option<f64>,
+) -> WaylandFit {
+    use slint::winit_030::winit::dpi::LogicalSize;
+    let nat = *natural.get_or_insert(w.outer_size().height as f64 / w.scale_factor());
+    let Some(mon) = w.current_monitor() else {
+        return match shortest_room(w) {
+            Some((room, scale)) => {
+                fit_panel(w, ui, room, scale);
+                WaylandFit::Provisional
+            }
+            None => WaylandFit::NotYet,
+        };
     };
-    let Some((room, scale)) = room else {
-        return false;
-    };
-    fit_panel(w, ui, room, scale);
-    true
+    let scale = mon.scale_factor();
+    let room = room_for_panel(None, 0, mon.size().height as i32, scale) as f64 / scale;
+    let now = w.outer_size().height as f64 / w.scale_factor();
+    if let Some(target) = wayland_target(now, nat, room) {
+        debug(&format!(
+            "fitted to its screen: {now:.0} -> {target:.0} (logical)"
+        ));
+        ui.set_fit_height(target as f32);
+        let width = w.inner_size().width as f64 / w.scale_factor();
+        let _ = w.request_inner_size(LogicalSize::new(width, target));
+    }
+    WaylandFit::Done
+}
+
+/// The panel's height on a screen with `room` (logical) to spare: its own height (`natural`) when that fits, else the
+/// room, never under its smallest; None when `now` is that already (within a pixel).
+fn wayland_target(now: f64, natural: f64, room: f64) -> Option<f64> {
+    let target = if room > 0.0 {
+        natural.min(room)
+    } else {
+        natural
+    }
+    .max(PANEL_MIN_HEIGHT);
+    ((target - now).abs() > 1.0).then_some(target)
 }
 
 /// Elsewhere on X11 the window can be moved by itself: next to the click, inside its screen,
@@ -1333,6 +1386,7 @@ pub fn run(at: Option<(i32, i32)>) {
     // Without KWin: placed (on X11) and made to fit the screen by us, once the window exists. Its height is pinned
     // meanwhile, so a tiling window manager floats it (KWin's script sizes it itself)
     let mut fit_pending = kwin_script.is_none();
+    let mut natural_height: Option<f64> = None; // (the panel's own height, before any fitting: Wayland)
     ui.set_pinned(fit_pending);
     let fit_ui = ui.as_weak();
 
@@ -1350,10 +1404,10 @@ pub fn run(at: Option<(i32, i32)>) {
                 if wayland {
                     // tried again on later events until the window is on a screen
                     fit_pending = match fit_ui.upgrade() {
-                        // no window to look at yet: next time
-                        Some(ui) => !w
-                            .with_winit_window(|ww| fit_on_wayland(ww, &ui))
-                            .unwrap_or(false),
+                        // no window to look at yet, or fitted to the shortest screen for now: next time
+                        Some(ui) => w
+                            .with_winit_window(|ww| fit_on_wayland(ww, &ui, &mut natural_height))
+                            .is_none_or(|f| f != WaylandFit::Done),
                         None => false,
                     };
                 } else {

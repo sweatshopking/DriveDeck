@@ -2719,15 +2719,22 @@ fn folders_apply(ctx: &Shared) {
     // adding folders only: the full resync the client needs can start straight away (a dry run would scan everything
     // once more just to say "nothing goes"), if the disk checks agree (made once the preview has started, off this
     // thread: the folder may be on a slow or stuck drive); anything else is shown first
-    let checks = adds_only(
+    let adds = adds_only(
         t,
         ui.get_f_sync_all(),
         root_files,
         resync || !syncing_normally(&c) || ui.get_f_space_warn(),
-    )
-    .then(|| new_folders_size(t))
-    .flatten()
-    .map(|size| SkipChecks {
+    );
+    let size = adds.then(|| new_folders_size(t)).flatten();
+    // only adding folders, but a new folder's size isn't known yet (its contents never listed): say why the dry run comes
+    let note = if adds && size.is_none() {
+        crate::tr!(
+            "A new folder's size wasn't known yet, so this was checked first instead of starting straight away."
+        )
+    } else {
+        String::new()
+    };
+    let checks = size.map(|size| SkipChecks {
         size,
         added: t.newly_added().into_iter().map(String::from).collect(),
         selected: t.original.clone(),
@@ -2746,9 +2753,22 @@ fn folders_apply(ctx: &Shared) {
             mode: PreviewMode::Resync,
             dry_run: checks.is_none(),
             checks,
-            note: String::new(),
+            note,
         },
     );
+}
+
+/// What the skip checks found
+#[derive(Debug, PartialEq)]
+enum SkipOutcome {
+    /// Start without a dry run
+    Pass,
+    /// Show the dry run first
+    Show,
+    /// The drive didn't answer within 30 s: a dry run would hang on it too
+    NotResponding,
+    /// Cancel was pressed
+    Cancelled,
 }
 
 /// What decides, off the window's thread, whether added folders can start without a dry run.
@@ -2763,25 +2783,11 @@ struct SkipChecks {
 }
 
 impl SkipChecks {
-    /// As pass, on a thread of its own so a stuck drive can't hold up Cancel: None when cancelled, and false (a dry
-    /// run, which can be stopped) when the checks take more than 30 s.
-    fn pass_unless(self, cancelled: &AtomicBool) -> Option<bool> {
-        let (tx, rx) = std::sync::mpsc::channel();
-        std::thread::spawn(move || {
-            let _ = tx.send(self.pass());
-        });
-        let started = std::time::Instant::now();
-        loop {
-            if cancelled.load(Ordering::SeqCst) {
-                return None;
-            }
-            match rx.recv_timeout(std::time::Duration::from_millis(200)) {
-                Ok(pass) => return Some(pass),
-                Err(std::sync::mpsc::RecvTimeoutError::Timeout)
-                    if started.elapsed() < std::time::Duration::from_secs(30) => {}
-                Err(_) => return Some(false),
-            }
-        }
+    /// As pass, on a thread of its own so a stuck drive can't hold up Cancel. Checks that take more than `limit` mean
+    /// the drive isn't answering: a dry run would read the same drive and hang as well, so that's said instead (the
+    /// thread is left to finish on its own if the drive ever answers).
+    fn pass_unless(self, cancelled: &AtomicBool, limit: Duration) -> SkipOutcome {
+        skip_check_wait(move || self.pass(), cancelled, limit)
     }
 
     /// The drive is there, the folders fit with room to spare, and none of them already holds things on this computer.
@@ -2793,6 +2799,33 @@ impl SkipChecks {
                 .added
                 .iter()
                 .any(|p| local_items_in(dir, p, &|q| covered_in(&self.selected, &self.excluded, q)))
+    }
+}
+
+/// Runs `check` on a thread of its own and waits for it, giving way to Cancel, for at most `limit`.
+fn skip_check_wait(
+    check: impl FnOnce() -> bool + Send + 'static,
+    cancelled: &AtomicBool,
+    limit: Duration,
+) -> SkipOutcome {
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(check());
+    });
+    let started = std::time::Instant::now();
+    loop {
+        if cancelled.load(Ordering::SeqCst) {
+            return SkipOutcome::Cancelled;
+        }
+        match rx.recv_timeout(Duration::from_millis(200)) {
+            Ok(true) => return SkipOutcome::Pass,
+            Ok(false) => return SkipOutcome::Show,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) if started.elapsed() < limit => {}
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                return SkipOutcome::NotResponding;
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return SkipOutcome::Show,
+        }
     }
 }
 
@@ -3300,16 +3333,20 @@ fn start_preview_ready(
                     .map_err(|e| crate::tr!("Couldn't write the settings: {}", e))?;
             }
             if !change.dry_run {
-                match change
-                    .checks
-                    .map_or(Some(true), |c| c.pass_unless(&cancelled))
-                {
-                    Some(true) => {
+                match change.checks.map_or(SkipOutcome::Pass, |c| {
+                    c.pass_unless(&cancelled, Duration::from_secs(30))
+                }) {
+                    SkipOutcome::Pass => {
                         skipped.store(true, Ordering::SeqCst);
                         return Ok(true);
                     }
-                    Some(false) => {}
-                    None => return Ok(false),
+                    SkipOutcome::Show => {}
+                    SkipOutcome::Cancelled => return Ok(false),
+                    SkipOutcome::NotResponding => {
+                        return Err(crate::tr!(
+                            "The drive with your OneDrive folder isn't responding, so nothing was changed. Your previous settings come back when you close this. Check the drive, then try again."
+                        ));
+                    }
                 }
                 // the checks want it shown first after all
                 let _ = slint::invoke_from_event_loop(|| {
@@ -3777,9 +3814,9 @@ fn preview_apply(ctx: &Shared) {
     ui.set_p_applying(true);
     ui.set_p_can_apply(false);
     ui.set_p_live(ss(if p.mode == PreviewMode::Resync {
-        "Making a safety copy, then starting…"
+        crate::tr!("Making a safety copy, then starting…")
     } else {
-        "Starting sync…"
+        crate::tr!("Starting sync…")
     }));
     let acc = ctx.borrow().account(&p.key).cloned();
     bg(
@@ -8197,16 +8234,45 @@ mod tests {
             },
         };
         let go = AtomicBool::new(false);
+        let long = Duration::from_secs(30);
         // a small new folder not on this computer: no dry run
-        assert_eq!(checks(&["/Pics"]).pass_unless(&go), Some(true));
+        assert_eq!(checks(&["/Pics"]).pass_unless(&go, long), SkipOutcome::Pass);
         // already there with things in it: the dry run
         fs::create_dir_all(dir.join("Pics")).unwrap();
         fs::write(dir.join("Pics/a.jpg"), "x").unwrap();
-        assert_eq!(checks(&["/Pics"]).pass_unless(&go), Some(false));
+        assert_eq!(checks(&["/Pics"]).pass_unless(&go, long), SkipOutcome::Show);
         // Cancel wins
         let stop = AtomicBool::new(true);
-        assert_eq!(checks(&["/Music"]).pass_unless(&stop), None);
+        assert_eq!(
+            checks(&["/Music"]).pass_unless(&stop, long),
+            SkipOutcome::Cancelled
+        );
         fs::remove_dir_all(&dir).unwrap();
+        // a drive that doesn't answer: said, not a dry run that would hang on it too (and not waited for past the limit)
+        let t0 = Instant::now();
+        let stuck = skip_check_wait(
+            || {
+                std::thread::sleep(Duration::from_secs(5));
+                true
+            },
+            &go,
+            Duration::from_millis(500),
+        );
+        assert_eq!(stuck, SkipOutcome::NotResponding);
+        assert!(t0.elapsed() < Duration::from_secs(2), "{:?}", t0.elapsed());
+        // ...but Cancel still wins while it waits
+        let t0 = Instant::now();
+        let stop = AtomicBool::new(true);
+        let stuck = skip_check_wait(
+            || {
+                std::thread::sleep(Duration::from_secs(5));
+                true
+            },
+            &stop,
+            Duration::from_secs(30),
+        );
+        assert_eq!(stuck, SkipOutcome::Cancelled);
+        assert!(t0.elapsed() < Duration::from_secs(1));
     }
 
     #[test]

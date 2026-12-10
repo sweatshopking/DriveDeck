@@ -3561,3 +3561,18 @@ msgstr "视频"
 
 #~ msgid "Upload every file in pieces"
 #~ msgstr "分块上传每个文件"
+
+msgid "A new folder's size wasn't known yet, so this was checked first instead of starting straight away."
+msgstr "新文件夹的大小尚不清楚，因此先进行了检查，而不是直接开始。"
+
+msgid "The drive with your OneDrive folder isn't responding, so nothing was changed. Your previous settings come back when you close this. Check the drive, then try again."
+msgstr "OneDrive 文件夹所在的驱动器没有响应，因此未做任何更改。关闭此窗口后将恢复之前的设置。请检查驱动器，然后重试。"
+
+msgid "Making a safety copy, then starting…"
+msgstr "正在创建安全副本，然后开始…"
+
+msgid "Starting sync…"
+msgstr "正在开始同步…"
+
+msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
+msgstr "现在无法取消：正在将你的文件复制到安全位置并开始同步。完成后此处会自动关闭。"

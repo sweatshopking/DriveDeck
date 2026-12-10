@@ -3596,3 +3596,18 @@ msgstr "Видео"
 
 #~ msgid "Upload every file in pieces"
 #~ msgstr "Отправлять каждый файл частями"
+
+msgid "A new folder's size wasn't known yet, so this was checked first instead of starting straight away."
+msgstr "Размер новой папки ещё не был известен, поэтому сначала была выполнена проверка, а не немедленный запуск."
+
+msgid "The drive with your OneDrive folder isn't responding, so nothing was changed. Your previous settings come back when you close this. Check the drive, then try again."
+msgstr "Диск с вашей папкой OneDrive не отвечает, поэтому ничего не изменено. Прежние настройки вернутся, когда вы закроете это окно. Проверьте диск и попробуйте снова."
+
+msgid "Making a safety copy, then starting…"
+msgstr "Создаётся страховочная копия, затем запуск…"
+
+msgid "Starting sync…"
+msgstr "Запуск синхронизации…"
+
+msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
+msgstr "Сейчас отменить нельзя: ваши файлы копируются в безопасное место и запускается синхронизация. Это окно закроется само, когда всё будет готово."
