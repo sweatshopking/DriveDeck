@@ -3599,3 +3599,6 @@ msgstr "Iniciando la sincronización…"
 
 msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
 msgstr "Ahora no se puede cancelar: tus archivos se están copiando a un lugar seguro y la sincronización está empezando. Esto se cierra solo cuando termine."
+
+msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
+msgstr "Todavía comprobando: la unidad con tu carpeta de OneDrive tarda en responder…"

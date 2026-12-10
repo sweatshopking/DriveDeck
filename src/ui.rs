@@ -2783,11 +2783,18 @@ struct SkipChecks {
 }
 
 impl SkipChecks {
-    /// As pass, on a thread of its own so a stuck drive can't hold up Cancel. Checks that take more than `limit` mean
-    /// the drive isn't answering: a dry run would read the same drive and hang as well, so that's said instead (the
-    /// thread is left to finish on its own if the drive ever answers).
-    fn pass_unless(self, cancelled: &AtomicBool, limit: Duration) -> SkipOutcome {
-        skip_check_wait(move || self.pass(), cancelled, limit)
+    /// As pass, on a thread of its own so a stuck drive can't hold up Cancel. Past `slow`, `on_slow` runs once (to say
+    /// the drive is slow: a network drive reconnecting or a disk spinning up still answers - review 2026-12-11). Checks
+    /// that take more than `limit` mean the drive isn't answering: a dry run would read the same drive and hang as well,
+    /// so that's said instead (the thread is left to finish on its own if the drive ever answers).
+    fn pass_unless(
+        self,
+        cancelled: &AtomicBool,
+        slow: Duration,
+        limit: Duration,
+        on_slow: impl FnOnce(),
+    ) -> SkipOutcome {
+        skip_check_wait(move || self.pass(), cancelled, slow, limit, on_slow)
     }
 
     /// The drive is there, the folders fit with room to spare, and none of them already holds things on this computer.
@@ -2806,8 +2813,11 @@ impl SkipChecks {
 fn skip_check_wait(
     check: impl FnOnce() -> bool + Send + 'static,
     cancelled: &AtomicBool,
+    slow: Duration,
     limit: Duration,
+    on_slow: impl FnOnce(),
 ) -> SkipOutcome {
+    let mut on_slow = Some(on_slow);
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let _ = tx.send(check());
@@ -2820,7 +2830,13 @@ fn skip_check_wait(
         match rx.recv_timeout(Duration::from_millis(200)) {
             Ok(true) => return SkipOutcome::Pass,
             Ok(false) => return SkipOutcome::Show,
-            Err(std::sync::mpsc::RecvTimeoutError::Timeout) if started.elapsed() < limit => {}
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) if started.elapsed() < limit => {
+                if started.elapsed() >= slow
+                    && let Some(f) = on_slow.take()
+                {
+                    f();
+                }
+            }
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
                 return SkipOutcome::NotResponding;
             }
@@ -3334,7 +3350,20 @@ fn start_preview_ready(
             }
             if !change.dry_run {
                 match change.checks.map_or(SkipOutcome::Pass, |c| {
-                    c.pass_unless(&cancelled, Duration::from_secs(30))
+                    c.pass_unless(
+                        &cancelled,
+                        Duration::from_secs(30),
+                        Duration::from_secs(300),
+                        || {
+                            let _ = slint::invoke_from_event_loop(|| {
+                                with_ctx(|c| {
+                                    c.borrow().ui().set_p_live(ss(crate::tr!(
+                                        "Still checking: the drive with your OneDrive folder is slow to answer…"
+                                    )))
+                                })
+                            });
+                        },
+                    )
                 }) {
                     SkipOutcome::Pass => {
                         skipped.store(true, Ordering::SeqCst);
@@ -8235,16 +8264,23 @@ mod tests {
         };
         let go = AtomicBool::new(false);
         let long = Duration::from_secs(30);
+        let never = Duration::from_secs(3600);
         // a small new folder not on this computer: no dry run
-        assert_eq!(checks(&["/Pics"]).pass_unless(&go, long), SkipOutcome::Pass);
+        assert_eq!(
+            checks(&["/Pics"]).pass_unless(&go, never, long, || {}),
+            SkipOutcome::Pass
+        );
         // already there with things in it: the dry run
         fs::create_dir_all(dir.join("Pics")).unwrap();
         fs::write(dir.join("Pics/a.jpg"), "x").unwrap();
-        assert_eq!(checks(&["/Pics"]).pass_unless(&go, long), SkipOutcome::Show);
+        assert_eq!(
+            checks(&["/Pics"]).pass_unless(&go, never, long, || {}),
+            SkipOutcome::Show
+        );
         // Cancel wins
         let stop = AtomicBool::new(true);
         assert_eq!(
-            checks(&["/Music"]).pass_unless(&stop, long),
+            checks(&["/Music"]).pass_unless(&stop, never, long, || {}),
             SkipOutcome::Cancelled
         );
         fs::remove_dir_all(&dir).unwrap();
@@ -8256,7 +8292,9 @@ mod tests {
                 true
             },
             &go,
+            Duration::from_millis(100),
             Duration::from_millis(500),
+            || {},
         );
         assert_eq!(stuck, SkipOutcome::NotResponding);
         assert!(t0.elapsed() < Duration::from_secs(2), "{:?}", t0.elapsed());
@@ -8269,10 +8307,26 @@ mod tests {
                 true
             },
             &stop,
+            Duration::from_secs(10),
             Duration::from_secs(30),
+            || {},
         );
         assert_eq!(stuck, SkipOutcome::Cancelled);
         assert!(t0.elapsed() < Duration::from_secs(1));
+        // a slow drive that does answer (a network drive reconnecting): said once that it's slow, then its answer counts
+        let told = std::cell::Cell::new(0);
+        let slow = skip_check_wait(
+            || {
+                std::thread::sleep(Duration::from_millis(900));
+                true
+            },
+            &go,
+            Duration::from_millis(300),
+            Duration::from_secs(30),
+            || told.set(told.get() + 1),
+        );
+        assert_eq!(slow, SkipOutcome::Pass);
+        assert_eq!(told.get(), 1);
     }
 
     #[test]

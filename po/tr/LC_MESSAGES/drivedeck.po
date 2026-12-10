@@ -3586,3 +3586,6 @@ msgstr "Eşitleme başlatılıyor…"
 
 msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
 msgstr "Şu anda iptal edilemez: dosyalarınız güvenli bir yere kopyalanıyor ve eşitleme başlıyor. Bu iş bitince kendiliğinden kapanır."
+
+msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
+msgstr "Hâlâ denetleniyor: OneDrive klasörünüzün bulunduğu sürücü yavaş yanıt veriyor…"

@@ -3603,3 +3603,6 @@ msgstr "Synchronisierung wird gestartet…"
 
 msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
 msgstr "Abbrechen ist gerade nicht möglich: Ihre Dateien werden in Sicherheit kopiert und die Synchronisierung startet. Dies schließt sich von selbst, wenn das erledigt ist."
+
+msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
+msgstr "Noch in Prüfung: Das Laufwerk mit Ihrem OneDrive-Ordner antwortet langsam…"

@@ -3576,3 +3576,6 @@ msgstr "正在开始同步…"
 
 msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
 msgstr "现在无法取消：正在将你的文件复制到安全位置并开始同步。完成后此处会自动关闭。"
+
+msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
+msgstr "仍在检查：你的 OneDrive 文件夹所在的驱动器响应缓慢…"

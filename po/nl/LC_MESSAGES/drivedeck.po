@@ -3599,3 +3599,6 @@ msgstr "Synchronisatie starten…"
 
 msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
 msgstr "Annuleren kan nu niet: je bestanden worden veilig gekopieerd en de synchronisatie start. Dit sluit vanzelf zodra dat klaar is."
+
+msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
+msgstr "Nog bezig met controleren: de schijf met je OneDrive-map reageert traag…"
