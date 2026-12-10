@@ -110,6 +110,17 @@ mod tests {
         // never under the smallest height, and an unknown room (0) leaves its own height
         assert_eq!(wayland_height(600.0, 120.0), PANEL_MIN_HEIGHT);
         assert_eq!(wayland_height(600.0, 0.0), 600.0);
+        // what's asked counts first (review 2026-12-11): a provisional 420 asked, the window still measuring 600, its
+        // screen tall (target 600): asked again, or the late 420 would stay
+        assert!(wayland_should_ask(Some(420.0), 600.0, 600.0));
+        // nothing asked yet: the measured height; already right (within a pixel): nothing asked
+        assert!(!wayland_should_ask(None, 600.0, 600.0));
+        assert!(!wayland_should_ask(None, 450.4, 450.0));
+        assert!(wayland_should_ask(None, 600.0, 450.0));
+        // the same target asked already: not asked again (an ignored ask waits for its timer instead)
+        assert!(!wayland_should_ask(Some(420.0), 600.0, 420.0));
+        // done only when the window measures it
+        assert!(wayland_fitted(420.6, 420.0) && !wayland_fitted(600.0, 420.0));
     }
 
     #[test]
@@ -1039,8 +1050,7 @@ fn fit_on_wayland(
     // ask yet - a provisional shrink landing late would otherwise stay (review 2026-12-11).
     let measured = || w.outer_size().height as f64 / w.scale_factor();
     let target = wayland_height(nat, room);
-    let differs = |h: f64| (h - target).abs() > 1.0;
-    if asked.map_or(differs(measured()), differs) {
+    if wayland_should_ask(*asked, measured(), target) {
         debug(&format!(
             "fitted to its screen: {:.0} -> {target:.0} (logical)",
             measured()
@@ -1051,15 +1061,46 @@ fn fit_on_wayland(
         *asked = Some(target);
     }
     // measured again: a desktop may apply the ask at once, with no resize event after
-    if differs(measured()) {
-        WaylandFit::Asked
-    } else {
+    if wayland_fitted(measured(), target) {
         WaylandFit::Done
+    } else {
+        WaylandFit::Asked
     }
 }
 
-/// How long, from the first ask, an asked height is waited for on Wayland before the panel is left at the height the
-/// desktop gave (a time, not a number of events: a moving pointer sends many - review 2026-12-11)
+/// Ask for `target`? When it isn't what was last asked for, or, nothing asked yet, isn't what the window measures. (The
+/// asked height counts first: the window may not have caught up with an earlier ask yet, and that one landing late must
+/// not stay - review 2026-12-11.)
+fn wayland_should_ask(asked: Option<f64>, measured: f64, target: f64) -> bool {
+    !wayland_fitted(asked.unwrap_or(measured), target)
+}
+
+/// The window's height is the target (within a pixel)
+fn wayland_fitted(height: f64, target: f64) -> bool {
+    (height - target).abs() <= 1.0
+}
+
+/// How many different heights the Wayland fit asks for before it stops (screens flipping under a panel that straddles
+/// two must not mean asking forever)
+const WAYLAND_FIT_ASKS: u32 = 5;
+
+/// An ask the desktop didn't give within WAYLAND_FIT_WAIT (or too many asks): laid out to the smaller of the height the
+/// window has and the one asked for, so nothing is cut off by the window and nothing runs past the screen
+fn wayland_give_up(ui: &PopupPanel, asked: Option<f64>) {
+    use slint::winit_030::WinitWindowAccessor;
+    ui.window().with_winit_window(|ww| {
+        let h = ww.outer_size().height as f64 / ww.scale_factor();
+        let fit = asked.map_or(h, |a| a.min(h));
+        debug(&format!(
+            "the desktop kept it at {h:.0} (logical): laid out to {fit:.0}"
+        ));
+        ui.set_fit_height(fit as f32);
+    });
+}
+
+/// How long an asked height is waited for on Wayland before the panel is left at the height the desktop gave (a timer:
+/// not a number of events, a moving pointer sends many, and not only checked on one, which may never come - review
+/// 2026-12-11)
 const WAYLAND_FIT_WAIT: std::time::Duration = std::time::Duration::from_secs(3);
 
 /// The panel's height on a screen with `room` (logical) to spare: its own height (`natural`) when that fits, else the
@@ -1405,7 +1446,11 @@ pub fn run(at: Option<(i32, i32)>) {
     let mut fit_pending = kwin_script.is_none();
     let mut natural_height: Option<f64> = None; // (the panel's own height, before any fitting: Wayland)
     let mut asked_height: Option<f64> = None; // (the height last asked for: Wayland)
-    let mut asked_since: Option<std::time::Instant> = None;
+    // (Wayland: each new ask gets its own wait, on a timer - an event may never come - and its own number: a timer for an
+    // older ask, or for a fit since done, does nothing)
+    let ask_no = std::rc::Rc::new(std::cell::Cell::new(0u32));
+    let fit_done = std::rc::Rc::new(std::cell::Cell::new(false));
+    let ask_timer = slint::Timer::default();
     ui.set_pinned(fit_pending);
     let fit_ui = ui.as_weak();
 
@@ -1422,36 +1467,57 @@ pub fn run(at: Option<(i32, i32)>) {
             if std::mem::take(&mut fit_pending) {
                 if wayland {
                     // tried again on later events until the window is on a screen
-                    // looked at on every event (cheap, and a move to another screen is seen); an ask not there yet is
-                    // waited for until one deadline from the first ask, never moved on (review 2026-12-11)
-                    let fit = fit_ui.upgrade().and_then(|ui| {
-                        w.with_winit_window(|ww| {
-                            fit_on_wayland(ww, &ui, &mut natural_height, &mut asked_height)
-                        })
-                    });
+                    // looked at on every event (cheap, and a move to another screen is seen); each new ask waited for
+                    // WAYLAND_FIT_WAIT on a timer, at most WAYLAND_FIT_ASKS of them (review 2026-12-11)
+                    let before = asked_height;
+                    // (the timer gave up: nothing more is asked)
+                    let fit = (!fit_done.get())
+                        .then(|| fit_ui.upgrade())
+                        .flatten()
+                        .and_then(|ui| {
+                            w.with_winit_window(|ww| {
+                                fit_on_wayland(ww, &ui, &mut natural_height, &mut asked_height)
+                            })
+                        });
                     fit_pending = match fit {
                         // no window to look at yet, or fitted to the shortest screen for now: next time
-                        None => fit_ui.upgrade().is_some(),
+                        None => !fit_done.get() && fit_ui.upgrade().is_some(),
                         Some(WaylandFit::Done) => false,
-                        Some(WaylandFit::Asked) => {
-                            let since = *asked_since.get_or_insert_with(std::time::Instant::now);
-                            let waiting = since.elapsed() < WAYLAND_FIT_WAIT;
-                            if !waiting && let Some(ui) = fit_ui.upgrade() {
-                                // never given: laid out to the smaller of what it has and what was asked, so nothing is
-                                // cut off by the window and nothing runs past the screen
-                                w.with_winit_window(|ww| {
-                                    let h = ww.outer_size().height as f64 / ww.scale_factor();
-                                    let fit = asked_height.map_or(h, |a| a.min(h));
-                                    debug(&format!(
-                                        "the desktop kept it at {h:.0} (logical): laid out to {fit:.0}"
-                                    ));
-                                    ui.set_fit_height(fit as f32);
-                                });
-                            }
-                            waiting
-                        }
                         Some(_) => true,
                     };
+                    if fit == Some(WaylandFit::Asked) && asked_height != before {
+                        // a new ask: its own wait, or, past the number of asks, stop here
+                        ask_no.set(ask_no.get() + 1);
+                        if ask_no.get() > WAYLAND_FIT_ASKS {
+                            fit_pending = false;
+                            if let Some(ui) = fit_ui.upgrade() {
+                                wayland_give_up(&ui, asked_height);
+                            }
+                        } else {
+                            let (no, now_no, done, ui_) = (
+                                ask_no.get(),
+                                ask_no.clone(),
+                                fit_done.clone(),
+                                fit_ui.clone(),
+                            );
+                            let asked_ = asked_height;
+                            ask_timer.start(
+                                slint::TimerMode::SingleShot,
+                                WAYLAND_FIT_WAIT,
+                                move || {
+                                    if now_no.get() == no && !done.get() {
+                                        done.set(true);
+                                        if let Some(ui) = ui_.upgrade() {
+                                            wayland_give_up(&ui, asked_);
+                                        }
+                                    }
+                                },
+                            );
+                        }
+                    }
+                    if !fit_pending {
+                        fit_done.set(true);
+                    }
                 } else {
                     if let Some(ui) = fit_ui.upgrade() {
                         w.with_winit_window(|ww| place_on_x11(ww, &ui, at));
