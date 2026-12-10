@@ -1013,6 +1013,8 @@ enum WaylandFit {
     NotYet,
     /// Fitted to the shortest screen while its own screen isn't known: try again, to fit (or grow back to) its own
     Provisional,
+    /// Asked for its screen's height, not there yet (the desktop hasn't caught up, or ignored it): try again
+    Asked,
     /// Fitted to the screen it is on
     Done,
 }
@@ -1057,8 +1059,17 @@ fn fit_on_wayland(
         let _ = w.request_inner_size(LogicalSize::new(width, target));
         *asked = Some(target);
     }
-    WaylandFit::Done
+    // done once the window measures what was asked (review 2026-12-11: an ignored ask is asked again on later events,
+    // a few times - the caller stops after WAYLAND_FIT_TRIES)
+    match *asked {
+        Some(a) if (measured - a).abs() > 1.0 => WaylandFit::Asked,
+        _ => WaylandFit::Done,
+    }
 }
+
+/// How many window events the Wayland fit is tried on before it's left as it is (a desktop that never gives the asked
+/// height: not asked forever)
+const WAYLAND_FIT_TRIES: u32 = 40;
 
 /// The panel's height on a screen with `room` (logical) to spare: its own height (`natural`) when that fits, else the
 /// room, never under its smallest; None when `now` is that already (within a pixel).
@@ -1404,6 +1415,7 @@ pub fn run(at: Option<(i32, i32)>) {
     let mut fit_pending = kwin_script.is_none();
     let mut natural_height: Option<f64> = None; // (the panel's own height, before any fitting: Wayland)
     let mut asked_height: Option<f64> = None; // (the height last asked for: Wayland)
+    let mut fit_tries = 0u32;
     ui.set_pinned(fit_pending);
     let fit_ui = ui.as_weak();
 
@@ -1420,14 +1432,21 @@ pub fn run(at: Option<(i32, i32)>) {
             if std::mem::take(&mut fit_pending) {
                 if wayland {
                     // tried again on later events until the window is on a screen
-                    fit_pending = match fit_ui.upgrade() {
+                    // (an ask not there yet counts toward WAYLAND_FIT_TRIES; waiting for the screen to be known doesn't)
+                    let fit = fit_ui.upgrade().and_then(|ui| {
+                        w.with_winit_window(|ww| {
+                            fit_on_wayland(ww, &ui, &mut natural_height, &mut asked_height)
+                        })
+                    });
+                    if fit == Some(WaylandFit::Asked) {
+                        fit_tries += 1;
+                    }
+                    fit_pending = match fit {
                         // no window to look at yet, or fitted to the shortest screen for now: next time
-                        Some(ui) => w
-                            .with_winit_window(|ww| {
-                                fit_on_wayland(ww, &ui, &mut natural_height, &mut asked_height)
-                            })
-                            .is_none_or(|f| f != WaylandFit::Done),
-                        None => false,
+                        None => fit_ui.upgrade().is_some(),
+                        Some(WaylandFit::Done) => false,
+                        Some(WaylandFit::Asked) => fit_tries < WAYLAND_FIT_TRIES,
+                        Some(_) => true,
                     };
                 } else {
                     if let Some(ui) = fit_ui.upgrade() {
