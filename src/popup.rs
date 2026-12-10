@@ -105,6 +105,12 @@ mod tests {
     fn wayland_fit_grows_back_once_its_screen_is_known() {
         // fitted to a short screen first (600 -> 420), then known to be on a tall one: back to its own 600. (420 is the
         // height ASKED for: the window may still measure 600 then, and 600 vs 600 would wrongly say "nothing to do")
+        // ...and the measured height counts too: a shrink the desktop ignored (asked 420, still 600) on a 420 screen
+        let (asked, measured, nat, room) = (420.0, 600.0, 600.0, 420.0);
+        assert_eq!(
+            wayland_target(asked, nat, room).or_else(|| wayland_target(measured, nat, room)),
+            Some(420.0)
+        );
         assert_eq!(wayland_target(420.0, 600.0, 1000.0), Some(600.0));
         // on a screen with less room than its own height: the room
         assert_eq!(wayland_target(600.0, 600.0, 450.0), Some(450.0));
@@ -1036,8 +1042,13 @@ fn fit_on_wayland(
     };
     let scale = mon.scale_factor();
     let room = room_for_panel(None, 0, mon.size().height as i32, scale) as f64 / scale;
-    let now = asked.unwrap_or_else(|| w.outer_size().height as f64 / w.scale_factor());
-    if let Some(target) = wayland_target(now, nat, room) {
+    // (both: the asked height when the window hasn't caught up yet, the measured one when the desktop overrode the ask -
+    // review 2026-12-11)
+    let measured = w.outer_size().height as f64 / w.scale_factor();
+    let now = asked.unwrap_or(measured);
+    if let Some(target) =
+        wayland_target(now, nat, room).or_else(|| wayland_target(measured, nat, room))
+    {
         debug(&format!(
             "fitted to its screen: {now:.0} -> {target:.0} (logical)"
         ));
