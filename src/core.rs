@@ -1440,6 +1440,12 @@ impl Drop for BusyMarker {
 }
 
 /// Whether the settings window is using this account right now.
+/// Busy (a window's task holds the account), or its one-time resync / forced delete job is still
+/// running: never start the background sync next to that (two clients on one database).
+pub fn account_in_use(confdir: &Path) -> bool {
+    account_busy(confdir) || unit_state(&resync_unit(confdir)).active
+}
+
 pub fn account_busy(confdir: &Path) -> bool {
     let Some(value) = fs::read_to_string(busy_path(confdir)).ok() else {
         return false;
@@ -3516,7 +3522,7 @@ pub fn unit_action(verb: &'static str, unit: &str) {
 /// "Sync now": a fresh sync right away. Outside the schedule it's allowed for an hour, and a
 /// pause is lifted. Returns the unit (made now if the account had none).
 pub fn sync_now(info: &AccountInfo) -> Result<String, String> {
-    if account_busy(&info.confdir) {
+    if account_in_use(&info.confdir) {
         return Err(crate::tr!(
             "This account is busy with another task. Try again when it has finished."
         ));
@@ -3583,7 +3589,7 @@ pub fn pause(info: &AccountInfo, secs: i64) -> Result<i64, String> {
     if let Some(u) = &info.unit {
         if until != 0 {
             unit_action("stop", u);
-        } else if allowed && unit_state(u).enabled && !account_busy(&info.confdir) {
+        } else if allowed && unit_state(u).enabled && !account_in_use(&info.confdir) {
             // resuming doesn't start an account whose background sync is off, or whose
             // schedule says not now (the tray would only stop it again)
             unit_action("start", u);

@@ -3988,14 +3988,17 @@ fn apply_preview_in_background(p: Preview, account: Option<AccountInfo>) -> Prev
         sh_quote(&acc.confdir.to_string_lossy()),
         p.mode.client_args().join(" ")
     );
-    if let (true, Some(u)) = (
-        p.was_active
-            || p.unit
-                .as_deref()
-                .is_some_and(|u| core::unit_state(u).enabled),
-        &p.unit,
-    ) {
-        script.push_str(&format!("; systemctl --user start {}", sh_quote(u)));
+    if let Some(u) = &p.unit {
+        if p.was_active {
+            script.push_str(&format!("; systemctl --user start {}", sh_quote(u)));
+        } else {
+            // enabled by the time the job ends (also when turned on while it ran: that start waited
+            // for this job, so there are never two clients): started then
+            script.push_str(&format!(
+                "; systemctl --user -q is-enabled {u} && systemctl --user start {u}",
+                u = sh_quote(u)
+            ));
+        }
     }
     if let Some(u) = &p.unit {
         // a big delete is being dealt with: schedules may start it again
@@ -7246,8 +7249,15 @@ pub fn run(account: Option<String>) {
                 if on {
                     core::release_hold(&u);
                 }
-                let (ok, msg) =
-                    core::systemctl(&[if on { "enable" } else { "disable" }, "--now", &u]);
+                // turned on while a resync or task runs: enabled now, started by the tray once it's
+                // done - never a second client next to it
+                let now = !on || !core::account_in_use(&acc.confdir);
+                let mut args = vec![if on { "enable" } else { "disable" }];
+                if now {
+                    args.push("--now");
+                }
+                args.push(&u);
+                let (ok, msg) = core::systemctl(&args);
                 if !ok {
                     return Err(msg);
                 }
