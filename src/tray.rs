@@ -1156,13 +1156,21 @@ fn start_guarded(confdir: &std::path::Path, unit: &str) -> Start {
     // waited for, at most 20 s (not --no-block: while a queued start waits on the drive or the
     // network the unit still looks inactive, and a window taking the account then would run its
     // own client)
-    let ok = core::activate(&mut std::process::Command::new("timeout"))
+    let status = core::activate(&mut std::process::Command::new("timeout"))
         .args(["20", "systemctl", "--user", "start", unit])
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success());
-    if ok { Start::Started } else { Start::Failed }
+        .status();
+    match status.ok().and_then(|s| s.code()) {
+        Some(0) => Start::Started,
+        Some(124) => {
+            // timed out: systemd still has the start queued - called off (a stop cancels it) while we
+            // hold the account, so it can't run later next to a window's client; tried again later
+            let _ = core::systemctl(&["stop", unit]);
+            Start::Busy
+        }
+        _ => Start::Failed,
+    }
 }
 
 fn set_drive_held(confdir: &std::path::Path, held: bool) {
@@ -1194,6 +1202,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
     // storage warnings: a few minutes in, then every six hours
     let mut next_quota_check = Instant::now() + Duration::from_secs(180);
     let mut last_recovery: Option<Instant> = None;
+    let mut drive_retry: HashMap<String, Instant> = HashMap::new();
     loop {
         if UPDATE_CHECK_FAILED.swap(false, Ordering::Relaxed) {
             // offline at login, or GitHub busy: try again within the hour
@@ -1303,11 +1312,24 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                 {
                     continue;
                 }
-                // (the hold stays only when the account was taken just now: tried again next round;
-                // a start systemd refused isn't repeated every round)
-                if st.active || !info.signed_in || start_guarded(&info.confdir, unit) != Start::Busy
-                {
+                // (the hold stays until a start really ran: taken just now - next round; refused by
+                // systemd (the drive's mount not ready yet) - once a minute, never every round)
+                if st.active || !info.signed_in {
                     set_drive_held(&info.confdir, false);
+                } else if drive_retry
+                    .get(unit)
+                    .is_none_or(|t: &Instant| t.elapsed() >= Duration::from_secs(60))
+                {
+                    match start_guarded(&info.confdir, unit) {
+                        Start::Started => {
+                            drive_retry.remove(unit);
+                            set_drive_held(&info.confdir, false);
+                        }
+                        Start::Failed => {
+                            drive_retry.insert(unit.clone(), Instant::now());
+                        }
+                        Start::Busy => {}
+                    }
                 }
             }
         }

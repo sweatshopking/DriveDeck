@@ -1375,6 +1375,15 @@ fn legacy_resync_unit(confdir: &Path) -> String {
     )
 }
 
+/// Exactly how 1.7.6's job script named the account: `--confdir '<path>' ` (shell-quoted, then a
+/// space), so neither a quote in the path nor a longer path ending the same way can mislead.
+fn legacy_confdir_arg(confdir: &Path) -> String {
+    format!(
+        "--confdir '{}' ",
+        confdir.to_string_lossy().replace('\'', "'\\''")
+    )
+}
+
 /// The account's resync jobs running now (under today's name or the old one).
 pub fn running_resync_units(confdir: &Path) -> Vec<String> {
     let mut out = Vec::new();
@@ -1388,7 +1397,7 @@ pub fn running_resync_units(confdir: &Path) -> Vec<String> {
     if unit_state(&old).active
         && unit_props(&old, "ExecStart")
             .get("ExecStart")
-            .is_some_and(|cmd| cmd.contains(&*confdir.to_string_lossy()))
+            .is_some_and(|cmd| cmd.contains(&legacy_confdir_arg(confdir)))
     {
         out.push(old);
     }
@@ -4136,6 +4145,15 @@ mod tests {
             merge3(&base, &window, &file),
             json!({"accounts": {"/a": {"drive_held": true}}})
         );
+    }
+
+    #[test]
+    fn a_1_7_6_resync_job_is_matched_to_its_own_account_only() {
+        let cmd = "argv[]=/bin/sh -c 'onedrive' --confdir '/b/a/onedrive' --sync --resync ;";
+        assert!(cmd.contains(&legacy_confdir_arg(Path::new("/b/a/onedrive"))));
+        assert!(!cmd.contains(&legacy_confdir_arg(Path::new("/a/onedrive"))));
+        let quoted = format!("x --confdir '/home/o'\\''b/onedrive' --sync");
+        assert!(quoted.contains(&legacy_confdir_arg(Path::new("/home/o'b/onedrive"))));
     }
 
     #[test]
