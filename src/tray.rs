@@ -1132,6 +1132,16 @@ fn follow(handle: ksni::blocking::Handle<Tray>, unit: String, control: Arc<Follo
     }
 }
 
+/// Starts an account's sync holding its busy marker for the start, so a window can't take the
+/// account (a backup, a preview) between our "not busy" check and the start. Taken already: skipped
+/// this round.
+fn start_guarded(confdir: &std::path::Path, unit: &str) {
+    let Ok(_marker) = core::BusyMarker::try_new(confdir) else {
+        return;
+    };
+    let _ = core::systemctl(&["start", "--no-block", unit]);
+}
+
 fn set_drive_held(confdir: &std::path::Path, held: bool) {
     let mut s = AppSettings::load();
     s.prefs_mut(confdir).drive_held = held;
@@ -1273,8 +1283,20 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                 }
                 set_drive_held(&info.confdir, false);
                 if !st.active && info.signed_in {
-                    core::run_detached("systemctl", &["--user", "start", unit]);
+                    start_guarded(&info.confdir, unit);
                 }
+            } else if !st.active
+                && !st.failed
+                && info.signed_in
+                && !*resyncing
+                && prefs.sync_allowed()
+                && !core::unit_held(unit)
+                && !core::account_busy(&info.confdir)
+                && core::stopped_by_drive(info)
+            {
+                // the drive went and came back between two rounds (systemd stopped the sync and nobody
+                // saw it missing): started again, as when it's seen away and back
+                start_guarded(&info.confdir, unit);
             }
         }
 
@@ -1305,7 +1327,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                 if prefs.device_held {
                     set_device_held(&info.confdir, false);
                 }
-                core::run_detached("systemctl", &["--user", "start", unit]);
+                start_guarded(&info.confdir, unit);
             } else if !allowed && st.active {
                 // remember a stop for the network or battery, so it restarts when that's over
                 if hold.is_some() && !prefs.device_held {

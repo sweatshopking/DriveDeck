@@ -3456,6 +3456,27 @@ pub fn drive_guard_of(acc: &AccountInfo) -> Option<PathBuf> {
 }
 
 /// The drive an account's (managed) unit waits for, when it isn't there now
+/// The sync was stopped by its drive going away (systemd's BindsTo), even if the drive came back
+/// before anyone saw it missing: the service went inactive within a few seconds of the drive's
+/// mount doing so. A stop for any other reason (a pause, a backup, the user) doesn't match.
+pub fn stopped_by_drive(acc: &AccountInfo) -> bool {
+    let (Some(unit), Some(point)) = (acc.unit.as_deref(), drive_guard_of(acc)) else {
+        return false;
+    };
+    let when = |u: &str| {
+        unit_props(u, "InactiveEnterTimestampMonotonic")
+            .get("InactiveEnterTimestampMonotonic")
+            .and_then(|v| v.parse::<u64>().ok())
+            .unwrap_or(0)
+    };
+    stopped_with_mount(when(unit), when(&crate::driveguard::mount_unit(&point)))
+}
+
+/// Both stopped (monotonic microseconds, 0 = never), the service at most 10 s after its mount.
+fn stopped_with_mount(service: u64, mount: u64) -> bool {
+    service > 0 && mount > 0 && service >= mount && service - mount <= 10_000_000
+}
+
 pub fn drive_missing(acc: &AccountInfo) -> Option<PathBuf> {
     let unit = acc.unit.as_ref()?;
     let text = fs::read_to_string(user_unit_dir().join(unit)).ok()?;
@@ -3940,6 +3961,15 @@ mod tests {
             ),
             Some(LogEvent::Offline(String::new()))
         );
+    }
+
+    #[test]
+    fn a_stop_counts_as_the_drive_s_only_right_after_its_mount_went() {
+        assert!(stopped_with_mount(5_000_000, 4_000_000));
+        assert!(!stopped_with_mount(30_000_000, 4_000_000), "stopped long after: something else");
+        assert!(!stopped_with_mount(3_000_000, 4_000_000), "stopped before the drive went");
+        assert!(!stopped_with_mount(5_000_000, 0), "the drive never went away");
+        assert!(!stopped_with_mount(0, 4_000_000));
     }
 
     #[test]
