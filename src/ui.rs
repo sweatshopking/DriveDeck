@@ -3651,7 +3651,8 @@ fn save_pending_preview(p: &Preview) -> Result<(), String> {
     // way back)
     if let Ok(data) = fs::read(pending_preview_file())
         && let Ok(old) = serde_json::from_slice::<PendingPreview>(&data)
-        && old.window_pid != std::process::id()
+        && (old.window_pid != std::process::id()
+            || old.window_start_time != core::process_start_time(std::process::id()).unwrap_or(0))
     {
         return Err("another preview's recovery isn't finished yet".to_string());
     }

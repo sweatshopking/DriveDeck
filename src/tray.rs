@@ -1163,10 +1163,10 @@ fn start_guarded(confdir: &std::path::Path, unit: &str) -> Start {
 }
 
 /// When the unit's client last started (systemd's own stamp): changes only when it really ran.
-fn last_run(unit: &str) -> String {
+/// None when systemd couldn't be asked (never taken for "it ran").
+fn last_run(unit: &str) -> Option<String> {
     core::unit_props(unit, "ExecMainStartTimestampMonotonic")
         .remove("ExecMainStartTimestampMonotonic")
-        .unwrap_or_default()
 }
 
 /// Asked again at most once a minute while a start hasn't taken (none every round).
@@ -1206,7 +1206,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
     let mut next_quota_check = Instant::now() + Duration::from_secs(180);
     let mut last_recovery: Option<Instant> = None;
     // unit -> when we last asked for a start, and when it had last run then
-    let mut drive_retry: HashMap<String, (Instant, String)> = HashMap::new();
+    let mut drive_retry: HashMap<String, (Instant, Option<String>)> = HashMap::new();
     let mut start_retry: HashMap<String, Instant> = HashMap::new();
     loop {
         if UPDATE_CHECK_FAILED.swap(false, Ordering::Relaxed) {
@@ -1323,9 +1323,9 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                 // (failed after our start - it ran since we asked: left alone, as the schedule's hold
                 // is; the error is shown)
                 let failed_since_ours = st.failed
-                    && drive_retry
-                        .get(unit)
-                        .is_some_and(|(_, ran)| last_run(unit) != *ran);
+                    && drive_retry.get(unit).is_some_and(
+                        |(_, ran)| matches!((ran, last_run(unit)), (Some(a), Some(b)) if *a != b),
+                    );
                 if st.active || !info.signed_in || failed_since_ours {
                     drive_retry.remove(unit);
                     set_drive_held(&info.confdir, false);
