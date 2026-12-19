@@ -763,7 +763,10 @@ impl AppSettings {
             },
             _ => mine,
         };
-        atomic_write(&Self::path(), serde_json::to_string_pretty(&out).unwrap().as_bytes())
+        atomic_write(
+            &Self::path(),
+            serde_json::to_string_pretty(&out).unwrap().as_bytes(),
+        )
     }
     fn tidy_value(&self) -> serde_json::Value {
         let mut tidy = self.clone();
@@ -4036,9 +4039,18 @@ mod tests {
     #[test]
     fn a_stop_counts_as_the_drive_s_only_right_after_its_mount_went() {
         assert!(stopped_with_mount(5_000_000, 4_000_000));
-        assert!(!stopped_with_mount(30_000_000, 4_000_000), "stopped long after: something else");
-        assert!(!stopped_with_mount(3_000_000, 4_000_000), "stopped before the drive went");
-        assert!(!stopped_with_mount(5_000_000, 0), "the drive never went away");
+        assert!(
+            !stopped_with_mount(30_000_000, 4_000_000),
+            "stopped long after: something else"
+        );
+        assert!(
+            !stopped_with_mount(3_000_000, 4_000_000),
+            "stopped before the drive went"
+        );
+        assert!(
+            !stopped_with_mount(5_000_000, 0),
+            "the drive never went away"
+        );
         assert!(!stopped_with_mount(0, 4_000_000));
     }
 
@@ -4050,8 +4062,14 @@ mod tests {
         let tray = json!({"accounts": {"/a": {"x": 1, "drive_held": true}}, "backups": {}});
         let file = json!({"accounts": {"/a": {"x": 1}}, "backups": {"Documents": "/home/d"}});
         let out = merge3(&base, &tray, &file);
-        assert_eq!(out["backups"]["Documents"], "/home/d", "the window's backup record survives");
-        assert_eq!(out["accounts"]["/a"]["drive_held"], true, "the tray's hold is saved");
+        assert_eq!(
+            out["backups"]["Documents"], "/home/d",
+            "the window's backup record survives"
+        );
+        assert_eq!(
+            out["accounts"]["/a"]["drive_held"], true,
+            "the tray's hold is saved"
+        );
         // a field we cleared goes; one we didn't touch keeps the other's newer value
         let base = json!({"p": 5, "q": 1});
         let mine = json!({"q": 1});

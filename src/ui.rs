@@ -7964,7 +7964,10 @@ mod tests {
         pin_recovery_busy(&p);
         assert!(core::account_busy(&confdir), "held while recovery fails");
         release_recovery_pins();
-        assert!(!core::account_busy(&confdir), "free again after a recovery succeeds");
+        assert!(
+            !core::account_busy(&confdir),
+            "free again after a recovery succeeds"
+        );
     }
 
     #[test]
