@@ -1220,12 +1220,26 @@ pub(crate) fn cached_unit_state(
         .clone()
 }
 
-/// Name of the transient unit used for a one-off resync of an account.
+/// Name of the transient unit used for a one-off resync of an account: its folder's name, readable,
+/// and a short fingerprint of the whole path, so two accounts never share one (`/a/onedrive` and
+/// `/b/onedrive`, or `onedrive-work` and `onedrive_work`, whose names give the same slug).
 pub fn resync_unit(confdir: &Path) -> String {
     format!(
-        "{APP_ID}-resync-{}.service",
-        slug(&confdir.file_name().unwrap_or_default().to_string_lossy())
+        "{APP_ID}-resync-{}-{:08x}.service",
+        slug(&confdir.file_name().unwrap_or_default().to_string_lossy()),
+        path_fingerprint(confdir)
     )
+}
+
+/// FNV-1a over the path's bytes, folded to 32 bits: stable between runs and versions.
+fn path_fingerprint(p: &Path) -> u32 {
+    use std::os::unix::ffi::OsStrExt;
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in p.as_os_str().as_bytes() {
+        h ^= u64::from(*b);
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    (h ^ (h >> 32)) as u32
 }
 
 pub fn slug(s: &str) -> String {
@@ -3912,6 +3926,18 @@ mod tests {
             ),
             Some(LogEvent::Offline(String::new()))
         );
+    }
+
+    #[test]
+    fn resync_units_never_shared_between_accounts() {
+        let a = resync_unit(Path::new("/a/onedrive"));
+        let b = resync_unit(Path::new("/b/onedrive"));
+        let c = resync_unit(Path::new("/home/x/.config/onedrive-work"));
+        let d = resync_unit(Path::new("/home/x/.config/onedrive_work"));
+        assert_ne!(a, b);
+        assert_ne!(c, d);
+        assert_eq!(a, resync_unit(Path::new("/a/onedrive")));
+        assert!(c.contains("-resync-onedrive-work-") && c.ends_with(".service"));
     }
 
     #[test]
