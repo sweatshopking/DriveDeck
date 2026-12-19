@@ -4152,7 +4152,7 @@ mod tests {
         let cmd = "argv[]=/bin/sh -c 'onedrive' --confdir '/b/a/onedrive' --sync --resync ;";
         assert!(cmd.contains(&legacy_confdir_arg(Path::new("/b/a/onedrive"))));
         assert!(!cmd.contains(&legacy_confdir_arg(Path::new("/a/onedrive"))));
-        let quoted = format!("x --confdir '/home/o'\\''b/onedrive' --sync");
+        let quoted = "x --confdir '/home/o'\\''b/onedrive' --sync";
         assert!(quoted.contains(&legacy_confdir_arg(Path::new("/home/o'b/onedrive"))));
     }
 
