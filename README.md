@@ -94,6 +94,26 @@ sync client, syncing issues should go to the original app, which is linked above
   </tr>
 </table>
 
+## New in 1.7.7
+
+This release is mostly about keeping your files safe in rare situations.
+
+- **A slow drive is waited for.** If the drive with your OneDrive folder is slow to answer (a USB
+  drive spinning up, a network drive reconnecting), DriveDeck says so and waits, instead of
+  getting stuck.
+- **Clearer messages.** When you add a folder whose size isn't known yet, DriveDeck says why it
+  shows you a preview first. When Cancel is greyed out during a safety copy, it says why.
+- **Safer if the window closes unexpectedly.** If DriveDeck's window crashes during a preview,
+  the tray now puts your previous settings back before any syncing can start.
+- **Only one sync at a time.** *Sync now*, resuming, and turning background sync on now wait
+  while a one-time sync is still running, so two syncs never work on the same account at once.
+- **Backups follow your sync rules.** A folder your sync rules leave out can't be backed up into
+  OneDrive, because it would never upload.
+- **Settings changes aren't lost.** When the tray and the window change settings at the same
+  moment, both changes are kept.
+- **Small fixes** for accounts whose folders share a name, hidden accounts, and a preview that
+  couldn't start.
+
 ## New in 1.7.6
 
 - **Adding folders is quicker.** When your changes in the *Folders* tab only add folders, syncing
