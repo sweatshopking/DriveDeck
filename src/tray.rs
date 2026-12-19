@@ -1144,21 +1144,9 @@ enum Start {
     Failed,
 }
 
-/// Starts held back while systemd still has them queued (waiting on the drive or the network), so
-/// no window takes the account meanwhile and runs its own client; let go once the job is gone.
-type Queued = HashMap<String, core::BusyMarker>;
-
-fn job_queued(unit: &str) -> bool {
-    core::unit_props(unit, "Job")
-        .get("Job")
-        .is_some_and(|j| !j.is_empty() && j != "0")
-}
-
-fn start_guarded(confdir: &std::path::Path, unit: &str, queued: &mut Queued) -> Start {
-    if queued.contains_key(unit) {
-        return Start::Busy; // (our start is still waiting)
-    }
-    let Ok(marker) = core::BusyMarker::try_new(confdir) else {
+fn start_guarded(confdir: &std::path::Path, unit: &str) -> Start {
+    // the account held while the start is asked for, so no window takes it in between
+    let Ok(_marker) = core::BusyMarker::try_new(confdir) else {
         return Start::Busy;
     };
     // still stopping (a metered network just now): left for a later round, never waited on here
@@ -1166,14 +1154,19 @@ fn start_guarded(confdir: &std::path::Path, unit: &str, queued: &mut Queued) -> 
     if state.get("ActiveState").map(String::as_str) == Some("deactivating") {
         return Start::Busy;
     }
-    // queued, never waited on (the tray's round goes on)
-    if !core::systemctl(&["start", "--no-block", unit]).0 {
-        return Start::Failed;
+    // queued, never waited on (the tray's round goes on); whether it ran is seen on later rounds
+    if core::systemctl(&["start", "--no-block", unit]).0 {
+        Start::Started
+    } else {
+        Start::Failed
     }
-    if job_queued(unit) {
-        queued.insert(unit.to_string(), marker);
-    }
-    Start::Started
+}
+
+/// Asked again at most once a minute while a start hasn't taken (none every round).
+fn retry_due(retry: &HashMap<String, Instant>, unit: &str) -> bool {
+    retry
+        .get(unit)
+        .is_none_or(|t| t.elapsed() >= Duration::from_secs(60))
 }
 
 fn set_drive_held(confdir: &std::path::Path, held: bool) {
@@ -1206,7 +1199,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
     let mut next_quota_check = Instant::now() + Duration::from_secs(180);
     let mut last_recovery: Option<Instant> = None;
     let mut drive_retry: HashMap<String, Instant> = HashMap::new();
-    let mut queued: Queued = HashMap::new();
+    let mut start_retry: HashMap<String, Instant> = HashMap::new();
     loop {
         if UPDATE_CHECK_FAILED.swap(false, Ordering::Relaxed) {
             // offline at login, or GitHub busy: try again within the hour
@@ -1277,7 +1270,6 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
         } else if !crate::ui::interrupted_preview_pending() {
             crate::ui::release_recovery_pins(); // (the window put it right: our hold goes too)
         }
-        queued.retain(|unit, _| job_queued(unit)); // (a start that ran or ended: the account is free)
         let hold = core::device_hold();
         let (infos, mut unit_states) = core::discover_with_states(&settings);
         let present_units: HashSet<String> = infos.iter().filter_map(|i| i.unit.clone()).collect();
@@ -1317,24 +1309,15 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                 {
                     continue;
                 }
-                // (the hold stays until a start really ran: taken just now - next round; refused by
-                // systemd (the drive's mount not ready yet) - once a minute, never every round)
+                // (the hold stays until the sync is seen running: a start that doesn't take - the
+                // drive's mount not ready yet - is asked again once a minute, never every round)
                 if st.active || !info.signed_in {
+                    drive_retry.remove(unit);
                     set_drive_held(&info.confdir, false);
-                } else if drive_retry
-                    .get(unit)
-                    .is_none_or(|t: &Instant| t.elapsed() >= Duration::from_secs(60))
+                } else if retry_due(&drive_retry, unit)
+                    && start_guarded(&info.confdir, unit) != Start::Busy
                 {
-                    match start_guarded(&info.confdir, unit, &mut queued) {
-                        Start::Started => {
-                            drive_retry.remove(unit);
-                            set_drive_held(&info.confdir, false);
-                        }
-                        Start::Failed => {
-                            drive_retry.insert(unit.clone(), Instant::now());
-                        }
-                        Start::Busy => {}
-                    }
+                    drive_retry.insert(unit.clone(), Instant::now());
                 }
             }
         }
@@ -1363,11 +1346,15 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
             let allowed = prefs.sync_allowed();
             if allowed && !st.active && !st.failed {
                 expired_pause |= prefs.pause_until > 0 && !prefs.paused();
-                if start_guarded(&info.confdir, unit, &mut queued) == Start::Started
-                    && prefs.device_held
+                // (the hold stays until the sync is seen running, below)
+                if retry_due(&start_retry, unit)
+                    && start_guarded(&info.confdir, unit) != Start::Busy
                 {
-                    set_device_held(&info.confdir, false);
+                    start_retry.insert(unit.clone(), Instant::now());
                 }
+            } else if allowed && st.active && prefs.device_held && hold.is_none() {
+                start_retry.remove(unit);
+                set_device_held(&info.confdir, false);
             } else if !allowed && st.active {
                 // remember a stop for the network or battery, so it restarts when that's over
                 if hold.is_some() && !prefs.device_held {
