@@ -558,9 +558,7 @@ pub(crate) fn take_snapshot() -> Snapshot {
                 .as_deref()
                 .map(|u| core::cached_unit_state(&mut unit_states, u, core::unit_state))
                 .unwrap_or_default();
-            let resync_unit = core::resync_unit(&i.confdir);
-            let resyncing =
-                core::cached_unit_state(&mut unit_states, &resync_unit, core::unit_state).active;
+            let resyncing = core::resync_running(&i.confdir); // (today's job name or 1.7.6's)
             let log = log_state(i.unit.as_deref());
             let prefs = settings.prefs(&i.confdir);
             let stalled_since = stalls.get(&i.confdir).copied();
@@ -3667,6 +3665,18 @@ fn clear_pending_preview() -> std::io::Result<()> {
 /// Puts back the settings of a preview whose window went away without applying or cancelling
 /// it. Does nothing while that window is still running.
 pub fn recover_interrupted_preview() -> Result<(), String> {
+    // one recovery at a time, the tray's and the window's: never one putting back a stale record's
+    // files over a new preview the other has started since
+    let _lock = fs::create_dir_all(core::app_dir())
+        .and_then(|()| {
+            fs::OpenOptions::new()
+                .create(true)
+                .truncate(false)
+                .write(true)
+                .open(core::app_dir().join("preview-recovery.lock"))
+        })
+        .and_then(|f| f.lock().map(|()| f))
+        .map_err(|e| format!("Couldn't lock the preview recovery: {e}"))?;
     let data = match fs::read(pending_preview_file()) {
         Ok(data) => data,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
@@ -3698,8 +3708,7 @@ pub fn recover_interrupted_preview() -> Result<(), String> {
     }
     let confdir = p.files.first().and_then(|(path, _)| path.parent());
     if let Some(confdir) = confdir {
-        let job = core::resync_unit(confdir);
-        if core::unit_state(&job).active {
+        for job in core::running_resync_units(confdir) {
             let (ok, err) = core::systemctl(&["stop", &job]);
             if !ok {
                 pin_recovery_busy(&p);
@@ -3763,7 +3772,7 @@ fn pin_recovery_busy(p: &PendingPreview) {
 /// Busy markers held for an account whose interrupted preview couldn't be put right yet.
 static RECOVERY_PINS: std::sync::Mutex<Vec<core::BusyMarker>> = std::sync::Mutex::new(Vec::new());
 
-fn release_recovery_pins() {
+pub fn release_recovery_pins() {
     if let Ok(mut pins) = RECOVERY_PINS.lock() {
         pins.clear();
     }
@@ -7276,15 +7285,14 @@ pub fn run(account: Option<String>) {
                 if on {
                     core::release_hold(&u);
                 }
-                // turned on while a resync or task runs: enabled now, started by the tray once it's
-                // done - never a second client next to it
-                let now = !on || !core::account_in_use(&acc.confdir);
-                let mut args = vec![if on { "enable" } else { "disable" }];
-                if now {
-                    args.push("--now");
+                // never a second client next to a resync or a window's task
+                if on && core::account_in_use(&acc.confdir) {
+                    return Err(crate::tr!(
+                        "This account is busy with another task. Try again when it has finished."
+                    ));
                 }
-                args.push(&u);
-                let (ok, msg) = core::systemctl(&args);
+                let (ok, msg) =
+                    core::systemctl(&[if on { "enable" } else { "disable" }, "--now", &u]);
                 if !ok {
                     return Err(msg);
                 }

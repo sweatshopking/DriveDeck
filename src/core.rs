@@ -677,7 +677,28 @@ pub struct AppSettings {
     /// The file as this copy read it: a save writes only what changed since then onto the file as
     /// it is now, so the tray and the window never wipe out each other's changes.
     #[serde(skip)]
-    base: Option<serde_json::Value>,
+    base: SettingsBase,
+}
+
+/// What a settings copy last read or wrote (a Mutex, so `save(&self)` can move it on).
+#[derive(Debug, Default)]
+pub struct SettingsBase(std::sync::Mutex<Option<serde_json::Value>>);
+
+impl Clone for SettingsBase {
+    fn clone(&self) -> Self {
+        Self(std::sync::Mutex::new(self.get()))
+    }
+}
+
+impl SettingsBase {
+    fn get(&self) -> Option<serde_json::Value> {
+        self.0.lock().map(|b| b.clone()).unwrap_or(None)
+    }
+    fn set(&self, v: serde_json::Value) {
+        if let Ok(mut b) = self.0.lock() {
+            *b = Some(v);
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -705,8 +726,8 @@ impl AppSettings {
         let text = match fs::read_to_string(&path) {
             Ok(text) => text,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                let mut s = Self::default();
-                s.base = Some(s.tidy_value());
+                let s = Self::default();
+                s.base.set(s.tidy_value());
                 return s;
             }
             Err(e) => {
@@ -717,8 +738,8 @@ impl AppSettings {
             }
         };
         let loaded: Result<Self, _> = serde_json::from_str(&text);
-        if let Ok(mut s) = loaded {
-            s.base = Some(s.tidy_value());
+        if let Ok(s) = loaded {
+            s.base.set(s.tidy_value());
             return s;
         }
         serde_json::from_str(&text).unwrap_or_else(|e| {
@@ -756,21 +777,25 @@ impl AppSettings {
             .open(app_dir().join("settings.lock"))?;
         lock.lock()?;
         let mine = self.tidy_value();
-        let out = match (&self.base, fs::read_to_string(Self::path())) {
+        let out = match (self.base.get(), fs::read_to_string(Self::path())) {
             (Some(base), Ok(text)) => match serde_json::from_str::<serde_json::Value>(&text) {
-                Ok(theirs) => merge3(base, &mine, &theirs),
+                Ok(theirs) => merge3(&base, &mine, &theirs),
                 Err(_) => mine,
             },
             _ => mine,
         };
-        atomic_write(
+        let written = atomic_write(
             &Self::path(),
             serde_json::to_string_pretty(&out).unwrap().as_bytes(),
-        )
+        );
+        if written.is_ok() {
+            self.base.set(out); // (a later save from this copy diffs against what it wrote)
+        }
+        written
     }
     fn tidy_value(&self) -> serde_json::Value {
         let mut tidy = self.clone();
-        tidy.base = None;
+        tidy.base = SettingsBase::default();
         tidy.accounts.retain(|_, p| *p != AccountPrefs::default());
         serde_json::to_value(&tidy).unwrap_or(serde_json::Value::Null)
     }
@@ -806,9 +831,24 @@ fn merge3(
     for k in keys {
         match (b.get(k), m.get(k)) {
             (bv, mv) if bv == mv => {}
-            (_, None) => {
-                out.remove(k);
+            (Some(bv), None) => {
+                // gone from ours (an account's choices back to defaults): take back only what we
+                // had; what the other side added meanwhile stays
+                match (bv, t.get(k)) {
+                    (Value::Object(_), Some(tv @ Value::Object(_))) => {
+                        let rest = merge3(bv, &Value::Object(Default::default()), tv);
+                        if rest.as_object().is_some_and(|o| o.is_empty()) {
+                            out.remove(k);
+                        } else {
+                            out.insert(k.clone(), rest);
+                        }
+                    }
+                    _ => {
+                        out.remove(k);
+                    }
+                }
             }
+            (None, None) => {}
             (Some(bv), Some(mv)) => {
                 let merged = match t.get(k) {
                     Some(tv) => merge3(bv, mv, tv),
@@ -817,8 +857,14 @@ fn merge3(
                 out.insert(k.clone(), merged);
             }
             (None, Some(mv)) => {
+                // new on our side (an account with default choices isn't stored): field by field
+                let empty = if mv.is_object() {
+                    Value::Object(Default::default())
+                } else {
+                    Value::Null
+                };
                 let merged = match t.get(k) {
-                    Some(tv) => merge3(&Value::Null, mv, tv),
+                    Some(tv) => merge3(&empty, mv, tv),
                     None => mv.clone(),
                 };
                 out.insert(k.clone(), merged);
@@ -1304,15 +1350,38 @@ pub fn resync_unit(confdir: &Path) -> String {
     )
 }
 
-/// FNV-1a over the path's bytes, folded to 32 bits: stable between runs and versions.
+/// FNV-1a over the path's parts (so `/x/onedrive/` and `/x//onedrive` give the same), folded to
+/// 32 bits: stable between runs and versions.
 fn path_fingerprint(p: &Path) -> u32 {
     use std::os::unix::ffi::OsStrExt;
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in p.as_os_str().as_bytes() {
-        h ^= u64::from(*b);
-        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    for part in p.components() {
+        for b in part.as_os_str().as_bytes().iter().chain(b"/") {
+            h ^= u64::from(*b);
+            h = h.wrapping_mul(0x0000_0100_0000_01b3);
+        }
     }
     (h ^ (h >> 32)) as u32
+}
+
+/// The name 1.7.6 and before gave the resync job: one it started may still run after an update.
+fn legacy_resync_unit(confdir: &Path) -> String {
+    format!(
+        "{APP_ID}-resync-{}.service",
+        slug(&confdir.file_name().unwrap_or_default().to_string_lossy())
+    )
+}
+
+/// The account's resync jobs running now (under today's name or the old one).
+pub fn running_resync_units(confdir: &Path) -> Vec<String> {
+    [resync_unit(confdir), legacy_resync_unit(confdir)]
+        .into_iter()
+        .filter(|u| unit_state(u).active)
+        .collect()
+}
+
+pub fn resync_running(confdir: &Path) -> bool {
+    !running_resync_units(confdir).is_empty()
 }
 
 pub fn slug(s: &str) -> String {
@@ -1516,7 +1585,7 @@ impl Drop for BusyMarker {
 /// Busy (a window's task holds the account), or its one-time resync / forced delete job is still
 /// running: never start the background sync next to that (two clients on one database).
 pub fn account_in_use(confdir: &Path) -> bool {
-    account_busy(confdir) || unit_state(&resync_unit(confdir)).active
+    account_busy(confdir) || resync_running(confdir)
 }
 
 pub fn account_busy(confdir: &Path) -> bool {
@@ -3532,9 +3601,10 @@ pub fn drive_guard_of(acc: &AccountInfo) -> Option<PathBuf> {
 /// The sync was stopped by its drive going away (systemd's BindsTo), even if the drive came back
 /// before anyone saw it missing: the service went inactive within a few seconds of the drive's
 /// mount doing so. A stop for any other reason (a pause, a backup, the user) doesn't match.
-pub fn stopped_by_drive(acc: &AccountInfo) -> bool {
+/// Returns the service's stop time, to restart it only once for that stop.
+pub fn stopped_by_drive(acc: &AccountInfo) -> Option<u64> {
     let (Some(unit), Some(point)) = (acc.unit.as_deref(), drive_guard_of(acc)) else {
-        return false;
+        return None;
     };
     let when = |u: &str| {
         unit_props(u, "InactiveEnterTimestampMonotonic")
@@ -3542,12 +3612,14 @@ pub fn stopped_by_drive(acc: &AccountInfo) -> bool {
             .and_then(|v| v.parse::<u64>().ok())
             .unwrap_or(0)
     };
-    stopped_with_mount(when(unit), when(&crate::driveguard::mount_unit(&point)))
+    let service = when(unit);
+    stopped_with_mount(service, when(&crate::driveguard::mount_unit(&point))).then_some(service)
 }
 
-/// Both stopped (monotonic microseconds, 0 = never), the service at most 10 s after its mount.
+/// Both stopped (monotonic microseconds, 0 = never) within the client's stop timeout of each
+/// other, either way round (BindsTo+After stops the service first when the mount is stopped).
 fn stopped_with_mount(service: u64, mount: u64) -> bool {
-    service > 0 && mount > 0 && service >= mount && service - mount <= 10_000_000
+    service > 0 && mount > 0 && service.abs_diff(mount) <= 120_000_000
 }
 
 pub fn drive_missing(acc: &AccountInfo) -> Option<PathBuf> {
@@ -4040,12 +4112,16 @@ mod tests {
     fn a_stop_counts_as_the_drive_s_only_right_after_its_mount_went() {
         assert!(stopped_with_mount(5_000_000, 4_000_000));
         assert!(
-            !stopped_with_mount(30_000_000, 4_000_000),
-            "stopped long after: something else"
+            stopped_with_mount(19_000_000, 4_000_000),
+            "a client slow to stop"
         );
         assert!(
-            !stopped_with_mount(3_000_000, 4_000_000),
-            "stopped before the drive went"
+            stopped_with_mount(3_000_000, 4_000_000),
+            "stopped just before its mount"
+        );
+        assert!(
+            !stopped_with_mount(300_000_000, 4_000_000),
+            "long after: something else"
         );
         assert!(
             !stopped_with_mount(5_000_000, 0),
@@ -4075,6 +4151,22 @@ mod tests {
         let mine = json!({"q": 1});
         let theirs = json!({"p": 5, "q": 2});
         assert_eq!(merge3(&base, &mine, &theirs), json!({"q": 2}));
+        // an account new on our side doesn't wipe what the tray just put there
+        let base = json!({"accounts": {}});
+        let window = json!({"accounts": {"/a": {"schedule": 1}}});
+        let file = json!({"accounts": {"/a": {"drive_held": true}}});
+        assert_eq!(
+            merge3(&base, &window, &file),
+            json!({"accounts": {"/a": {"schedule": 1, "drive_held": true}}})
+        );
+        // ours back to defaults (gone): only our fields go, the tray's new one stays
+        let base = json!({"accounts": {"/a": {"schedule": 1}}});
+        let window = json!({"accounts": {}});
+        let file = json!({"accounts": {"/a": {"schedule": 1, "drive_held": true}}});
+        assert_eq!(
+            merge3(&base, &window, &file),
+            json!({"accounts": {"/a": {"drive_held": true}}})
+        );
     }
 
     #[test]
@@ -4087,6 +4179,11 @@ mod tests {
         assert_ne!(c, d);
         assert_eq!(a, resync_unit(Path::new("/a/onedrive")));
         assert!(c.contains("-resync-onedrive-work-") && c.ends_with(".service"));
+        assert_eq!(
+            resync_unit(Path::new("/home/x/.config/onedrive-work/")),
+            resync_unit(Path::new("/home/x//.config/onedrive-work")),
+            "the same folder written two ways"
+        );
     }
 
     #[test]

@@ -1135,11 +1135,13 @@ fn follow(handle: ksni::blocking::Handle<Tray>, unit: String, control: Arc<Follo
 /// Starts an account's sync holding its busy marker for the start, so a window can't take the
 /// account (a backup, a preview) between our "not busy" check and the start. Taken already: skipped
 /// this round.
-fn start_guarded(confdir: &std::path::Path, unit: &str) {
+fn start_guarded(confdir: &std::path::Path, unit: &str) -> bool {
     let Ok(_marker) = core::BusyMarker::try_new(confdir) else {
-        return;
+        return false;
     };
-    let _ = core::systemctl(&["start", "--no-block", unit]);
+    // waited for (not --no-block): while a queued start waits on the drive or the network the unit
+    // still looks inactive, and a window taking the account then would run its own client
+    core::systemctl(&["start", unit]).0
 }
 
 fn set_drive_held(confdir: &std::path::Path, held: bool) {
@@ -1171,6 +1173,8 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
     // storage warnings: a few minutes in, then every six hours
     let mut next_quota_check = Instant::now() + Duration::from_secs(180);
     let mut last_recovery: Option<Instant> = None;
+    let mut restarted_for: HashMap<String, u64> = HashMap::new();
+    let mut client_ok = true;
     loop {
         if UPDATE_CHECK_FAILED.swap(false, Ordering::Relaxed) {
             // offline at login, or GitHub busy: try again within the hour
@@ -1198,6 +1202,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                     version
                 )),
             };
+            client_ok = problem.is_none();
             let fixed = handle
                 .update(|t: &mut Tray| {
                     let was = t.client_problem.take();
@@ -1238,6 +1243,8 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                 last_recovery = Some(Instant::now());
                 eprintln!("drivedeck: preview recovery: {e}");
             }
+        } else if !crate::ui::interrupted_preview_pending() {
+            crate::ui::release_recovery_pins(); // (the window put it right: our hold goes too)
         }
         let hold = core::device_hold();
         let (infos, mut unit_states) = core::discover_with_states(&settings);
@@ -1251,10 +1258,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                     .as_deref()
                     .map(|u| core::cached_unit_state(&mut unit_states, u, core::unit_state))
                     .unwrap_or_default();
-                let resync_unit = core::resync_unit(&i.confdir);
-                let resyncing =
-                    core::cached_unit_state(&mut unit_states, &resync_unit, core::unit_state)
-                        .active;
+                let resyncing = core::resync_running(&i.confdir); // (today's job name or 1.7.6's)
                 (st, resyncing)
             })
             .collect();
@@ -1281,9 +1285,9 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                 {
                     continue;
                 }
-                set_drive_held(&info.confdir, false);
-                if !st.active && info.signed_in {
-                    start_guarded(&info.confdir, unit);
+                // (the hold goes only once the start really ran: skipped, it's tried again next round)
+                if st.active || !info.signed_in || start_guarded(&info.confdir, unit) {
+                    set_drive_held(&info.confdir, false);
                 }
             } else if !st.active
                 && !st.failed
@@ -1292,10 +1296,14 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                 && prefs.sync_allowed()
                 && !core::unit_held(unit)
                 && !core::account_busy(&info.confdir)
-                && core::stopped_by_drive(info)
+                && client_ok
+                && let Some(stop) = core::stopped_by_drive(info)
+                && restarted_for.get(unit) != Some(&stop)
             {
                 // the drive went and came back between two rounds (systemd stopped the sync and nobody
-                // saw it missing): started again, as when it's seen away and back
+                // saw it missing): started again, once for that stop (a start that doesn't take isn't
+                // repeated every round)
+                restarted_for.insert(unit.clone(), stop);
                 start_guarded(&info.confdir, unit);
             }
         }
@@ -1324,10 +1332,9 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
             let allowed = prefs.sync_allowed();
             if allowed && !st.active && !st.failed {
                 expired_pause |= prefs.pause_until > 0 && !prefs.paused();
-                if prefs.device_held {
+                if start_guarded(&info.confdir, unit) && prefs.device_held {
                     set_device_held(&info.confdir, false);
                 }
-                start_guarded(&info.confdir, unit);
             } else if !allowed && st.active {
                 // remember a stop for the network or battery, so it restarts when that's over
                 if hold.is_some() && !prefs.device_held {

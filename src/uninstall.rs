@@ -143,17 +143,21 @@ pub fn remove_user_files(keep_setup: bool) -> Vec<String> {
                 ));
                 continue;
             }
-            let resync = core::resync_unit(&acc.confdir);
-            if core::unit_state(&resync).active {
+            let mut stuck = None;
+            for resync in core::running_resync_units(&acc.confdir) {
                 let (ok, err) = core::systemctl(&["stop", &resync]);
                 if !ok {
-                    notes.push(crate::tr!(
-                        "{} was left untouched because its one-time sync job couldn't be stopped: {}",
-                        acc.name,
-                        err.trim()
-                    ));
-                    continue;
+                    stuck = Some(err);
+                    break;
                 }
+            }
+            if let Some(err) = stuck {
+                notes.push(crate::tr!(
+                    "{} was left untouched because its one-time sync job couldn't be stopped: {}",
+                    acc.name,
+                    err.trim()
+                ));
+                continue;
             }
             if let Some(unit) = &acc.unit {
                 let (ok, err) = core::systemctl(&["stop", unit]);

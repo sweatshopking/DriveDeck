@@ -796,8 +796,7 @@ pub fn start(acc: &AccountInfo, plan: &Plan) -> Result<Done, String> {
             e
         )
     })?;
-    let resync = core::resync_unit(&acc.confdir);
-    if core::unit_state(&resync).active {
+    if core::resync_running(&acc.confdir) {
         return Err(crate::tr!(
             "A one-time sync is running. Wait for it to finish before backing up this folder."
         ));
