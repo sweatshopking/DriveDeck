@@ -307,6 +307,24 @@ fn excluded_by_sync_list(acc: &AccountInfo, name: &str) -> Result<bool, String> 
         .map(str::trim)
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
         .collect();
+    let wanted = name.to_lowercase();
+    // an exclusion of this folder (or of everything) wins over any inclusion: the client would never
+    // upload what's moved in ("!/Documents/*" with "/*" still leaves Documents out)
+    let excluded = rules.iter().any(|r| {
+        let Some(r) = r.strip_prefix('!').or_else(|| r.strip_prefix('-')) else {
+            return false;
+        };
+        let r = r
+            .trim()
+            .trim_start_matches('/')
+            .trim_end_matches('/')
+            .to_lowercase();
+        let r = r.trim_end_matches("/**").trim_end_matches("/*");
+        r == wanted || r == "*" || r == "**" || r.is_empty()
+    });
+    if excluded {
+        return Ok(true);
+    }
     if rules.is_empty()
         || !rules
             .iter()
@@ -314,7 +332,6 @@ fn excluded_by_sync_list(acc: &AccountInfo, name: &str) -> Result<bool, String> 
     {
         return Ok(false);
     }
-    let wanted = name.to_lowercase();
     Ok(!rules.iter().any(|r| {
         if r.starts_with('!') || r.starts_with('-') {
             return false;
@@ -1144,6 +1161,12 @@ mod tests {
         // only part of it syncs, or another folder
         assert!(excluded("/Documents/Work\n"));
         assert!(excluded("/Pictures\n"));
+        // an exclusion of this folder wins, with or without inclusions; part of it is still allowed
+        assert!(excluded("!/Documents/*\n"));
+        assert!(excluded("/*\n!/Documents\n"));
+        assert!(excluded("-Documents\n"));
+        assert!(excluded("!/*\n"));
+        assert!(!excluded("/*\n!/Documents/Old\n"));
         let _ = fs::remove_dir_all(&dir);
     }
 
