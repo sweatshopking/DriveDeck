@@ -777,6 +777,7 @@ impl AppSettings {
             .open(app_dir().join("settings.lock"))?;
         lock.lock()?;
         let mine = self.tidy_value();
+        let mine_now = mine.clone();
         let out = match (self.base.get(), fs::read_to_string(Self::path())) {
             (Some(base), Ok(text)) => match serde_json::from_str::<serde_json::Value>(&text) {
                 Ok(theirs) => merge3(&base, &mine, &theirs),
@@ -789,7 +790,9 @@ impl AppSettings {
             serde_json::to_string_pretty(&out).unwrap().as_bytes(),
         );
         if written.is_ok() {
-            self.base.set(out); // (a later save from this copy diffs against what it wrote)
+            // a later save from this copy diffs against what this copy holds (not the merged file:
+            // its own fields still hold the values it had, which aren't changes of ours)
+            self.base.set(mine_now);
         }
         written
     }
@@ -1374,10 +1377,22 @@ fn legacy_resync_unit(confdir: &Path) -> String {
 
 /// The account's resync jobs running now (under today's name or the old one).
 pub fn running_resync_units(confdir: &Path) -> Vec<String> {
-    [resync_unit(confdir), legacy_resync_unit(confdir)]
-        .into_iter()
-        .filter(|u| unit_state(u).active)
-        .collect()
+    let mut out = Vec::new();
+    let new = resync_unit(confdir);
+    if unit_state(&new).active {
+        out.push(new);
+    }
+    // the old name was shared by folders with the same name: only this account's (its command
+    // names this confdir)
+    let old = legacy_resync_unit(confdir);
+    if unit_state(&old).active
+        && unit_props(&old, "ExecStart")
+            .get("ExecStart")
+            .is_some_and(|cmd| cmd.contains(&*confdir.to_string_lossy()))
+    {
+        out.push(old);
+    }
+    out
 }
 
 pub fn resync_running(confdir: &Path) -> bool {
@@ -3598,30 +3613,6 @@ pub fn drive_guard_of(acc: &AccountInfo) -> Option<PathBuf> {
 }
 
 /// The drive an account's (managed) unit waits for, when it isn't there now
-/// The sync was stopped by its drive going away (systemd's BindsTo), even if the drive came back
-/// before anyone saw it missing: the service went inactive within a few seconds of the drive's
-/// mount doing so. A stop for any other reason (a pause, a backup, the user) doesn't match.
-/// Returns the service's stop time, to restart it only once for that stop.
-pub fn stopped_by_drive(acc: &AccountInfo) -> Option<u64> {
-    let (Some(unit), Some(point)) = (acc.unit.as_deref(), drive_guard_of(acc)) else {
-        return None;
-    };
-    let when = |u: &str| {
-        unit_props(u, "InactiveEnterTimestampMonotonic")
-            .get("InactiveEnterTimestampMonotonic")
-            .and_then(|v| v.parse::<u64>().ok())
-            .unwrap_or(0)
-    };
-    let service = when(unit);
-    stopped_with_mount(service, when(&crate::driveguard::mount_unit(&point))).then_some(service)
-}
-
-/// Both stopped (monotonic microseconds, 0 = never) within the client's stop timeout of each
-/// other, either way round (BindsTo+After stops the service first when the mount is stopped).
-fn stopped_with_mount(service: u64, mount: u64) -> bool {
-    service > 0 && mount > 0 && service.abs_diff(mount) <= 120_000_000
-}
-
 pub fn drive_missing(acc: &AccountInfo) -> Option<PathBuf> {
     let unit = acc.unit.as_ref()?;
     let text = fs::read_to_string(user_unit_dir().join(unit)).ok()?;
@@ -4106,28 +4097,6 @@ mod tests {
             ),
             Some(LogEvent::Offline(String::new()))
         );
-    }
-
-    #[test]
-    fn a_stop_counts_as_the_drive_s_only_right_after_its_mount_went() {
-        assert!(stopped_with_mount(5_000_000, 4_000_000));
-        assert!(
-            stopped_with_mount(19_000_000, 4_000_000),
-            "a client slow to stop"
-        );
-        assert!(
-            stopped_with_mount(3_000_000, 4_000_000),
-            "stopped just before its mount"
-        );
-        assert!(
-            !stopped_with_mount(300_000_000, 4_000_000),
-            "long after: something else"
-        );
-        assert!(
-            !stopped_with_mount(5_000_000, 0),
-            "the drive never went away"
-        );
-        assert!(!stopped_with_mount(0, 4_000_000));
     }
 
     #[test]

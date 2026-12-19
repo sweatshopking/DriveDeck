@@ -1135,13 +1135,34 @@ fn follow(handle: ksni::blocking::Handle<Tray>, unit: String, control: Arc<Follo
 /// Starts an account's sync holding its busy marker for the start, so a window can't take the
 /// account (a backup, a preview) between our "not busy" check and the start. Taken already: skipped
 /// this round.
-fn start_guarded(confdir: &std::path::Path, unit: &str) -> bool {
+#[derive(PartialEq, Eq, Debug)]
+enum Start {
+    Started,
+    /// the account was taken (a window's backup or preview): try again later
+    Busy,
+    /// systemd didn't start it, or it was still stopping
+    Failed,
+}
+
+fn start_guarded(confdir: &std::path::Path, unit: &str) -> Start {
     let Ok(_marker) = core::BusyMarker::try_new(confdir) else {
-        return false;
+        return Start::Busy;
     };
-    // waited for (not --no-block): while a queued start waits on the drive or the network the unit
-    // still looks inactive, and a window taking the account then would run its own client
-    core::systemctl(&["start", unit]).0
+    // still stopping (a metered network just now): left for a later round, never waited on here
+    let state = core::unit_props(unit, "ActiveState");
+    if state.get("ActiveState").map(String::as_str) == Some("deactivating") {
+        return Start::Busy;
+    }
+    // waited for, at most 20 s (not --no-block: while a queued start waits on the drive or the
+    // network the unit still looks inactive, and a window taking the account then would run its
+    // own client)
+    let ok = core::activate(&mut std::process::Command::new("timeout"))
+        .args(["20", "systemctl", "--user", "start", unit])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success());
+    if ok { Start::Started } else { Start::Failed }
 }
 
 fn set_drive_held(confdir: &std::path::Path, held: bool) {
@@ -1173,8 +1194,6 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
     // storage warnings: a few minutes in, then every six hours
     let mut next_quota_check = Instant::now() + Duration::from_secs(180);
     let mut last_recovery: Option<Instant> = None;
-    let mut restarted_for: HashMap<String, u64> = HashMap::new();
-    let mut client_ok = true;
     loop {
         if UPDATE_CHECK_FAILED.swap(false, Ordering::Relaxed) {
             // offline at login, or GitHub busy: try again within the hour
@@ -1202,7 +1221,6 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                     version
                 )),
             };
-            client_ok = problem.is_none();
             let fixed = handle
                 .update(|t: &mut Tray| {
                     let was = t.client_problem.take();
@@ -1285,26 +1303,12 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                 {
                     continue;
                 }
-                // (the hold goes only once the start really ran: skipped, it's tried again next round)
-                if st.active || !info.signed_in || start_guarded(&info.confdir, unit) {
+                // (the hold stays only when the account was taken just now: tried again next round;
+                // a start systemd refused isn't repeated every round)
+                if st.active || !info.signed_in || start_guarded(&info.confdir, unit) != Start::Busy
+                {
                     set_drive_held(&info.confdir, false);
                 }
-            } else if !st.active
-                && !st.failed
-                && info.signed_in
-                && !*resyncing
-                && prefs.sync_allowed()
-                && !core::unit_held(unit)
-                && !core::account_busy(&info.confdir)
-                && client_ok
-                && let Some(stop) = core::stopped_by_drive(info)
-                && restarted_for.get(unit) != Some(&stop)
-            {
-                // the drive went and came back between two rounds (systemd stopped the sync and nobody
-                // saw it missing): started again, once for that stop (a start that doesn't take isn't
-                // repeated every round)
-                restarted_for.insert(unit.clone(), stop);
-                start_guarded(&info.confdir, unit);
             }
         }
 
@@ -1332,7 +1336,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
             let allowed = prefs.sync_allowed();
             if allowed && !st.active && !st.failed {
                 expired_pause |= prefs.pause_until > 0 && !prefs.paused();
-                if start_guarded(&info.confdir, unit) && prefs.device_held {
+                if start_guarded(&info.confdir, unit) == Start::Started && prefs.device_held {
                     set_device_held(&info.confdir, false);
                 }
             } else if !allowed && st.active {
