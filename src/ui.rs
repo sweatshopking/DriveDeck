@@ -600,6 +600,9 @@ pub(crate) fn tone(s: &Status) -> i32 {
 }
 
 fn refresh(ctx: &Shared) {
+    if !interrupted_preview_pending() {
+        release_recovery_pins(); // (put right meanwhile, by the tray: our hold goes too)
+    }
     // demo screenshots fill the window with made-up data that live refreshes would overwrite
     #[cfg(feature = "test-driver")]
     if std::env::var_os("LODG_DEMO").is_some() {
@@ -3644,6 +3647,14 @@ fn pending_for(p: &Preview, committed: bool) -> PendingPreview {
 }
 
 fn save_pending_preview(p: &Preview) -> Result<(), String> {
+    // never over another window's record that isn't recovered yet (its account would lose its
+    // way back)
+    if let Ok(data) = fs::read(pending_preview_file())
+        && let Ok(old) = serde_json::from_slice::<PendingPreview>(&data)
+        && old.window_pid != std::process::id()
+    {
+        return Err("another preview's recovery isn't finished yet".to_string());
+    }
     let json = serde_json::to_vec(&pending_for(p, false)).map_err(|e| e.to_string())?;
     core::create_private_dir(&core::app_dir()).map_err(|e| e.to_string())?;
     core::atomic_write(&pending_preview_file(), &json).map_err(|e| e.to_string())

@@ -1405,29 +1405,39 @@ fn rest_starts(chars: &mut std::iter::Peekable<std::str::Chars>, s: &str) -> boo
 }
 
 /// The account's resync jobs running now (under today's name or the old one).
+/// Only this account's are stopped (recovery, uninstall).
 pub fn running_resync_units(confdir: &Path) -> Vec<String> {
+    resync_jobs(confdir, false)
+}
+
+/// Whether to wait for a resync: a 1.7.6 job whose folder can't be read back counts too (waiting
+/// a little is safe, a second client isn't).
+pub fn resync_running(confdir: &Path) -> bool {
+    !resync_jobs(confdir, true).is_empty()
+}
+
+fn resync_jobs(confdir: &Path, unsure_counts: bool) -> Vec<String> {
     let mut out = Vec::new();
     let new = resync_unit(confdir);
     if unit_state(&new).active {
         out.push(new);
     }
     // the old name was shared by folders with the same name: only this account's (its command
-    // names this confdir)
+    // names this confdir, compared part by part: a trailing / or a // doesn't matter)
     let old = legacy_resync_unit(confdir);
-    if unit_state(&old).active
-        && unit_props(&old, "ExecStart")
+    if unit_state(&old).active {
+        let named = unit_props(&old, "ExecStart")
             .get("ExecStart")
-            // (compared part by part: a trailing / or a // doesn't matter)
-            .and_then(|cmd| legacy_job_confdir(cmd))
-            .is_some_and(|p| p.components().eq(confdir.components()))
-    {
-        out.push(old);
+            .and_then(|cmd| legacy_job_confdir(cmd));
+        let ours = match named {
+            Some(p) => p.components().eq(confdir.components()),
+            None => unsure_counts,
+        };
+        if ours {
+            out.push(old);
+        }
     }
     out
-}
-
-pub fn resync_running(confdir: &Path) -> bool {
-    !running_resync_units(confdir).is_empty()
 }
 
 pub fn slug(s: &str) -> String {
@@ -1712,8 +1722,8 @@ pub fn stop_all_units(settings: &AppSettings) {
 pub fn start_idle_units(settings: &AppSettings) {
     for acc in discover(settings) {
         let Some(u) = &acc.unit else { continue };
-        if account_busy(&acc.confdir) {
-            continue;
+        if account_in_use(&acc.confdir) {
+            continue; // (a resync job holds no marker: never a client next to it)
         }
         let st = unit_state(u);
         if st.enabled
