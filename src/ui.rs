@@ -3227,6 +3227,14 @@ fn start_preview(ctx: &Shared, acc: &AccountInfo, title: &str, change: PreviewCh
     );
 }
 
+/// The preview couldn't start: its "Preparing…" overlay goes, so the reason (on the page) can be
+/// read and the window used; Cancel would have had nothing to cancel.
+fn close_preview_overlay(ctx: &Shared) {
+    let ui = ctx.borrow().ui();
+    ui.set_p_busy(false);
+    ui.set_p_visible(false);
+}
+
 fn start_preview_ready(
     ctx: &Shared,
     acc: &AccountInfo,
@@ -3248,6 +3256,7 @@ fn start_preview_ready(
                 "Couldn't protect this account from a second sync process, so the preview was not started: {}",
                 e
             )));
+            close_preview_overlay(ctx);
             return;
         }
     };
@@ -3263,6 +3272,7 @@ fn start_preview_ready(
                     path.display(),
                     e
                 )));
+                close_preview_overlay(ctx);
                 return;
             }
         };
