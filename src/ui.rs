@@ -3972,8 +3972,7 @@ fn apply_preview_in_background(p: Preview, account: Option<AccountInfo>) -> Prev
         .unwrap_or_default();
     // a full resync re-decides every file: keep a quick reflink copy first where the drive can
     let safety = if p.mode == PreviewMode::Resync {
-        let others: Vec<PathBuf> = core::discover_with_states(&AppSettings::load())
-            .0
+        let others: Vec<PathBuf> = core::discover_including_hidden(&AppSettings::load())
             .into_iter()
             .filter(|a| a.confdir != acc.confdir)
             .map(|a| a.sync_dir)
@@ -5218,6 +5217,13 @@ fn backup_plan(ctx: &Shared, what: PlanFor) {
     ui.set_s_msg(ss(crate::tr!("Looking at your {} folder…", looking_at)));
     bg(
         move || {
+            // (hidden accounts too: one may still sync a folder this overlaps)
+            let mut all = all;
+            for a in core::discover_including_hidden(&settings) {
+                if !all.iter().any(|b| b.confdir == a.confdir) {
+                    all.push(a);
+                }
+            }
             match what {
                 PlanFor::Known(key) => crate::backup::plan(&acc, &all, &settings, key),
                 PlanFor::Custom(p) => crate::backup::plan_custom(&acc, &all, &settings, &p),

@@ -2022,6 +2022,14 @@ pub fn discover(settings: &AppSettings) -> Vec<AccountInfo> {
     discover_with_states(settings).0
 }
 
+/// Every account, hidden ones too: a hidden account's own service may still sync its folder, so
+/// overlap checks (safety copies, backups) must see it even though the window doesn't list it.
+pub fn discover_including_hidden(settings: &AppSettings) -> Vec<AccountInfo> {
+    let mut all = settings.clone();
+    all.hidden.clear();
+    discover_with_states(&all).0
+}
+
 /// Every account we can find, and the systemd states discovery already read for its units.
 /// Callers building live status can reuse those states instead of starting the same processes
 /// again in the same refresh.
