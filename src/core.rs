@@ -674,6 +674,10 @@ pub struct AppSettings {
     /// Prevents a fallback/default value from overwriting settings that could not be loaded.
     #[serde(skip)]
     load_error: Option<String>,
+    /// The file as this copy read it: a save writes only what changed since then onto the file as
+    /// it is now, so the tray and the window never wipe out each other's changes.
+    #[serde(skip)]
+    base: Option<serde_json::Value>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -700,7 +704,11 @@ impl AppSettings {
         let path = Self::path();
         let text = match fs::read_to_string(&path) {
             Ok(text) => text,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Self::default(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                let mut s = Self::default();
+                s.base = Some(s.tidy_value());
+                return s;
+            }
             Err(e) => {
                 return Self {
                     load_error: Some(crate::tr!("Couldn't read {}: {}", path.display(), e)),
@@ -708,6 +716,11 @@ impl AppSettings {
                 };
             }
         };
+        let loaded: Result<Self, _> = serde_json::from_str(&text);
+        if let Ok(mut s) = loaded {
+            s.base = Some(s.tidy_value());
+            return s;
+        }
         serde_json::from_str(&text).unwrap_or_else(|e| {
             // keep the damaged file aside, then carry on with defaults; if no copy can be kept,
             // refuse to save so the only copy isn't overwritten
@@ -735,12 +748,28 @@ impl AppSettings {
             return Err(std::io::Error::other(error.clone()));
         }
         create_private_dir(&app_dir())?;
+        // one save at a time across processes; what this copy changed goes onto the file as it is now
+        let lock = OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(app_dir().join("settings.lock"))?;
+        lock.lock()?;
+        let mine = self.tidy_value();
+        let out = match (&self.base, fs::read_to_string(Self::path())) {
+            (Some(base), Ok(text)) => match serde_json::from_str::<serde_json::Value>(&text) {
+                Ok(theirs) => merge3(base, &mine, &theirs),
+                Err(_) => mine,
+            },
+            _ => mine,
+        };
+        atomic_write(&Self::path(), serde_json::to_string_pretty(&out).unwrap().as_bytes())
+    }
+    fn tidy_value(&self) -> serde_json::Value {
         let mut tidy = self.clone();
+        tidy.base = None;
         tidy.accounts.retain(|_, p| *p != AccountPrefs::default());
-        atomic_write(
-            &Self::path(),
-            serde_json::to_string_pretty(&tidy).unwrap().as_bytes(),
-        )
+        serde_json::to_value(&tidy).unwrap_or(serde_json::Value::Null)
     }
     pub fn prefs(&self, confdir: &Path) -> AccountPrefs {
         self.accounts
@@ -753,6 +782,47 @@ impl AppSettings {
             .entry(confdir.to_string_lossy().to_string())
             .or_default()
     }
+}
+
+/// A three-way merge of JSON: what `mine` changed from `base`, applied onto `theirs` (the file as it
+/// is now). Objects merge key by key; anything else changed by us is ours, untouched is theirs.
+fn merge3(
+    base: &serde_json::Value,
+    mine: &serde_json::Value,
+    theirs: &serde_json::Value,
+) -> serde_json::Value {
+    use serde_json::Value;
+    if mine == base {
+        return theirs.clone();
+    }
+    let (Value::Object(b), Value::Object(m), Value::Object(t)) = (base, mine, theirs) else {
+        return mine.clone();
+    };
+    let mut out = t.clone();
+    let keys: std::collections::BTreeSet<&String> = b.keys().chain(m.keys()).collect();
+    for k in keys {
+        match (b.get(k), m.get(k)) {
+            (bv, mv) if bv == mv => {}
+            (_, None) => {
+                out.remove(k);
+            }
+            (Some(bv), Some(mv)) => {
+                let merged = match t.get(k) {
+                    Some(tv) => merge3(bv, mv, tv),
+                    None => mv.clone(),
+                };
+                out.insert(k.clone(), merged);
+            }
+            (None, Some(mv)) => {
+                let merged = match t.get(k) {
+                    Some(tv) => merge3(&Value::Null, mv, tv),
+                    None => mv.clone(),
+                };
+                out.insert(k.clone(), merged);
+            }
+        }
+    }
+    Value::Object(out)
 }
 
 /// Keeps each damaged settings file in its own exclusive backup. A pre-existing backup may
@@ -3970,6 +4040,23 @@ mod tests {
         assert!(!stopped_with_mount(3_000_000, 4_000_000), "stopped before the drive went");
         assert!(!stopped_with_mount(5_000_000, 0), "the drive never went away");
         assert!(!stopped_with_mount(0, 4_000_000));
+    }
+
+    #[test]
+    fn two_processes_saving_settings_keep_each_other_s_changes() {
+        use serde_json::json;
+        let base = json!({"accounts": {"/a": {"x": 1}}, "backups": {}});
+        // the tray sets a hold on account A; meanwhile the window recorded a backup and saved
+        let tray = json!({"accounts": {"/a": {"x": 1, "drive_held": true}}, "backups": {}});
+        let file = json!({"accounts": {"/a": {"x": 1}}, "backups": {"Documents": "/home/d"}});
+        let out = merge3(&base, &tray, &file);
+        assert_eq!(out["backups"]["Documents"], "/home/d", "the window's backup record survives");
+        assert_eq!(out["accounts"]["/a"]["drive_held"], true, "the tray's hold is saved");
+        // a field we cleared goes; one we didn't touch keeps the other's newer value
+        let base = json!({"p": 5, "q": 1});
+        let mine = json!({"q": 1});
+        let theirs = json!({"p": 5, "q": 2});
+        assert_eq!(merge3(&base, &mine, &theirs), json!({"q": 2}));
     }
 
     #[test]
