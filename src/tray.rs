@@ -1311,7 +1311,8 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                 }
                 // (the hold stays until the sync is seen running: a start that doesn't take - the
                 // drive's mount not ready yet - is asked again once a minute, never every round)
-                if st.active || !info.signed_in {
+                // (failed after our start: left alone, as the schedule's hold is - the error is shown)
+                if st.active || !info.signed_in || (st.failed && drive_retry.contains_key(unit)) {
                     drive_retry.remove(unit);
                     set_drive_held(&info.confdir, false);
                 } else if retry_due(&drive_retry, unit)
