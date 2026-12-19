@@ -1375,13 +1375,33 @@ fn legacy_resync_unit(confdir: &Path) -> String {
     )
 }
 
-/// Exactly how 1.7.6's job script named the account: `--confdir '<path>' ` (shell-quoted, then a
-/// space), so neither a quote in the path nor a longer path ending the same way can mislead.
-fn legacy_confdir_arg(confdir: &Path) -> String {
-    format!(
-        "--confdir '{}' ",
-        confdir.to_string_lossy().replace('\'', "'\\''")
-    )
+/// The folder 1.7.6's job script named: `--confdir '<path>'` (shell-quoted), read back whole.
+fn legacy_job_confdir(cmd: &str) -> Option<PathBuf> {
+    let rest = cmd.split_once("--confdir '")?.1;
+    let mut path = String::new();
+    let mut chars = rest.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c != '\'' {
+            path.push(c);
+        } else if rest_starts(&mut chars, "\\''") {
+            path.push('\''); // '\'' = a quote in the path
+        } else {
+            return Some(PathBuf::from(path));
+        }
+    }
+    None
+}
+
+fn rest_starts(chars: &mut std::iter::Peekable<std::str::Chars>, s: &str) -> bool {
+    let ahead: String = chars.clone().take(s.chars().count()).collect();
+    if ahead == s {
+        for _ in 0..s.chars().count() {
+            chars.next();
+        }
+        true
+    } else {
+        false
+    }
 }
 
 /// The account's resync jobs running now (under today's name or the old one).
@@ -1397,7 +1417,9 @@ pub fn running_resync_units(confdir: &Path) -> Vec<String> {
     if unit_state(&old).active
         && unit_props(&old, "ExecStart")
             .get("ExecStart")
-            .is_some_and(|cmd| cmd.contains(&legacy_confdir_arg(confdir)))
+            // (compared part by part: a trailing / or a // doesn't matter)
+            .and_then(|cmd| legacy_job_confdir(cmd))
+            .is_some_and(|p| p.components().eq(confdir.components()))
     {
         out.push(old);
     }
@@ -4150,10 +4172,27 @@ mod tests {
     #[test]
     fn a_1_7_6_resync_job_is_matched_to_its_own_account_only() {
         let cmd = "argv[]=/bin/sh -c 'onedrive' --confdir '/b/a/onedrive' --sync --resync ;";
-        assert!(cmd.contains(&legacy_confdir_arg(Path::new("/b/a/onedrive"))));
-        assert!(!cmd.contains(&legacy_confdir_arg(Path::new("/a/onedrive"))));
+        assert_eq!(
+            legacy_job_confdir(cmd),
+            Some(PathBuf::from("/b/a/onedrive"))
+        );
         let quoted = "x --confdir '/home/o'\\''b/onedrive' --sync";
-        assert!(quoted.contains(&legacy_confdir_arg(Path::new("/home/o'b/onedrive"))));
+        assert_eq!(
+            legacy_job_confdir(quoted),
+            Some(PathBuf::from("/home/o'b/onedrive"))
+        );
+        let slash = legacy_job_confdir("x --confdir '/h/.config/w/' --sync").unwrap();
+        assert!(
+            slash
+                .components()
+                .eq(Path::new("/h/.config/w").components())
+        );
+        assert!(
+            !Path::new("/b/a/onedrive")
+                .components()
+                .eq(Path::new("/a/onedrive").components())
+        );
+        assert_eq!(legacy_job_confdir("no confdir here"), None);
     }
 
     #[test]

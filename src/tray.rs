@@ -1144,8 +1144,21 @@ enum Start {
     Failed,
 }
 
-fn start_guarded(confdir: &std::path::Path, unit: &str) -> Start {
-    let Ok(_marker) = core::BusyMarker::try_new(confdir) else {
+/// Starts held back while systemd still has them queued (waiting on the drive or the network), so
+/// no window takes the account meanwhile and runs its own client; let go once the job is gone.
+type Queued = HashMap<String, core::BusyMarker>;
+
+fn job_queued(unit: &str) -> bool {
+    core::unit_props(unit, "Job")
+        .get("Job")
+        .is_some_and(|j| !j.is_empty() && j != "0")
+}
+
+fn start_guarded(confdir: &std::path::Path, unit: &str, queued: &mut Queued) -> Start {
+    if queued.contains_key(unit) {
+        return Start::Busy; // (our start is still waiting)
+    }
+    let Ok(marker) = core::BusyMarker::try_new(confdir) else {
         return Start::Busy;
     };
     // still stopping (a metered network just now): left for a later round, never waited on here
@@ -1153,24 +1166,14 @@ fn start_guarded(confdir: &std::path::Path, unit: &str) -> Start {
     if state.get("ActiveState").map(String::as_str) == Some("deactivating") {
         return Start::Busy;
     }
-    // waited for, at most 20 s (not --no-block: while a queued start waits on the drive or the
-    // network the unit still looks inactive, and a window taking the account then would run its
-    // own client)
-    let status = core::activate(&mut std::process::Command::new("timeout"))
-        .args(["20", "systemctl", "--user", "start", unit])
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .status();
-    match status.ok().and_then(|s| s.code()) {
-        Some(0) => Start::Started,
-        Some(124) => {
-            // timed out: systemd still has the start queued - called off (a stop cancels it) while we
-            // hold the account, so it can't run later next to a window's client; tried again later
-            let _ = core::systemctl(&["stop", unit]);
-            Start::Busy
-        }
-        _ => Start::Failed,
+    // queued, never waited on (the tray's round goes on)
+    if !core::systemctl(&["start", "--no-block", unit]).0 {
+        return Start::Failed;
     }
+    if job_queued(unit) {
+        queued.insert(unit.to_string(), marker);
+    }
+    Start::Started
 }
 
 fn set_drive_held(confdir: &std::path::Path, held: bool) {
@@ -1203,6 +1206,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
     let mut next_quota_check = Instant::now() + Duration::from_secs(180);
     let mut last_recovery: Option<Instant> = None;
     let mut drive_retry: HashMap<String, Instant> = HashMap::new();
+    let mut queued: Queued = HashMap::new();
     loop {
         if UPDATE_CHECK_FAILED.swap(false, Ordering::Relaxed) {
             // offline at login, or GitHub busy: try again within the hour
@@ -1273,6 +1277,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
         } else if !crate::ui::interrupted_preview_pending() {
             crate::ui::release_recovery_pins(); // (the window put it right: our hold goes too)
         }
+        queued.retain(|unit, _| job_queued(unit)); // (a start that ran or ended: the account is free)
         let hold = core::device_hold();
         let (infos, mut unit_states) = core::discover_with_states(&settings);
         let present_units: HashSet<String> = infos.iter().filter_map(|i| i.unit.clone()).collect();
@@ -1320,7 +1325,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                     .get(unit)
                     .is_none_or(|t: &Instant| t.elapsed() >= Duration::from_secs(60))
                 {
-                    match start_guarded(&info.confdir, unit) {
+                    match start_guarded(&info.confdir, unit, &mut queued) {
                         Start::Started => {
                             drive_retry.remove(unit);
                             set_drive_held(&info.confdir, false);
@@ -1358,7 +1363,9 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
             let allowed = prefs.sync_allowed();
             if allowed && !st.active && !st.failed {
                 expired_pause |= prefs.pause_until > 0 && !prefs.paused();
-                if start_guarded(&info.confdir, unit) == Start::Started && prefs.device_held {
+                if start_guarded(&info.confdir, unit, &mut queued) == Start::Started
+                    && prefs.device_held
+                {
                     set_device_held(&info.confdir, false);
                 }
             } else if !allowed && st.active {
