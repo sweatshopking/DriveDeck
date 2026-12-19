@@ -1162,6 +1162,13 @@ fn start_guarded(confdir: &std::path::Path, unit: &str) -> Start {
     }
 }
 
+/// When the unit's client last started (systemd's own stamp): changes only when it really ran.
+fn last_run(unit: &str) -> String {
+    core::unit_props(unit, "ExecMainStartTimestampMonotonic")
+        .remove("ExecMainStartTimestampMonotonic")
+        .unwrap_or_default()
+}
+
 /// Asked again at most once a minute while a start hasn't taken (none every round).
 fn retry_due(retry: &HashMap<String, Instant>, unit: &str) -> bool {
     retry
@@ -1198,7 +1205,8 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
     // storage warnings: a few minutes in, then every six hours
     let mut next_quota_check = Instant::now() + Duration::from_secs(180);
     let mut last_recovery: Option<Instant> = None;
-    let mut drive_retry: HashMap<String, Instant> = HashMap::new();
+    // unit -> when we last asked for a start, and when it had last run then
+    let mut drive_retry: HashMap<String, (Instant, String)> = HashMap::new();
     let mut start_retry: HashMap<String, Instant> = HashMap::new();
     loop {
         if UPDATE_CHECK_FAILED.swap(false, Ordering::Relaxed) {
@@ -1296,6 +1304,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                 continue;
             }
             if core::drive_missing(info).is_some() {
+                drive_retry.remove(unit); // (each return of the drive asks afresh)
                 if !prefs.drive_held {
                     set_drive_held(&info.confdir, true);
                 }
@@ -1311,14 +1320,23 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                 }
                 // (the hold stays until the sync is seen running: a start that doesn't take - the
                 // drive's mount not ready yet - is asked again once a minute, never every round)
-                // (failed after our start: left alone, as the schedule's hold is - the error is shown)
-                if st.active || !info.signed_in || (st.failed && drive_retry.contains_key(unit)) {
+                // (failed after our start - it ran since we asked: left alone, as the schedule's hold
+                // is; the error is shown)
+                let failed_since_ours = st.failed
+                    && drive_retry
+                        .get(unit)
+                        .is_some_and(|(_, ran)| last_run(unit) != *ran);
+                if st.active || !info.signed_in || failed_since_ours {
                     drive_retry.remove(unit);
                     set_drive_held(&info.confdir, false);
-                } else if retry_due(&drive_retry, unit)
-                    && start_guarded(&info.confdir, unit) != Start::Busy
+                } else if drive_retry
+                    .get(unit)
+                    .is_none_or(|(t, _)| t.elapsed() >= Duration::from_secs(60))
                 {
-                    drive_retry.insert(unit.clone(), Instant::now());
+                    let ran = last_run(unit);
+                    if start_guarded(&info.confdir, unit) != Start::Busy {
+                        drive_retry.insert(unit.clone(), (Instant::now(), ran));
+                    }
                 }
             }
         }
