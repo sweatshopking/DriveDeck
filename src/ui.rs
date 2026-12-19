@@ -3669,7 +3669,10 @@ fn clear_pending_preview() -> std::io::Result<()> {
 pub fn recover_interrupted_preview() -> Result<(), String> {
     let data = match fs::read(pending_preview_file()) {
         Ok(data) => data,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            release_recovery_pins();
+            return Ok(());
+        }
         Err(e) => {
             return Err(crate::tr!(
                 "Couldn't read the preview recovery record: {}",
@@ -3686,8 +3689,12 @@ pub fn recover_interrupted_preview() -> Result<(), String> {
         return Ok(());
     }
     if p.committed {
-        return clear_pending_preview()
+        let r = clear_pending_preview()
             .map_err(|e| crate::tr!("Couldn't clear the committed preview record: {}", e));
+        if r.is_ok() {
+            release_recovery_pins();
+        }
+        return r;
     }
     let confdir = p.files.first().and_then(|(path, _)| path.parent());
     if let Some(confdir) = confdir {
@@ -3725,6 +3732,7 @@ pub fn recover_interrupted_preview() -> Result<(), String> {
             "Settings were restored, but the recovery record couldn't be cleared: {e}"
         ));
     }
+    release_recovery_pins();
     if p.was_active
         && let Some(u) = &p.unit
     {
@@ -3744,8 +3752,27 @@ fn pin_recovery_busy(p: &PendingPreview) {
         && let Some(confdir) = path.parent()
         && let Ok(marker) = core::BusyMarker::try_new(confdir)
     {
-        std::mem::forget(marker);
+        // kept until a later recovery succeeds (release_recovery_pins), never for the whole life of
+        // the process: the tray retries recovery each round
+        if let Ok(mut pins) = RECOVERY_PINS.lock() {
+            pins.push(marker);
+        }
     }
+}
+
+/// Busy markers held for an account whose interrupted preview couldn't be put right yet.
+static RECOVERY_PINS: std::sync::Mutex<Vec<core::BusyMarker>> = std::sync::Mutex::new(Vec::new());
+
+fn release_recovery_pins() {
+    if let Ok(mut pins) = RECOVERY_PINS.lock() {
+        pins.clear();
+    }
+}
+
+/// A preview record left behind whose window is gone (crashed or killed mid dry run) - its trial
+/// settings may still be in place: true when there is one to recover.
+pub fn interrupted_preview_pending() -> bool {
+    pending_preview_file().exists()
 }
 
 fn finish_cancel(ctx: &Shared) {
@@ -7921,6 +7948,23 @@ mod tests {
         assert!(hint.contains("password") && hint.contains("brew services start"));
         assert!(super::outside_start_hint(&both[..1]).contains("password"));
         assert!(!super::outside_start_hint(&both[..1]).contains("brew"));
+    }
+
+    #[test]
+    fn a_pinned_account_is_freed_once_recovery_succeeds() {
+        let confdir = std::env::temp_dir().join(format!("drivedeck-pin-{}", std::process::id()));
+        let p = PendingPreview {
+            window_pid: 1,
+            window_start_time: 0,
+            files: vec![(confdir.join("config"), None)],
+            unit: None,
+            was_active: false,
+            committed: false,
+        };
+        pin_recovery_busy(&p);
+        assert!(core::account_busy(&confdir), "held while recovery fails");
+        release_recovery_pins();
+        assert!(!core::account_busy(&confdir), "free again after a recovery succeeds");
     }
 
     #[test]

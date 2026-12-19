@@ -1160,6 +1160,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
     let mut next_update_check = Instant::now() + Duration::from_secs(60);
     // storage warnings: a few minutes in, then every six hours
     let mut next_quota_check = Instant::now() + Duration::from_secs(180);
+    let mut last_recovery: Option<Instant> = None;
     loop {
         if UPDATE_CHECK_FAILED.swap(false, Ordering::Relaxed) {
             // offline at login, or GitHub busy: try again within the hour
@@ -1216,6 +1217,18 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
         }
         // The lookup may use desktop D-Bus; do it on this polling thread once per round so
         // ksni callbacks only ever read the cache.
+        // a window that crashed or was killed mid dry run left its trial settings in place: put them
+        // back before anything here may start a sync with them (at most once a minute while it fails)
+        if crate::ui::interrupted_preview_pending()
+            && last_recovery.is_none_or(|t: Instant| t.elapsed() >= Duration::from_secs(60))
+        {
+            // (only a failure waits a minute: while it fails, the account stays marked busy, so
+            // nothing starts; a window still running is looked at again next round)
+            if let Err(e) = crate::ui::recover_interrupted_preview() {
+                last_recovery = Some(Instant::now());
+                eprintln!("drivedeck: preview recovery: {e}");
+            }
+        }
         let hold = core::device_hold();
         let (infos, mut unit_states) = core::discover_with_states(&settings);
         let present_units: HashSet<String> = infos.iter().filter_map(|i| i.unit.clone()).collect();
