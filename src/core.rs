@@ -2091,11 +2091,26 @@ pub fn repair_managed_units() -> Vec<String> {
         return changed;
     }
     systemctl(&["daemon-reload"]);
-    for u in &changed {
-        // try-restart never starts an idle unit; it only picks up the new command if already running.
-        systemctl(&["try-restart", u]);
-    }
+    restart_changed_units(
+        &changed,
+        |u| unit_state(u).enabled,
+        |u| {
+            systemctl(&["try-restart", u]);
+        },
+    );
     changed
+}
+
+fn restart_changed_units(
+    units: &[String],
+    mut enabled: impl FnMut(&str) -> bool,
+    mut restart: impl FnMut(&str),
+) {
+    for unit in units {
+        if enabled(unit) {
+            restart(unit);
+        }
+    }
 }
 
 // ---------------------------------------------------------------- accounts
@@ -4184,6 +4199,18 @@ ActiveEnterTimestampMonotonic=150
             .active
         );
         assert_eq!(reads.get(), 1);
+    }
+
+    #[test]
+    fn repairing_units_does_not_restart_disabled_services() {
+        let changed = vec!["enabled.service".into(), "disabled.service".into()];
+        let mut restarted = Vec::new();
+        restart_changed_units(
+            &changed,
+            |unit| unit == "enabled.service",
+            |unit| restarted.push(unit.to_string()),
+        );
+        assert_eq!(restarted, ["enabled.service"]);
     }
 
     #[test]

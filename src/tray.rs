@@ -1144,21 +1144,31 @@ enum Start {
     Failed,
 }
 
-fn start_guarded(confdir: &std::path::Path, unit: &str, deactivating: bool) -> Start {
+fn start_guarded(
+    confdir: &std::path::Path,
+    unit: &str,
+    deactivating: bool,
+) -> (Start, Option<core::BusyMarker>) {
     // the account held while the start is asked for, so no window takes it in between
     let Ok(_marker) = core::BusyMarker::try_new(confdir) else {
-        return Start::Busy;
+        return (Start::Busy, None);
     };
     // still stopping (a metered network just now): left for a later round, never waited on here
     if deactivating {
-        return Start::Busy;
+        return (Start::Busy, None);
     }
     // queued, never waited on (the tray's round goes on); whether it ran is seen on later rounds
     if core::systemctl(&["start", "--no-block", unit]).0 {
-        Start::Started
+        (Start::Started, Some(_marker))
     } else {
-        Start::Failed
+        (Start::Failed, None)
     }
+}
+
+fn start_job_pending(output: &str, unit: &str) -> bool {
+    output
+        .lines()
+        .any(|line| line.split_whitespace().nth(1) == Some(unit))
 }
 
 /// Asked again at most once a minute while a start hasn't taken (none every round).
@@ -1221,6 +1231,7 @@ struct AccountObservation {
     failed: bool,
     signed_in: bool,
     drive_present: bool,
+    drive_guarded: bool,
     drive_held: bool,
     device_held: bool,
     schedule_managed: bool,
@@ -1249,6 +1260,8 @@ fn decide(input: &AccountObservation) -> TrayAction {
         } else {
             DriveAction::SetHold
         }
+    } else if input.drive_held && !input.drive_guarded && !blocked {
+        DriveAction::ClearHold
     } else if input.drive_held && !blocked && input.sync_allowed {
         if input.active || !input.signed_in || input.failed_since_drive_start {
             DriveAction::ClearHold
@@ -1343,6 +1356,8 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
     // unit -> when we last asked for a start, and when it had last run then
     let mut drive_retry: HashMap<String, (Instant, Option<String>)> = HashMap::new();
     let mut start_retry: HashMap<String, Instant> = HashMap::new();
+    let mut pending_starts: HashMap<String, core::BusyMarker> = HashMap::new();
+    let mut pending_start_check: Option<Instant> = None;
     loop {
         if UPDATE_CHECK_FAILED.swap(false, Ordering::Relaxed) {
             // offline at login, or GitHub busy: try again within the hour
@@ -1403,6 +1418,18 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
         let hold = core::device_hold();
         let preview_units = crate::ui::pending_preview_units();
         let (infos, unit_states) = core::discover_with_states_and_units(&settings, &preview_units);
+        if !pending_starts.is_empty()
+            && pending_start_check
+                .is_none_or(|checked| checked.elapsed() >= Duration::from_secs(60))
+        {
+            let (ok, jobs) = core::systemctl(&["list-jobs", "--no-legend", "--no-pager"]);
+            if ok {
+                pending_starts.retain(|unit, _| start_job_pending(&jobs, unit));
+            }
+            pending_start_check = Some(Instant::now());
+        } else if pending_starts.is_empty() {
+            pending_start_check = None;
+        }
         // a window that crashed or was killed mid dry run left its trial settings in place: put them
         // back before anything here may start a sync with them (at most once a minute while it fails)
         if crate::ui::interrupted_preview_pending()
@@ -1430,6 +1457,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                     .unwrap_or_default();
                 let resyncing = core::resync_running_cached(&i.confdir, &unit_states);
                 let drive_present = core::drive_missing(i).is_none();
+                let drive_mount = core::drive_mount_unit(i);
                 let prefs = settings.prefs(&i.confdir);
                 let unit = i.unit.as_deref().unwrap_or_default();
                 let retry = drive_retry.get(unit);
@@ -1437,11 +1465,11 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                     && retry.is_some_and(
                         |(_, ran)| matches!((ran, &st.last_run), (Some(a), Some(b)) if a != b),
                     );
-                let drive_stop = if let Some(mount) = core::drive_mount_unit(i) {
+                let drive_stop = if let Some(mount) = &drive_mount {
                     drive_stop_from_timestamps(
                         st.inactive_enter_monotonic,
                         unit_states
-                            .get(&mount)
+                            .get(mount)
                             .and_then(|m| m.active_enter_monotonic),
                     )
                 } else {
@@ -1453,6 +1481,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                     failed: st.failed,
                     signed_in: i.signed_in,
                     drive_present,
+                    drive_guarded: drive_mount.is_some(),
                     drive_held: prefs.drive_held,
                     device_held: prefs.device_held,
                     schedule_managed: prefs.schedule.enabled,
@@ -1494,7 +1523,11 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                 DriveAction::Start => {
                     // A unit stopped before the drive mount was activated is BindsTo's stop; a
                     // later InactiveEnterTimestampMonotonic than the mount stamp is a user's stop.
-                    if start_guarded(&info.confdir, unit, st.deactivating) != Start::Busy {
+                    let (result, marker) = start_guarded(&info.confdir, unit, st.deactivating);
+                    if let Some(marker) = marker {
+                        pending_starts.insert(unit.clone(), marker);
+                    }
+                    if result != Start::Busy {
                         drive_retry.insert(unit.clone(), (Instant::now(), st.last_run.clone()));
                     }
                 }
@@ -1507,7 +1540,11 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
             match action.schedule {
                 ScheduleAction::None => {}
                 ScheduleAction::Start => {
-                    if start_guarded(&info.confdir, unit, st.deactivating) != Start::Busy {
+                    let (result, marker) = start_guarded(&info.confdir, unit, st.deactivating);
+                    if let Some(marker) = marker {
+                        pending_starts.insert(unit.clone(), marker);
+                    }
+                    if result != Start::Busy {
                         start_retry.insert(unit.clone(), Instant::now());
                     }
                 }
@@ -1963,6 +2000,7 @@ mod tests {
             enabled: true,
             signed_in: true,
             drive_present: true,
+            drive_guarded: true,
             sync_allowed: true,
             retry_start_due: true,
             retry_drive_due: true,
@@ -1981,6 +2019,16 @@ mod tests {
             schedule,
             clear_expired_pause,
         }
+    }
+
+    #[test]
+    fn pending_systemd_start_jobs_keep_their_account_busy() {
+        let jobs = "JOB UNIT                       TYPE  STATE\n\
+                    12  onedrive-work.service     start waiting\n\
+                    13  network-online.target     start running\n";
+        assert!(start_job_pending(jobs, "onedrive-work.service"));
+        assert!(!start_job_pending(jobs, "onedrive-other.service"));
+        assert!(!start_job_pending("", "onedrive-work.service"));
     }
 
     #[test]
@@ -2090,6 +2138,13 @@ mod tests {
             "unknown stop stays held",
             action(D::None, S::None, false),
             drive_held = true,
+            drive_stop = DriveStop::Unknown
+        );
+        row!(
+            "stale drive hold clears after the guard is removed",
+            action(D::ClearHold, S::None, false),
+            drive_held = true,
+            drive_guarded = false,
             drive_stop = DriveStop::Unknown
         );
         row!(
