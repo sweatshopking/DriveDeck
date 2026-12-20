@@ -1034,6 +1034,7 @@ mod tests {
                 failed: false,
                 enabled: true,
                 exit_status: None,
+                ..core::UnitState::default()
             },
         };
         let snap = crate::ui::Snapshot {

@@ -1042,13 +1042,14 @@ fn load_quota(ctx: &Shared, acc: &AccountInfo) {
             match r {
                 Ok((t, q, kind)) => {
                     c.tokens.insert(key.clone(), t);
-                    if let Some(k) = kind {
-                        let mut s = AppSettings::load();
-                        if let Some(a) = c.account(&key) {
-                            s.prefs_mut(&a.confdir).kind = Some(k);
-                            let _ = s.save();
+                    if let Some(k) = kind
+                        && let Some(a) = c.account(&key)
+                    {
+                        let confdir = a.confdir.clone();
+                        if let Ok(s) = AppSettings::update(|s| s.prefs_mut(&confdir).kind = Some(k))
+                        {
+                            c.settings = s;
                         }
-                        c.settings = s;
                     }
                     if c.current.as_deref() != Some(key.as_str()) {
                         return;
@@ -1848,19 +1849,17 @@ fn enable_screenshot_saving(
         ));
     }
     let updated = set_ini_value(&current, tool.group, tool.key, Some(&target));
-    let mut next = settings.clone();
-    next.screenshot_save = Some(core::ScreenshotSave {
+    let saved = core::ScreenshotSave {
         tool: tool.tool.clone(),
         config_file: path.clone(),
         account: account.key(),
         previous_value: ini_value(&current, tool.group, tool.key),
         applied_value: target,
-    });
-    next.save()
+    };
+    let next = AppSettings::update(|s| s.screenshot_save = Some(saved))
         .map_err(|error| crate::tr!("Couldn't save the setting: {}", error))?;
     if let Err(error) = write_ini_if_unchanged(&path, &current, &updated) {
-        next.screenshot_save = None;
-        if let Err(rollback) = next.save() {
+        if let Err(rollback) = AppSettings::update(|s| s.screenshot_save = None) {
             return Err(crate::tr!(
                 "{}. Couldn't clear the saved setting either: {}",
                 error,
@@ -1916,9 +1915,7 @@ fn disable_screenshot_saving(settings: &mut AppSettings) -> Result<Option<String
             .to_string(),
         ),
     };
-    let mut next = settings.clone();
-    next.screenshot_save = None;
-    next.save()
+    let next = AppSettings::update(|s| s.screenshot_save = None)
         .map_err(|error| crate::tr!("Couldn't save the setting: {}", error))?;
     *settings = next;
     Ok(message)
@@ -2054,8 +2051,7 @@ fn save_options(ctx: &Shared) {
     };
 
     // our own settings first: they never need the sync engine restarted
-    let mut s = AppSettings::load();
-    {
+    let s = match AppSettings::update(|s| {
         let p = s.prefs_mut(&acc.confdir);
         p.schedule = core::Schedule {
             enabled: sched_on,
@@ -2063,11 +2059,13 @@ fn save_options(ctx: &Shared) {
             to,
         };
         p.allow_resync = Some(ui.get_o_allow_resync());
-    }
-    if let Err(e) = s.save() {
-        ui.set_o_msg(ss(crate::tr!("Couldn't save settings: {}", e)));
-        return;
-    }
+    }) {
+        Ok(s) => s,
+        Err(e) => {
+            ui.set_o_msg(ss(crate::tr!("Couldn't save settings: {}", e)));
+            return;
+        }
+    };
     ctx.borrow_mut().settings = s.clone();
     ui.set_f_allowed(ui.get_o_allow_resync());
     render_tree(ctx);
@@ -3677,6 +3675,12 @@ fn clear_pending_preview() -> std::io::Result<()> {
 /// Puts back the settings of a preview whose window went away without applying or cancelling
 /// it. Does nothing while that window is still running.
 pub fn recover_interrupted_preview() -> Result<(), String> {
+    recover_interrupted_preview_with_states(None)
+}
+
+pub(crate) fn recover_interrupted_preview_with_states(
+    states: Option<&HashMap<String, core::UnitState>>,
+) -> Result<(), String> {
     // one recovery at a time, the tray's and the window's: never one putting back a stale record's
     // files over a new preview the other has started since
     let _lock = fs::create_dir_all(core::app_dir())
@@ -3720,7 +3724,11 @@ pub fn recover_interrupted_preview() -> Result<(), String> {
     }
     let confdir = p.files.first().and_then(|(path, _)| path.parent());
     if let Some(confdir) = confdir {
-        for job in core::running_resync_units(confdir) {
+        let jobs = states.map_or_else(
+            || core::running_resync_units(confdir),
+            |states| core::running_resync_units_cached(confdir, states),
+        );
+        for job in jobs {
             let (ok, err) = core::systemctl(&["stop", &job]);
             if !ok {
                 pin_recovery_busy(&p);
@@ -3732,7 +3740,10 @@ pub fn recover_interrupted_preview() -> Result<(), String> {
         }
     }
     if let Some(u) = &p.unit
-        && core::unit_state(u).active
+        && match states {
+            Some(states) => states.get(u).is_none_or(|state| state.active),
+            None => core::unit_state(u).active,
+        }
     {
         let (ok, err) = core::systemctl(&["stop", u]);
         if !ok {
@@ -3794,6 +3805,24 @@ pub fn release_recovery_pins() {
 /// settings may still be in place: true when there is one to recover.
 pub fn interrupted_preview_pending() -> bool {
     pending_preview_file().exists()
+}
+
+pub(crate) fn pending_preview_units() -> Vec<String> {
+    let Ok(data) = fs::read(pending_preview_file()) else {
+        return Vec::new();
+    };
+    let Ok(pending) = serde_json::from_slice::<PendingPreview>(&data) else {
+        return Vec::new();
+    };
+    let mut units = Vec::new();
+    if let Some(unit) = pending.unit {
+        units.push(unit);
+    }
+    if let Some(confdir) = pending.files.first().and_then(|(path, _)| path.parent()) {
+        units.push(core::resync_unit(confdir));
+        units.push(core::legacy_resync_unit(confdir));
+    }
+    units
 }
 
 fn finish_cancel(ctx: &Shared) {
@@ -4596,11 +4625,12 @@ fn after_sign_in(acc: AccountInfo, enable: bool, was_active: bool) {
             if let Ok(t) = graph::token(&acc.confdir)
                 && let Ok(kind) = graph::account_kind(&t)
             {
-                let mut s = AppSettings::load();
-                if s.prefs(&acc.confdir).kind.is_none() {
-                    s.prefs_mut(&acc.confdir).kind = Some(kind);
-                    let _ = s.save();
-                }
+                let confdir = acc.confdir.clone();
+                let _ = AppSettings::update(|s| {
+                    if s.prefs(&confdir).kind.is_none() {
+                        s.prefs_mut(&confdir).kind = Some(kind);
+                    }
+                });
             }
             let unit = core::ensure_unit(&acc).map_err(|e| e.to_string())?;
             // just signed in on purpose: a hold from an old big delete no longer applies
@@ -4790,7 +4820,6 @@ fn remove_confirm(ctx: &Shared) {
                     }
                 }
             }
-            let mut s = AppSettings::load();
             if delete_config {
                 let _ = core::client_command()
                     .arg("--confdir")
@@ -4800,15 +4829,21 @@ fn remove_confirm(ctx: &Shared) {
                     .output();
                 core::delete_confdir(&acc.confdir)
                     .map_err(|e| crate::tr!("Couldn't delete {}: {}", acc.confdir.display(), e))?;
-                s.accounts.remove(&acc.key());
             }
             // an unmanaged unit still points at this config dir, so hide it rather than have it reappear
-            if (!delete_config || (acc.unit.is_some() && !acc.managed))
-                && !s.hidden.contains(&acc.key())
-            {
-                s.hidden.push(acc.key());
-            }
-            s.save().map_err(|e| e.to_string())
+            let key = acc.key();
+            AppSettings::update(|s| {
+                if delete_config {
+                    s.accounts.remove(&key);
+                }
+                if (!delete_config || (acc.unit.is_some() && !acc.managed))
+                    && !s.hidden.contains(&key)
+                {
+                    s.hidden.push(key);
+                }
+            })
+            .map(|_| ())
+            .map_err(|e| e.to_string())
         },
         |ctx, r| {
             {
@@ -6075,14 +6110,17 @@ fn add_create_ready(ctx: &Shared) {
             .map_err(|e| crate::tr!("Couldn't copy the sign-in: {}", e))?;
         }
         cfg.save().map_err(|e| e.to_string())?;
-        let mut s = AppSettings::load();
-        let p = s.prefs_mut(&confdir);
-        p.name = Some(name.clone());
-        if library.is_some() {
-            p.kind = Some("sharepoint".into());
-        }
-        s.hidden.retain(|h| *h != confdir.to_string_lossy());
-        s.save().map_err(|e| e.to_string())
+        let account_key = confdir.to_string_lossy().to_string();
+        AppSettings::update(|s| {
+            let p = s.prefs_mut(&confdir);
+            p.name = Some(name.clone());
+            if library.is_some() {
+                p.kind = Some("sharepoint".into());
+            }
+            s.hidden.retain(|h| h != &account_key);
+        })
+        .map(|_| ())
+        .map_err(|e| e.to_string())
     })();
     if let Err(e) = setup {
         ui.set_add_msg(ss(e));
@@ -7237,14 +7275,19 @@ pub fn run(account: Option<String>) {
             )));
             return;
         }
-        let mut s = AppSettings::load();
-        s.prefs_mut(&acc.confdir).name = Some(name.clone());
-        if let Err(e) = s.save() {
-            c.borrow()
-                .ui()
-                .set_s_msg(ss(crate::tr!("Couldn't save the account name: {}", e)));
-            return;
-        }
+        let confdir = acc.confdir.clone();
+        let saved_name = name.clone();
+        let s = match AppSettings::update(|s| {
+            s.prefs_mut(&confdir).name = Some(saved_name);
+        }) {
+            Ok(s) => s,
+            Err(e) => {
+                c.borrow()
+                    .ui()
+                    .set_s_msg(ss(crate::tr!("Couldn't save the account name: {}", e)));
+                return;
+            }
+        };
         c.borrow_mut().settings = s;
         if acc.managed
             && let Some(u) = &acc.unit
@@ -7585,19 +7628,19 @@ pub fn run(account: Option<String>) {
     });
     on!(on_app_pause_toggled, |c| {
         let ui = c.borrow().ui();
-        let mut s = AppSettings::load();
-        s.pause_on_metered = (!ui.get_app_pause_metered()).then_some(false);
-        s.pause_on_power_saver = (!ui.get_app_pause_saver()).then_some(false);
-        if let Err(e) = s.save() {
+        let pause_metered = (!ui.get_app_pause_metered()).then_some(false);
+        let pause_saver = (!ui.get_app_pause_saver()).then_some(false);
+        if let Err(e) = AppSettings::update(|s| {
+            s.pause_on_metered = pause_metered;
+            s.pause_on_power_saver = pause_saver;
+        }) {
             ui.set_app_msg(ss(crate::tr!("Couldn't save the setting: {}", e)));
         }
     });
     on!(on_app_krunner_toggled, |c| {
         let ui = c.borrow().ui();
         let on = ui.get_app_krunner();
-        let mut s = AppSettings::load();
-        s.krunner_search = on.then_some(true);
-        if let Err(e) = s.save() {
+        if let Err(e) = AppSettings::update(|s| s.krunner_search = on.then_some(true)) {
             ui.set_app_msg(ss(crate::tr!("Couldn't save the setting: {}", e)));
             // show what's really saved
             ui.set_app_krunner(!on);
@@ -7607,9 +7650,7 @@ pub fn run(account: Option<String>) {
     on!(on_app_gnome_search_toggled, |c| {
         let ui = c.borrow().ui();
         let on = ui.get_app_gnome_search();
-        let mut s = AppSettings::load();
-        s.gnome_search = on.then_some(true);
-        if let Err(e) = s.save() {
+        if let Err(e) = AppSettings::update(|s| s.gnome_search = on.then_some(true)) {
             ui.set_app_msg(ss(crate::tr!("Couldn't save the setting: {}", e)));
             ui.set_app_gnome_search(!on);
         }
@@ -7617,9 +7658,7 @@ pub fn run(account: Option<String>) {
     on!(on_app_badges_toggled, |c| {
         let ui = c.borrow().ui();
         let on = ui.get_app_badges();
-        let mut s = AppSettings::load();
-        s.show_badges = (!on).then_some(false);
-        if let Err(e) = s.save() {
+        if let Err(e) = AppSettings::update(|s| s.show_badges = (!on).then_some(false)) {
             ui.set_app_badges_msg(ss(crate::tr!("Couldn't save the setting: {}", e)));
             return;
         }
@@ -7655,12 +7694,11 @@ pub fn run(account: Option<String>) {
     });
     on!(on_app_check_updates_toggled, |c| {
         let on = c.borrow().ui().get_app_check_updates();
-        let mut s = AppSettings::load();
-        s.check_updates = (!on).then_some(false);
+        let check_updates = (!on).then_some(false);
         if !on {
             c.borrow().ui().set_app_update(ss(""));
         }
-        if let Err(e) = s.save() {
+        if let Err(e) = AppSettings::update(|s| s.check_updates = check_updates) {
             c.borrow()
                 .ui()
                 .set_app_msg(ss(crate::tr!("Couldn't save the setting: {}", e)));
@@ -7671,9 +7709,7 @@ pub fn run(account: Option<String>) {
     on!(on_app_client_auto, |c| auto_client(c));
     on!(on_app_stop_on_quit_toggled, |c| {
         let on = c.borrow().ui().get_app_stop_on_quit();
-        let mut s = AppSettings::load();
-        s.stop_sync_on_quit = on;
-        if let Err(e) = s.save() {
+        if let Err(e) = AppSettings::update(|s| s.stop_sync_on_quit = on) {
             c.borrow()
                 .ui()
                 .set_app_msg(ss(crate::tr!("Couldn't save the setting: {}", e)));
@@ -7690,10 +7726,9 @@ pub fn run(account: Option<String>) {
             2 => Some(false),
             _ => None,
         };
-        let mut settings = AppSettings::load();
-        settings.glass = glass;
-        if let Err(e) = settings.save() {
-            ui.set_app_msg(ss(crate::tr!("Couldn't save the setting: {}", e)));
+        match AppSettings::update(|settings| settings.glass = glass) {
+            Ok(settings) => c.borrow_mut().settings = settings,
+            Err(e) => ui.set_app_msg(ss(crate::tr!("Couldn't save the setting: {}", e))),
         }
         c.borrow_mut().settings.glass = glass;
         // copied out first: apply_look locks LOOK itself, and a guard in the call would still hold it
@@ -7731,15 +7766,16 @@ pub fn run(account: Option<String>) {
     on!(on_outside_start_off, |c| turn_off_outside_starts(c));
     on!(on_watch_limit_raise, |c| raise_watch_limit(c));
     on!(on_outside_start_keep, |c| {
-        let mut s = AppSettings::load();
         let ui = c.borrow().ui();
-        for o in core::outside_starts() {
-            if !s.outside_start_kept.contains(&o.unit) {
-                s.outside_start_kept.push(o.unit);
+        let starts = core::outside_starts();
+        match AppSettings::update(|s| {
+            for o in starts {
+                if !s.outside_start_kept.contains(&o.unit) {
+                    s.outside_start_kept.push(o.unit);
+                }
             }
-        }
-        match s.save() {
-            Ok(()) => ui.set_outside_start(ss("")),
+        }) {
+            Ok(_) => ui.set_outside_start(ss("")),
             Err(e) => ui.set_outside_start_hint(ss(crate::tr!("Couldn't save that: {}", e))),
         }
     });

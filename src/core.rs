@@ -277,9 +277,7 @@ pub fn validate_client(path: &Path) -> Result<String, String> {
 /// Saves (or, with None, forgets) the client chosen by hand, in this app's own settings; the
 /// client's configuration is never touched. Callers then re-point the sync services.
 pub fn set_chosen_client(path: Option<&Path>) -> std::io::Result<()> {
-    let mut s = AppSettings::load();
-    s.client_path = path.map(Path::to_path_buf);
-    s.save()
+    AppSettings::update(|s| s.client_path = path.map(Path::to_path_buf)).map(|_| ())
 }
 
 fn executable_file(path: &Path) -> bool {
@@ -722,8 +720,10 @@ impl AppSettings {
         app_dir().join("settings.json")
     }
     pub fn load() -> Self {
-        let path = Self::path();
-        let text = match fs::read_to_string(&path) {
+        Self::load_from(&Self::path())
+    }
+    fn load_from(path: &Path) -> Self {
+        let text = match fs::read_to_string(path) {
             Ok(text) => text,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
                 let s = Self::default();
@@ -746,7 +746,7 @@ impl AppSettings {
             // keep the damaged file aside, then carry on with defaults; if no copy can be kept,
             // refuse to save so the only copy isn't overwritten
             let mut settings = Self::default();
-            match preserve_damaged_settings(&path, &text) {
+            match preserve_damaged_settings(path, &text) {
                 Ok(aside) => eprintln!(
                     "{} couldn't be read ({e}); a copy was kept as {}",
                     path.display(),
@@ -764,31 +764,57 @@ impl AppSettings {
             settings
         })
     }
-    pub fn save(&self) -> std::io::Result<()> {
-        if let Some(error) = &self.load_error {
-            return Err(std::io::Error::other(error.clone()));
+    /// Applies a settings change while holding the cross-process lock for the whole transaction.
+    /// Loading inside the lock prevents concurrent read-modify-write updates from losing fields.
+    pub fn update(change: impl FnOnce(&mut Self)) -> std::io::Result<Self> {
+        Self::update_at(&Self::path(), change)
+    }
+    pub fn update_if(change: impl FnOnce(&mut Self) -> bool) -> std::io::Result<Option<Self>> {
+        Self::update_at_if(&Self::path(), change)
+    }
+    fn update_at(path: &Path, change: impl FnOnce(&mut Self)) -> std::io::Result<Self> {
+        Self::update_at_if(path, |settings| {
+            change(settings);
+            true
+        })
+        .map(|settings| settings.expect("unconditional settings update writes"))
+    }
+    fn update_at_if(
+        path: &Path,
+        change: impl FnOnce(&mut Self) -> bool,
+    ) -> std::io::Result<Option<Self>> {
+        let dir = path.parent().unwrap_or_else(|| Path::new("."));
+        create_private_dir(dir)?;
+        let lock = Self::lock_file(dir)?;
+        lock.lock()?;
+        let mut settings = Self::load_from(path);
+        if !change(&mut settings) {
+            return Ok(None);
         }
-        create_private_dir(&app_dir())?;
-        // one save at a time across processes; what this copy changed goes onto the file as it is now
-        let lock = OpenOptions::new()
+        settings.save_locked(path)?;
+        Ok(Some(settings))
+    }
+    fn lock_file(dir: &Path) -> std::io::Result<fs::File> {
+        OpenOptions::new()
             .create(true)
             .truncate(false)
             .write(true)
-            .open(app_dir().join("settings.lock"))?;
-        lock.lock()?;
+            .open(dir.join("settings.lock"))
+    }
+    fn save_locked(&self, path: &Path) -> std::io::Result<()> {
+        if let Some(error) = &self.load_error {
+            return Err(std::io::Error::other(error.clone()));
+        }
         let mine = self.tidy_value();
         let mine_now = mine.clone();
-        let out = match (self.base.get(), fs::read_to_string(Self::path())) {
+        let out = match (self.base.get(), fs::read_to_string(path)) {
             (Some(base), Ok(text)) => match serde_json::from_str::<serde_json::Value>(&text) {
                 Ok(theirs) => merge3(&base, &mine, &theirs),
                 Err(_) => mine,
             },
             _ => mine,
         };
-        let written = atomic_write(
-            &Self::path(),
-            serde_json::to_string_pretty(&out).unwrap().as_bytes(),
-        );
+        let written = atomic_write(path, serde_json::to_string_pretty(&out).unwrap().as_bytes());
         if written.is_ok() {
             // a later save from this copy diffs against what this copy holds (not the merged file:
             // its own fields still hold the values it had, which aren't changes of ours)
@@ -1295,6 +1321,42 @@ pub fn unit_props(unit: &str, props: &str) -> HashMap<String, String> {
         .collect()
 }
 
+fn unit_props_batch(units: &[String], props: &str) -> HashMap<String, HashMap<String, String>> {
+    unit_props_batch_with(units, props, |args| systemctl(args).1)
+}
+
+fn unit_props_batch_with(
+    units: &[String],
+    props: &str,
+    run: impl FnOnce(&[&str]) -> String,
+) -> HashMap<String, HashMap<String, String>> {
+    if units.is_empty() {
+        return HashMap::new();
+    }
+    let mut args = vec!["show", "-p", props];
+    args.extend(units.iter().map(String::as_str));
+    parse_unit_props_batch(&run(&args))
+}
+
+fn parse_unit_props_batch(output: &str) -> HashMap<String, HashMap<String, String>> {
+    let mut all = HashMap::new();
+    let mut current: HashMap<String, String> = HashMap::new();
+    for line in output.lines() {
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        if key == "Id" && current.contains_key("Id") {
+            let id = current["Id"].clone();
+            all.insert(id, std::mem::take(&mut current));
+        }
+        current.insert(key.to_string(), value.to_string());
+    }
+    if let Some(id) = current.get("Id").cloned() {
+        all.insert(id, current);
+    }
+    all
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct UnitState {
     pub exists: bool,
@@ -1305,13 +1367,14 @@ pub struct UnitState {
     pub failed: bool,
     pub enabled: bool,
     pub exit_status: Option<i32>,
+    pub deactivating: bool,
+    pub last_run: Option<String>,
+    pub inactive_enter_monotonic: Option<u64>,
+    pub active_enter_monotonic: Option<u64>,
+    pub exec_start: Option<String>,
 }
 
-pub fn unit_state(unit: &str) -> UnitState {
-    let p = unit_props(
-        unit,
-        "LoadState,ActiveState,SubState,UnitFileState,ExecMainStatus",
-    );
+fn unit_state_from_props(p: &HashMap<String, String>) -> UnitState {
     let active = p.get("ActiveState").map(String::as_str).unwrap_or("");
     let sub = p.get("SubState").map(String::as_str).unwrap_or("");
     let retrying = active == "activating" && sub == "auto-restart";
@@ -1326,7 +1389,24 @@ pub fn unit_state(unit: &str) -> UnitState {
             .get("ExecMainStatus")
             .and_then(|s| s.parse().ok())
             .filter(|s| *s != 0),
+        deactivating: active == "deactivating",
+        last_run: p.get("ExecMainStartTimestampMonotonic").cloned(),
+        inactive_enter_monotonic: p
+            .get("InactiveEnterTimestampMonotonic")
+            .and_then(|s| s.parse().ok()),
+        active_enter_monotonic: p
+            .get("ActiveEnterTimestampMonotonic")
+            .and_then(|s| s.parse().ok()),
+        exec_start: p.get("ExecStart").cloned(),
     }
+}
+
+pub fn unit_state(unit: &str) -> UnitState {
+    let p = unit_props(
+        unit,
+        "LoadState,ActiveState,SubState,UnitFileState,ExecMainStatus,ExecMainStartTimestampMonotonic,InactiveEnterTimestampMonotonic,ActiveEnterTimestampMonotonic,ExecStart",
+    );
+    unit_state_from_props(&p)
 }
 
 /// Reads a unit's state only once while building one account snapshot. Discovery and the status
@@ -1368,7 +1448,7 @@ fn path_fingerprint(p: &Path) -> u32 {
 }
 
 /// The name 1.7.6 and before gave the resync job: one it started may still run after an update.
-fn legacy_resync_unit(confdir: &Path) -> String {
+pub(crate) fn legacy_resync_unit(confdir: &Path) -> String {
     format!(
         "{APP_ID}-resync-{}.service",
         slug(&confdir.file_name().unwrap_or_default().to_string_lossy())
@@ -1410,10 +1490,53 @@ pub fn running_resync_units(confdir: &Path) -> Vec<String> {
     resync_jobs(confdir, false)
 }
 
+pub(crate) fn running_resync_units_cached(
+    confdir: &Path,
+    states: &HashMap<String, UnitState>,
+) -> Vec<String> {
+    let mut out = Vec::new();
+    let new = resync_unit(confdir);
+    if states.get(&new).is_none_or(|s| s.active) {
+        out.push(new);
+    }
+    let old = legacy_resync_unit(confdir);
+    let old_matches = match states.get(&old) {
+        Some(state) if !state.active => false,
+        Some(state) => state
+            .exec_start
+            .as_deref()
+            .and_then(legacy_job_confdir)
+            .is_none_or(|p| p.components().eq(confdir.components())),
+        None => true,
+    };
+    if old_matches {
+        out.push(old);
+    }
+    out
+}
+
 /// Whether to wait for a resync: a 1.7.6 job whose folder can't be read back counts too (waiting
 /// a little is safe, a second client isn't).
 pub fn resync_running(confdir: &Path) -> bool {
     !resync_jobs(confdir, true).is_empty()
+}
+
+pub(crate) fn resync_running_cached(confdir: &Path, states: &HashMap<String, UnitState>) -> bool {
+    let new = resync_unit(confdir);
+    if states.get(&new).is_none_or(|s| s.active) {
+        return true;
+    }
+    let old = legacy_resync_unit(confdir);
+    let Some(state) = states.get(&old) else {
+        return true;
+    };
+    if !state.active {
+        return false;
+    }
+    match state.exec_start.as_deref().and_then(legacy_job_confdir) {
+        Some(path) => path.components().eq(confdir.components()),
+        None => true,
+    }
 }
 
 fn resync_jobs(confdir: &Path, unsure_counts: bool) -> Vec<String> {
@@ -1969,11 +2092,8 @@ pub fn repair_managed_units() -> Vec<String> {
     }
     systemctl(&["daemon-reload"]);
     for u in &changed {
-        let st = unit_state(u);
-        if st.enabled {
-            // pick up the new command (a running unit keeps the old one until restarted)
-            systemctl(&["try-restart", u]);
-        }
+        // try-restart never starts an idle unit; it only picks up the new command if already running.
+        systemctl(&["try-restart", u]);
     }
     changed
 }
@@ -2240,7 +2360,13 @@ pub fn discover_including_hidden(settings: &AppSettings) -> Vec<AccountInfo> {
 pub(crate) fn discover_with_states(
     settings: &AppSettings,
 ) -> (Vec<AccountInfo>, HashMap<String, UnitState>) {
-    let mut unit_states = HashMap::new();
+    discover_with_states_and_units(settings, &[])
+}
+
+pub(crate) fn discover_with_states_and_units(
+    settings: &AppSettings,
+    extra_units: &[String],
+) -> (Vec<AccountInfo>, HashMap<String, UnitState>) {
     let mut by_dir: BTreeMap<PathBuf, (Option<String>, bool, Option<String>)> = BTreeMap::new();
     let mut sys_units: Vec<(String, String)> = Vec::new();
     for d in [
@@ -2261,13 +2387,49 @@ pub(crate) fn discover_with_states(
             all.push((n.clone(), t.clone(), false));
         }
     }
+    let mut query_units: std::collections::BTreeSet<String> = extra_units.iter().cloned().collect();
+    let mut confdirs: std::collections::BTreeSet<PathBuf> =
+        settings.accounts.keys().map(PathBuf::from).collect();
+    for (unit, text, _) in &all {
+        if let Some(dir) = confdir_from_exec(text) {
+            query_units.insert(unit.clone());
+            confdirs.insert(dir);
+            if let Some(point) = crate::driveguard::from_unit(text) {
+                query_units.insert(crate::driveguard::mount_unit(&point));
+            }
+        }
+    }
+    if let Ok(rd) = fs::read_dir(config_home()) {
+        for e in rd.flatten() {
+            let p = e.path();
+            let n = e.file_name().to_string_lossy().to_string();
+            if n.starts_with("onedrive")
+                && p.is_dir()
+                && (p.join("config").exists() || p.join("refresh_token").exists())
+            {
+                confdirs.insert(p);
+            }
+        }
+    }
+    for dir in confdirs {
+        query_units.insert(resync_unit(&dir));
+        query_units.insert(legacy_resync_unit(&dir));
+    }
+    let properties = unit_props_batch(
+        &query_units.iter().cloned().collect::<Vec<_>>(),
+        "Id,LoadState,ActiveState,SubState,UnitFileState,ExecMainStatus,ExecMainStartTimestampMonotonic,InactiveEnterTimestampMonotonic,ActiveEnterTimestampMonotonic,ExecStart",
+    );
+    let unit_states: HashMap<String, UnitState> = properties
+        .iter()
+        .map(|(unit, props)| (unit.clone(), unit_state_from_props(props)))
+        .collect();
     for (unit, text, is_user) in all {
         let Some(dir) = confdir_from_exec(&text) else {
             continue;
         };
         if !is_user {
             // a distro-provided unit only counts once it is enabled or the account exists
-            let st = cached_unit_state(&mut unit_states, &unit, unit_state);
+            let st = unit_states.get(&unit).cloned().unwrap_or_default();
             if !st.enabled && !st.active && !dir.join("refresh_token").exists() {
                 continue;
             }
@@ -2275,7 +2437,7 @@ pub(crate) fn discover_with_states(
         let managed = is_managed(&text);
         let entry = by_dir.entry(dir).or_insert((None, false, None));
         // prefer an enabled unit if several point at the same config dir
-        if entry.0.is_none() || cached_unit_state(&mut unit_states, &unit, unit_state).enabled {
+        if entry.0.is_none() || unit_states.get(&unit).is_some_and(|s| s.enabled) {
             *entry = (Some(unit), managed, description_name(&text));
         }
     }
@@ -3653,6 +3815,10 @@ pub fn drive_guard_of(acc: &AccountInfo) -> Option<PathBuf> {
     crate::driveguard::from_unit(&text)
 }
 
+pub fn drive_mount_unit(acc: &AccountInfo) -> Option<String> {
+    drive_guard_of(acc).map(|point| crate::driveguard::mount_unit(&point))
+}
+
 /// The drive an account's (managed) unit waits for, when it isn't there now
 pub fn drive_missing(acc: &AccountInfo) -> Option<PathBuf> {
     let unit = acc.unit.as_ref()?;
@@ -3731,14 +3897,17 @@ pub fn sync_now(info: &AccountInfo) -> Result<String, String> {
             drive.display()
         ));
     }
-    let mut s = AppSettings::load();
-    if !s.prefs(&info.confdir).sync_allowed() {
-        let p = s.prefs_mut(&info.confdir);
-        p.override_until = Local::now().timestamp() + 3600;
-        p.pause_until = 0;
-        s.save()
-            .map_err(|e| crate::tr!("Couldn't save the sync override: {}", e))?;
-    }
+    AppSettings::update_if(|s| {
+        if !s.prefs(&info.confdir).sync_allowed() {
+            let p = s.prefs_mut(&info.confdir);
+            p.override_until = Local::now().timestamp() + 3600;
+            p.pause_until = 0;
+            true
+        } else {
+            false
+        }
+    })
+    .map_err(|e| crate::tr!("Couldn't save the sync override: {}", e))?;
     match &info.unit {
         Some(u) => {
             unit_action("restart", u);
@@ -3777,13 +3946,14 @@ pub fn pause(info: &AccountInfo, secs: i64) -> Result<i64, String> {
         -1 => next_morning(now),
         s => now.timestamp() + s,
     };
-    let mut s = AppSettings::load();
-    let p = s.prefs_mut(&info.confdir);
-    p.pause_until = until;
-    p.override_until = 0;
-    let allowed = p.sync_allowed();
-    s.save()
-        .map_err(|e| crate::tr!("Couldn't save the pause setting: {}", e))?;
+    let mut allowed = false;
+    AppSettings::update(|s| {
+        let p = s.prefs_mut(&info.confdir);
+        p.pause_until = until;
+        p.override_until = 0;
+        allowed = p.sync_allowed();
+    })
+    .map_err(|e| crate::tr!("Couldn't save the pause setting: {}", e))?;
     if let Some(u) = &info.unit {
         if until != 0 {
             unit_action("stop", u);
@@ -3955,6 +4125,44 @@ pub fn show_in_folder(p: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn batched_systemd_properties_are_separated_per_unit() {
+        let units = vec!["onedrive-a.service".into(), "mnt-drive.mount".into()];
+        let calls = std::cell::Cell::new(0);
+        let output = "\
+Id=onedrive-a.service
+LoadState=loaded
+ActiveState=inactive
+InactiveEnterTimestampMonotonic=120
+ExecMainStartTimestampMonotonic=80
+Id=mnt-drive.mount
+LoadState=loaded
+ActiveState=active
+ActiveEnterTimestampMonotonic=150
+";
+        let props = unit_props_batch_with(
+            &units,
+            "Id,ActiveState,InactiveEnterTimestampMonotonic,ActiveEnterTimestampMonotonic",
+            |args| {
+                calls.set(calls.get() + 1);
+                assert_eq!(args[0], "show");
+                assert!(args.contains(&"onedrive-a.service"));
+                assert!(args.contains(&"mnt-drive.mount"));
+                output.to_string()
+            },
+        );
+        assert_eq!(calls.get(), 1);
+        assert_eq!(
+            props["onedrive-a.service"]["InactiveEnterTimestampMonotonic"],
+            "120"
+        );
+        assert_eq!(
+            props["mnt-drive.mount"]["ActiveEnterTimestampMonotonic"],
+            "150"
+        );
+        assert_eq!(props.len(), 2);
+    }
 
     #[test]
     fn unit_state_is_read_once_per_snapshot() {
@@ -4223,6 +4431,17 @@ mod tests {
     }
 
     #[test]
+    fn a_missing_batched_resync_status_blocks_automatic_starts() {
+        let confdir = Path::new("/a/onedrive");
+        assert!(resync_running_cached(confdir, &HashMap::new()));
+        let states = HashMap::from([
+            (resync_unit(confdir), UnitState::default()),
+            (legacy_resync_unit(confdir), UnitState::default()),
+        ]);
+        assert!(!resync_running_cached(confdir, &states));
+    }
+
+    #[test]
     fn sync_folder_safety() {
         let home = home();
         let bad = |p: &Path| unsuitable_sync_folder(p).is_some();
@@ -4438,7 +4657,39 @@ mod tests {
             load_error: Some("simulated settings read failure".into()),
             ..AppSettings::default()
         };
-        assert!(settings.save().is_err());
+        assert!(settings.save_locked(Path::new("settings.json")).is_err());
+    }
+
+    #[test]
+    fn concurrent_settings_updates_keep_both_fields() {
+        let dir = std::env::temp_dir().join(format!("lodg-settings-update-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("settings.json");
+        let barrier = std::sync::Arc::new(std::sync::Barrier::new(3));
+        let first = {
+            let path = path.clone();
+            let barrier = barrier.clone();
+            std::thread::spawn(move || {
+                barrier.wait();
+                AppSettings::update_at(&path, |s| s.glass = Some(true)).unwrap();
+            })
+        };
+        let second = {
+            let path = path.clone();
+            let barrier = barrier.clone();
+            std::thread::spawn(move || {
+                barrier.wait();
+                AppSettings::update_at(&path, |s| s.stop_sync_on_quit = true).unwrap();
+            })
+        };
+        barrier.wait();
+        first.join().unwrap();
+        second.join().unwrap();
+        let final_settings = AppSettings::load_from(&path);
+        assert_eq!(final_settings.glass, Some(true));
+        assert!(final_settings.stop_sync_on_quit);
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
