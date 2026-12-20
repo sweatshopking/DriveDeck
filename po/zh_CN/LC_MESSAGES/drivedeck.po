@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-06 19:14+0000\n"
+"POT-Creation-Date: 2026-12-20 12:37+0000\n"
 "PO-Revision-Date: 2026-10-30 06:36+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -48,7 +48,7 @@ msgstr "暂不"
 msgid "Installed it another way (for example with Homebrew)?"
 msgstr "用其他方式安装的（例如通过 Homebrew）？"
 
-#: ui/app.slint:538 ui/app.slint:2765 ui/app.slint:2919
+#: ui/app.slint:538 ui/app.slint:2767 ui/app.slint:2921
 msgid "Checking…"
 msgstr "正在检查…"
 
@@ -88,1287 +88,1291 @@ msgstr "保持现状"
 msgid "DriveDeck for OneDrive"
 msgstr "DriveDeck for OneDrive"
 
-#: ui/app.slint:983 ui/app.slint:3983
+#: ui/app.slint:985 ui/app.slint:4014
 msgid "Accounts"
 msgstr "账户"
 
-#: ui/app.slint:1058
+#: ui/app.slint:1060
 msgid "Add account"
 msgstr "添加账户"
 
-#: ui/app.slint:1070 ui/app.slint:2595
+#: ui/app.slint:1072 ui/app.slint:2597
 msgid "App settings"
 msgstr "应用设置"
 
-#: ui/app.slint:1109
+#: ui/app.slint:1111
 msgid "OK"
 msgstr "确定"
 
-#: ui/app.slint:1235
+#: ui/app.slint:1237
 msgid "Status"
 msgstr "状态"
 
-#: ui/app.slint:1235
+#: ui/app.slint:1237
 msgid "Folders"
 msgstr "文件夹"
 
-#: ui/app.slint:1235
+#: ui/app.slint:1237
 msgid "Options"
 msgstr "选项"
 
-#: ui/app.slint:1235
+#: ui/app.slint:1237
 msgid "Activity"
 msgstr "活动"
 
-#: ui/app.slint:1256
+#: ui/app.slint:1258
 msgid "This account isn't signed in"
 msgstr "此账户尚未登录"
 
-#: ui/app.slint:1259
+#: ui/app.slint:1261
 msgid "Sign in with your Microsoft account. Your browser will open so you can log in, then you'll come back here automatically."
 msgstr "使用 Microsoft 账户登录。浏览器会打开供你登录，完成后会自动返回这里。"
 
-#: ui/app.slint:1264
+#: ui/app.slint:1266
 msgid "Sign in…"
 msgstr "登录…"
 
-#: ui/app.slint:1281 ui/app.slint:2492
+#: ui/app.slint:1283 ui/app.slint:2494
 msgid "Name"
 msgstr "名称"
 
-#: ui/app.slint:1286 ui/app.slint:2497
+#: ui/app.slint:1288 ui/app.slint:2499
 msgid "Account name"
 msgstr "账户名称"
 
-#: ui/app.slint:1293
+#: ui/app.slint:1295
 msgid "Rename"
 msgstr "重命名"
 
-#: ui/app.slint:1302
+#: ui/app.slint:1304
 msgid "Type"
 msgstr "类型"
 
-#: ui/app.slint:1314
+#: ui/app.slint:1316
 msgid "Folder"
 msgstr "文件夹"
 
-#: ui/app.slint:1325 ui/app.slint:4406
+#: ui/app.slint:1327 ui/app.slint:4437
 msgid "Open"
 msgstr "打开"
 
-#: ui/app.slint:1331
+#: ui/app.slint:1333
 msgid "Move…"
 msgstr "移动…"
 
-#: ui/app.slint:1338
+#: ui/app.slint:1340
 msgid "Online ▾"
 msgstr "在线 ▾"
 
-#: ui/app.slint:1348 ui/app.slint:4188 ui/app.slint:4206
+#: ui/app.slint:1350 ui/app.slint:4219 ui/app.slint:4237
 msgid "OneDrive website"
 msgstr "OneDrive 网站"
 
-#: ui/app.slint:1354 ui/app.slint:4194 ui/app.slint:4215
+#: ui/app.slint:1356 ui/app.slint:4225 ui/app.slint:4246
 msgid "Recycle bin"
 msgstr "回收站"
 
-#: ui/app.slint:1360 ui/app.slint:4200 ui/app.slint:4224
+#: ui/app.slint:1362 ui/app.slint:4231 ui/app.slint:4255
 msgid "Restore your OneDrive"
 msgstr "恢复你的 OneDrive"
 
-#: ui/app.slint:1371
+#: ui/app.slint:1373
 msgid "Last sync"
 msgstr "上次同步"
 
-#: ui/app.slint:1384
+#: ui/app.slint:1386
 msgid "Storage"
 msgstr "存储空间"
 
-#: ui/app.slint:1419
+#: ui/app.slint:1421
 msgid "Delete them online too…"
 msgstr "同时在线删除这些文件…"
 
-#: ui/app.slint:1426
+#: ui/app.slint:1428
 msgid "Download them again…"
 msgstr "重新下载这些文件…"
 
-#: ui/app.slint:1434
+#: ui/app.slint:1436
 msgid "Downloading them again needs a full resync, which is turned off for this account in Options."
 msgstr "重新下载需要完整重新同步，但此账户已在“选项”中关闭此功能。"
 
-#: ui/app.slint:1448 ui/app.slint:1455
+#: ui/app.slint:1450 ui/app.slint:1457
 msgid "Background sync"
 msgstr "后台同步"
 
-#: ui/app.slint:1451
+#: ui/app.slint:1453
 msgid "Keeps this folder in sync all the time, including after you restart."
 msgstr "始终同步此文件夹，包括重启后。"
 
-#: ui/app.slint:1467 ui/app.slint:3927
+#: ui/app.slint:1469 ui/app.slint:3958
 msgid "Sync now"
 msgstr "立即同步"
 
-#: ui/app.slint:1474
+#: ui/app.slint:1476
 msgid "Sign out"
 msgstr "退出登录"
 
-#: ui/app.slint:1491
+#: ui/app.slint:1493
 msgid "Files changed in two places"
 msgstr "文件在两个位置都已更改"
 
-#: ui/app.slint:1502
+#: ui/app.slint:1504
 msgid "These files were changed here and online before they could sync, so both versions were kept. Compare them, then choose which to keep."
 msgstr "这些文件在同步前已在本机和在线位置都被更改，因此保留了两个版本。请比较后选择要保留的版本。"
 
-#: ui/app.slint:1549
+#: ui/app.slint:1551
 msgid "Compare"
 msgstr "比较"
 
-#: ui/app.slint:1555
+#: ui/app.slint:1557
 msgid "Keep… ▾"
 msgstr "保留… ▾"
 
-#: ui/app.slint:1568
+#: ui/app.slint:1570
 msgid "Keep this computer's version"
 msgstr "保留此电脑上的版本"
 
-#: ui/app.slint:1574
+#: ui/app.slint:1576
 msgid "Keep the OneDrive version"
 msgstr "保留 OneDrive 版本"
 
-#: ui/app.slint:1580
+#: ui/app.slint:1582
 msgid "Keep both"
 msgstr "两个都保留"
 
-#: ui/app.slint:1597
+#: ui/app.slint:1599
 msgid "Back up this computer's folders"
 msgstr "备份这台电脑上的文件夹"
 
-#: ui/app.slint:1600
+#: ui/app.slint:1602
 msgid "Keep your important folders in OneDrive, so they're backed up and on your other devices. They stay where your apps expect them."
 msgstr "将重要文件夹保存在 OneDrive 中，这样它们也会备份到你的其他设备上。文件夹仍在应用原本使用的位置。"
 
-#: ui/app.slint:1636
+#: ui/app.slint:1638
 msgid "✓ Backed up"
 msgstr "✓ 已备份"
 
-#: ui/app.slint:1651
+#: ui/app.slint:1653
 msgid "Back up…"
 msgstr "备份…"
 
-#: ui/app.slint:1658
+#: ui/app.slint:1660
 msgid "Stop…"
 msgstr "停止…"
 
-#: ui/app.slint:1669
+#: ui/app.slint:1671
 msgid "Also list the other folders in my home folder"
 msgstr "同时列出我的主文件夹中的其他文件夹"
 
-#: ui/app.slint:1677
+#: ui/app.slint:1679
 msgid "Choose a folder…"
 msgstr "选择文件夹…"
 
-#: ui/app.slint:1691
+#: ui/app.slint:1693
 msgid "Remove account from this computer…"
 msgstr "从此电脑移除账户…"
 
-#: ui/app.slint:1715
+#: ui/app.slint:1717
 msgid "Sync everything"
 msgstr "同步所有内容"
 
-#: ui/app.slint:1722
+#: ui/app.slint:1724
 msgid "Every folder in this account is kept on this computer. Untick to choose specific folders."
 msgstr "此账户中的每个文件夹都会保留在这台电脑上。取消勾选可选择特定文件夹。"
 
-#: ui/app.slint:1722
+#: ui/app.slint:1724
 msgid "Only the ticked folders (and everything inside them) are kept on this computer."
 msgstr "仅勾选的文件夹及其全部内容会保留在这台电脑上。"
 
-#: ui/app.slint:1725
+#: ui/app.slint:1727
 msgid "Also sync files that sit at the top level (outside any folder)"
 msgstr "也同步位于顶层（不在任何文件夹中）的文件"
 
-#: ui/app.slint:1743
+#: ui/app.slint:1745
 msgid "Loading subfolders for "
 msgstr "正在加载子文件夹："
 
-#: ui/app.slint:1743
+#: ui/app.slint:1745
 msgid "Collapse "
 msgstr "折叠"
 
-#: ui/app.slint:1743
+#: ui/app.slint:1745
 msgid "Expand "
 msgstr "展开"
 
 #. row.inherited: some folders inside are ticked differently from this one
-#: ui/app.slint:1776
+#: ui/app.slint:1778
 msgid "{} (partly)"
 msgstr "{}（部分）"
 
-#: ui/app.slint:1836
+#: ui/app.slint:1838
 msgid "Reload"
 msgstr "重新加载"
 
-#: ui/app.slint:1842
+#: ui/app.slint:1844
 msgid "Apply changes…"
 msgstr "应用更改…"
 
-#: ui/app.slint:1865
+#: ui/app.slint:1867
 msgid "When to sync"
 msgstr "同步时间"
 
-#: ui/app.slint:1870
+#: ui/app.slint:1872
 msgid "Full check every"
 msgstr "完整检查间隔"
 
-#: ui/app.slint:1875
+#: ui/app.slint:1877
 msgid "How often to check for changes"
 msgstr "检查更改的频率"
 
-#: ui/app.slint:1876
+#: ui/app.slint:1878
 msgid "5 minutes"
 msgstr "5 分钟"
 
-#: ui/app.slint:1876
+#: ui/app.slint:1878
 msgid "10 minutes"
 msgstr "10 分钟"
 
-#: ui/app.slint:1876
+#: ui/app.slint:1878
 msgid "15 minutes"
 msgstr "15 分钟"
 
-#: ui/app.slint:1876
+#: ui/app.slint:1878
 msgid "30 minutes"
 msgstr "30 分钟"
 
-#: ui/app.slint:1876
+#: ui/app.slint:1878
 msgid "1 hour"
 msgstr "1 小时"
 
-#: ui/app.slint:1876
+#: ui/app.slint:1878
 msgid "2 hours"
 msgstr "2 小时"
 
-#: ui/app.slint:1884
+#: ui/app.slint:1886
 msgid "Changes on this computer are sent right away, and personal accounts also get online changes instantly. This sets how often a full check runs as well."
 msgstr "此电脑上的更改会立即发送；个人账户也会立即获取在线更改。此项还会设置完整检查的间隔。"
 
-#: ui/app.slint:1889
+#: ui/app.slint:1891
 msgid "Only sync between"
 msgstr "仅在以下时段同步"
 
-#: ui/app.slint:1893
+#: ui/app.slint:1895
 msgid "Schedule start time"
 msgstr "计划开始时间"
 
-#: ui/app.slint:1900
+#: ui/app.slint:1902
 msgid "and"
 msgstr "和"
 
-#: ui/app.slint:1904
+#: ui/app.slint:1906
 msgid "Schedule end time"
 msgstr "计划结束时间"
 
-#: ui/app.slint:1915
+#: ui/app.slint:1917
 msgid "Use 24-hour times. The window can cross midnight (for example 23:00 to 07:00 for overnight only). \"Sync now\" still works outside it for an hour. Needs the tray icon running."
 msgstr "使用 24 小时制。时段可以跨午夜（例如只在夜间同步：23:00 到 07:00）。“立即同步”在时段外仍可使用一小时。需要托盘图标保持运行。"
 
-#: ui/app.slint:1920
+#: ui/app.slint:1922
 msgid "Speed limit"
 msgstr "速度限制"
 
-#: ui/app.slint:1925
+#: ui/app.slint:1927
 msgid "Sync speed limit"
 msgstr "同步速度限制"
 
-#: ui/app.slint:1926
+#: ui/app.slint:1928
 msgid "No limit"
 msgstr "不限速"
 
-#: ui/app.slint:1926
+#: ui/app.slint:1928
 msgid "1 MB/s"
 msgstr "1 MB/s"
 
-#: ui/app.slint:1926
+#: ui/app.slint:1928
 msgid "2 MB/s"
 msgstr "2 MB/s"
 
-#: ui/app.slint:1926
+#: ui/app.slint:1928
 msgid "5 MB/s"
 msgstr "5 MB/s"
 
-#: ui/app.slint:1926
+#: ui/app.slint:1928
 msgid "10 MB/s"
 msgstr "10 MB/s"
 
-#: ui/app.slint:1926
+#: ui/app.slint:1928
 msgid "25 MB/s"
 msgstr "25 MB/s"
 
-#: ui/app.slint:1926
+#: ui/app.slint:1928
 msgid "50 MB/s"
 msgstr "50 MB/s"
 
-#: ui/app.slint:1934
+#: ui/app.slint:1936
 msgid "Applies to each file being transferred."
 msgstr "限制适用于每个正在传输的文件。"
 
-#: ui/app.slint:1937
+#: ui/app.slint:1939
 msgid "Connect over IPv4 only"
 msgstr "仅通过 IPv4 连接"
 
-#: ui/app.slint:1941
+#: ui/app.slint:1943
 msgid "Can fix syncing that's slow to start or keeps timing out on some networks."
 msgstr "如果某些网络上的同步启动缓慢或不断超时，此选项可能有帮助。"
 
-#: ui/app.slint:1951
+#: ui/app.slint:1953
 msgid "Direction"
 msgstr "方向"
 
-#: ui/app.slint:1954
+#: ui/app.slint:1956
 msgid "Sync direction"
 msgstr "同步方向"
 
-#: ui/app.slint:1955
+#: ui/app.slint:1957
 msgid "Both ways (normal)"
 msgstr "双向（正常）"
 
-#: ui/app.slint:1955
+#: ui/app.slint:1957
 msgid "Download only"
 msgstr "仅下载"
 
-#: ui/app.slint:1955
+#: ui/app.slint:1957
 msgid "Upload only"
 msgstr "仅上传"
 
-#: ui/app.slint:1966
+#: ui/app.slint:1968
 msgid "Keeps this computer a copy of what's online. Changes you make here aren't sent to OneDrive."
 msgstr "让这台电脑保留在线内容的副本。你在此处所做的更改不会发送到 OneDrive。"
 
-#: ui/app.slint:1966
+#: ui/app.slint:1968
 msgid "Sends what you change here to OneDrive, but doesn't download changes made online. Good for backing up this computer."
 msgstr "将你在此处的更改发送到 OneDrive，但不下载在线更改。适合备份这台电脑。"
 
-#: ui/app.slint:1966
+#: ui/app.slint:1968
 msgid "Changes made here go to OneDrive, and changes made online come here."
 msgstr "此处所做的更改会发送到 OneDrive，在线更改也会同步到此处。"
 
-#: ui/app.slint:1969
+#: ui/app.slint:1971
 msgid "Also delete files here that aren't online"
 msgstr "同时删除此处不在线的文件"
 
-#: ui/app.slint:1973
+#: ui/app.slint:1975
 msgid "This deletes files you put in this folder yourself, since they aren't online. You'll see exactly what would be deleted before anything happens."
 msgstr "这会删除你自行放入此文件夹的文件，因为它们不在线。执行前会清楚列出将要删除的内容。"
 
-#: ui/app.slint:1979
+#: ui/app.slint:1981
 msgid "Keep files online when I delete them here"
 msgstr "在此处删除文件时仍保留在线文件"
 
-#: ui/app.slint:1983
+#: ui/app.slint:1985
 msgid "Changing the direction is checked first with a dry run, so you can see what would happen."
 msgstr "更改同步方向前会先进行模拟检查，让你查看将会发生什么。"
 
-#: ui/app.slint:1993
+#: ui/app.slint:1995
 msgid "Files"
 msgstr "文件"
 
-#: ui/app.slint:1996
+#: ui/app.slint:1998
 msgid "When a file is deleted online, move it to this computer's Trash instead of deleting it"
 msgstr "在线删除文件时，将其移到这台电脑的回收站，而不是直接删除"
 
-#: ui/app.slint:2000
+#: ui/app.slint:2002
 msgid "Show desktop notifications for synced files"
 msgstr "显示已同步文件的桌面通知"
 
-#: ui/app.slint:2004
+#: ui/app.slint:2006
 msgid "Don't sync hidden files and folders (names starting with a dot) *"
 msgstr "不同步隐藏文件和文件夹（名称以点开头）*"
 
-#: ui/app.slint:2010
+#: ui/app.slint:2012
 msgid "Never sync files named *"
 msgstr "永不同步以下名称的文件*"
 
-#: ui/app.slint:2014
+#: ui/app.slint:2016
 msgid "File name patterns to skip"
 msgstr "要跳过的文件名模式"
 
-#: ui/app.slint:2020
+#: ui/app.slint:2022
 msgid "Separate patterns with | — for example  *.tmp|~*|Thumbs.db"
 msgstr "使用 | 分隔模式，例如 *.tmp|~*|Thumbs.db"
 
-#: ui/app.slint:2025
+#: ui/app.slint:2027
 msgid "Never sync folders named *"
 msgstr "永不同步以下名称的文件夹*"
 
-#: ui/app.slint:2029
+#: ui/app.slint:2031
 msgid "Folder names or paths to skip"
 msgstr "要跳过的文件夹名称或路径"
 
-#: ui/app.slint:2034
+#: ui/app.slint:2036
 msgid "Add developer folders…"
 msgstr "添加开发者文件夹…"
 
-#: ui/app.slint:2041
+#: ui/app.slint:2043
 msgid "A name skips every folder called that; a path like Projects/Old skips that folder."
 msgstr "名称会跳过所有同名文件夹；路径（如 Projects/Old）只跳过该文件夹。"
 
-#: ui/app.slint:2044
+#: ui/app.slint:2046
 msgid "Don't sync symbolic links *"
 msgstr "不同步符号链接*"
 
-#: ui/app.slint:2048
+#: ui/app.slint:2050
 msgid "Skip any folder that holds a file named .nosync *"
 msgstr "跳过包含名为 .nosync 的文件的文件夹*"
 
-#: ui/app.slint:2052
+#: ui/app.slint:2054
 msgid "Sync shared folders I've added to My files *"
 msgstr "同步我添加到“我的文件”的共享文件夹*"
 
-#: ui/app.slint:2063
+#: ui/app.slint:2065
 msgid "Safety"
 msgstr "安全"
 
-#: ui/app.slint:2066
+#: ui/app.slint:2068
 msgid "Allow full resyncs for this account"
 msgstr "允许此账户进行完整重新同步"
 
-#: ui/app.slint:2070
+#: ui/app.slint:2072
 msgid "Changing which folders sync, or the settings marked *, makes the sync engine rebuild its view of everything (a full resync). You always get a preview of what would be downloaded, uploaded or deleted before anything happens. Turn this off to lock those settings."
 msgstr "更改同步文件夹或标有 * 的设置会让同步引擎重新建立对所有内容的视图（完整重新同步）。执行前始终会预览将下载、上传或删除的内容。关闭此项可锁定这些设置。"
 
-#: ui/app.slint:2075
+#: ui/app.slint:2077
 msgid "Stop and ask when more than"
 msgstr "删除数量超过此值时停止并询问"
 
-#: ui/app.slint:2079
+#: ui/app.slint:2081
 msgid "Number of deleted items that stops syncing"
 msgstr "触发停止同步的删除项目数"
 
-#: ui/app.slint:2086
+#: ui/app.slint:2088
 msgid "items are deleted at once"
 msgstr "个项目同时被删除"
 
-#: ui/app.slint:2094
+#: ui/app.slint:2096
 msgid "Protects against deleting a lot online by accident, for example when a folder is moved out of OneDrive or a drive goes missing. Items inside deleted folders count too. The client's default is 1000."
 msgstr "防止意外在线删除大量内容，例如文件夹被移出 OneDrive 或驱动器丢失。已删除文件夹中的项目也会计入。客户端默认值为 1000。"
 
-#: ui/app.slint:2109
+#: ui/app.slint:2111
 msgid "Advanced"
 msgstr "高级"
 
-#: ui/app.slint:2112
+#: ui/app.slint:2114
 msgid "Fine-tune the sync engine. Most people never need these."
 msgstr "微调同步引擎。大多数人不需要更改这些设置。"
 
-#: ui/app.slint:2116
+#: ui/app.slint:2118
 msgid "Shown"
 msgstr "显示"
 
-#: ui/app.slint:2116
+#: ui/app.slint:2118
 msgid "Hidden"
 msgstr "隐藏"
 
-#: ui/app.slint:2117
+#: ui/app.slint:2119
 msgid "Show advanced settings"
 msgstr "显示高级设置"
 
-#: ui/app.slint:2126
+#: ui/app.slint:2128
 msgid "Search advanced settings"
 msgstr "搜索高级设置"
 
-#: ui/app.slint:2127
+#: ui/app.slint:2129
 msgid "Search settings (threads, timeout, log…)"
 msgstr "搜索设置（线程、超时、日志…）"
 
-#: ui/app.slint:2194
+#: ui/app.slint:2196
 msgid "⚠ Can lose data"
 msgstr "⚠ 可能丢失数据"
 
-#: ui/app.slint:2198
+#: ui/app.slint:2200
 msgid "Full resync"
 msgstr "完整重新同步"
 
-#: ui/app.slint:2202
+#: ui/app.slint:2204
 msgid "Sign in again"
 msgstr "重新登录"
 
-#: ui/app.slint:2211
+#: ui/app.slint:2213
 msgid "Reset "
 msgstr "将"
 
-#: ui/app.slint:2211
+#: ui/app.slint:2213
 msgid " to the default"
 msgstr "重置为默认值"
 
-#: ui/app.slint:2216
+#: ui/app.slint:2218
 msgid "↺ Reset to default"
 msgstr "↺ 重置为默认值"
 
-#: ui/app.slint:2274
+#: ui/app.slint:2276
 msgid "No setting matches \""
 msgstr "没有与“"
 
-#: ui/app.slint:2281
+#: ui/app.slint:2283
 msgid "Show all settings in use"
 msgstr "显示所有正在使用的设置"
 
-#: ui/app.slint:2287
+#: ui/app.slint:2289
 msgid "Open log folder"
 msgstr "打开日志文件夹"
 
-#: ui/app.slint:2307
+#: ui/app.slint:2309
 msgid "Save"
 msgstr "保存"
 
-#: ui/app.slint:2324
+#: ui/app.slint:2326
 msgid "When"
 msgstr "时间"
 
-#: ui/app.slint:2324
+#: ui/app.slint:2326
 msgid "What"
 msgstr "内容"
 
-#: ui/app.slint:2324
+#: ui/app.slint:2326
 msgid "File"
 msgstr "文件"
 
-#: ui/app.slint:2331
+#: ui/app.slint:2333
 msgid "Recent uploads, downloads and deletions from the sync log."
 msgstr "同步日志中最近上传、下载和删除的记录。"
 
-#: ui/app.slint:2336
+#: ui/app.slint:2338
 msgid "Show in folder"
 msgstr "在文件夹中显示"
 
-#: ui/app.slint:2343
+#: ui/app.slint:2345
 msgid "Refresh"
 msgstr "刷新"
 
-#: ui/app.slint:2360
+#: ui/app.slint:2362
 msgid "Welcome — let's add your OneDrive"
 msgstr "欢迎 — 添加你的 OneDrive"
 
-#: ui/app.slint:2360
+#: ui/app.slint:2362
 msgid "Add an account"
 msgstr "添加账户"
 
-#: ui/app.slint:2365
+#: ui/app.slint:2367
 msgid "What would you like to sync?"
 msgstr "你想同步什么？"
 
-#: ui/app.slint:2369 ui/app.slint:3805 ui/app.slint:3903
+#: ui/app.slint:2371 ui/app.slint:3814 ui/app.slint:3934
 msgid "OneDrive"
 msgstr "OneDrive"
 
-#: ui/app.slint:2370
+#: ui/app.slint:2372
 msgid "A personal Microsoft account (Outlook, Hotmail, Live) or a work or school account."
 msgstr "个人 Microsoft 账户（Outlook、Hotmail、Live）或工作或学校账户。"
 
-#: ui/app.slint:2377
+#: ui/app.slint:2379
 msgid "SharePoint library"
 msgstr "SharePoint 文档库"
 
-#: ui/app.slint:2378
+#: ui/app.slint:2380
 msgid "A document library from a SharePoint or Teams site. You'll need a work or school account added first."
 msgstr "SharePoint 或 Teams 网站中的文档库。你需要先添加工作或学校账户。"
 
-#: ui/app.slint:2392
+#: ui/app.slint:2394
 msgid "1. Find the library"
 msgstr "1. 查找文档库"
 
-#: ui/app.slint:2397
+#: ui/app.slint:2399
 msgid "Using account"
 msgstr "使用账户"
 
-#: ui/app.slint:2402
+#: ui/app.slint:2404
 msgid "Work or school account for this library"
 msgstr "此文档库的工作或学校账户"
 
-#: ui/app.slint:2412
+#: ui/app.slint:2414
 msgid "Site"
 msgstr "网站"
 
-#: ui/app.slint:2417
+#: ui/app.slint:2419
 msgid "SharePoint site address or name"
 msgstr "SharePoint 网站地址或名称"
 
-#: ui/app.slint:2420
+#: ui/app.slint:2422
 msgid "Paste the site's address, or type part of its name"
 msgstr "粘贴网站地址，或输入部分名称"
 
-#: ui/app.slint:2426
+#: ui/app.slint:2428
 msgid "Find"
 msgstr "查找"
 
-#: ui/app.slint:2434
+#: ui/app.slint:2436
 msgid "Copy the address from your browser while viewing the SharePoint site or library. Leave it empty to list the sites you belong to — only sites this account can already open appear."
 msgstr "在浏览 SharePoint 网站或文档库时，从浏览器复制地址。留空可列出你所属的网站 — 仅显示此账户已能访问的网站。"
 
-#: ui/app.slint:2487
+#: ui/app.slint:2489
 msgid "2. Where to keep it"
 msgstr "2. 保存位置"
 
-#: ui/app.slint:2487
+#: ui/app.slint:2489
 msgid "Name and folder"
 msgstr "名称和文件夹"
 
-#: ui/app.slint:2499
+#: ui/app.slint:2501
 msgid "e.g. Personal, Work"
 msgstr "例如：个人、工作"
 
-#: ui/app.slint:2505
+#: ui/app.slint:2507
 msgid "Local folder"
 msgstr "本地文件夹"
 
-#: ui/app.slint:2510
+#: ui/app.slint:2512
 msgid "Local folder for synced files"
 msgstr "用于同步文件的本地文件夹"
 
-#: ui/app.slint:2514
+#: ui/app.slint:2516
 msgid "Browse…"
 msgstr "浏览…"
 
-#: ui/app.slint:2521
+#: ui/app.slint:2523
 msgid "Best to pick an empty or new folder. Anything already in it will be uploaded."
 msgstr "最好选择空文件夹或新文件夹。文件夹中已有的内容都会上传。"
 
-#: ui/app.slint:2526 ui/app.slint:2531
+#: ui/app.slint:2528 ui/app.slint:2533
 msgid "Microsoft cloud"
 msgstr "Microsoft 云"
 
-#: ui/app.slint:2532
+#: ui/app.slint:2534
 msgid "Worldwide (normal)"
 msgstr "全球版（普通）"
 
-#: ui/app.slint:2532
+#: ui/app.slint:2534
 msgid "US Government (GCC High)"
 msgstr "美国政府版（GCC High）"
 
-#: ui/app.slint:2532
+#: ui/app.slint:2534
 msgid "US Government (DoD)"
 msgstr "美国政府版（DoD）"
 
-#: ui/app.slint:2532
+#: ui/app.slint:2534
 msgid "Germany"
 msgstr "德国"
 
-#: ui/app.slint:2532
+#: ui/app.slint:2534
 msgid "China (21Vianet)"
 msgstr "中国（世纪互联）"
 
-#: ui/app.slint:2542
+#: ui/app.slint:2544
 msgid "Tenant"
 msgstr "租户"
 
-#: ui/app.slint:2547
+#: ui/app.slint:2549
 msgid "Organization tenant"
 msgstr "组织租户"
 
-#: ui/app.slint:2553
+#: ui/app.slint:2555
 msgid "Only for government and national cloud accounts. Your IT team can tell you the tenant."
 msgstr "仅适用于政府和国家云账户。租户信息可向 IT 团队询问。"
 
-#: ui/app.slint:2561
+#: ui/app.slint:2563
 msgid "Back"
 msgstr "返回"
 
-#: ui/app.slint:2567
+#: ui/app.slint:2569
 msgid "Add library"
 msgstr "添加文档库"
 
-#: ui/app.slint:2567
+#: ui/app.slint:2569
 msgid "Continue and sign in…"
 msgstr "继续并登录…"
 
-#: ui/app.slint:2602
+#: ui/app.slint:2604
 msgid "Show the tray icon when I log in"
 msgstr "登录时显示托盘图标"
 
-#: ui/app.slint:2609
+#: ui/app.slint:2611
 msgid "Syncing itself keeps running in the background either way. The tray icon shows status and runs sync schedules."
 msgstr "无论此项如何设置，同步都会在后台继续运行。托盘图标会显示状态并执行同步计划。"
 
-#: ui/app.slint:2612
+#: ui/app.slint:2614
 msgid "Stop syncing when I quit the tray icon"
 msgstr "退出托盘图标时停止同步"
 
-#: ui/app.slint:2619
+#: ui/app.slint:2621
 msgid "\"Quit\" in the tray icon's menu then stops syncing too. It starts again the next time the app opens or you log in."
 msgstr "从托盘图标菜单中选择“退出”也会停止同步。下次打开应用或登录时会重新启动。"
 
-#: ui/app.slint:2622
+#: ui/app.slint:2624
 msgid "Pause syncing on a metered network"
 msgstr "按流量计费的网络上暂停同步"
 
-#: ui/app.slint:2629
+#: ui/app.slint:2631
 msgid "Saves your data allowance on a phone hotspot or a connection you've marked as metered in your network settings."
 msgstr "在手机热点或网络设置中标记为按流量计费的连接上节省流量。"
 
-#: ui/app.slint:2632
+#: ui/app.slint:2634
 msgid "Pause syncing while power saver is on"
 msgstr "省电模式开启时暂停同步"
 
-#: ui/app.slint:2639
+#: ui/app.slint:2641
 msgid "Syncing carries on by itself afterwards. \"Sync now\" still syncs for an hour if you need it to."
 msgstr "之后会自动继续同步。如果需要，“立即同步”仍可同步一小时。"
 
-#: ui/app.slint:2642
+#: ui/app.slint:2644
 msgid "Save screenshots to OneDrive"
 msgstr "将屏幕截图保存到 OneDrive"
 
-#: ui/app.slint:2651
+#: ui/app.slint:2653
 msgid "Save screenshots in"
 msgstr "保存屏幕截图的位置"
 
-#: ui/app.slint:2656
+#: ui/app.slint:2658
 msgid "OneDrive account for screenshots"
 msgstr "用于保存屏幕截图的 OneDrive 账户"
 
-#: ui/app.slint:2665
+#: ui/app.slint:2667
 msgid "Show sync badges on files in Dolphin, Nemo and Caja"
 msgstr "在 Dolphin、Nemo 和 Caja 中显示文件同步标记"
 
-#: ui/app.slint:2672
+#: ui/app.slint:2674
 msgid "A small tick, arrows or warning sign on the files in your OneDrive folders. File manager windows that are already open show them once they're reopened."
 msgstr "在 OneDrive 文件夹中的文件上显示小勾号、箭头或警告标记。重新打开已打开的文件管理器窗口后即可看到。"
 
-#: ui/app.slint:2677
+#: ui/app.slint:2679
 msgid "Adding…"
 msgstr "正在添加…"
 
-#: ui/app.slint:2677
+#: ui/app.slint:2679
 msgid "Add badges to Dolphin…"
 msgstr "为 Dolphin 添加标记…"
 
-#: ui/app.slint:2685
+#: ui/app.slint:2687
 msgid "Dolphin needs a small plugin installed for everyone on this computer, so it asks for your password once."
 msgstr "Dolphin 需要为这台电脑上的所有用户安装一个小插件，因此会要求你输入一次密码。"
 
-#: ui/app.slint:2691
+#: ui/app.slint:2693
 msgid "Search OneDrive from KRunner (Alt+Space)"
 msgstr "从 KRunner 搜索 OneDrive（Alt+Space）"
 
-#: ui/app.slint:2698
+#: ui/app.slint:2700
 msgid "Finds files by name or content, including ones that aren't on this computer. While this is on, what you type in KRunner (three letters or more) is sent to Microsoft to look for matches."
 msgstr "按名称或内容查找文件，包括此计算机上没有的文件。开启后，你在 KRunner 中输入的内容（至少三个字母）会发送给 Microsoft 以查找匹配项。"
 
-#: ui/app.slint:2701
+#: ui/app.slint:2703
 msgid "Search OneDrive from the GNOME overview"
 msgstr "从 GNOME 概览搜索 OneDrive"
 
-#: ui/app.slint:2708
+#: ui/app.slint:2710
 msgid "Typing in the overview searches your OneDrive. What you type is sent to Microsoft."
 msgstr "在概览中输入即可搜索 OneDrive。你输入的内容会发送给 Microsoft。"
 
-#: ui/app.slint:2711
+#: ui/app.slint:2713
 msgid "Tell me when a new version is out"
 msgstr "有新版本时通知我"
 
-#: ui/app.slint:2718
+#: ui/app.slint:2720
 msgid "Looks at this app's page on GitHub once a day. Nothing is downloaded or installed until you press Update now."
 msgstr "每天在 GitHub 上查看一次本应用的页面。在你按下“立即更新”之前，不会下载或安装任何内容。"
 
-#: ui/app.slint:2724 ui/app.slint:3960
+#: ui/app.slint:2726 ui/app.slint:3991
 msgid "Version "
 msgstr "版本 "
 
-#: ui/app.slint:2724
+#: ui/app.slint:2726
 msgid " is out."
 msgstr " 已发布。"
 
-#: ui/app.slint:2729 ui/app.slint:3966
+#: ui/app.slint:2731 ui/app.slint:3997
 msgid "Update now"
 msgstr "立即更新"
 
-#: ui/app.slint:2740
+#: ui/app.slint:2742
 msgid "Add to my applications menu"
 msgstr "添加到应用程序菜单"
 
-#: ui/app.slint:2756
+#: ui/app.slint:2758
 msgid "Something not right?"
 msgstr "遇到问题？"
 
-#: ui/app.slint:2759
+#: ui/app.slint:2761
 msgid "Checks the sync engine, the tray icon and every account in one go. The report is for a bug report: it leaves out your file names, email address, user and computer names and sign-in details, and opens so you can read it before sharing."
 msgstr "一次检查同步引擎、托盘图标和所有账户。报告用于提交错误：不会包含文件名、电子邮件地址、用户和电脑名称或登录信息；打开后可先查看再分享。"
 
-#: ui/app.slint:2765
+#: ui/app.slint:2767
 msgid "Check for problems"
 msgstr "检查问题"
 
-#: ui/app.slint:2772
+#: ui/app.slint:2774
 msgid "Make a problem report"
 msgstr "生成问题报告"
 
-#: ui/app.slint:2779
+#: ui/app.slint:2781
 msgid "Report a bug…"
 msgstr "报告错误…"
 
-#: ui/app.slint:2794
+#: ui/app.slint:2796
 msgid "Keep my file dates"
 msgstr "保留我的文件日期"
 
-#: ui/app.slint:2808
+#: ui/app.slint:2810
 msgid "Report a bug"
 msgstr "报告错误"
 
-#: ui/app.slint:2811
+#: ui/app.slint:2813
 msgid "This is what will be put in the bug report. Nothing has been sent. Read it, take out anything you don't want to share, then choose how to send it."
 msgstr "以下内容将放入错误报告。尚未发送任何内容。请阅读报告，删除不想分享的内容，然后选择发送方式。"
 
-#: ui/app.slint:2814
+#: ui/app.slint:2816
 msgid "What were you doing, and what went wrong?"
 msgstr "你当时在做什么，哪里出了问题？"
 
-#: ui/app.slint:2824
+#: ui/app.slint:2826
 msgid "The report (you can edit or delete anything here)"
 msgstr "报告（你可以在这里编辑或删除任何内容）"
 
-#: ui/app.slint:2840
+#: ui/app.slint:2842
 msgid "Open GitHub issue"
 msgstr "打开 GitHub 问题"
 
-#: ui/app.slint:2845
+#: ui/app.slint:2847
 msgid "Copy to clipboard"
 msgstr "复制到剪贴板"
 
-#: ui/app.slint:2850
+#: ui/app.slint:2852
 msgid "Save as a file"
 msgstr "保存为文件"
 
-#: ui/app.slint:2855 ui/app.slint:3042 ui/app.slint:3098 ui/app.slint:3170
-#: ui/app.slint:3304 ui/app.slint:3402 ui/app.slint:3454 ui/app.slint:4623
+#: ui/app.slint:2857 ui/app.slint:3044 ui/app.slint:3106 ui/app.slint:3179
+#: ui/app.slint:3313 ui/app.slint:3411 ui/app.slint:3463 ui/app.slint:4654
 msgid "Cancel"
 msgstr "取消"
 
-#: ui/app.slint:2867
+#: ui/app.slint:2869
 msgid "Appearance"
 msgstr "外观"
 
-#: ui/app.slint:2870
+#: ui/app.slint:2872
 msgid "Colours, light or dark mode, text size and animations follow your desktop's settings."
 msgstr "颜色、浅色或深色模式、文字大小和动画会遵循桌面设置。"
 
-#: ui/app.slint:2875 ui/app.slint:2880
+#: ui/app.slint:2877 ui/app.slint:2882
 msgid "Glass effect"
 msgstr "玻璃效果"
 
-#: ui/app.slint:2881
+#: ui/app.slint:2883
 msgid "Automatic"
 msgstr "自动"
 
-#: ui/app.slint:2881
+#: ui/app.slint:2883
 msgid "On"
 msgstr "开启"
 
-#: ui/app.slint:2881
+#: ui/app.slint:2883
 msgid "Off"
 msgstr "关闭"
 
-#: ui/app.slint:2901
+#: ui/app.slint:2903
 msgid "About"
 msgstr "关于"
 
-#: ui/app.slint:2904
+#: ui/app.slint:2906
 msgid "DriveDeck for OneDrive "
 msgstr "DriveDeck for OneDrive "
 
-#: ui/app.slint:2908
+#: ui/app.slint:2910
 msgid "The easiest, most complete way to use OneDrive on Linux."
 msgstr "在 Linux 上使用 OneDrive 的简单完整方式。"
 
-#: ui/app.slint:2919
+#: ui/app.slint:2921
 msgid "Choose the client…"
 msgstr "选择客户端…"
 
-#: ui/app.slint:2926
+#: ui/app.slint:2928
 msgid "Find it automatically"
 msgstr "自动查找"
 
-#: ui/app.slint:2934
+#: ui/app.slint:2936
 msgid "For a client this app didn't find by itself, for example one installed with Homebrew. Sync services this app set up are switched to the one you choose; the client's own settings aren't changed."
 msgstr "用于本应用未能自行找到的客户端，例如通过 Homebrew 安装的客户端。本应用设置的同步服务会改为使用你选择的客户端；客户端自身的设置不会更改。"
 
-#: ui/app.slint:2940
+#: ui/app.slint:2942
 msgid "Free software under the GNU GPL v3. Syncing is done by the OneDrive Client for Linux by abraunegg (GPL v3). Not made by or affiliated with Microsoft. OneDrive is a trademark of Microsoft."
 msgstr "依据 GNU GPL v3 发布的自由软件。同步由 abraunegg 编写的 OneDrive Client for Linux（GPL v3）完成。本应用与 Microsoft 无关，也未获其认可。OneDrive 是 Microsoft 的商标。"
 
-#: ui/app.slint:2946
+#: ui/app.slint:2948
 msgid "Project page"
 msgstr "项目主页"
 
-#: ui/app.slint:2952
+#: ui/app.slint:2954
 msgid "Sync engine (abraunegg/onedrive)"
 msgstr "同步引擎（abraunegg/onedrive）"
 
-#: ui/app.slint:2965 ui/app.slint:3131 ui/app.slint:3177
+#: ui/app.slint:2967 ui/app.slint:3140 ui/app.slint:3186
 msgid "Uninstall"
 msgstr "卸载"
 
-#: ui/app.slint:2968
+#: ui/app.slint:2970
 msgid "Remove this app, and choose whether to keep your OneDrive setup for the command-line client or remove that too. Your synced files always stay on this computer."
 msgstr "移除此应用，并选择是否保留命令行客户端的 OneDrive 配置。同步的文件始终保留在这台电脑上。"
 
-#: ui/app.slint:2973
+#: ui/app.slint:2975
 msgid "Uninstall…"
 msgstr "卸载…"
 
-#: ui/app.slint:3004
+#: ui/app.slint:3006
 msgid "Sign in to Microsoft"
 msgstr "登录 Microsoft"
 
-#: ui/app.slint:3012
+#: ui/app.slint:3014
 msgid "Address from the blank sign-in page"
 msgstr "空白登录页面中的地址"
 
-#: ui/app.slint:3023
+#: ui/app.slint:3025
 msgid "Copy link"
 msgstr "复制链接"
 
-#: ui/app.slint:3029
+#: ui/app.slint:3031
 msgid "Open sign-in page again"
 msgstr "重新打开登录页面"
 
-#: ui/app.slint:3035
+#: ui/app.slint:3037
 msgid "Finish sign-in"
 msgstr "完成登录"
 
-#: ui/app.slint:3042 ui/app.slint:3195 ui/app.slint:3361 ui/app.slint:4588
+#: ui/app.slint:3044 ui/app.slint:3204 ui/app.slint:3370 ui/app.slint:4619
 msgid "Close"
 msgstr "关闭"
 
-#: ui/app.slint:3104
+#: ui/app.slint:3098
+msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
+msgstr "现在无法取消：正在将你的文件复制到安全位置并开始同步。完成后此处会自动关闭。"
+
+#: ui/app.slint:3113
 msgid "Apply"
 msgstr "应用"
 
-#: ui/app.slint:3137
+#: ui/app.slint:3146
 msgid "What should happen to your OneDrive setup (sign-ins, chosen folders and options)? Your synced files stay on this computer either way."
 msgstr "如何处理你的 OneDrive 配置（登录信息、所选文件夹和选项）？无论如何选择，同步文件都会保留在这台电脑上。"
 
-#: ui/app.slint:3141
+#: ui/app.slint:3150
 msgid "Keep my OneDrive setup"
 msgstr "保留我的 OneDrive 配置"
 
-#: ui/app.slint:3142
+#: ui/app.slint:3151
 msgid "Only this app is removed. Your accounts keep syncing in the background with the OneDrive Client for Linux, which you can keep using from the command line."
 msgstr "仅移除此应用。你的账户仍会通过 OneDrive Client for Linux 在后台继续同步，你也可以从命令行继续使用它。"
 
-#: ui/app.slint:3150
+#: ui/app.slint:3159
 msgid "Remove everything"
 msgstr "全部移除"
 
-#: ui/app.slint:3151
+#: ui/app.slint:3160
 msgid "Also stop all background syncing, sign out, and delete every OneDrive sync configuration on this computer, including ones made with the command-line client."
 msgstr "移动你的 OneDrive 文件夹"
 
-#: ui/app.slint:3222
+#: ui/app.slint:3231
 msgid "Move your OneDrive folder"
 msgstr "现在保存此账户文件的文件夹位于 "
 
-#: ui/app.slint:3226
+#: ui/app.slint:3235
 msgid "This moves the folder that holds this account's files, now "
 msgstr "，可将其移到新位置 — 例如空间更大的另一块硬盘。文件始终保留在 OneDrive 中，不需要重新下载。"
 
-#: ui/app.slint:3226
+#: ui/app.slint:3235
 msgid ", to a new place — for example another hard drive with more space. Your files stay in OneDrive the whole time, and nothing is downloaded again."
 msgstr "选择新位置后将会发生以下情况："
 
-#: ui/app.slint:3230
+#: ui/app.slint:3239
 msgid "What happens after you choose the new place:"
 msgstr ""
 "1. 暂停此账户的同步。\n"
 "2. 将文件移到新位置。同一驱动器上会立即移动；移到另一块驱动器时会复制，文件夹较大时可能需要一段时间。\n"
 "3. 运行检查，确认所有内容与在线版本一致（模拟检查，不会更改任何内容）。点击“应用”后，即可从新位置继续同步。"
 
-#: ui/app.slint:3235
+#: ui/app.slint:3244
 msgid ""
 "1. Syncing for this account pauses.\n"
 "2. The files go to the new place. On the same drive they're simply moved, which is instant. To another drive they're copied, which can take a while for a big folder.\n"
 "3. A check runs to confirm everything matches online (a dry run, nothing changes). Press Apply and syncing carries on from the new place."
 msgstr "移到另一块驱动器时，旧文件夹会保持原样：我们绝不会替你删除任何内容，因此即使复制失败也不会丢失文件。确认文件已在新位置后，请自行删除旧文件夹以释放空间。在此之前，旧文件夹不会再同步，其中的更改也不会发送到 OneDrive。"
 
-#: ui/app.slint:3239
+#: ui/app.slint:3248
 msgid "Moving to another drive leaves your old folder exactly as it was: nothing is ever deleted for you, so no files can be lost if the copy goes wrong. Once you've checked your files are in the new place, delete the old folder yourself to free up the space. Until then, it isn't synced any more and changes made in it won't reach OneDrive."
 msgstr "选择空文件夹作为新的 OneDrive 文件夹。如果选择已有内容的文件夹（例如驱动器根目录），将在其中创建一个与当前文件夹同名的文件夹。请确保新驱动器有足够空间，并始终保持连接（自动挂载）。"
 
-#: ui/app.slint:3244
+#: ui/app.slint:3253
 msgid "Pick an empty folder to use it as the new OneDrive folder. Pick a folder that already has things in it (like the top of a drive) and a folder named like the current one is made inside it. Make sure the new drive has enough free space and is always connected (mounted automatically)."
 msgstr "选择新位置…"
 
-#: ui/app.slint:3256
+#: ui/app.slint:3265
 msgid "Choose new location…"
 msgstr "所有正在使用的设置"
 
-#: ui/app.slint:3338
+#: ui/app.slint:3347
 msgid "All settings in use"
 msgstr "同步引擎从此账户配置文件读取的内容，包括未设置项目的默认值。"
 
-#: ui/app.slint:3342
+#: ui/app.slint:3351
 msgid "What the sync engine reads from this account's config file, including the defaults for anything not set."
 msgstr "移除账户"
 
-#: ui/app.slint:3387
+#: ui/app.slint:3396
 msgid "Remove account"
 msgstr "同时退出登录并删除此账户的同步设置"
 
-#: ui/app.slint:3395
+#: ui/app.slint:3404
 msgid "Also sign out and delete this account's sync settings"
 msgstr "移除"
 
-#: ui/app.slint:3408
+#: ui/app.slint:3417
 msgid "Remove"
 msgstr "我会自行安装"
 
-#: ui/app.slint:3445
+#: ui/app.slint:3454
 msgid "I'll install it myself"
 msgstr "跳过开发者文件夹"
 
-#: ui/app.slint:3486
+#: ui/app.slint:3495
 msgid "Skip developer folders"
 msgstr ".git"
 
-#: ui/app.slint:3490
+#: ui/app.slint:3499
 msgid ".git"
 msgstr "node_modules"
 
-#: ui/app.slint:3494
+#: ui/app.slint:3503
 msgid "node_modules"
 msgstr "target"
 
-#: ui/app.slint:3498
+#: ui/app.slint:3507
 msgid "target"
 msgstr "__pycache__"
 
-#: ui/app.slint:3502
+#: ui/app.slint:3511
 msgid "__pycache__"
 msgstr ".venv"
 
-#: ui/app.slint:3506
+#: ui/app.slint:3515
 msgid ".venv"
 msgstr "venv"
 
-#: ui/app.slint:3510
+#: ui/app.slint:3519
 msgid "venv"
 msgstr ".gradle"
 
-#: ui/app.slint:3514
+#: ui/app.slint:3523
 msgid ".gradle"
 msgstr ".idea"
 
-#: ui/app.slint:3518
+#: ui/app.slint:3527
 msgid ".idea"
 msgstr ".cache"
 
-#: ui/app.slint:3522
+#: ui/app.slint:3531
 msgid ".cache"
 msgstr "build"
 
-#: ui/app.slint:3526
+#: ui/app.slint:3535
 msgid "build"
 msgstr "dist"
 
-#: ui/app.slint:3530
+#: ui/app.slint:3539
 msgid "dist"
 msgstr "build 和 dist 也是常见文件夹名称，请仅在确定要跳过它们时勾选。"
 
-#: ui/app.slint:3534
+#: ui/app.slint:3543
 msgid "build and dist are common folder names too, so select them only if you mean to skip them."
 msgstr "添加"
 
-#: ui/app.slint:3546
+#: ui/app.slint:3555
 msgid "Add"
 msgstr "显示"
 
-#: ui/app.slint:3783
+#: ui/app.slint:3792
 msgid "Show "
 msgstr "在其文件夹中显示"
 
-#: ui/app.slint:3783
+#: ui/app.slint:3792
 msgid " in its folder"
 msgstr "暂停同步"
 
-#: ui/app.slint:3936
+#: ui/app.slint:3967
 msgid "Pause syncing"
 msgstr "设置和账户"
 
-#: ui/app.slint:3944
+#: ui/app.slint:3975
 msgid "Settings and accounts"
 msgstr "此应用的"
 
-#: ui/app.slint:3960
+#: ui/app.slint:3991
 msgid " of this app is out."
 msgstr "已发布。"
 
-#: ui/app.slint:4045
+#: ui/app.slint:4076
 msgid "Not synced ("
 msgstr "未同步（"
 
-#: ui/app.slint:4063
+#: ui/app.slint:4094
 msgid "Syncing now"
 msgstr "正在同步"
 
-#: ui/app.slint:4063
+#: ui/app.slint:4094
 msgid "Syncing now ("
 msgstr "正在同步（"
 
-#: ui/app.slint:4068
+#: ui/app.slint:4099
 msgid "No large files are transferring right now."
 msgstr "目前没有正在传输的大文件。"
 
-#: ui/app.slint:4082
+#: ui/app.slint:4113
 msgid "Recent files"
 msgstr "最近文件"
 
-#: ui/app.slint:4087
+#: ui/app.slint:4118
 msgid "Show recent files for account"
 msgstr "显示此账户的最近文件"
 
-#: ui/app.slint:4101
+#: ui/app.slint:4132
 msgid "Nothing has synced recently."
 msgstr "最近没有同步内容。"
 
-#: ui/app.slint:4115
+#: ui/app.slint:4146
 msgid "Open folder"
 msgstr "打开文件夹"
 
-#: ui/app.slint:4129
+#: ui/app.slint:4160
 msgid "View online"
 msgstr "在线查看"
 
-#: ui/app.slint:4146
+#: ui/app.slint:4177
 msgid "Pause for 1 hour"
 msgstr "暂停 1 小时"
 
-#: ui/app.slint:4152
+#: ui/app.slint:4183
 msgid "Pause for 4 hours"
 msgstr "暂停 4 小时"
 
-#: ui/app.slint:4158
+#: ui/app.slint:4189
 msgid "Pause until tomorrow morning"
 msgstr "暂停到明天早上"
 
-#: ui/app.slint:4165
+#: ui/app.slint:4196
 msgid "Resume syncing"
 msgstr "继续同步"
 
-#: ui/app.slint:4254
+#: ui/app.slint:4285
 msgid "Version history — "
 msgstr "版本历史记录 — "
 
-#: ui/app.slint:4254
+#: ui/app.slint:4285
 msgid "Who has access — "
 msgstr "有权访问的人 — "
 
-#: ui/app.slint:4254
+#: ui/app.slint:4285
 msgid "Share — "
 msgstr "共享 — "
 
-#: ui/app.slint:4314
+#: ui/app.slint:4345
 msgid "Version history"
 msgstr "版本历史记录"
 
-#: ui/app.slint:4314
+#: ui/app.slint:4345
 msgid "Who has access"
 msgstr "有权访问的人"
 
-#: ui/app.slint:4314
+#: ui/app.slint:4345
 msgid "Share with people"
 msgstr "与他人共享"
 
-#: ui/app.slint:4340
+#: ui/app.slint:4371
 msgid "Getting the saved versions…"
 msgstr "正在获取已保存的版本…"
 
-#: ui/app.slint:4389
+#: ui/app.slint:4420
 msgid "Current"
 msgstr "当前版本"
 
-#: ui/app.slint:4413 ui/app.slint:4629
+#: ui/app.slint:4444 ui/app.slint:4660
 msgid "Restore"
 msgstr "恢复"
 
-#: ui/app.slint:4427
+#: ui/app.slint:4458
 msgid "\"Open\" saves a copy of that version and opens it, without changing anything. \"Restore\" makes it the current version everywhere; the version it replaces is kept here too, so nothing is lost."
 msgstr "“打开”会另存该版本并打开，不会更改任何内容。“恢复”会让它成为所有位置的当前版本；被替换的版本也会保留在这里，因此不会丢失。"
 
-#: ui/app.slint:4436
+#: ui/app.slint:4467
 msgid "Invite people by email"
 msgstr "通过电子邮件邀请他人"
 
-#: ui/app.slint:4440
+#: ui/app.slint:4471
 msgid "Email addresses to invite"
 msgstr "要邀请的电子邮件地址"
 
-#: ui/app.slint:4442
+#: ui/app.slint:4473
 msgid "name@example.com, another@example.com"
 msgstr "name@example.com, another@example.com"
 
-#: ui/app.slint:4447
+#: ui/app.slint:4478
 msgid "Separate addresses with commas. Each person gets an email and signs in to open it. People outside your organization can only be added if your IT team allows it."
 msgstr "使用逗号分隔地址。每个人都会收到电子邮件，登录后即可打开。只有 IT 团队允许时，才能添加组织外部人员。"
 
-#: ui/app.slint:4447
+#: ui/app.slint:4478
 msgid "Separate addresses with commas. Each person gets an email and signs in with a Microsoft account to open it."
 msgstr "使用逗号分隔地址。每个人都会收到电子邮件，并使用 Microsoft 账户登录后打开。"
 
-#: ui/app.slint:4455 ui/app.slint:4465
+#: ui/app.slint:4486 ui/app.slint:4496
 msgid "Can edit"
 msgstr "可以编辑"
 
-#: ui/app.slint:4459
+#: ui/app.slint:4490
 msgid "They can change it (and add or delete files in a folder)."
 msgstr "对方可以修改内容（也可以在文件夹中添加或删除文件）。"
 
-#: ui/app.slint:4459
+#: ui/app.slint:4490
 msgid "They can view and download it, but not change it."
 msgstr "对方可以查看和下载，但不能修改。"
 
-#: ui/app.slint:4469
+#: ui/app.slint:4500
 msgid "Message (optional)"
 msgstr "留言（可选）"
 
-#: ui/app.slint:4473
+#: ui/app.slint:4504
 msgid "Invitation message"
 msgstr "邀请留言"
 
-#: ui/app.slint:4494
+#: ui/app.slint:4525
 msgid "It isn't shared: only you can open it."
 msgstr "尚未共享：只有你可以打开。"
 
-#: ui/app.slint:4534
+#: ui/app.slint:4565
 msgid "Keep"
 msgstr "保留"
 
-#: ui/app.slint:4540
+#: ui/app.slint:4571
 msgid "Stop it"
 msgstr "停止"
 
-#: ui/app.slint:4540
+#: ui/app.slint:4571
 msgid "Stop sharing"
 msgstr "停止共享"
 
-#: ui/app.slint:4543
+#: ui/app.slint:4574
 msgid "Stop sharing with "
 msgstr "停止与以下对象共享："
 
-#: ui/app.slint:4561
+#: ui/app.slint:4592
 msgid "Stopping a link makes it stop working for everyone who has it. Stopping a person's access takes the file away from their \"Shared\" list. Access that comes from a folder above can only be changed on that folder."
 msgstr "停止链接后，所有持有链接的人都无法再使用。停止某人的访问后，该文件会从对方的“共享”列表中移除。来自上层文件夹的访问权限只能在该文件夹中更改。"
 
-#: ui/app.slint:4580
+#: ui/app.slint:4611
 msgid "Send invitation"
 msgstr "发送邀请"
 
-#: ui/app.slint:4612
+#: ui/app.slint:4643
 msgid "Restore this version?"
 msgstr "恢复此版本？"
 
-#: ui/app.slint:4616
+#: ui/app.slint:4647
 msgid "The version from "
 msgstr "来自 "
 
-#: ui/app.slint:4616
+#: ui/app.slint:4647
 msgid " becomes the current one, online and on this computer. The current version is kept in the history, so you can switch back."
 msgstr " 的版本将成为在线和此电脑上的当前版本。当前版本会保留在历史记录中，因此你可以切换回来。"
 
@@ -1599,6 +1603,15 @@ msgstr "{} 现在指向了意外的位置，因此保留了备份记录。请先
 
 msgid "Couldn't remove the link: {}"
 msgstr "无法移除链接：{}"
+
+msgid ""
+"Your computer still gets the OneDrive client from the place set up for your previous system version, so it can't update it. This switches that place to the one for {}, then updates the client.\n"
+"\n"
+"The old setting is kept as a backup (onedrive.list.bak). Nothing else is changed."
+msgstr ""
+"你的电脑仍从为之前系统版本设置的位置获取 OneDrive 客户端，因此无法更新它。此操作会把该位置切换为 {} 对应的位置，然后更新客户端。\n"
+"\n"
+"旧设置会保留为备份（onedrive.list.bak）。不会更改其他任何内容。"
 
 msgid "This installs the OneDrive client from your system's own software collection, the same place your other programs come from. Your normal software updates keep it up to date."
 msgstr "这会从系统自带的软件源安装 OneDrive 客户端，也就是你获取其他程序的同一位置。系统常规软件更新会让它保持最新。"
@@ -2615,6 +2628,9 @@ msgstr "直接位于 {} 中的文件也会同步：当其中的某个文件夹�
 msgid "Run the full resync"
 msgstr "运行完整重新同步"
 
+msgid "A new folder's size wasn't known yet, so this was checked first instead of starting straight away."
+msgstr "新文件夹的大小尚不清楚，因此先进行了检查，而不是直接开始。"
+
 msgid "Change synced folders"
 msgstr "更改同步文件夹"
 
@@ -2660,6 +2676,12 @@ msgstr "无法写入文件夹列表：{}"
 msgid "Couldn't write the settings: {}"
 msgstr "无法写入设置：{}"
 
+msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
+msgstr "仍在检查：你的 OneDrive 文件夹所在的驱动器响应缓慢…"
+
+msgid "The drive with your OneDrive folder isn't responding, so nothing was changed. Your previous settings come back when you close this. Check the drive, then try again."
+msgstr "OneDrive 文件夹所在的驱动器没有响应，因此未做任何更改。关闭此窗口后将恢复之前的设置。请检查驱动器，然后重试。"
+
 msgid "Couldn't start the sync engine: {}"
 msgstr "无法启动同步引擎：{}"
 
@@ -2683,6 +2705,12 @@ msgstr "正在还原之前的设置…"
 
 msgid "Cancelling…"
 msgstr "正在取消…"
+
+msgid "Making a safety copy, then starting…"
+msgstr "正在创建安全副本，然后开始…"
+
+msgid "Starting sync…"
+msgstr "正在开始同步…"
 
 msgid "Resync started."
 msgstr "已开始重新同步。"
@@ -3060,6 +3088,9 @@ msgstr "计算机将提示你输入密码…"
 
 msgid "Nothing was changed: your computer didn't allow it (the password wasn't accepted, or no password window could be shown)."
 msgstr "未作任何更改：计算机未允许此操作（密码未被接受，或无法显示密码窗口）。"
+
+msgid "Your computer still gets the OneDrive client from the place set up for your previous system version. Click \"{}\" again to switch it to this version and update. You'll see what changes before anything happens."
+msgstr "你的电脑仍从为之前系统版本设置的位置获取 OneDrive 客户端。再次点击“{}”即可切换到此版本并更新。在任何更改发生之前，你会先看到将要更改的内容。"
 
 msgid "Couldn't start the installer: {}"
 msgstr "无法启动安装程序：{}"
@@ -3561,21 +3592,3 @@ msgstr "视频"
 
 #~ msgid "Upload every file in pieces"
 #~ msgstr "分块上传每个文件"
-
-msgid "A new folder's size wasn't known yet, so this was checked first instead of starting straight away."
-msgstr "新文件夹的大小尚不清楚，因此先进行了检查，而不是直接开始。"
-
-msgid "The drive with your OneDrive folder isn't responding, so nothing was changed. Your previous settings come back when you close this. Check the drive, then try again."
-msgstr "OneDrive 文件夹所在的驱动器没有响应，因此未做任何更改。关闭此窗口后将恢复之前的设置。请检查驱动器，然后重试。"
-
-msgid "Making a safety copy, then starting…"
-msgstr "正在创建安全副本，然后开始…"
-
-msgid "Starting sync…"
-msgstr "正在开始同步…"
-
-msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
-msgstr "现在无法取消：正在将你的文件复制到安全位置并开始同步。完成后此处会自动关闭。"
-
-msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
-msgstr "仍在检查：你的 OneDrive 文件夹所在的驱动器响应缓慢…"

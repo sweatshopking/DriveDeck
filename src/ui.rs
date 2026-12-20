@@ -368,6 +368,9 @@ struct Ctx {
     preview: Option<Preview>,
     /// What the client's installer has printed so far, while it runs.
     install_out: Option<Arc<Mutex<String>>>,
+    /// The client's package source is still the previous system version's: the next
+    /// "Update it for me" switches it (the confirmation says so first).
+    switch_source: bool,
     /// "Not now" on the offer to update the client: don't offer again while the window is open.
     update_dismissed: bool,
     refreshing: bool,
@@ -6781,7 +6784,8 @@ fn install_client(ctx: &Shared) {
         "Install the OneDrive client"
     }));
     ui.set_ci_action(ss(if update { "Update" } else { "Install" }));
-    ui.set_ci_text(ss(plan.confirmation()));
+    let switch_source = ctx.borrow().switch_source;
+    ui.set_ci_text(ss(plan.confirmation_switching(switch_source)));
     ui.set_ci_visible(true);
 }
 
@@ -6790,6 +6794,7 @@ const STEP: &str = "STEP ";
 
 fn run_client_install(ctx: &Shared, plan: clientinstall::Plan) {
     let ui = ctx.borrow().ui();
+    let switch_source = std::mem::take(&mut ctx.borrow_mut().switch_source);
     ui.set_ci_visible(false);
     ui.set_client_installing(true);
     ui.set_client_install_msg(ss(crate::tr!("Your computer will ask for your password…")));
@@ -6798,7 +6803,8 @@ fn run_client_install(ctx: &Shared, plan: clientinstall::Plan) {
     let was_update = ui.get_client_update();
     bg(
         move || {
-            let (mut child, _, readers) = spawn_capture(plan.command(), out.clone(), false)?;
+            let (mut child, _, readers) =
+                spawn_capture(plan.command_switching(switch_source), out.clone(), false)?;
             let status = child.wait()?;
             finish_reading(readers);
             let text = out.lock().unwrap().clone();
@@ -6815,9 +6821,7 @@ fn run_client_install(ctx: &Shared, plan: clientinstall::Plan) {
                     .map(str::trim)
                     .find(|l| !l.is_empty() && !l.starts_with(STEP))
                     .unwrap_or("unknown error")
-                    .chars()
-                    .take(200)
-                    .collect::<String>()
+                    .to_string()
             };
             let failed = match &r {
                 Ok((Some(0), _)) => None,
@@ -6829,6 +6833,19 @@ fn run_client_install(ctx: &Shared, plan: clientinstall::Plan) {
                 Ok((Some(127), text)) if !text.contains(STEP) => Some(crate::tr!(
                     "Nothing was changed: your computer didn't allow it (the password wasn't accepted, or no password window could be shown)."
                 )),
+                // install-client's exit 3: the client's package source is still the previous
+                // system version's (after a system upgrade). Offer switching it; nothing changed yet.
+                Ok((Some(3), _)) if !switch_source => {
+                    ctx.borrow_mut().switch_source = true;
+                    Some(crate::tr!(
+                        "Your computer still gets the OneDrive client from the place set up for your previous system version. Click \"{}\" again to switch it to this version and update. You'll see what changes before anything happens.",
+                        if was_update {
+                            crate::tr!("Update it for me")
+                        } else {
+                            crate::tr!("Install it for me")
+                        }
+                    ))
+                }
                 Ok((_, text)) => Some(crate::tr!("That didn't work: {}", last(text))),
                 Err(e) => Some(crate::tr!("Couldn't start the installer: {}", e)),
             };
@@ -7167,6 +7184,7 @@ pub fn run(account: Option<String>) {
         preview_starting: None,
         preview: None,
         install_out: None,
+        switch_source: false,
         update_dismissed: false,
         // The first status snapshot is read off the UI thread before the window appears.
         refreshing: true,

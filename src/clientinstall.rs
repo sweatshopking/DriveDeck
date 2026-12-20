@@ -182,7 +182,9 @@ pub fn elevate() -> String {
 
 impl Plan {
     /// The command that installs (or updates) the client. Asks for the password itself.
-    pub fn command(&self) -> Command {
+    /// `switch_source` first moves aside the client's package source for a previous system version
+    /// (after a system upgrade): only for the apt plan, and only once the person agreed to it.
+    pub fn command_switching(&self, switch_source: bool) -> Command {
         let mut c = Command::new(elevate());
         if std::path::Path::new(HELPER).is_file() {
             c.arg(HELPER);
@@ -196,6 +198,7 @@ impl Plan {
             Plan::Package {
                 manager: Manager::Zypper,
             } => c.arg("zypper"),
+            Plan::AptSource { dir, .. } if switch_source => c.args(["apt", dir, "switch"]),
             Plan::AptSource { dir, .. } => c.args(["apt", dir]),
             Plan::Aur => c.arg("aur"),
         };
@@ -203,9 +206,14 @@ impl Plan {
         c
     }
 
-    /// What the confirmation says before the password prompt.
-    pub fn confirmation(&self) -> String {
+    /// What the confirmation says before the password prompt; with `switch_source`, that the old
+    /// package source gets replaced first.
+    pub fn confirmation_switching(&self, switch_source: bool) -> String {
         let what = match self {
+            Plan::AptSource { release, .. } if switch_source => crate::tr!(
+                "Your computer still gets the OneDrive client from the place set up for your previous system version, so it can't update it. This switches that place to the one for {}, then updates the client.\n\nThe old setting is kept as a backup (onedrive.list.bak). Nothing else is changed.",
+                release
+            ),
             Plan::Package { .. } => {
                 crate::tr!(
                     "This installs the OneDrive client from your system's own software collection, the same place your other programs come from. Your normal software updates keep it up to date."
@@ -439,7 +447,7 @@ mod tests {
     #[test]
     fn scripts_get_their_arguments() {
         let args = |p: Plan| -> Vec<String> {
-            p.command()
+            p.command_switching(false)
                 .get_args()
                 .map(|a| a.to_string_lossy().to_string())
                 .collect()
@@ -451,5 +459,37 @@ mod tests {
         assert_eq!(apt[apt.len() - 2..], ["apt", "xUbuntu_24.04"]);
         assert_eq!(args(Plan::Aur).last().unwrap(), "aur");
         assert!(SCRIPT.contains(AUR_PACKAGE));
+    }
+
+    #[test]
+    fn switching_the_source_is_only_ever_asked_for_explicitly() {
+        let args = |p: &Plan, switch: bool| -> Vec<String> {
+            p.command_switching(switch)
+                .get_args()
+                .map(|a| a.to_string_lossy().to_string())
+                .collect()
+        };
+        let apt = Plan::AptSource {
+            dir: "xUbuntu_26.04".into(),
+            release: "Ubuntu 26.04".into(),
+        };
+        let switched = args(&apt, true);
+        assert_eq!(
+            switched[switched.len() - 3..],
+            ["apt", "xUbuntu_26.04", "switch"]
+        );
+        // the plain command (every first install and normal update) never switches anything
+        assert!(!args(&apt, false).iter().any(|a| a == "switch"));
+        // other systems have no package source to switch
+        assert_eq!(args(&Plan::Aur, true).last().unwrap(), "aur");
+        // the confirmation says what is replaced, and that a backup stays
+        let text = apt.confirmation_switching(true);
+        assert!(text.contains("Ubuntu 26.04") && text.contains("onedrive.list.bak"));
+        assert!(
+            !apt.confirmation_switching(false)
+                .contains("onedrive.list.bak")
+        );
+        // the script keeps its side of it: exit 3 to ask, "switch" to act
+        assert!(SCRIPT.contains("exit 3") && SCRIPT.contains("\"${2:-}\" != switch"));
     }
 }
