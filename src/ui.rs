@@ -6900,6 +6900,18 @@ fn show_client_done(ctx: &Shared, msg: String) {
     ui.set_client_done(ss(msg));
 }
 
+pub fn show_update_failure(reason: String, details: Option<String>) {
+    let _ = slint::invoke_from_event_loop(move || {
+        with_ctx(|ctx| {
+            let ui = ctx.borrow().ui();
+            ui.set_app_update_failure(ss(reason));
+            ui.set_app_update_details(ss(details.unwrap_or_default()));
+            ui.set_app_update_details_open(false);
+            ui.set_app_update_copy_message(ss(""));
+        });
+    });
+}
+
 // ---------------------------------------------------------------- uninstall
 
 fn uninstall(ctx: &Shared) {
@@ -7667,6 +7679,33 @@ pub fn run(account: Option<String>) {
         }
     });
     on!(on_app_get_update, |_c| crate::update::update_now());
+    on!(on_app_update_copy_details, |c| {
+        let ui = c.borrow().ui();
+        let reason = ui.get_app_update_failure().to_string();
+        let details = ui.get_app_update_details().to_string();
+        let system = crate::clientinstall::os_release()
+            .get("PRETTY_NAME")
+            .cloned()
+            .unwrap_or_else(|| "unknown".into());
+        let report = format!(
+            "DriveDeck {}\nSystem: {}\n\n{}\n\n{}",
+            env!("CARGO_PKG_VERSION"),
+            system,
+            reason,
+            details
+        );
+        ui.set_app_update_copy_message(ss(""));
+        bg(
+            move || crate::share::copy_to_clipboard(&report),
+            |ctx, copied| {
+                ctx.borrow().ui().set_app_update_copy_message(ss(if copied {
+                    crate::tr!("Copied to clipboard.")
+                } else {
+                    crate::tr!("Couldn't copy details to the clipboard.")
+                }));
+            },
+        );
+    });
     on!(on_app_client_choose, |c| choose_client(c));
     on!(on_app_client_auto, |c| auto_client(c));
     on!(on_app_stop_on_quit_toggled, |c| {

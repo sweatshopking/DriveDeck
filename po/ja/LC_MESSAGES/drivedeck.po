@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-06 19:14+0000\n"
+"POT-Creation-Date: 2026-12-20 01:15+0000\n"
 "PO-Revision-Date: 2026-10-30 06:36+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -48,7 +48,7 @@ msgstr "後で"
 msgid "Installed it another way (for example with Homebrew)?"
 msgstr "別の方法でインストールしましたか（例：Homebrew）？"
 
-#: ui/app.slint:538 ui/app.slint:2765 ui/app.slint:2919
+#: ui/app.slint:538 ui/app.slint:2831 ui/app.slint:2985
 msgid "Checking…"
 msgstr "確認中…"
 
@@ -88,997 +88,1017 @@ msgstr "そのままにする"
 msgid "DriveDeck for OneDrive"
 msgstr "DriveDeck for OneDrive"
 
-#: ui/app.slint:983 ui/app.slint:3983
+#: ui/app.slint:990 ui/app.slint:4078
 msgid "Accounts"
 msgstr "アカウント"
 
-#: ui/app.slint:1058
+#: ui/app.slint:1065
 msgid "Add account"
 msgstr "アカウントを追加"
 
-#: ui/app.slint:1070 ui/app.slint:2595
+#: ui/app.slint:1077 ui/app.slint:2602
 msgid "App settings"
 msgstr "アプリの設定"
 
-#: ui/app.slint:1109
+#: ui/app.slint:1116
 msgid "OK"
 msgstr "OK"
 
-#: ui/app.slint:1235
+#: ui/app.slint:1242
 msgid "Status"
 msgstr "状態"
 
-#: ui/app.slint:1235
+#: ui/app.slint:1242
 msgid "Folders"
 msgstr "フォルダー"
 
-#: ui/app.slint:1235
+#: ui/app.slint:1242
 msgid "Options"
 msgstr "オプション"
 
-#: ui/app.slint:1235
+#: ui/app.slint:1242
 msgid "Activity"
 msgstr "アクティビティ"
 
-#: ui/app.slint:1256
+#: ui/app.slint:1263
 msgid "This account isn't signed in"
 msgstr "このアカウントはサインインしていません"
 
-#: ui/app.slint:1259
+#: ui/app.slint:1266
 msgid "Sign in with your Microsoft account. Your browser will open so you can log in, then you'll come back here automatically."
 msgstr "Microsoftアカウントでサインインします。ブラウザーが開くのでログインしてください。完了すると自動的にここへ戻ります。"
 
-#: ui/app.slint:1264
+#: ui/app.slint:1271
 msgid "Sign in…"
 msgstr "サインイン…"
 
-#: ui/app.slint:1281 ui/app.slint:2492
+#: ui/app.slint:1288 ui/app.slint:2499
 msgid "Name"
 msgstr "名前"
 
-#: ui/app.slint:1286 ui/app.slint:2497
+#: ui/app.slint:1293 ui/app.slint:2504
 msgid "Account name"
 msgstr "アカウント名"
 
-#: ui/app.slint:1293
+#: ui/app.slint:1300
 msgid "Rename"
 msgstr "名前を変更"
 
-#: ui/app.slint:1302
+#: ui/app.slint:1309
 msgid "Type"
 msgstr "種類"
 
-#: ui/app.slint:1314
+#: ui/app.slint:1321
 msgid "Folder"
 msgstr "フォルダー"
 
-#: ui/app.slint:1325 ui/app.slint:4406
+#: ui/app.slint:1332 ui/app.slint:4501
 msgid "Open"
 msgstr "開く"
 
-#: ui/app.slint:1331
+#: ui/app.slint:1338
 msgid "Move…"
 msgstr "移動…"
 
-#: ui/app.slint:1338
+#: ui/app.slint:1345
 msgid "Online ▾"
 msgstr "オンライン ▾"
 
-#: ui/app.slint:1348 ui/app.slint:4188 ui/app.slint:4206
+#: ui/app.slint:1355 ui/app.slint:4283 ui/app.slint:4301
 msgid "OneDrive website"
 msgstr "OneDriveのウェブサイト"
 
-#: ui/app.slint:1354 ui/app.slint:4194 ui/app.slint:4215
+#: ui/app.slint:1361 ui/app.slint:4289 ui/app.slint:4310
 msgid "Recycle bin"
 msgstr "ごみ箱"
 
-#: ui/app.slint:1360 ui/app.slint:4200 ui/app.slint:4224
+#: ui/app.slint:1367 ui/app.slint:4295 ui/app.slint:4319
 msgid "Restore your OneDrive"
 msgstr "OneDriveを復元"
 
-#: ui/app.slint:1371
+#: ui/app.slint:1378
 msgid "Last sync"
 msgstr "最終同期"
 
-#: ui/app.slint:1384
+#: ui/app.slint:1391
 msgid "Storage"
 msgstr "ストレージ"
 
-#: ui/app.slint:1419
+#: ui/app.slint:1426
 msgid "Delete them online too…"
 msgstr "オンラインからも削除…"
 
-#: ui/app.slint:1426
+#: ui/app.slint:1433
 msgid "Download them again…"
 msgstr "もう一度ダウンロード…"
 
-#: ui/app.slint:1434
+#: ui/app.slint:1441
 msgid "Downloading them again needs a full resync, which is turned off for this account in Options."
 msgstr "もう一度ダウンロードするには完全な再同期が必要ですが、このアカウントではオプションでオフになっています。"
 
-#: ui/app.slint:1448 ui/app.slint:1455
+#: ui/app.slint:1455 ui/app.slint:1462
 msgid "Background sync"
 msgstr "バックグラウンド同期"
 
-#: ui/app.slint:1451
+#: ui/app.slint:1458
 msgid "Keeps this folder in sync all the time, including after you restart."
 msgstr "パソコンを再起動した後も、このフォルダーを常に同期します。"
 
-#: ui/app.slint:1467 ui/app.slint:3927
+#: ui/app.slint:1474 ui/app.slint:4022
 msgid "Sync now"
 msgstr "今すぐ同期"
 
-#: ui/app.slint:1474
+#: ui/app.slint:1481
 msgid "Sign out"
 msgstr "サインアウト"
 
-#: ui/app.slint:1491
+#: ui/app.slint:1498
 msgid "Files changed in two places"
 msgstr "2か所で変更されたファイル"
 
-#: ui/app.slint:1502
+#: ui/app.slint:1509
 msgid "These files were changed here and online before they could sync, so both versions were kept. Compare them, then choose which to keep."
 msgstr "同期前にこのパソコンとオンラインの両方で変更されたため、両方の版を保存しました。比較して、残すものを選んでください。"
 
-#: ui/app.slint:1549
+#: ui/app.slint:1556
 msgid "Compare"
 msgstr "比較"
 
-#: ui/app.slint:1555
+#: ui/app.slint:1562
 msgid "Keep… ▾"
 msgstr "残す… ▾"
 
-#: ui/app.slint:1568
+#: ui/app.slint:1575
 msgid "Keep this computer's version"
 msgstr "このパソコンの版を残す"
 
-#: ui/app.slint:1574
+#: ui/app.slint:1581
 msgid "Keep the OneDrive version"
 msgstr "OneDriveの版を残す"
 
-#: ui/app.slint:1580
+#: ui/app.slint:1587
 msgid "Keep both"
 msgstr "両方残す"
 
-#: ui/app.slint:1597
+#: ui/app.slint:1604
 msgid "Back up this computer's folders"
 msgstr "このパソコンのフォルダーをバックアップ"
 
-#: ui/app.slint:1600
+#: ui/app.slint:1607
 msgid "Keep your important folders in OneDrive, so they're backed up and on your other devices. They stay where your apps expect them."
 msgstr "大切なフォルダーをOneDriveに保存して、バックアップし、ほかのデバイスでも使えるようにします。アプリが使う場所は変わりません。"
 
-#: ui/app.slint:1636
+#: ui/app.slint:1643
 msgid "✓ Backed up"
 msgstr "✓ バックアップ済み"
 
-#: ui/app.slint:1651
+#: ui/app.slint:1658
 msgid "Back up…"
 msgstr "バックアップ…"
 
-#: ui/app.slint:1658
+#: ui/app.slint:1665
 msgid "Stop…"
 msgstr "停止…"
 
-#: ui/app.slint:1669
+#: ui/app.slint:1676
 msgid "Also list the other folders in my home folder"
 msgstr "ホームフォルダー内のほかのフォルダーも表示"
 
-#: ui/app.slint:1677
+#: ui/app.slint:1684
 msgid "Choose a folder…"
 msgstr "フォルダーを選択…"
 
-#: ui/app.slint:1691
+#: ui/app.slint:1698
 msgid "Remove account from this computer…"
 msgstr "このパソコンからアカウントを削除…"
 
-#: ui/app.slint:1715
+#: ui/app.slint:1722
 msgid "Sync everything"
 msgstr "すべてのフォルダーを同期"
 
-#: ui/app.slint:1722
+#: ui/app.slint:1729
 msgid "Every folder in this account is kept on this computer. Untick to choose specific folders."
 msgstr "このアカウントのすべてのフォルダーをこのパソコンに保存します。チェックを外すと、同期するフォルダーを選べます。"
 
-#: ui/app.slint:1722
+#: ui/app.slint:1729
 msgid "Only the ticked folders (and everything inside them) are kept on this computer."
 msgstr "チェックしたフォルダーとその中身だけをこのパソコンに保存します。"
 
-#: ui/app.slint:1725
+#: ui/app.slint:1732
 msgid "Also sync files that sit at the top level (outside any folder)"
 msgstr "フォルダーの外にあるOneDrive直下のファイルも同期する"
 
-#: ui/app.slint:1743
+#: ui/app.slint:1750
 msgid "Loading subfolders for "
 msgstr "サブフォルダーを読み込み中："
 
-#: ui/app.slint:1743
+#: ui/app.slint:1750
 msgid "Collapse "
 msgstr "折りたたむ："
 
-#: ui/app.slint:1743
+#: ui/app.slint:1750
 msgid "Expand "
 msgstr "展開："
 
 #. row.inherited: some folders inside are ticked differently from this one
-#: ui/app.slint:1776
+#: ui/app.slint:1783
 msgid "{} (partly)"
 msgstr "{}（一部）"
 
-#: ui/app.slint:1836
+#: ui/app.slint:1843
 msgid "Reload"
 msgstr "再読み込み"
 
-#: ui/app.slint:1842
+#: ui/app.slint:1849
 msgid "Apply changes…"
 msgstr "変更を適用…"
 
-#: ui/app.slint:1865
+#: ui/app.slint:1872
 msgid "When to sync"
 msgstr "同期する時間"
 
-#: ui/app.slint:1870
+#: ui/app.slint:1877
 msgid "Full check every"
 msgstr "全体を確認する間隔"
 
-#: ui/app.slint:1875
+#: ui/app.slint:1882
 msgid "How often to check for changes"
 msgstr "変更の確認頻度"
 
-#: ui/app.slint:1876
+#: ui/app.slint:1883
 msgid "5 minutes"
 msgstr "5分"
 
-#: ui/app.slint:1876
+#: ui/app.slint:1883
 msgid "10 minutes"
 msgstr "10分"
 
-#: ui/app.slint:1876
+#: ui/app.slint:1883
 msgid "15 minutes"
 msgstr "15分"
 
-#: ui/app.slint:1876
+#: ui/app.slint:1883
 msgid "30 minutes"
 msgstr "30分"
 
-#: ui/app.slint:1876
+#: ui/app.slint:1883
 msgid "1 hour"
 msgstr "1時間"
 
-#: ui/app.slint:1876
+#: ui/app.slint:1883
 msgid "2 hours"
 msgstr "2時間"
 
-#: ui/app.slint:1884
+#: ui/app.slint:1891
 msgid "Changes on this computer are sent right away, and personal accounts also get online changes instantly. This sets how often a full check runs as well."
 msgstr "このパソコンでの変更はすぐに送信され、個人アカウントではオンラインの変更もすぐに反映されます。ここでは全体確認の間隔も設定します。"
 
-#: ui/app.slint:1889
+#: ui/app.slint:1896
 msgid "Only sync between"
 msgstr "次の時間だけ同期"
 
-#: ui/app.slint:1893
+#: ui/app.slint:1900
 msgid "Schedule start time"
 msgstr "開始時刻"
 
-#: ui/app.slint:1900
+#: ui/app.slint:1907
 msgid "and"
 msgstr "から"
 
-#: ui/app.slint:1904
+#: ui/app.slint:1911
 msgid "Schedule end time"
 msgstr "終了時刻"
 
-#: ui/app.slint:1915
+#: ui/app.slint:1922
 msgid "Use 24-hour times. The window can cross midnight (for example 23:00 to 07:00 for overnight only). \"Sync now\" still works outside it for an hour. Needs the tray icon running."
 msgstr "24時間表記を使ってください。時間帯は日付をまたげます（例：夜間のみなら23:00～07:00）。「今すぐ同期」は時間外でも1時間同期します。トレイアイコンが必要です。"
 
-#: ui/app.slint:1920
+#: ui/app.slint:1927
 msgid "Speed limit"
 msgstr "速度制限"
 
-#: ui/app.slint:1925
+#: ui/app.slint:1932
 msgid "Sync speed limit"
 msgstr "同期速度の上限"
 
-#: ui/app.slint:1926
+#: ui/app.slint:1933
 msgid "No limit"
 msgstr "制限なし"
 
-#: ui/app.slint:1926
+#: ui/app.slint:1933
 msgid "1 MB/s"
 msgstr "1 MB/s"
 
-#: ui/app.slint:1926
+#: ui/app.slint:1933
 msgid "2 MB/s"
 msgstr "2 MB/s"
 
-#: ui/app.slint:1926
+#: ui/app.slint:1933
 msgid "5 MB/s"
 msgstr "5 MB/s"
 
-#: ui/app.slint:1926
+#: ui/app.slint:1933
 msgid "10 MB/s"
 msgstr "10 MB/s"
 
-#: ui/app.slint:1926
+#: ui/app.slint:1933
 msgid "25 MB/s"
 msgstr "25 MB/s"
 
-#: ui/app.slint:1926
+#: ui/app.slint:1933
 msgid "50 MB/s"
 msgstr "50 MB/s"
 
-#: ui/app.slint:1934
+#: ui/app.slint:1941
 msgid "Applies to each file being transferred."
 msgstr "転送中の各ファイルに適用されます。"
 
-#: ui/app.slint:1937
+#: ui/app.slint:1944
 msgid "Connect over IPv4 only"
 msgstr "IPv4のみで接続"
 
-#: ui/app.slint:1941
+#: ui/app.slint:1948
 msgid "Can fix syncing that's slow to start or keeps timing out on some networks."
 msgstr "一部のネットワークで、同期の開始が遅い、またはタイムアウトが続く場合に改善することがあります。"
 
-#: ui/app.slint:1951
+#: ui/app.slint:1958
 msgid "Direction"
 msgstr "方向"
 
-#: ui/app.slint:1954
+#: ui/app.slint:1961
 msgid "Sync direction"
 msgstr "同期の方向"
 
-#: ui/app.slint:1955
+#: ui/app.slint:1962
 msgid "Both ways (normal)"
 msgstr "双方向（通常）"
 
-#: ui/app.slint:1955
+#: ui/app.slint:1962
 msgid "Download only"
 msgstr "ダウンロードのみ"
 
-#: ui/app.slint:1955
+#: ui/app.slint:1962
 msgid "Upload only"
 msgstr "アップロードのみ"
 
-#: ui/app.slint:1966
+#: ui/app.slint:1973
 msgid "Keeps this computer a copy of what's online. Changes you make here aren't sent to OneDrive."
 msgstr "オンラインの内容をこのパソコンに保存します。このパソコンでの変更はOneDriveに送信されません。"
 
-#: ui/app.slint:1966
+#: ui/app.slint:1973
 msgid "Sends what you change here to OneDrive, but doesn't download changes made online. Good for backing up this computer."
 msgstr "このパソコンでの変更をOneDriveに送信しますが、オンラインの変更はダウンロードしません。このパソコンのバックアップに適しています。"
 
-#: ui/app.slint:1966
+#: ui/app.slint:1973
 msgid "Changes made here go to OneDrive, and changes made online come here."
 msgstr "このパソコンでの変更はOneDriveに送信され、オンラインの変更はこのパソコンに反映されます。"
 
-#: ui/app.slint:1969
+#: ui/app.slint:1976
 msgid "Also delete files here that aren't online"
 msgstr "オンラインにないファイルもここから削除する"
 
-#: ui/app.slint:1973
+#: ui/app.slint:1980
 msgid "This deletes files you put in this folder yourself, since they aren't online. You'll see exactly what would be deleted before anything happens."
 msgstr "このフォルダーに自分で入れたファイルも削除されます。実行前に削除対象を確認できます。"
 
-#: ui/app.slint:1979
+#: ui/app.slint:1986
 msgid "Keep files online when I delete them here"
 msgstr "ここで削除したファイルをオンラインに残す"
 
-#: ui/app.slint:1983
+#: ui/app.slint:1990
 msgid "Changing the direction is checked first with a dry run, so you can see what would happen."
 msgstr "同期の方向を変える前に、変更内容を確認できる試行を行います。"
 
-#: ui/app.slint:1993
+#: ui/app.slint:2000
 msgid "Files"
 msgstr "ファイル"
 
-#: ui/app.slint:1996
+#: ui/app.slint:2003
 msgid "When a file is deleted online, move it to this computer's Trash instead of deleting it"
 msgstr "オンラインで削除されたファイルを削除せず、このパソコンのごみ箱に移動する"
 
-#: ui/app.slint:2000
+#: ui/app.slint:2007
 msgid "Show desktop notifications for synced files"
 msgstr "同期したファイルのデスクトップ通知を表示"
 
-#: ui/app.slint:2004
+#: ui/app.slint:2011
 msgid "Don't sync hidden files and folders (names starting with a dot) *"
 msgstr "隠しファイルとフォルダー（名前がドットで始まるもの）を同期しない *"
 
-#: ui/app.slint:2010
+#: ui/app.slint:2017
 msgid "Never sync files named *"
 msgstr "次の名前のファイルを同期しない *"
 
-#: ui/app.slint:2014
+#: ui/app.slint:2021
 msgid "File name patterns to skip"
 msgstr "除外するファイル名のパターン"
 
-#: ui/app.slint:2020
+#: ui/app.slint:2027
 msgid "Separate patterns with | — for example  *.tmp|~*|Thumbs.db"
 msgstr "パターンは | で区切ります。例：*.tmp|~*|Thumbs.db"
 
-#: ui/app.slint:2025
+#: ui/app.slint:2032
 msgid "Never sync folders named *"
 msgstr "次の名前のフォルダーを同期しない *"
 
-#: ui/app.slint:2029
+#: ui/app.slint:2036
 msgid "Folder names or paths to skip"
 msgstr "除外するフォルダー名またはパス"
 
-#: ui/app.slint:2034
+#: ui/app.slint:2041
 msgid "Add developer folders…"
 msgstr "開発用フォルダーを追加…"
 
-#: ui/app.slint:2041
+#: ui/app.slint:2048
 msgid "A name skips every folder called that; a path like Projects/Old skips that folder."
 msgstr "名前を指定すると同名のフォルダーすべてを除外します。Projects/Oldのようなパスなら、そのフォルダーだけを除外します。"
 
-#: ui/app.slint:2044
+#: ui/app.slint:2051
 msgid "Don't sync symbolic links *"
 msgstr "シンボリックリンクを同期しない *"
 
-#: ui/app.slint:2048
+#: ui/app.slint:2055
 msgid "Skip any folder that holds a file named .nosync *"
 msgstr ".nosyncという名前のファイルを含むフォルダーを除外する *"
 
-#: ui/app.slint:2052
+#: ui/app.slint:2059
 msgid "Sync shared folders I've added to My files *"
 msgstr "「マイファイル」に追加した共有フォルダーを同期する *"
 
-#: ui/app.slint:2063
+#: ui/app.slint:2070
 msgid "Safety"
 msgstr "安全設定"
 
-#: ui/app.slint:2066
+#: ui/app.slint:2073
 msgid "Allow full resyncs for this account"
 msgstr "このアカウントの完全な再同期を許可"
 
-#: ui/app.slint:2070
+#: ui/app.slint:2077
 msgid "Changing which folders sync, or the settings marked *, makes the sync engine rebuild its view of everything (a full resync). You always get a preview of what would be downloaded, uploaded or deleted before anything happens. Turn this off to lock those settings."
 msgstr "同期するフォルダーを変えたり、*印の設定を変えたりすると、同期エンジンは全体を確認し直します（完全な再同期）。実行前に、ダウンロード、アップロード、削除されるものを必ず確認できます。オフにすると、これらの設定を変更できなくなります。"
 
-#: ui/app.slint:2075
+#: ui/app.slint:2082
 msgid "Stop and ask when more than"
 msgstr "次の数を超えて削除する場合は停止して確認"
 
-#: ui/app.slint:2079
+#: ui/app.slint:2086
 msgid "Number of deleted items that stops syncing"
 msgstr "同期を止める削除項目数"
 
-#: ui/app.slint:2086
+#: ui/app.slint:2093
 msgid "items are deleted at once"
 msgstr "項目を一度に削除する場合"
 
-#: ui/app.slint:2094
+#: ui/app.slint:2101
 msgid "Protects against deleting a lot online by accident, for example when a folder is moved out of OneDrive or a drive goes missing. Items inside deleted folders count too. The client's default is 1000."
 msgstr "OneDrive上の大量削除を防ぎます。たとえば、フォルダーがOneDriveから移動されたり、ドライブが見つからなくなった場合に役立ちます。削除されたフォルダー内の項目も数えます。クライアントの初期値は1000です。"
 
-#: ui/app.slint:2109
+#: ui/app.slint:2116
 msgid "Advanced"
 msgstr "詳細設定"
 
-#: ui/app.slint:2112
+#: ui/app.slint:2119
 msgid "Fine-tune the sync engine. Most people never need these."
 msgstr "同期エンジンを細かく調整します。ほとんどの方は変更する必要がありません。"
 
-#: ui/app.slint:2116
+#: ui/app.slint:2123
 msgid "Shown"
 msgstr "表示"
 
-#: ui/app.slint:2116
+#: ui/app.slint:2123
 msgid "Hidden"
 msgstr "非表示"
 
-#: ui/app.slint:2117
+#: ui/app.slint:2124
 msgid "Show advanced settings"
 msgstr "詳細設定を表示"
 
-#: ui/app.slint:2126
+#: ui/app.slint:2133
 msgid "Search advanced settings"
 msgstr "詳細設定を検索"
 
-#: ui/app.slint:2127
+#: ui/app.slint:2134
 msgid "Search settings (threads, timeout, log…)"
 msgstr "設定を検索（スレッド、タイムアウト、ログ…）"
 
-#: ui/app.slint:2194
+#: ui/app.slint:2201
 msgid "⚠ Can lose data"
 msgstr "⚠ データを失うおそれがあります"
 
-#: ui/app.slint:2198
+#: ui/app.slint:2205
 msgid "Full resync"
 msgstr "完全な再同期"
 
-#: ui/app.slint:2202
+#: ui/app.slint:2209
 msgid "Sign in again"
 msgstr "再度サインイン"
 
-#: ui/app.slint:2211
+#: ui/app.slint:2218
 msgid "Reset "
 msgstr "リセット："
 
-#: ui/app.slint:2211
+#: ui/app.slint:2218
 msgid " to the default"
 msgstr "を初期値に戻す"
 
-#: ui/app.slint:2216
+#: ui/app.slint:2223
 msgid "↺ Reset to default"
 msgstr "↺ 初期値に戻す"
 
-#: ui/app.slint:2274
+#: ui/app.slint:2281
 msgid "No setting matches \""
 msgstr "「に一致する設定はありません："
 
-#: ui/app.slint:2281
+#: ui/app.slint:2288
 msgid "Show all settings in use"
 msgstr "使用中の設定をすべて表示"
 
-#: ui/app.slint:2287
+#: ui/app.slint:2294
 msgid "Open log folder"
 msgstr "ログフォルダーを開く"
 
-#: ui/app.slint:2307
+#: ui/app.slint:2314
 msgid "Save"
 msgstr "保存"
 
-#: ui/app.slint:2324
+#: ui/app.slint:2331
 msgid "When"
 msgstr "日時"
 
-#: ui/app.slint:2324
+#: ui/app.slint:2331
 msgid "What"
 msgstr "内容"
 
-#: ui/app.slint:2324
+#: ui/app.slint:2331
 msgid "File"
 msgstr "ファイル"
 
-#: ui/app.slint:2331
+#: ui/app.slint:2338
 msgid "Recent uploads, downloads and deletions from the sync log."
 msgstr "同期ログから最近のアップロード、ダウンロード、削除を表示します。"
 
-#: ui/app.slint:2336
+#: ui/app.slint:2343
 msgid "Show in folder"
 msgstr "フォルダーで表示"
 
-#: ui/app.slint:2343
+#: ui/app.slint:2350
 msgid "Refresh"
 msgstr "更新"
 
-#: ui/app.slint:2360
+#: ui/app.slint:2367
 msgid "Welcome — let's add your OneDrive"
 msgstr "ようこそ — OneDriveを追加しましょう"
 
-#: ui/app.slint:2360
+#: ui/app.slint:2367
 msgid "Add an account"
 msgstr "アカウントを追加"
 
-#: ui/app.slint:2365
+#: ui/app.slint:2372
 msgid "What would you like to sync?"
 msgstr "何を同期しますか？"
 
-#: ui/app.slint:2369 ui/app.slint:3805 ui/app.slint:3903
+#: ui/app.slint:2376 ui/app.slint:3878 ui/app.slint:3998
 msgid "OneDrive"
 msgstr "OneDrive"
 
-#: ui/app.slint:2370
+#: ui/app.slint:2377
 msgid "A personal Microsoft account (Outlook, Hotmail, Live) or a work or school account."
 msgstr "個人用Microsoftアカウント（Outlook、Hotmail、Live）または職場・学校アカウントです。"
 
-#: ui/app.slint:2377
+#: ui/app.slint:2384
 msgid "SharePoint library"
 msgstr "SharePointライブラリ"
 
-#: ui/app.slint:2378
+#: ui/app.slint:2385
 msgid "A document library from a SharePoint or Teams site. You'll need a work or school account added first."
 msgstr "SharePointまたはTeamsサイトのドキュメントライブラリです。先に職場または学校アカウントを追加してください。"
 
-#: ui/app.slint:2392
+#: ui/app.slint:2399
 msgid "1. Find the library"
 msgstr "1. ライブラリを探す"
 
-#: ui/app.slint:2397
+#: ui/app.slint:2404
 msgid "Using account"
 msgstr "使用するアカウント"
 
-#: ui/app.slint:2402
+#: ui/app.slint:2409
 msgid "Work or school account for this library"
 msgstr "このライブラリで使う職場または学校アカウント"
 
-#: ui/app.slint:2412
+#: ui/app.slint:2419
 msgid "Site"
 msgstr "サイト"
 
-#: ui/app.slint:2417
+#: ui/app.slint:2424
 msgid "SharePoint site address or name"
 msgstr "SharePointサイトのアドレスまたは名前"
 
-#: ui/app.slint:2420
+#: ui/app.slint:2427
 msgid "Paste the site's address, or type part of its name"
 msgstr "サイトのアドレスを貼り付けるか、名前の一部を入力してください"
 
-#: ui/app.slint:2426
+#: ui/app.slint:2433
 msgid "Find"
 msgstr "検索"
 
-#: ui/app.slint:2434
+#: ui/app.slint:2441
 msgid "Copy the address from your browser while viewing the SharePoint site or library. Leave it empty to list the sites you belong to — only sites this account can already open appear."
 msgstr "SharePointサイトまたはライブラリを開いて、ブラウザーからアドレスをコピーしてください。空欄にすると、所属しているサイトを一覧表示します。このアカウントですでに開けるサイトだけが表示されます。"
 
-#: ui/app.slint:2487
+#: ui/app.slint:2494
 msgid "2. Where to keep it"
 msgstr "2. 保存場所"
 
-#: ui/app.slint:2487
+#: ui/app.slint:2494
 msgid "Name and folder"
 msgstr "名前とフォルダー"
 
-#: ui/app.slint:2499
+#: ui/app.slint:2506
 msgid "e.g. Personal, Work"
 msgstr "例：個人用、仕事"
 
-#: ui/app.slint:2505
+#: ui/app.slint:2512
 msgid "Local folder"
 msgstr "ローカルフォルダー"
 
-#: ui/app.slint:2510
+#: ui/app.slint:2517
 msgid "Local folder for synced files"
 msgstr "同期ファイルのローカルフォルダー"
 
-#: ui/app.slint:2514
+#: ui/app.slint:2521
 msgid "Browse…"
 msgstr "参照…"
 
-#: ui/app.slint:2521
+#: ui/app.slint:2528
 msgid "Best to pick an empty or new folder. Anything already in it will be uploaded."
 msgstr "空または新しいフォルダーを選ぶのがおすすめです。中にあるものはアップロードされます。"
 
-#: ui/app.slint:2526 ui/app.slint:2531
+#: ui/app.slint:2533 ui/app.slint:2538
 msgid "Microsoft cloud"
 msgstr "Microsoftクラウド"
 
-#: ui/app.slint:2532
+#: ui/app.slint:2539
 msgid "Worldwide (normal)"
 msgstr "グローバル（通常）"
 
-#: ui/app.slint:2532
+#: ui/app.slint:2539
 msgid "US Government (GCC High)"
 msgstr "米国政府（GCC High）"
 
-#: ui/app.slint:2532
+#: ui/app.slint:2539
 msgid "US Government (DoD)"
 msgstr "米国政府（DoD）"
 
-#: ui/app.slint:2532
+#: ui/app.slint:2539
 msgid "Germany"
 msgstr "ドイツ"
 
-#: ui/app.slint:2532
+#: ui/app.slint:2539
 msgid "China (21Vianet)"
 msgstr "中国（21Vianet）"
 
-#: ui/app.slint:2542
+#: ui/app.slint:2549
 msgid "Tenant"
 msgstr "テナント"
 
-#: ui/app.slint:2547
+#: ui/app.slint:2554
 msgid "Organization tenant"
 msgstr "組織のテナント"
 
-#: ui/app.slint:2553
+#: ui/app.slint:2560
 msgid "Only for government and national cloud accounts. Your IT team can tell you the tenant."
 msgstr "政府機関や各国のクラウドアカウントのみ必要です。テナントはIT担当者に確認してください。"
 
-#: ui/app.slint:2561
+#: ui/app.slint:2568
 msgid "Back"
 msgstr "戻る"
 
-#: ui/app.slint:2567
+#: ui/app.slint:2574
 msgid "Add library"
 msgstr "ライブラリを追加"
 
-#: ui/app.slint:2567
+#: ui/app.slint:2574
 msgid "Continue and sign in…"
 msgstr "続けてサインイン…"
 
-#: ui/app.slint:2602
+#: ui/app.slint:2609
 msgid "Show the tray icon when I log in"
 msgstr "ログイン時にトレイアイコンを表示"
 
-#: ui/app.slint:2609
+#: ui/app.slint:2616
 msgid "Syncing itself keeps running in the background either way. The tray icon shows status and runs sync schedules."
 msgstr "どちらの場合も同期はバックグラウンドで続きます。トレイアイコンで状態を確認し、同期スケジュールを実行できます。"
 
-#: ui/app.slint:2612
+#: ui/app.slint:2619
 msgid "Stop syncing when I quit the tray icon"
 msgstr "トレイアイコンを終了したら同期を停止"
 
-#: ui/app.slint:2619
+#: ui/app.slint:2626
 msgid "\"Quit\" in the tray icon's menu then stops syncing too. It starts again the next time the app opens or you log in."
 msgstr "トレイアイコンのメニューで「終了」を選ぶと同期も止まります。アプリを次に開くかログインすると再開します。"
 
-#: ui/app.slint:2622
+#: ui/app.slint:2629
 msgid "Pause syncing on a metered network"
 msgstr "従量制ネットワークでは同期を一時停止"
 
-#: ui/app.slint:2629
+#: ui/app.slint:2636
 msgid "Saves your data allowance on a phone hotspot or a connection you've marked as metered in your network settings."
 msgstr "スマートフォンのテザリングや、ネットワーク設定で従量制にした接続でデータ量を節約します。"
 
-#: ui/app.slint:2632
+#: ui/app.slint:2639
 msgid "Pause syncing while power saver is on"
 msgstr "省電力モード中は同期を一時停止"
 
-#: ui/app.slint:2639
+#: ui/app.slint:2646
 msgid "Syncing carries on by itself afterwards. \"Sync now\" still syncs for an hour if you need it to."
 msgstr "その後は自動で同期を再開します。必要なら「今すぐ同期」で1時間同期できます。"
 
-#: ui/app.slint:2642
+#: ui/app.slint:2649
 msgid "Save screenshots to OneDrive"
 msgstr "スクリーンショットをOneDriveに保存"
 
-#: ui/app.slint:2651
+#: ui/app.slint:2658
 msgid "Save screenshots in"
 msgstr "スクリーンショットの保存先"
 
-#: ui/app.slint:2656
+#: ui/app.slint:2663
 msgid "OneDrive account for screenshots"
 msgstr "スクリーンショットに使うOneDriveアカウント"
 
-#: ui/app.slint:2665
+#: ui/app.slint:2672
 msgid "Show sync badges on files in Dolphin, Nemo and Caja"
 msgstr "Dolphin、Nemo、Cajaでファイルの同期バッジを表示"
 
-#: ui/app.slint:2672
+#: ui/app.slint:2679
 msgid "A small tick, arrows or warning sign on the files in your OneDrive folders. File manager windows that are already open show them once they're reopened."
 msgstr "OneDriveフォルダー内のファイルにチェック、矢印、警告マークを表示します。開いているファイルマネージャーには、開き直すと表示されます。"
 
-#: ui/app.slint:2677
+#: ui/app.slint:2684
 msgid "Adding…"
 msgstr "追加中…"
 
-#: ui/app.slint:2677
+#: ui/app.slint:2684
 msgid "Add badges to Dolphin…"
 msgstr "Dolphinにバッジを追加…"
 
-#: ui/app.slint:2685
+#: ui/app.slint:2692
 msgid "Dolphin needs a small plugin installed for everyone on this computer, so it asks for your password once."
 msgstr "Dolphinのプラグインをこのパソコンの全ユーザー向けにインストールするため、パスワードを一度入力します。"
 
-#: ui/app.slint:2691
+#: ui/app.slint:2698
 msgid "Search OneDrive from KRunner (Alt+Space)"
 msgstr "KRunner から OneDrive を検索（Alt+Space）"
 
-#: ui/app.slint:2698
+#: ui/app.slint:2705
 msgid "Finds files by name or content, including ones that aren't on this computer. While this is on, what you type in KRunner (three letters or more) is sent to Microsoft to look for matches."
 msgstr "このコンピューターにないファイルも含め、名前や内容でファイルを検索します。有効にすると、KRunner に入力した 3 文字以上の文字が、一致する項目を探すために Microsoft に送信されます。"
 
-#: ui/app.slint:2701
+#: ui/app.slint:2708
 msgid "Search OneDrive from the GNOME overview"
 msgstr "GNOMEの概要からOneDriveを検索"
 
-#: ui/app.slint:2708
+#: ui/app.slint:2715
 msgid "Typing in the overview searches your OneDrive. What you type is sent to Microsoft."
 msgstr "概要で入力するとOneDriveを検索します。入力した内容はMicrosoftに送信されます。"
 
-#: ui/app.slint:2711
+#: ui/app.slint:2718
 msgid "Tell me when a new version is out"
 msgstr "新しいバージョンが出たら知らせる"
 
-#: ui/app.slint:2718
+#: ui/app.slint:2725
 msgid "Looks at this app's page on GitHub once a day. Nothing is downloaded or installed until you press Update now."
 msgstr "1日に1回、このアプリの GitHub ページを確認します。「今すぐアップデート」を押すまで、何もダウンロードやインストールはされません。"
 
-#: ui/app.slint:2724 ui/app.slint:3960
+#: ui/app.slint:2731 ui/app.slint:4055
 msgid "Version "
 msgstr "バージョン "
 
-#: ui/app.slint:2724
+#: ui/app.slint:2731
 msgid " is out."
 msgstr "が公開されました。"
 
-#: ui/app.slint:2729 ui/app.slint:3966
+#: ui/app.slint:2736 ui/app.slint:4061
 msgid "Update now"
 msgstr "今すぐアップデート"
 
-#: ui/app.slint:2740
+#: ui/app.slint:2752
+msgid "Details"
+msgstr "詳細"
+
+#: ui/app.slint:2782
+msgid "Copy details"
+msgstr "詳細をコピー"
+
+#: ui/app.slint:2792
+msgid "You can also download the new version from the releases page."
+msgstr "新しいバージョンはリリースページからダウンロードすることもできます。"
+
+#: ui/app.slint:2795
+msgid "Open releases page"
+msgstr "リリースページを開く"
+
+#: ui/app.slint:2806
 msgid "Add to my applications menu"
 msgstr "アプリケーションメニューに追加"
 
-#: ui/app.slint:2756
+#: ui/app.slint:2822
 msgid "Something not right?"
 msgstr "問題が起きましたか？"
 
-#: ui/app.slint:2759
+#: ui/app.slint:2825
 msgid "Checks the sync engine, the tray icon and every account in one go. The report is for a bug report: it leaves out your file names, email address, user and computer names and sign-in details, and opens so you can read it before sharing."
 msgstr "同期エンジン、トレイアイコン、すべてのアカウントをまとめて確認します。バグ報告用のレポートには、ファイル名、メールアドレス、ユーザー名、パソコン名、サインイン情報は含まれません。共有前に内容を確認できます。"
 
-#: ui/app.slint:2765
+#: ui/app.slint:2831
 msgid "Check for problems"
 msgstr "問題を確認"
 
-#: ui/app.slint:2772
+#: ui/app.slint:2838
 msgid "Make a problem report"
 msgstr "問題のレポートを作成"
 
-#: ui/app.slint:2779
+#: ui/app.slint:2845
 msgid "Report a bug…"
 msgstr "バグを報告…"
 
-#: ui/app.slint:2794
+#: ui/app.slint:2860
 msgid "Keep my file dates"
 msgstr "ファイルの日時を保持"
 
-#: ui/app.slint:2808
+#: ui/app.slint:2874
 msgid "Report a bug"
 msgstr "バグを報告"
 
-#: ui/app.slint:2811
+#: ui/app.slint:2877
 msgid "This is what will be put in the bug report. Nothing has been sent. Read it, take out anything you don't want to share, then choose how to send it."
 msgstr "バグ報告に含まれる内容です。まだ何も送信されていません。内容を読み、共有したくないものを削除してから送信方法を選んでください。"
 
-#: ui/app.slint:2814
+#: ui/app.slint:2880
 msgid "What were you doing, and what went wrong?"
 msgstr "何をしていて、何が問題になりましたか？"
 
-#: ui/app.slint:2824
+#: ui/app.slint:2890
 msgid "The report (you can edit or delete anything here)"
 msgstr "レポート（ここでは何でも編集または削除できます）"
 
-#: ui/app.slint:2840
+#: ui/app.slint:2906
 msgid "Open GitHub issue"
 msgstr "GitHub の課題を開く"
 
-#: ui/app.slint:2845
+#: ui/app.slint:2911
 msgid "Copy to clipboard"
 msgstr "クリップボードにコピー"
 
-#: ui/app.slint:2850
+#: ui/app.slint:2916
 msgid "Save as a file"
 msgstr "ファイルとして保存"
 
-#: ui/app.slint:2855 ui/app.slint:3042 ui/app.slint:3098 ui/app.slint:3170
-#: ui/app.slint:3304 ui/app.slint:3402 ui/app.slint:3454 ui/app.slint:4623
+#: ui/app.slint:2921 ui/app.slint:3108 ui/app.slint:3170 ui/app.slint:3243
+#: ui/app.slint:3377 ui/app.slint:3475 ui/app.slint:3527 ui/app.slint:4718
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: ui/app.slint:2867
+#: ui/app.slint:2933
 msgid "Appearance"
 msgstr "外観"
 
-#: ui/app.slint:2870
+#: ui/app.slint:2936
 msgid "Colours, light or dark mode, text size and animations follow your desktop's settings."
 msgstr "色、ライト／ダークモード、文字サイズ、アニメーションはデスクトップの設定に従います。"
 
-#: ui/app.slint:2875 ui/app.slint:2880
+#: ui/app.slint:2941 ui/app.slint:2946
 msgid "Glass effect"
 msgstr "ガラス効果"
 
-#: ui/app.slint:2881
+#: ui/app.slint:2947
 msgid "Automatic"
 msgstr "自動"
 
-#: ui/app.slint:2881
+#: ui/app.slint:2947
 msgid "On"
 msgstr "オン"
 
-#: ui/app.slint:2881
+#: ui/app.slint:2947
 msgid "Off"
 msgstr "オフ"
 
-#: ui/app.slint:2901
+#: ui/app.slint:2967
 msgid "About"
 msgstr "このアプリについて"
 
-#: ui/app.slint:2904
+#: ui/app.slint:2970
 msgid "DriveDeck for OneDrive "
 msgstr "DriveDeck for OneDrive "
 
-#: ui/app.slint:2908
+#: ui/app.slint:2974
 msgid "The easiest, most complete way to use OneDrive on Linux."
 msgstr "LinuxでOneDriveを使うための、簡単で機能豊富なアプリです。"
 
-#: ui/app.slint:2919
+#: ui/app.slint:2985
 msgid "Choose the client…"
 msgstr "クライアントを選択…"
 
-#: ui/app.slint:2926
+#: ui/app.slint:2992
 msgid "Find it automatically"
 msgstr "自動で検出"
 
-#: ui/app.slint:2934
+#: ui/app.slint:3000
 msgid "For a client this app didn't find by itself, for example one installed with Homebrew. Sync services this app set up are switched to the one you choose; the client's own settings aren't changed."
 msgstr "このアプリが自動で見つけられなかったクライアント（Homebrewでインストールしたものなど）を指定します。このアプリが設定した同期サービスは選んだクライアントを使うよう切り替わります。クライアント自体の設定は変更されません。"
 
-#: ui/app.slint:2940
+#: ui/app.slint:3006
 msgid "Free software under the GNU GPL v3. Syncing is done by the OneDrive Client for Linux by abraunegg (GPL v3). Not made by or affiliated with Microsoft. OneDrive is a trademark of Microsoft."
 msgstr "GNU GPL v3のフリーソフトウェアです。同期はabrauneggのOneDrive Client for Linux（GPL v3）が行います。Microsoft製ではなく、Microsoftとは関係ありません。OneDriveはMicrosoftの商標です。"
 
-#: ui/app.slint:2946
+#: ui/app.slint:3012
 msgid "Project page"
 msgstr "プロジェクトページ"
 
-#: ui/app.slint:2952
+#: ui/app.slint:3018
 msgid "Sync engine (abraunegg/onedrive)"
 msgstr "同期エンジン（abraunegg/onedrive）"
 
-#: ui/app.slint:2965 ui/app.slint:3131 ui/app.slint:3177
+#: ui/app.slint:3031 ui/app.slint:3204 ui/app.slint:3250
 msgid "Uninstall"
 msgstr "アンインストール"
 
-#: ui/app.slint:2968
+#: ui/app.slint:3034
 msgid "Remove this app, and choose whether to keep your OneDrive setup for the command-line client or remove that too. Your synced files always stay on this computer."
 msgstr "このアプリを削除します。コマンドライン用のOneDrive設定を残すか、それも削除するか選べます。同期済みのファイルはこのパソコンに残ります。"
 
-#: ui/app.slint:2973
+#: ui/app.slint:3039
 msgid "Uninstall…"
 msgstr "アンインストール…"
 
-#: ui/app.slint:3004
+#: ui/app.slint:3070
 msgid "Sign in to Microsoft"
 msgstr "Microsoftにサインイン"
 
-#: ui/app.slint:3012
+#: ui/app.slint:3078
 msgid "Address from the blank sign-in page"
 msgstr "サインイン後の空白ページのアドレス"
 
-#: ui/app.slint:3023
+#: ui/app.slint:3089
 msgid "Copy link"
 msgstr "リンクをコピー"
 
-#: ui/app.slint:3029
+#: ui/app.slint:3095
 msgid "Open sign-in page again"
 msgstr "サインインページをもう一度開く"
 
-#: ui/app.slint:3035
+#: ui/app.slint:3101
 msgid "Finish sign-in"
 msgstr "サインインを完了"
 
-#: ui/app.slint:3042 ui/app.slint:3195 ui/app.slint:3361 ui/app.slint:4588
+#: ui/app.slint:3108 ui/app.slint:3268 ui/app.slint:3434 ui/app.slint:4683
 msgid "Close"
 msgstr "閉じる"
 
-#: ui/app.slint:3104
+#: ui/app.slint:3162
+msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
+msgstr "現在はキャンセルできません。ファイルを安全な場所にコピーし、同期を開始しています。完了すると自動的に閉じます。"
+
+#: ui/app.slint:3177
 msgid "Apply"
 msgstr "適用"
 
-#: ui/app.slint:3137
+#: ui/app.slint:3210
 msgid "What should happen to your OneDrive setup (sign-ins, chosen folders and options)? Your synced files stay on this computer either way."
 msgstr "OneDriveの設定（サインイン、選択したフォルダー、オプション）をどうしますか？どちらを選んでも、同期済みファイルはこのパソコンに残ります。"
 
-#: ui/app.slint:3141
+#: ui/app.slint:3214
 msgid "Keep my OneDrive setup"
 msgstr "OneDriveの設定を残す"
 
-#: ui/app.slint:3142
+#: ui/app.slint:3215
 msgid "Only this app is removed. Your accounts keep syncing in the background with the OneDrive Client for Linux, which you can keep using from the command line."
 msgstr "このアプリだけを削除します。アカウントはOneDrive Client for Linuxでバックグラウンド同期を続けます。コマンドラインから引き続き使えます。"
 
-#: ui/app.slint:3150
+#: ui/app.slint:3223
 msgid "Remove everything"
 msgstr "すべて削除"
 
-#: ui/app.slint:3151
+#: ui/app.slint:3224
 msgid "Also stop all background syncing, sign out, and delete every OneDrive sync configuration on this computer, including ones made with the command-line client."
 msgstr "バックグラウンド同期をすべて停止し、サインアウトして、コマンドライン用の設定も含め、このパソコンのOneDrive同期設定をすべて削除します。"
 
-#: ui/app.slint:3222
+#: ui/app.slint:3295
 msgid "Move your OneDrive folder"
 msgstr "OneDriveフォルダーを移動"
 
-#: ui/app.slint:3226
+#: ui/app.slint:3299
 msgid "This moves the folder that holds this account's files, now "
 msgstr "このアカウントのファイルがあるフォルダー（現在の場所："
 
-#: ui/app.slint:3226
+#: ui/app.slint:3299
 msgid ", to a new place — for example another hard drive with more space. Your files stay in OneDrive the whole time, and nothing is downloaded again."
 msgstr "）を、別の場所へ移動します。たとえば、空き容量の多い別のドライブです。ファイルはOneDriveに残り、再ダウンロードもされません。"
 
-#: ui/app.slint:3230
+#: ui/app.slint:3303
 msgid "What happens after you choose the new place:"
 msgstr "新しい場所を選ぶと、次のようになります："
 
-#: ui/app.slint:3235
+#: ui/app.slint:3308
 msgid ""
 "1. Syncing for this account pauses.\n"
 "2. The files go to the new place. On the same drive they're simply moved, which is instant. To another drive they're copied, which can take a while for a big folder.\n"
@@ -1088,287 +1108,287 @@ msgstr ""
 "2. ファイルを新しい場所に移します。同じドライブならすぐに移動し、別のドライブなら大きなフォルダーはコピーに時間がかかります。\n"
 "3. オンラインの内容と一致するか確認します（試行のみで、変更はありません）。「適用」を押すと、新しい場所から同期を再開します。"
 
-#: ui/app.slint:3239
+#: ui/app.slint:3312
 msgid "Moving to another drive leaves your old folder exactly as it was: nothing is ever deleted for you, so no files can be lost if the copy goes wrong. Once you've checked your files are in the new place, delete the old folder yourself to free up the space. Until then, it isn't synced any more and changes made in it won't reach OneDrive."
 msgstr "別のドライブへ移動すると、元のフォルダーはそのまま残ります。ファイルを上書き・削除しないので、コピーに失敗しても失われません。新しい場所のファイルを確認してから、空き容量を増やすために元のフォルダーを自分で削除してください。それまでは元のフォルダーは同期されず、その中の変更はOneDriveに反映されません。"
 
-#: ui/app.slint:3244
+#: ui/app.slint:3317
 msgid "Pick an empty folder to use it as the new OneDrive folder. Pick a folder that already has things in it (like the top of a drive) and a folder named like the current one is made inside it. Make sure the new drive has enough free space and is always connected (mounted automatically)."
 msgstr "新しいOneDriveフォルダーには空のフォルダーを選んでください。ドライブの先頭など、すでに中身のある場所を選ぶと、現在のフォルダーと同じ名前のフォルダーが作成されます。新しいドライブに十分な空き容量があり、常に接続（自動マウント）されることを確認してください。"
 
-#: ui/app.slint:3256
+#: ui/app.slint:3329
 msgid "Choose new location…"
 msgstr "新しい場所を選ぶ…"
 
-#: ui/app.slint:3338
+#: ui/app.slint:3411
 msgid "All settings in use"
 msgstr "使用中の設定をすべて表示"
 
-#: ui/app.slint:3342
+#: ui/app.slint:3415
 msgid "What the sync engine reads from this account's config file, including the defaults for anything not set."
 msgstr "このアカウントの設定ファイルから同期エンジンが読み込む内容です。設定されていない項目には初期値が表示されます。"
 
-#: ui/app.slint:3387
+#: ui/app.slint:3460
 msgid "Remove account"
 msgstr "アカウントを削除"
 
-#: ui/app.slint:3395
+#: ui/app.slint:3468
 msgid "Also sign out and delete this account's sync settings"
 msgstr "このアカウントからもサインアウトし、同期設定を削除する"
 
-#: ui/app.slint:3408
+#: ui/app.slint:3481
 msgid "Remove"
 msgstr "削除"
 
-#: ui/app.slint:3445
+#: ui/app.slint:3518
 msgid "I'll install it myself"
 msgstr "自分でインストールする"
 
-#: ui/app.slint:3486
+#: ui/app.slint:3559
 msgid "Skip developer folders"
 msgstr "開発用フォルダーを除外"
 
-#: ui/app.slint:3490
+#: ui/app.slint:3563
 msgid ".git"
 msgstr ".git"
 
-#: ui/app.slint:3494
+#: ui/app.slint:3567
 msgid "node_modules"
 msgstr "node_modules"
 
-#: ui/app.slint:3498
+#: ui/app.slint:3571
 msgid "target"
 msgstr "target"
 
-#: ui/app.slint:3502
+#: ui/app.slint:3575
 msgid "__pycache__"
 msgstr "__pycache__"
 
-#: ui/app.slint:3506
+#: ui/app.slint:3579
 msgid ".venv"
 msgstr ".venv"
 
-#: ui/app.slint:3510
+#: ui/app.slint:3583
 msgid "venv"
 msgstr "venv"
 
-#: ui/app.slint:3514
+#: ui/app.slint:3587
 msgid ".gradle"
 msgstr ".gradle"
 
-#: ui/app.slint:3518
+#: ui/app.slint:3591
 msgid ".idea"
 msgstr ".idea"
 
-#: ui/app.slint:3522
+#: ui/app.slint:3595
 msgid ".cache"
 msgstr ".cache"
 
-#: ui/app.slint:3526
+#: ui/app.slint:3599
 msgid "build"
 msgstr "build"
 
-#: ui/app.slint:3530
+#: ui/app.slint:3603
 msgid "dist"
 msgstr "dist"
 
-#: ui/app.slint:3534
+#: ui/app.slint:3607
 msgid "build and dist are common folder names too, so select them only if you mean to skip them."
 msgstr "buildとdistは一般的なフォルダー名でもあります。除外する場合だけ選んでください。"
 
-#: ui/app.slint:3546
+#: ui/app.slint:3619
 msgid "Add"
 msgstr "追加"
 
-#: ui/app.slint:3783
+#: ui/app.slint:3856
 msgid "Show "
 msgstr "表示："
 
-#: ui/app.slint:3783
+#: ui/app.slint:3856
 msgid " in its folder"
 msgstr "フォルダーで表示"
 
-#: ui/app.slint:3936
+#: ui/app.slint:4031
 msgid "Pause syncing"
 msgstr "同期を一時停止"
 
-#: ui/app.slint:3944
+#: ui/app.slint:4039
 msgid "Settings and accounts"
 msgstr "設定とアカウント"
 
-#: ui/app.slint:3960
+#: ui/app.slint:4055
 msgid " of this app is out."
 msgstr "このアプリのバージョンが公開されました。"
 
-#: ui/app.slint:4045
+#: ui/app.slint:4140
 msgid "Not synced ("
 msgstr "未同期（"
 
-#: ui/app.slint:4063
+#: ui/app.slint:4158
 msgid "Syncing now"
 msgstr "同期中"
 
-#: ui/app.slint:4063
+#: ui/app.slint:4158
 msgid "Syncing now ("
 msgstr "同期中（"
 
-#: ui/app.slint:4068
+#: ui/app.slint:4163
 msgid "No large files are transferring right now."
 msgstr "現在、大きなファイルは転送されていません。"
 
-#: ui/app.slint:4082
+#: ui/app.slint:4177
 msgid "Recent files"
 msgstr "最近のファイル"
 
-#: ui/app.slint:4087
+#: ui/app.slint:4182
 msgid "Show recent files for account"
 msgstr "アカウントの最近のファイルを表示"
 
-#: ui/app.slint:4101
+#: ui/app.slint:4196
 msgid "Nothing has synced recently."
 msgstr "最近同期されたファイルはありません。"
 
-#: ui/app.slint:4115
+#: ui/app.slint:4210
 msgid "Open folder"
 msgstr "フォルダーを開く"
 
-#: ui/app.slint:4129
+#: ui/app.slint:4224
 msgid "View online"
 msgstr "オンラインで表示"
 
-#: ui/app.slint:4146
+#: ui/app.slint:4241
 msgid "Pause for 1 hour"
 msgstr "1時間一時停止"
 
-#: ui/app.slint:4152
+#: ui/app.slint:4247
 msgid "Pause for 4 hours"
 msgstr "4時間一時停止"
 
-#: ui/app.slint:4158
+#: ui/app.slint:4253
 msgid "Pause until tomorrow morning"
 msgstr "明日の朝まで一時停止"
 
-#: ui/app.slint:4165
+#: ui/app.slint:4260
 msgid "Resume syncing"
 msgstr "同期を再開"
 
-#: ui/app.slint:4254
+#: ui/app.slint:4349
 msgid "Version history — "
 msgstr "バージョン履歴 — "
 
-#: ui/app.slint:4254
+#: ui/app.slint:4349
 msgid "Who has access — "
 msgstr "アクセスできるユーザー — "
 
-#: ui/app.slint:4254
+#: ui/app.slint:4349
 msgid "Share — "
 msgstr "共有 — "
 
-#: ui/app.slint:4314
+#: ui/app.slint:4409
 msgid "Version history"
 msgstr "バージョン履歴"
 
-#: ui/app.slint:4314
+#: ui/app.slint:4409
 msgid "Who has access"
 msgstr "アクセスできるユーザー"
 
-#: ui/app.slint:4314
+#: ui/app.slint:4409
 msgid "Share with people"
 msgstr "ユーザーと共有"
 
-#: ui/app.slint:4340
+#: ui/app.slint:4435
 msgid "Getting the saved versions…"
 msgstr "保存済みのバージョンを取得中…"
 
-#: ui/app.slint:4389
+#: ui/app.slint:4484
 msgid "Current"
 msgstr "現在"
 
-#: ui/app.slint:4413 ui/app.slint:4629
+#: ui/app.slint:4508 ui/app.slint:4724
 msgid "Restore"
 msgstr "復元"
 
-#: ui/app.slint:4427
+#: ui/app.slint:4522
 msgid "\"Open\" saves a copy of that version and opens it, without changing anything. \"Restore\" makes it the current version everywhere; the version it replaces is kept here too, so nothing is lost."
 msgstr "「開く」はそのバージョンのコピーを保存して開きます。内容は変更されません。「復元」はそのバージョンをすべての場所で現在の版にします。置き換えられた版も履歴に残るので、失われるものはありません。"
 
-#: ui/app.slint:4436
+#: ui/app.slint:4531
 msgid "Invite people by email"
 msgstr "メールアドレスでユーザーを招待"
 
-#: ui/app.slint:4440
+#: ui/app.slint:4535
 msgid "Email addresses to invite"
 msgstr "招待するメールアドレス"
 
-#: ui/app.slint:4442
+#: ui/app.slint:4537
 msgid "name@example.com, another@example.com"
 msgstr "name@example.com, another@example.com"
 
-#: ui/app.slint:4447
+#: ui/app.slint:4542
 msgid "Separate addresses with commas. Each person gets an email and signs in to open it. People outside your organization can only be added if your IT team allows it."
 msgstr "アドレスはコンマで区切ってください。各ユーザーにメールが届き、サインインすると開けます。組織外のユーザーを追加できるのは、IT担当者が許可している場合のみです。"
 
-#: ui/app.slint:4447
+#: ui/app.slint:4542
 msgid "Separate addresses with commas. Each person gets an email and signs in with a Microsoft account to open it."
 msgstr "アドレスはコンマで区切ってください。各ユーザーにメールが届き、Microsoftアカウントでサインインすると開けます。"
 
-#: ui/app.slint:4455 ui/app.slint:4465
+#: ui/app.slint:4550 ui/app.slint:4560
 msgid "Can edit"
 msgstr "編集できる"
 
-#: ui/app.slint:4459
+#: ui/app.slint:4554
 msgid "They can change it (and add or delete files in a folder)."
 msgstr "ファイルを変更できます（フォルダー内のファイルの追加や削除もできます）。"
 
-#: ui/app.slint:4459
+#: ui/app.slint:4554
 msgid "They can view and download it, but not change it."
 msgstr "表示とダウンロードができますが、変更はできません。"
 
-#: ui/app.slint:4469
+#: ui/app.slint:4564
 msgid "Message (optional)"
 msgstr "メッセージ（省略可）"
 
-#: ui/app.slint:4473
+#: ui/app.slint:4568
 msgid "Invitation message"
 msgstr "招待メッセージ"
 
-#: ui/app.slint:4494
+#: ui/app.slint:4589
 msgid "It isn't shared: only you can open it."
 msgstr "共有されていません。自分だけが開けます。"
 
-#: ui/app.slint:4534
+#: ui/app.slint:4629
 msgid "Keep"
 msgstr "残す"
 
-#: ui/app.slint:4540
+#: ui/app.slint:4635
 msgid "Stop it"
 msgstr "停止する"
 
-#: ui/app.slint:4540
+#: ui/app.slint:4635
 msgid "Stop sharing"
 msgstr "共有を停止"
 
-#: ui/app.slint:4543
+#: ui/app.slint:4638
 msgid "Stop sharing with "
 msgstr "次のユーザーとの共有を停止："
 
-#: ui/app.slint:4561
+#: ui/app.slint:4656
 msgid "Stopping a link makes it stop working for everyone who has it. Stopping a person's access takes the file away from their \"Shared\" list. Access that comes from a folder above can only be changed on that folder."
 msgstr "リンクを停止すると、そのリンクを持つ全員が使えなくなります。ユーザーのアクセスを停止すると、そのファイルは「共有済み」の一覧から消えます。上位フォルダーからのアクセスは、そのフォルダーでのみ変更できます。"
 
-#: ui/app.slint:4580
+#: ui/app.slint:4675
 msgid "Send invitation"
 msgstr "招待を送信"
 
-#: ui/app.slint:4612
+#: ui/app.slint:4707
 msgid "Restore this version?"
 msgstr "このバージョンを復元しますか？"
 
-#: ui/app.slint:4616
+#: ui/app.slint:4711
 msgid "The version from "
 msgstr "次の日時のバージョン："
 
-#: ui/app.slint:4616
+#: ui/app.slint:4711
 msgid " becomes the current one, online and on this computer. The current version is kept in the history, so you can switch back."
 msgstr "が、オンラインとこのパソコンの両方で現在の版になります。現在の版も履歴に残るので、元に戻せます。"
 
@@ -2615,6 +2635,9 @@ msgstr "{} の直下にあるファイルも同期されます：中のフォル
 msgid "Run the full resync"
 msgstr "完全な再同期を実行"
 
+msgid "A new folder's size wasn't known yet, so this was checked first instead of starting straight away."
+msgstr "新しいフォルダーのサイズがまだ分からなかったため、すぐに開始せず先に確認しました。"
+
 msgid "Change synced folders"
 msgstr "同期するフォルダーを変更"
 
@@ -2660,6 +2683,12 @@ msgstr "フォルダー一覧を書き込めませんでした：{}"
 msgid "Couldn't write the settings: {}"
 msgstr "設定を書き込めませんでした：{}"
 
+msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
+msgstr "確認中です。OneDrive フォルダーのあるドライブの応答が遅くなっています…"
+
+msgid "The drive with your OneDrive folder isn't responding, so nothing was changed. Your previous settings come back when you close this. Check the drive, then try again."
+msgstr "OneDrive フォルダーのあるドライブが応答しないため、何も変更されていません。これを閉じると以前の設定に戻ります。ドライブを確認してから、もう一度お試しください。"
+
 msgid "Couldn't start the sync engine: {}"
 msgstr "同期エンジンを開始できませんでした：{}"
 
@@ -2683,6 +2712,12 @@ msgstr "以前の設定を復元中…"
 
 msgid "Cancelling…"
 msgstr "キャンセル中…"
+
+msgid "Making a safety copy, then starting…"
+msgstr "安全のためのコピーを作成してから開始します…"
+
+msgid "Starting sync…"
+msgstr "同期を開始しています…"
 
 msgid "Resync started."
 msgstr "再同期を開始しました。"
@@ -3130,6 +3165,9 @@ msgstr "{}を削除できませんでした"
 msgid "Added. Close every Dolphin window and open it again to see the badges."
 msgstr "追加しました。すべてのDolphinウィンドウを閉じて開き直すと、バッジが表示されます。"
 
+msgid "Couldn't copy details to the clipboard."
+msgstr "詳細をクリップボードにコピーできませんでした。"
+
 msgid "Once it's installed, this note goes away by itself."
 msgstr "インストールが完了すると、このメッセージは自動で消えます。"
 
@@ -3570,21 +3608,3 @@ msgstr "ビデオ"
 
 #~ msgid "Upload every file in pieces"
 #~ msgstr "すべてのファイルを分割してアップロード"
-
-msgid "A new folder's size wasn't known yet, so this was checked first instead of starting straight away."
-msgstr "新しいフォルダーのサイズがまだ分からなかったため、すぐに開始せず先に確認しました。"
-
-msgid "The drive with your OneDrive folder isn't responding, so nothing was changed. Your previous settings come back when you close this. Check the drive, then try again."
-msgstr "OneDrive フォルダーのあるドライブが応答しないため、何も変更されていません。これを閉じると以前の設定に戻ります。ドライブを確認してから、もう一度お試しください。"
-
-msgid "Making a safety copy, then starting…"
-msgstr "安全のためのコピーを作成してから開始します…"
-
-msgid "Starting sync…"
-msgstr "同期を開始しています…"
-
-msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
-msgstr "現在はキャンセルできません。ファイルを安全な場所にコピーし、同期を開始しています。完了すると自動的に閉じます。"
-
-msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
-msgstr "確認中です。OneDrive フォルダーのあるドライブの応答が遅くなっています…"
