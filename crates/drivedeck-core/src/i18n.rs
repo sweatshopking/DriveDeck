@@ -1,13 +1,17 @@
 include!(concat!(env!("OUT_DIR"), "/translations.rs"));
 
+/// The language to speak: as the environment says when it's first asked (it's asked for every text).
 pub fn language() -> &'static str {
-    let values = [
-        std::env::var("LANGUAGE").ok(),
-        std::env::var("LC_ALL").ok(),
-        std::env::var("LC_MESSAGES").ok(),
-        std::env::var("LANG").ok(),
-    ];
-    language_from_values(values.iter().filter_map(Option::as_deref))
+    static LANGUAGE: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
+    LANGUAGE.get_or_init(|| {
+        let values = [
+            std::env::var("LANGUAGE").ok(),
+            std::env::var("LC_ALL").ok(),
+            std::env::var("LC_MESSAGES").ok(),
+            std::env::var("LANG").ok(),
+        ];
+        language_from_values(values.iter().filter_map(Option::as_deref))
+    })
 }
 
 fn language_from_values<'a>(values: impl IntoIterator<Item = &'a str>) -> &'static str {
@@ -37,15 +41,73 @@ fn language_from_values<'a>(values: impl IntoIterator<Item = &'a str>) -> &'stat
     "en"
 }
 
+/// Another program's own texts (DriveDeck Photos), looked in before this crate's: its .po files,
+/// by language. Only the wanted language's is read, once.
+pub fn also_from(catalogs: &'static [(&'static str, &'static str)]) {
+    let language = language();
+    let Some((_, text)) = catalogs.iter().find(|(l, _)| *l == language) else {
+        return;
+    };
+    let _ = ALSO.set(Also::read(language, text));
+}
+
+static ALSO: std::sync::OnceLock<Also> = std::sync::OnceLock::new();
+
+struct Also {
+    language: &'static str,
+    messages: std::collections::HashMap<String, String>,
+    plurals: std::collections::HashMap<String, Vec<String>>,
+}
+
+impl Also {
+    fn read(language: &'static str, text: &str) -> Self {
+        let (mut messages, mut plurals) = (
+            std::collections::HashMap::new(),
+            std::collections::HashMap::new(),
+        );
+        // (its own tests make sure it can be read; without it everything is in English)
+        for entry in po::parse(text).unwrap_or_default() {
+            if entry.fuzzy {
+                continue;
+            }
+            if let Some(t) = entry.translation.filter(|t| !t.is_empty()) {
+                messages.insert(entry.id, t);
+            } else if !entry.plural_translations.is_empty()
+                && entry.plural_translations.iter().all(|(_, t)| !t.is_empty())
+            {
+                let mut forms = entry.plural_translations;
+                forms.sort_by_key(|(i, _)| *i);
+                plurals.insert(entry.id, forms.into_iter().map(|(_, t)| t).collect());
+            }
+        }
+        Self {
+            language,
+            messages,
+            plurals,
+        }
+    }
+}
+
+fn also(language: &str) -> Option<&'static Also> {
+    ALSO.get().filter(|a| a.language == language)
+}
+
 pub fn translate(message: &str) -> &str {
-    lookup(language(), message).unwrap_or(message)
+    let language = language();
+    also(language)
+        .and_then(|a| a.messages.get(message).map(String::as_str))
+        .or_else(|| lookup(language, message))
+        .unwrap_or(message)
 }
 
 pub fn translate_plural(singular: &str, plural: &str, count: i64) -> String {
     let language = language();
-    lookup_plural_forms(language, singular)
-        .and_then(|forms| {
-            let i = plural_index(language, count);
+    let i = plural_index(language, count);
+    also(language)
+        .and_then(|a| a.plurals.get(singular))
+        .and_then(|forms| forms.get(i).or(forms.last()).map(String::as_str))
+        .or_else(|| {
+            let forms = lookup_plural_forms(language, singular)?;
             forms.get(i).or(forms.last()).copied()
         })
         .unwrap_or(if count == 1 { singular } else { plural })
@@ -174,9 +236,8 @@ macro_rules! tr {
     };
 }
 
-#[cfg(test)]
 #[path = "../../../build_support/po.rs"]
-mod po;
+pub mod po;
 
 #[cfg(test)]
 mod tests {
@@ -295,6 +356,17 @@ mod tests {
             }
         }
         all
+    }
+
+    #[test]
+    fn another_programs_texts_are_read() {
+        let a = Also::read(
+            "de",
+            "msgid \"Moments\"\nmsgstr \"Momente\"\n\n#, fuzzy\nmsgid \"Map\"\nmsgstr \"?\"\n\nmsgid \"Bin\"\nmsgstr \"\"\n\nmsgid \"{n} photo\"\nmsgid_plural \"{n} photos\"\nmsgstr[0] \"{n} Foto\"\nmsgstr[1] \"{n} Fotos\"\n",
+        );
+        assert_eq!(a.messages.len(), 1, "not the unsure one, nor the empty one");
+        assert_eq!(a.messages["Moments"], "Momente");
+        assert_eq!(a.plurals["{n} photo"], ["{n} Foto", "{n} Fotos"]);
     }
 
     #[test]
