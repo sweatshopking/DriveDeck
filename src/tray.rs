@@ -1215,6 +1215,37 @@ fn drive_stop_from_timestamps(inactive: Option<u64>, mount_active: Option<u64>) 
     }
 }
 
+/// The drive was away and back between two rounds: the sync was seen running, stopped with the drive, and the
+/// drive has been mounted again since. `running` remembers, for a sync seen running, when its drive was mounted.
+fn drive_blinked(
+    running: &mut HashMap<String, u64>,
+    unit: &str,
+    st: &core::UnitState,
+    mounted: Option<u64>,
+) -> bool {
+    if st.active {
+        match mounted {
+            Some(m) => running.insert(unit.to_string(), m),
+            None => running.remove(unit),
+        };
+        return false;
+    }
+    if st.deactivating {
+        return false; // (not stopped yet: looked at again next round)
+    }
+    let Some(then) = running.get(unit) else {
+        return false;
+    };
+    let blinked = !st.failed
+        && mounted.is_some_and(|m| m > *then)
+        && drive_stop_from_timestamps(st.inactive_enter_monotonic, mounted) == DriveStop::Drive;
+    // (stopped with its drive in place: by the user, or it ended. Not ours to start)
+    if !blinked && mounted == Some(*then) {
+        running.remove(unit);
+    }
+    blinked
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum DriveAction {
     #[default]
@@ -1267,6 +1298,7 @@ struct AccountObservation {
     pause_expired: bool,
     drive_stop: DriveStop,
     client_repaired: bool,
+    drive_blinked: bool,
 }
 
 fn decide(input: &AccountObservation) -> TrayAction {
@@ -1279,6 +1311,9 @@ fn decide(input: &AccountObservation) -> TrayAction {
         } else {
             DriveAction::SetHold
         }
+    } else if !input.drive_held && input.drive_blinked {
+        // (started again as after any other absence, on the next round)
+        DriveAction::SetHold
     } else if input.drive_held && !input.drive_guarded && !blocked {
         DriveAction::ClearHold
     } else if input.drive_held && !blocked && input.sync_allowed {
@@ -1377,6 +1412,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
     let mut start_retry: HashMap<String, Instant> = HashMap::new();
     let mut pending_starts: HashMap<String, core::BusyMarker> = HashMap::new();
     let mut pending_start_check: Option<Instant> = None;
+    let mut seen_running: HashMap<String, u64> = HashMap::new();
     loop {
         if UPDATE_CHECK_FAILED.swap(false, Ordering::Relaxed) {
             // offline at login, or GitHub busy: try again within the hour
@@ -1445,7 +1481,8 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
             if ok {
                 pending_starts.retain(|unit, _| start_job_pending(&jobs, unit));
             }
-            pending_start_check = Some(Instant::now());
+            // (none left: the next start is looked at on its own next round)
+            pending_start_check = (!pending_starts.is_empty()).then(Instant::now);
         } else if pending_starts.is_empty() {
             pending_start_check = None;
         }
@@ -1484,13 +1521,13 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                     && retry.is_some_and(
                         |(_, ran)| matches!((ran, &st.last_run), (Some(a), Some(b)) if a != b),
                     );
-                let drive_stop = if let Some(mount) = &drive_mount {
-                    drive_stop_from_timestamps(
-                        st.inactive_enter_monotonic,
-                        unit_states
-                            .get(mount)
-                            .and_then(|m| m.active_enter_monotonic),
-                    )
+                let mounted = drive_mount
+                    .as_ref()
+                    .and_then(|m| unit_states.get(m))
+                    .and_then(|m| m.active_enter_monotonic);
+                let blinked = drive_blinked(&mut seen_running, unit, &st, mounted);
+                let drive_stop = if drive_mount.is_some() {
+                    drive_stop_from_timestamps(st.inactive_enter_monotonic, mounted)
                 } else {
                     DriveStop::Unknown
                 };
@@ -1521,6 +1558,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                     pause_expired: prefs.pause_until > 0 && !prefs.paused(),
                     drive_stop,
                     client_repaired,
+                    drive_blinked: blinked,
                 });
                 (st, resyncing, drive_present, action)
             })
@@ -2365,6 +2403,50 @@ mod tests {
         assert!(cases.len() >= 30);
         for (name, input, expected) in cases {
             assert_eq!(decide(&input), expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_drive_back_between_two_rounds_is_noticed() {
+        let unit = "onedrive-work.service";
+        let state = |active, stopped| core::UnitState {
+            active,
+            inactive_enter_monotonic: Some(stopped),
+            ..Default::default()
+        };
+        let mut seen = HashMap::new();
+        // running on a drive mounted at 10; then stopped at 20 and the drive mounted again at 21
+        assert!(!drive_blinked(&mut seen, unit, &state(true, 0), Some(10)));
+        let stopping = core::UnitState {
+            deactivating: true,
+            ..state(false, 0)
+        };
+        assert!(!drive_blinked(&mut seen, unit, &stopping, Some(10)));
+        assert!(drive_blinked(&mut seen, unit, &state(false, 20), Some(21)));
+        let mut input = observation();
+        input.drive_blinked = true;
+        assert_eq!(decide(&input).drive, DriveAction::SetHold);
+        (input.drive_held, input.drive_stop) = (true, DriveStop::Drive);
+        assert_eq!(decide(&input).drive, DriveAction::Start, "next round");
+        // running again: nothing left to notice
+        assert!(!drive_blinked(&mut seen, unit, &state(true, 20), Some(21)));
+        // stopped by the user with the drive in place, and the drive replugged after that: stays stopped
+        assert!(!drive_blinked(&mut seen, unit, &state(false, 30), Some(21)));
+        assert!(!drive_blinked(&mut seen, unit, &state(false, 30), Some(40)));
+        // never seen running, failed, or stopped after the drive was back
+        assert!(!drive_blinked(
+            &mut HashMap::new(),
+            unit,
+            &state(false, 20),
+            Some(21)
+        ));
+        let failed = core::UnitState {
+            failed: true,
+            ..state(false, 20)
+        };
+        for st in [failed, state(false, 25)] {
+            let mut seen = HashMap::from([(unit.to_string(), 10)]);
+            assert!(!drive_blinked(&mut seen, unit, &st, Some(21)));
         }
     }
 
