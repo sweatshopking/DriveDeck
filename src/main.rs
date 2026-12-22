@@ -74,6 +74,8 @@ fn keep_inherited_files_to_ourselves() {
 }
 
 fn main() {
+    // SAFETY: nothing else runs yet
+    unsafe { core::forget_other_appimage() };
     keep_inherited_files_to_ourselves();
     #[cfg(feature = "test-driver")]
     testdrive::take_env();

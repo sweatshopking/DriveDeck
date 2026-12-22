@@ -26,6 +26,31 @@ pub fn data_home() -> PathBuf {
         .unwrap_or_else(|_| home().join(".local/share"))
 }
 
+/// Every program an AppImage starts inherits its `APPIMAGE` and `APPDIR`. One that isn't inside that
+/// AppImage must not take them for its own: it would update, or remove, the other app's file.
+///
+/// # Safety
+/// Changes the environment: only at the start of `main`, before there's another thread.
+pub unsafe fn forget_other_appimage() {
+    let dir = std::env::var_os("APPDIR").map(PathBuf::from);
+    let me = std::env::current_exe().ok();
+    if !is_inside(me.as_deref(), dir.as_deref()) {
+        // SAFETY: the caller's promise
+        unsafe {
+            std::env::remove_var("APPIMAGE");
+            std::env::remove_var("APPDIR");
+        }
+    }
+}
+
+fn is_inside(program: Option<&Path>, dir: Option<&Path>) -> bool {
+    let (Some(p), Some(d)) = (program, dir) else {
+        return false;
+    };
+    let real = |p: &Path| p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
+    !d.as_os_str().is_empty() && real(p).starts_with(real(d))
+}
+
 pub fn cache_home() -> PathBuf {
     std::env::var("XDG_CACHE_HOME")
         .map(PathBuf::from)
@@ -371,4 +396,22 @@ pub fn percent_decode(s: &str) -> Vec<u8> {
         i += 1;
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn another_apps_appimage_isnt_ours() {
+        let p = |s: &'static str| Some(Path::new(s));
+        assert!(is_inside(p("/tmp/.mount_a/usr/bin/x"), p("/tmp/.mount_a")));
+        assert!(!is_inside(
+            p("/tmp/.mount_ab/usr/bin/x"),
+            p("/tmp/.mount_a")
+        ));
+        assert!(!is_inside(p("/usr/bin/x"), p("/tmp/.mount_a")));
+        assert!(!is_inside(p("/usr/bin/x"), None));
+        assert!(!is_inside(p("/usr/bin/x"), p("")));
+    }
 }
