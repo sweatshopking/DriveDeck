@@ -3630,3 +3630,15 @@ msgstr "削除しました。写真はそのまま残っています。"
 
 msgid "Couldn't remove it: {}"
 msgstr "削除できませんでした: {}"
+
+msgid ""
+"Your computer still gets the OneDrive client from the place set up for your previous system version, so it can't update it. This switches that place to the one for {}, then updates the client.\n"
+"\n"
+"The old setting is kept as a backup (onedrive.list.bak). Nothing else is changed."
+msgstr ""
+"このコンピューターは、以前のシステムバージョン用に設定された場所から OneDrive クライアントを取得しているため、更新できません。この操作でその場所を {} 用に切り替えてから、クライアントを更新します。\n"
+"\n"
+"古い設定はバックアップ (onedrive.list.bak) として残ります。それ以外は何も変更されません。"
+
+msgid "Your computer still gets the OneDrive client from the place set up for your previous system version. Click \"{}\" again to switch it to this version and update. You'll see what changes before anything happens."
+msgstr "このコンピューターは、以前のシステムバージョン用に設定された場所から OneDrive クライアントを取得しています。もう一度「{}」をクリックすると、このバージョン用に切り替えて更新します。実行前に何が変わるかが表示されます。"

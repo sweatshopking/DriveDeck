@@ -3656,3 +3656,15 @@ msgstr "Удалено. Ваши фотографии остались на ме
 
 msgid "Couldn't remove it: {}"
 msgstr "Не удалось удалить: {}"
+
+msgid ""
+"Your computer still gets the OneDrive client from the place set up for your previous system version, so it can't update it. This switches that place to the one for {}, then updates the client.\n"
+"\n"
+"The old setting is kept as a backup (onedrive.list.bak). Nothing else is changed."
+msgstr ""
+"Компьютер всё ещё получает клиент OneDrive из источника, настроенного для предыдущей версии системы, поэтому не может его обновить. Это переключит источник на версию для {}, а затем обновит клиент.\n"
+"\n"
+"Старая настройка сохраняется как резервная копия (onedrive.list.bak). Больше ничего не меняется."
+
+msgid "Your computer still gets the OneDrive client from the place set up for your previous system version. Click \"{}\" again to switch it to this version and update. You'll see what changes before anything happens."
+msgstr "Компьютер всё ещё получает клиент OneDrive из источника, настроенного для предыдущей версии системы. Нажмите «{}» ещё раз, чтобы переключить его на эту версию и обновить. Перед любыми изменениями вы увидите, что именно изменится."

@@ -3644,3 +3644,15 @@ msgstr "Verwijderd. Je foto's blijven waar ze zijn."
 
 msgid "Couldn't remove it: {}"
 msgstr "Verwijderen is niet gelukt: {}"
+
+msgid ""
+"Your computer still gets the OneDrive client from the place set up for your previous system version, so it can't update it. This switches that place to the one for {}, then updates the client.\n"
+"\n"
+"The old setting is kept as a backup (onedrive.list.bak). Nothing else is changed."
+msgstr ""
+"Je computer haalt de OneDrive-client nog op bij de bron die voor je vorige systeemversie is ingesteld, en kan hem daarom niet bijwerken. Dit zet die bron om naar die voor {} en werkt daarna de client bij.\n"
+"\n"
+"De oude instelling blijft bewaard als reservekopie (onedrive.list.bak). Verder verandert er niets."
+
+msgid "Your computer still gets the OneDrive client from the place set up for your previous system version. Click \"{}\" again to switch it to this version and update. You'll see what changes before anything happens."
+msgstr "Je computer haalt de OneDrive-client nog op bij de bron die voor je vorige systeemversie is ingesteld. Klik nog een keer op \"{}\" om die naar deze versie om te zetten en bij te werken. Je ziet eerst wat er verandert voordat er iets gebeurt."

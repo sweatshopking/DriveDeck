@@ -1,0 +1,114 @@
+#!/bin/sh
+# Behaviour tests for packaging/install-client's apt path. Each case runs the real script inside
+# bubblewrap with its own /etc/apt, keyring folder and fake apt-get/dpkg/curl/gpg, so nothing on
+# this computer is read or changed. Run: sh packaging/test-install-client
+set -u
+here="$(cd "$(dirname "$0")" && pwd)"
+script="$here/install-client"
+command -v bwrap >/dev/null || { echo "needs bubblewrap (bwrap)"; exit 2; }
+fails=0
+work="$(mktemp -d)"
+[ -n "${KEEP:-}" ] || trap 'rm -rf "$work"' EXIT
+
+# fake tools: curl serves a signing key for every release except xUbuntu_99.99 (not published yet)
+mkdir -p "$work/bin"
+cat >"$work/bin/curl" <<'EOF'
+#!/bin/sh
+url=""; out=""
+while [ $# -gt 0 ]; do case "$1" in -o) out="$2"; shift ;; http*) url="$1" ;; esac; shift; done
+case "$url" in *xUbuntu_99.99*) exit 22 ;; esac
+printf -- '-----BEGIN PGP PUBLIC KEY BLOCK-----\nfake\n-----END PGP PUBLIC KEY BLOCK-----\n' >"$out"
+EOF
+cat >"$work/bin/apt-get" <<'EOF'
+#!/bin/sh
+echo "apt-get $*" >>/tmp/calls
+EOF
+printf '#!/bin/sh\necho amd64\n' >"$work/bin/dpkg"
+printf '#!/bin/sh\nwhile [ $# -gt 1 ]; do [ "$1" = -o ] && out="$2"; shift; done\ncat "$1" >"$out"\n' >"$work/bin/gpg"
+chmod +x "$work/bin/"*
+
+# run <case dir> <args…>: the script with that case's /etc/apt; prints its exit code
+run() {
+    dir="$1"; shift
+    mkdir -p "$dir/keyrings" "$dir/tmp"
+    # (apt-helper is left out so the fake curl serves the downloads; only Debian-likes have it)
+    bwrap --dev-bind / / --bind "$dir/apt" /etc/apt --tmpfs /usr/share --bind "$dir/keyrings" /usr/share/keyrings \
+        --bind "$dir/tmp" /tmp --ro-bind "$work/bin" "$work/bin" \
+        --setenv PATH "$work/bin:/usr/bin:/bin" \
+        sh "$script" "$@" >"$dir/out" 2>&1
+    echo $?
+}
+
+# case <name> <onedrive.list contents or -> : a fresh /etc/apt with that file
+case_dir() {
+    dir="$work/$1"
+    mkdir -p "$dir/apt/sources.list.d"
+    : >"$dir/apt/sources.list"
+    [ "$2" = - ] || printf '%s\n' "$2" >"$dir/apt/sources.list.d/onedrive.list"
+    echo "$dir"
+}
+
+check() { # check <description> <condition…>
+    what="$1"; shift
+    if "$@"; then echo "ok   $what"; else echo "FAIL $what"; fails=$((fails + 1)); fi
+}
+
+old='deb [arch=amd64 signed-by=/usr/share/keyrings/obs-onedrive.gpg] https://download.opensuse.org/repositories/home:/npreining:/debian-ubuntu-onedrive/xUbuntu_24.04/ ./'
+new_dir=xUbuntu_26.04
+
+d="$(case_dir asks "$old")"
+code="$(run "$d" apt "$new_dir")"
+check "an old client source stops with exit 3 so the app can offer to switch it" [ "$code" = 3 ]
+check "... and the file is left exactly as it was" grep -qxF "$old" "$d/apt/sources.list.d/onedrive.list"
+check "... and no backup is made" [ ! -e "$d/apt/sources.list.d/onedrive.list.bak" ]
+check "... and nothing is installed" [ ! -e "$d/tmp/calls" ]
+
+d="$(case_dir switches "$old")"
+code="$(run "$d" apt "$new_dir" switch)"
+check "when asked, it switches the source and installs" [ "$code" = 0 ]
+check "... the new file names this release" grep -q "/$new_dir/ ./" "$d/apt/sources.list.d/onedrive.list"
+check "... the old one is kept as onedrive.list.bak" grep -qxF "$old" "$d/apt/sources.list.d/onedrive.list.bak"
+check "... and apt updates then installs the client" grep -q "install .*onedrive" "$d/tmp/calls"
+
+d="$(case_dir commented "# $old # disabled on upgrade")"
+code="$(run "$d" apt "$new_dir" switch)"
+check "a source the system upgrade commented out is switched too" [ "$code" = 0 ]
+check "... to this release" grep -q "/$new_dir/ ./" "$d/apt/sources.list.d/onedrive.list"
+
+d="$(case_dir foreign 'deb http://example.com/other stable main')"
+code="$(run "$d" apt "$new_dir" switch)"
+check "someone else's onedrive.list is never switched, even when asked" [ "$code" = 1 ]
+check "... and stays as it was" grep -qxF 'deb http://example.com/other stable main' "$d/apt/sources.list.d/onedrive.list"
+check "... with the 'left as it is' explanation" grep -q "It was left as it is" "$d/out"
+
+d="$(case_dir mixed "$old
+deb http://example.com/other stable main")"
+code="$(run "$d" apt "$new_dir" switch)"
+check "a file mixing the client's source with another is left alone" [ "$code" = 1 ]
+
+d="$(case_dir unpublished "$old")"
+code="$(run "$d" apt xUbuntu_99.99 switch)"
+check "if the client isn't published for this release yet, nothing changes" [ "$code" = 1 ]
+check "... the old file stays and no backup is made" grep -qxF "$old" "$d/apt/sources.list.d/onedrive.list"
+check "... no .bak" [ ! -e "$d/apt/sources.list.d/onedrive.list.bak" ]
+check "... and it says why" grep -q "isn't available for this system version yet" "$d/out"
+
+d="$(case_dir linked -)"
+printf '%s\n' "$old" >"$d/apt/elsewhere.list"
+ln -s ../elsewhere.list "$d/apt/sources.list.d/onedrive.list"
+code="$(run "$d" apt "$new_dir" switch)"
+check "a symlinked onedrive.list is never moved" [ "$code" = 1 ] && [ -L "$d/apt/sources.list.d/onedrive.list" ]
+
+d="$(case_dir fresh -)"
+code="$(run "$d" apt "$new_dir")"
+check "a first install still adds the source as before" [ "$code" = 0 ]
+check "... for this release" grep -q "/$new_dir/ ./" "$d/apt/sources.list.d/onedrive.list"
+
+d="$(case_dir already "$old")"
+printf 'deb https://download.opensuse.org/repositories/home:/npreining:/debian-ubuntu-onedrive/%s/ ./\n' "$new_dir" \
+    >"$d/apt/sources.list.d/by-hand.list"
+code="$(run "$d" apt "$new_dir")"
+check "a source for this release set up by hand is used as it is" [ "$code" = 0 ]
+check "... and the old onedrive.list isn't touched" grep -qxF "$old" "$d/apt/sources.list.d/onedrive.list"
+
+[ "$fails" = 0 ] && echo "all install-client tests passed" || { echo "$fails failed"; exit 1; }

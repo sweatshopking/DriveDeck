@@ -3707,3 +3707,9 @@ msgstr ""
 
 msgid "Videos"
 msgstr ""
+
+msgid "Your computer still gets the OneDrive client from the place set up for your previous system version, so it can't update it. This switches that place to the one for {}, then updates the client.\n\nThe old setting is kept as a backup (onedrive.list.bak). Nothing else is changed."
+msgstr ""
+
+msgid "Your computer still gets the OneDrive client from the place set up for your previous system version. Click \"{}\" again to switch it to this version and update. You'll see what changes before anything happens."
+msgstr ""

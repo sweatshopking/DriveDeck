@@ -3621,3 +3621,15 @@ msgstr "已移除。您的照片仍在原处。"
 
 msgid "Couldn't remove it: {}"
 msgstr "无法移除：{}"
+
+msgid ""
+"Your computer still gets the OneDrive client from the place set up for your previous system version, so it can't update it. This switches that place to the one for {}, then updates the client.\n"
+"\n"
+"The old setting is kept as a backup (onedrive.list.bak). Nothing else is changed."
+msgstr ""
+"你的电脑仍从为之前系统版本设置的位置获取 OneDrive 客户端，因此无法更新它。此操作会把该位置切换为 {} 对应的位置，然后更新客户端。\n"
+"\n"
+"旧设置会保留为备份（onedrive.list.bak）。不会更改其他任何内容。"
+
+msgid "Your computer still gets the OneDrive client from the place set up for your previous system version. Click \"{}\" again to switch it to this version and update. You'll see what changes before anything happens."
+msgstr "你的电脑仍从为之前系统版本设置的位置获取 OneDrive 客户端。再次点击“{}”即可切换到此版本并更新。在任何更改发生之前，你会先看到将要更改的内容。"

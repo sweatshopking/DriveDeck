@@ -3632,3 +3632,15 @@ msgstr "제거했습니다. 사진은 그대로 남아 있습니다."
 
 msgid "Couldn't remove it: {}"
 msgstr "제거하지 못했습니다: {}"
+
+msgid ""
+"Your computer still gets the OneDrive client from the place set up for your previous system version, so it can't update it. This switches that place to the one for {}, then updates the client.\n"
+"\n"
+"The old setting is kept as a backup (onedrive.list.bak). Nothing else is changed."
+msgstr ""
+"컴퓨터가 아직 이전 시스템 버전용으로 설정된 곳에서 OneDrive 클라이언트를 받고 있어서 업데이트할 수 없습니다. 이 작업은 그 위치를 {}용으로 바꾼 다음 클라이언트를 업데이트합니다.\n"
+"\n"
+"이전 설정은 백업(onedrive.list.bak)으로 남겨 둡니다. 그 밖에는 아무것도 바뀌지 않습니다."
+
+msgid "Your computer still gets the OneDrive client from the place set up for your previous system version. Click \"{}\" again to switch it to this version and update. You'll see what changes before anything happens."
+msgstr "컴퓨터가 아직 이전 시스템 버전용으로 설정된 곳에서 OneDrive 클라이언트를 받고 있습니다. \"{}\"을(를) 다시 클릭하면 이 버전용으로 바꾸고 업데이트합니다. 실제로 바뀌기 전에 무엇이 바뀌는지 먼저 보여 드립니다."

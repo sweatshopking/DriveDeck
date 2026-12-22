@@ -4,6 +4,9 @@
 # (its polkit action words the password prompt), otherwise handed to /bin/sh by the app.
 #   install-client apt <release folder>  Ubuntu/Debian: the client author's package source,
 #                                        e.g. xUbuntu_24.04 or Debian_12
+#   install-client apt <folder> switch   the same, first moving aside an onedrive.list that is the
+#                                        client's source for another release (after a system
+#                                        upgrade); only when the person asked for it
 #   install-client aur                   Arch: build the AUR recipe, then install it
 #   install-client dnf | zypper          the distribution's own package
 # Lines starting with "STEP " are the progress the app shows; everything else is for the log.
@@ -32,6 +35,25 @@ source_in_use() {
     return 1
 }
 
+# Whether $1 holds nothing but the client's package source (for any release), switched on or
+# commented out: a file like that can be swapped for the current release's without losing anything.
+only_client_source() {
+    [ -f "$1" ] && [ ! -L "$1" ] || return 1
+    grep -qs "npreining:/debian-ubuntu-onedrive/" "$1" || return 1
+    ! grep -vE '^[[:space:]]*(#|$)' "$1" | grep -qv "npreining:/debian-ubuntu-onedrive/"
+}
+
+# Downloads $1 to $2 with whatever this system has.
+fetch() {
+    if [ -x /usr/lib/apt/apt-helper ]; then
+        /usr/lib/apt/apt-helper download-file "$1" "$2"
+    elif command -v curl >/dev/null; then
+        curl -fsSL "$1" -o "$2"
+    else
+        wget -qO "$2" "$1"
+    fi
+}
+
 apt_install() {
     case "$1" in
     xUbuntu_[0-9][0-9].[0-9][0-9] | Debian_[0-9][0-9]) ;;
@@ -46,8 +68,27 @@ apt_install() {
     else
         list=/etc/apt/sources.list.d/onedrive.list
         if [ -e "$list" ] || [ -L "$list" ]; then
-            echo "A OneDrive package source made for another system version is already set up ($list). It was left as it is: update it with the client's installation instructions, then try again." >&2
-            exit 1
+            if ! only_client_source "$list"; then
+                echo "A OneDrive package source made for another system version is already set up ($list). It was left as it is: update it with the client's installation instructions, then try again." >&2
+                exit 1
+            fi
+            if [ "${2:-}" != switch ]; then
+                # exit 3 tells the app it can offer switching it (it asks first)
+                echo "The OneDrive client's package source is still set up for your previous system version ($list)." >&2
+                exit 3
+            fi
+            # nothing is changed unless the source for this release really exists
+            check="$(mktemp)"
+            if ! fetch "${repo}Release.key" "$check" >/dev/null 2>&1 ||
+                ! grep -q "BEGIN PGP PUBLIC KEY BLOCK" "$check"; then
+                rm -f "$check"
+                echo "The OneDrive client isn't available for this system version yet (${1}). Nothing was changed; try again in a few days." >&2
+                exit 1
+            fi
+            rm -f "$check"
+            step "Switching the OneDrive client's package source to this system version…"
+            # .bak: apt skips it silently, and it shows what was there
+            mv -f "$list" "$list.bak"
         fi
         step "Adding the OneDrive client's package source…"
         if command -v gpg >/dev/null; then
@@ -57,13 +98,7 @@ apt_install() {
         fi
         tmp="$(mktemp)"
         trap 'rm -f "$tmp"' EXIT
-        if [ -x /usr/lib/apt/apt-helper ]; then
-            /usr/lib/apt/apt-helper download-file "${repo}Release.key" "$tmp"
-        elif command -v curl >/dev/null; then
-            curl -fsSL "${repo}Release.key" -o "$tmp"
-        else
-            wget -qO "$tmp" "${repo}Release.key"
-        fi
+        fetch "${repo}Release.key" "$tmp"
         grep -q "BEGIN PGP PUBLIC KEY BLOCK" "$tmp" || { echo "The package source's signing key didn't download correctly." >&2; exit 1; }
         # apt reads a key in text form only from a .asc file; gpg turns it into the guide's .gpg file
         if [ -e "$key" ] || [ -L "$key" ]; then
@@ -161,7 +196,7 @@ aur_install() {
 }
 
 case "${1:-}" in
-apt) apt_install "${2:-}" ;;
+apt) apt_install "${2:-}" "${3:-}" ;;
 aur) aur_install ;;
 dnf)
     step "Installing the OneDrive client…"
