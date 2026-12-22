@@ -2344,6 +2344,9 @@ msgstr "4時間"
 msgid "Until tomorrow morning"
 msgstr "明日の朝まで"
 
+msgid "Open Photos"
+msgstr "写真を開く"
+
 msgid "Settings and accounts…"
 msgstr "設定とアカウント…"
 

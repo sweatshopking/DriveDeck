@@ -2346,6 +2346,9 @@ msgstr "4시간 동안"
 msgid "Until tomorrow morning"
 msgstr "내일 아침까지"
 
+msgid "Open Photos"
+msgstr "사진 열기"
+
 msgid "Settings and accounts…"
 msgstr "설정 및 계정…"
 

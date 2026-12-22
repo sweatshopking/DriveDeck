@@ -2364,6 +2364,9 @@ msgstr "На 4 часа"
 msgid "Until tomorrow morning"
 msgstr "До завтра утром"
 
+msgid "Open Photos"
+msgstr "Открыть «Фото»"
+
 msgid "Settings and accounts…"
 msgstr "Настройки и учётные записи…"
 

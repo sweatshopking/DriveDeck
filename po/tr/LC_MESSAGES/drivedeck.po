@@ -2351,6 +2351,9 @@ msgstr "4 saat boyunca"
 msgid "Until tomorrow morning"
 msgstr "Yarın sabaha kadar"
 
+msgid "Open Photos"
+msgstr "Fotoğrafları aç"
+
 msgid "Settings and accounts…"
 msgstr "Ayarlar ve hesaplar…"
 

@@ -582,6 +582,20 @@ impl ksni::Tray for Tray {
                 );
             }
         }
+        // (only for those who have it: it's its own, optional app)
+        if let Some(photos) = core::photos_app() {
+            m.push(
+                StandardItem {
+                    label: crate::tr!("Open Photos"),
+                    icon_name: "drivedeck-photos".into(),
+                    activate: Box::new(move |_: &mut Self| {
+                        core::run_detached(&photos.to_string_lossy(), &[]);
+                    }),
+                    ..Default::default()
+                }
+                .into(),
+            );
+        }
         m.push(MenuItem::Separator);
         m.push(
             StandardItem {

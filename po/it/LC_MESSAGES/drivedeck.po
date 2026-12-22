@@ -2355,6 +2355,9 @@ msgstr "Per 4 ore"
 msgid "Until tomorrow morning"
 msgstr "Fino a domani mattina"
 
+msgid "Open Photos"
+msgstr "Apri Foto"
+
 msgid "Settings and accounts…"
 msgstr "Impostazioni e account…"
 

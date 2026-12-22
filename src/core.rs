@@ -273,6 +273,29 @@ pub fn which(prog: &str) -> Option<PathBuf> {
         .find(|p| executable_file(p))
 }
 
+/// DriveDeck Photos, the optional companion app, if it's on this PC: installed, or its AppImage
+/// in ~/Applications (the newest).
+pub fn photos_app() -> Option<PathBuf> {
+    which("drivedeck-photos").or_else(|| {
+        let dir = PathBuf::from(std::env::var_os("HOME")?).join("Applications");
+        photos_appimage(&dir)
+    })
+}
+
+fn photos_appimage(dir: &Path) -> Option<PathBuf> {
+    std::fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| {
+            p.file_name().is_some_and(|n| {
+                let n = n.to_string_lossy();
+                n.starts_with("DriveDeck-Photos") && n.ends_with(".AppImage")
+            }) && executable_file(p)
+        })
+        .max_by_key(|p| p.metadata().and_then(|m| m.modified()).ok())
+}
+
 /// A Command that runs the installed client (the bare name if it's missing, which then fails
 /// with a clear "not found" that callers report).
 pub fn client_command() -> Command {
@@ -3594,6 +3617,24 @@ pub fn show_in_folder(p: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn photos_is_found_as_an_appimage() {
+        use std::os::unix::fs::PermissionsExt;
+        let d = std::env::temp_dir().join(format!("dd-photos-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        for n in [
+            "DriveDeck-1.7.7.AppImage",
+            "DriveDeck-Photos-0.1.0.AppImage",
+        ] {
+            std::fs::write(d.join(n), "").unwrap();
+        }
+        let photos = d.join("DriveDeck-Photos-0.1.0.AppImage");
+        assert_eq!(photos_appimage(&d), None, "not one that can be started");
+        std::fs::set_permissions(&photos, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(photos_appimage(&d), Some(photos));
+        std::fs::remove_dir_all(&d).unwrap();
+    }
 
     #[test]
     fn unit_state_is_read_once_per_snapshot() {

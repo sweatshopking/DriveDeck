@@ -2344,6 +2344,9 @@ msgstr "4 小时"
 msgid "Until tomorrow morning"
 msgstr "暂停到明天早上"
 
+msgid "Open Photos"
+msgstr "打开照片"
+
 msgid "Settings and accounts…"
 msgstr "设置和帐户…"
 

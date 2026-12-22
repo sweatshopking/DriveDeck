@@ -2355,6 +2355,9 @@ msgstr "4 uur"
 msgid "Until tomorrow morning"
 msgstr "Tot morgenochtend"
 
+msgid "Open Photos"
+msgstr "Foto's openen"
+
 msgid "Settings and accounts…"
 msgstr "Instellingen en accounts…"
 
