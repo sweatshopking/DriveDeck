@@ -21,7 +21,7 @@ const GRAPH: &str = "https://graph.microsoft.com/v1.0";
 pub struct Token {
     pub access: String,
     pub expires: Instant,
-    pub(crate) graph: String,
+    pub graph: String,
 }
 
 fn agent() -> &'static ureq::Agent {

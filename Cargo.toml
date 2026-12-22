@@ -11,7 +11,11 @@ readme = "README.md"
 keywords = ["onedrive", "sharepoint", "sync", "tray", "linux"]
 categories = ["gui"]
 
+[workspace]
+members = ["crates/drivedeck-core"]
+
 [dependencies]
+drivedeck-core = { path = "crates/drivedeck-core" }
 chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 ksni = { version = "0.3.6", features = ["blocking"] }
 serde = { version = "1.0.229", features = ["derive"] }
@@ -28,7 +32,7 @@ wayland-protocols = { version = "0.32", features = ["client", "staging"] }
 
 [features]
 # scripted UI driver used by the automated tests (see src/testdrive.rs)
-test-driver = []
+test-driver = ["drivedeck-core/test-driver"]
 
 [build-dependencies]
 slint-build = "1.18.1"

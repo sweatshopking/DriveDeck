@@ -132,7 +132,9 @@ def main():
     ids = read_ids(pot_path)
     additions = []
     call = re.compile(r"(?<![A-Za-z0-9_])tr!\s*\(")
-    for source in sorted(Path("src").rglob("*.rs")):
+    # (the app, and drivedeck-core: the part shared with DriveDeck Photos)
+    sources = sorted(Path("src").rglob("*.rs")) + sorted(Path("crates/drivedeck-core/src").rglob("*.rs"))
+    for source in sources:
         text = without_test_modules(source.read_text())
         for match in call.finditer(text):
             arguments = call_arguments(text, match.end())

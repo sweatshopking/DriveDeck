@@ -20,8 +20,10 @@ mod filewin;
 mod folderchecks;
 mod glass;
 mod gnomesearch;
-mod graph;
+use drivedeck_core::graph;
 mod i18n;
+// tr! is drivedeck-core's (shared with DriveDeck Photos); crate::tr! keeps working
+use drivedeck_core::tr;
 mod localfolders;
 mod popup;
 mod rename;

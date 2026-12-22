@@ -1015,6 +1015,7 @@ name = "drivedeck"
 version = "1.7.7"
 dependencies = [
  "chrono",
+ "drivedeck-core",
  "ksni",
  "libc",
  "raw-window-handle",
@@ -1027,6 +1028,15 @@ dependencies = [
  "wayland-client",
  "wayland-protocols",
  "zbus",
+]
+
+[[package]]
+name = "drivedeck-core"
+version = "1.7.7"
+dependencies = [
+ "libc",
+ "serde_json",
+ "ureq",
 ]
 
 [[package]]

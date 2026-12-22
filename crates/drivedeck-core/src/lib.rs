@@ -1,0 +1,7 @@
+//! What DriveDeck and DriveDeck Photos share: the app's folders and the OneDrive client's config
+//! (`core`), Microsoft Graph (`graph`) and the translations with `tr!` (`i18n`). Nothing here knows
+//! about either app's windows.
+
+pub mod core;
+pub mod graph;
+pub mod i18n;
