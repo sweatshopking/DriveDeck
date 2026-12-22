@@ -587,7 +587,7 @@ impl ksni::Tray for Tray {
             m.push(
                 StandardItem {
                     label: crate::tr!("Open Photos"),
-                    icon_name: "drivedeck-photos".into(),
+                    icon_name: crate::photos::ICON_NAME.into(),
                     activate: Box::new(|_: &mut Self| crate::photos::open(None)),
                     ..Default::default()
                 }

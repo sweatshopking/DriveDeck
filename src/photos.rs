@@ -13,6 +13,9 @@ const API_URL: &str = "https://api.github.com/repos/sweatshopking/DriveDeck-Phot
 const PAGE: &str = "https://github.com/sweatshopking/DriveDeck-Photos/releases/latest";
 const ICON: &str = include_str!("../assets/drivedeck-photos.svg");
 const ID: &str = "drivedeck-photos";
+/// (Not the app's own name: KDE cuts that short to "drivedeck" with some icon themes, and shows this
+/// app's icon.)
+pub const ICON_NAME: &str = "io.github.sweatshopking.DriveDeckPhotos";
 
 fn api_url() -> String {
     #[cfg(feature = "test-driver")]
@@ -32,7 +35,7 @@ fn menu_entry() -> PathBuf {
 }
 
 fn menu_icon() -> PathBuf {
-    core::data_home().join(format!("icons/hicolor/scalable/apps/{ID}.svg"))
+    core::data_home().join(format!("icons/hicolor/scalable/apps/{ICON_NAME}.svg"))
 }
 
 /// Whether to offer it: it isn't here, and a release that fits this computer is out. Asks GitHub,
@@ -176,7 +179,7 @@ mod tests {
         add_to_menu(Path::new("/home/a b/P.AppImage"), &entry, &icon).unwrap();
         let t = std::fs::read_to_string(&entry).unwrap();
         assert!(t.contains("Exec=\"/home/a b/P.AppImage\" %f\n"), "{t}");
-        assert!(t.contains("Icon=drivedeck-photos\n"));
+        assert!(t.contains(&format!("Icon={ICON_NAME}\n")));
         assert!(std::fs::read_to_string(&icon).unwrap().contains("<svg"));
         std::fs::remove_dir_all(&d).unwrap();
     }
