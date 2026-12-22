@@ -94,7 +94,7 @@ pub fn install() -> bool {
             &crate::tr!("DriveDeck Photos is installed"),
             &crate::tr!("Open it from your applications menu, or from DriveDeck's tray icon."),
         ),
-        Outcome::Failed(e) => failed(&e),
+        Outcome::Failed(e) => failed(&e.to_string()),
         Outcome::OpenedPage => failed(""),
         // the password prompt was closed: they changed their mind
         Outcome::Cancelled | Outcome::UpToDate => {}
@@ -107,7 +107,7 @@ fn install_quietly() -> Outcome {
         return Outcome::UpToDate;
     }
     let Ok(Some(release)) = crate::update::release_json(&api_url()) else {
-        return Outcome::Failed(crate::tr!("Couldn't ask GitHub about the new version."));
+        return Outcome::Failed(crate::update::Failure::plain(crate::tr!("Couldn't ask GitHub about the new version.")));
     };
     let target = appimage();
     if let Some(dir) = target.parent() {

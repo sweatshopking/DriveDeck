@@ -3633,3 +3633,22 @@ msgstr ""
 
 msgid "Your computer still gets the OneDrive client from the place set up for your previous system version. Click \"{}\" again to switch it to this version and update. You'll see what changes before anything happens."
 msgstr "你的电脑仍从为之前系统版本设置的位置获取 OneDrive 客户端。再次点击“{}”即可切换到此版本并更新。在任何更改发生之前，你会先看到将要更改的内容。"
+
+#: ui/app.slint:2752
+msgid "Details"
+msgstr "详细信息"
+
+#: ui/app.slint:2782
+msgid "Copy details"
+msgstr "复制详细信息"
+
+#: ui/app.slint:2792
+msgid "You can also download the new version from the releases page."
+msgstr "你也可以从发布页面下载新版本。"
+
+#: ui/app.slint:2795
+msgid "Open releases page"
+msgstr "打开发布页面"
+
+msgid "Couldn't copy details to the clipboard."
+msgstr "无法将详细信息复制到剪贴板。"

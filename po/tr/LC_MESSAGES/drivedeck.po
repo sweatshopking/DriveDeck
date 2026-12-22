@@ -3643,3 +3643,22 @@ msgstr ""
 
 msgid "Your computer still gets the OneDrive client from the place set up for your previous system version. Click \"{}\" again to switch it to this version and update. You'll see what changes before anything happens."
 msgstr "Bilgisayarınız OneDrive istemcisini hâlâ önceki sistem sürümünüz için ayarlanmış kaynaktan alıyor. Bu sürüme geçirip güncellemek için \"{}\" düğmesine yeniden tıklayın. Herhangi bir şey olmadan önce neyin değişeceğini görürsünüz."
+
+#: ui/app.slint:2752
+msgid "Details"
+msgstr "Ayrıntılar"
+
+#: ui/app.slint:2782
+msgid "Copy details"
+msgstr "Ayrıntıları kopyala"
+
+#: ui/app.slint:2792
+msgid "You can also download the new version from the releases page."
+msgstr "Yeni sürümü sürümler sayfasından da indirebilirsiniz."
+
+#: ui/app.slint:2795
+msgid "Open releases page"
+msgstr "Sürümler sayfasını aç"
+
+msgid "Couldn't copy details to the clipboard."
+msgstr "Ayrıntılar panoya kopyalanamadı."

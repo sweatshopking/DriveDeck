@@ -4,8 +4,9 @@
 //! release's SHA256SUMS.txt and put in place. Anything else (the AUR, a build directory) gets
 //! the release page instead. Switched off with "Tell me when a new version is out".
 
+use std::io;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
@@ -234,7 +235,41 @@ pub enum Outcome {
     Cancelled,
     /// This is already the newest version
     UpToDate,
-    Failed(String),
+    Failed(Failure),
+}
+
+/// Why an update failed, and any diagnostic information safe to show to the user.
+pub struct Failure {
+    reason: String,
+    details: Option<FailureDetails>,
+}
+
+#[derive(Clone)]
+struct FailureDetails {
+    command: String,
+    output: String,
+}
+
+impl Failure {
+    pub(crate) fn plain(reason: String) -> Self {
+        Self {
+            reason,
+            details: None,
+        }
+    }
+
+    fn with_details(reason: String, command: String, output: String) -> Self {
+        Self {
+            reason,
+            details: Some(FailureDetails { command, output }),
+        }
+    }
+}
+
+impl std::fmt::Display for Failure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.reason)
+    }
 }
 
 static UPDATING: AtomicBool = AtomicBool::new(false);
@@ -262,12 +297,20 @@ fn tell(outcome: &Outcome) {
                 v
             ),
         ),
-        Outcome::Failed(e) => {
+        Outcome::Failed(failure) => {
             open_page();
             notify(
                 &crate::tr!("Couldn't update DriveDeck"),
-                &crate::tr!("{} The download page is open in your browser instead.", e),
-            )
+                &crate::tr!(
+                    "{} The download page is open in your browser instead.",
+                    failure.reason
+                ),
+            );
+            let details = failure
+                .details
+                .as_ref()
+                .map(|d| format!("Command: {}\n\n{}", d.command, d.output));
+            crate::ui::show_update_failure(failure.reason.clone(), details);
         }
         Outcome::OpenedPage | Outcome::Cancelled | Outcome::UpToDate => {}
     }
@@ -286,11 +329,15 @@ pub fn install_latest() -> Outcome {
     let release = match release_json(&api_url()) {
         Ok(Some(r)) => r,
         _ => {
-            return Outcome::Failed(crate::tr!("Couldn't ask GitHub about the new version."));
+            return Outcome::Failed(Failure::plain(crate::tr!(
+                "Couldn't ask GitHub about the new version."
+            )));
         }
     };
     let Some(version) = release_version(&release) else {
-        return Outcome::Failed(crate::tr!("Couldn't ask GitHub about the new version."));
+        return Outcome::Failed(Failure::plain(crate::tr!(
+            "Couldn't ask GitHub about the new version."
+        )));
     };
     if !is_newer(&version, env!("CARGO_PKG_VERSION")) {
         return Outcome::UpToDate;
@@ -357,13 +404,13 @@ fn put_in_place(
     let (name, url, sums_url) = file_for(route, release, version, names)?;
     let sums = match download_text(&sums_url) {
         Ok(t) => t,
-        Err(e) => return Some(Outcome::Failed(e)),
+        Err(e) => return Some(Outcome::Failed(Failure::plain(e))),
     };
     let Some(expected) = sum_for(&sums, &name) else {
-        return Some(Outcome::Failed(crate::tr!(
+        return Some(Outcome::Failed(Failure::plain(crate::tr!(
             "The release doesn't list a checksum for {}, so it wasn't installed.",
             name
-        )));
+        )))));
     };
     match route {
         Route::AppImage(target) => replace_appimage(target, &url, &expected, version),
@@ -594,7 +641,7 @@ fn replace_appimage(target: &Path, url: &str, expected: &str, version: &str) -> 
     }
     drop(probe);
     if let Err(e) = download_checked(url, &tmp, expected) {
-        return Some(Outcome::Failed(e));
+        return Some(Outcome::Failed(Failure::plain(e)));
     }
     use std::os::unix::fs::PermissionsExt;
     let done = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755))
@@ -603,7 +650,10 @@ fn replace_appimage(target: &Path, url: &str, expected: &str, version: &str) -> 
         Ok(()) => Outcome::Updated(version.to_string()),
         Err(e) => {
             let _ = std::fs::remove_file(&tmp);
-            Outcome::Failed(crate::tr!("Couldn't put the new version in place: {}", e))
+            Outcome::Failed(Failure::plain(crate::tr!(
+                "Couldn't put the new version in place: {}",
+                e
+            )))
         }
     })
 }
@@ -620,30 +670,193 @@ fn install_package(
     let dir = crate::core::runtime_dir();
     let file = dir.join(name);
     if let Err(e) = download_checked(url, &file, expected) {
-        return Outcome::Failed(e);
+        return Outcome::Failed(Failure::plain(e));
     }
     install.push(file.to_string_lossy().into_owned());
-    let status = Command::new(&install[0])
+    let command = display_command(&install);
+    let result = run_package_command(&install);
+    let _ = std::fs::remove_file(&file);
+    package_outcome(result, version, command)
+}
+
+fn run_package_command(install: &[String]) -> io::Result<Output> {
+    let mut command = Command::new(&install[0]);
+    command
         .args(&install[1..])
         .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
-    let _ = std::fs::remove_file(&file);
-    match status.map(|s| s.code()) {
-        Ok(Some(0)) => Outcome::Updated(version.to_string()),
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        // SAFETY: this duplicates the child's configured stdout pipe onto stderr.
+        unsafe {
+            command.pre_exec(|| {
+                if libc::dup2(1, 2) == -1 {
+                    Err(io::Error::last_os_error())
+                } else {
+                    Ok(())
+                }
+            });
+        }
+    }
+    command.output()
+}
+
+fn package_outcome(result: io::Result<Output>, version: &str, command: String) -> Outcome {
+    match result {
+        Ok(output) if output.status.code() == Some(0) => Outcome::Updated(version.to_string()),
         // pkexec: the prompt was closed (126) or not allowed (127)
-        Ok(Some(126 | 127)) => Outcome::Cancelled,
-        Ok(_) | Err(_) => Outcome::Failed(crate::tr!(
-            "The package manager couldn't install version {}.",
-            version
+        Ok(output) if matches!(output.status.code(), Some(126 | 127)) => Outcome::Cancelled,
+        Ok(output) => Outcome::Failed(Failure::with_details(
+            crate::tr!("The package manager couldn't install version {}.", version),
+            command,
+            captured_tail(&output.stdout),
+        )),
+        Err(e) => Outcome::Failed(Failure::with_details(
+            crate::tr!("The package manager couldn't install version {}.", version),
+            command,
+            e.to_string(),
         )),
     }
+}
+
+const CAPTURE_LIMIT: usize = 8 * 1024;
+
+fn captured_tail(output: &[u8]) -> String {
+    let clean = strip_ansi(output);
+    let start = clean.len().saturating_sub(CAPTURE_LIMIT);
+    String::from_utf8_lossy(&clean[start..]).into_owned()
+}
+
+fn strip_ansi(input: &[u8]) -> Vec<u8> {
+    let mut clean = Vec::with_capacity(input.len());
+    let mut i = 0;
+    while i < input.len() {
+        if input[i] != 0x1b {
+            clean.push(input[i]);
+            i += 1;
+            continue;
+        }
+
+        match input.get(i + 1) {
+            Some(b'[') => {
+                i += 2;
+                while i < input.len() {
+                    let byte = input[i];
+                    i += 1;
+                    if (0x40..=0x7e).contains(&byte) {
+                        break;
+                    }
+                }
+            }
+            Some(b']') => {
+                i += 2;
+                while i < input.len() {
+                    if input[i] == 0x07 {
+                        i += 1;
+                        break;
+                    }
+                    if input[i] == 0x1b && input.get(i + 1) == Some(&b'\\') {
+                        i += 2;
+                        break;
+                    }
+                    i += 1;
+                }
+            }
+            Some(_) => i += 2,
+            None => i += 1,
+        }
+    }
+    clean
+}
+
+fn display_command(args: &[String]) -> String {
+    args.iter()
+        .map(|arg| format!("'{}'", arg.replace('\'', "'\\''")))
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn fake_command(script: &str) -> Output {
+        run_package_command(&["sh".into(), "-c".into(), script.into()]).unwrap()
+    }
+
+    fn failure_details(outcome: Outcome) -> (String, String, String) {
+        match outcome {
+            Outcome::Failed(failure) => {
+                let details = failure.details.unwrap();
+                (failure.reason, details.command, details.output)
+            }
+            _ => panic!("expected failure"),
+        }
+    }
+
+    #[test]
+    fn package_output_keeps_only_the_last_8_kib() {
+        let output = vec![b'x'; CAPTURE_LIMIT + 10];
+        let tail = captured_tail(&output);
+        assert_eq!(tail.len(), CAPTURE_LIMIT);
+        assert!(tail.bytes().all(|b| b == b'x'));
+    }
+
+    #[test]
+    fn package_output_strips_ansi_sequences_and_decodes_lossily() {
+        assert_eq!(
+            captured_tail(b"\x1b[31mred\x1b[0m \x1b]0;title\x07ok"),
+            "red ok"
+        );
+        assert_eq!(captured_tail(b"bad:\xff"), "bad:\u{fffd}");
+    }
+
+    #[test]
+    fn package_command_merges_stdout_and_stderr() {
+        let output = fake_command("printf stdout; printf stderr >&2; exit 1");
+        assert_eq!(output.status.code(), Some(1));
+        assert!(output.stdout.windows(6).any(|w| w == b"stdout"));
+        assert!(output.stdout.windows(6).any(|w| w == b"stderr"));
+    }
+
+    #[test]
+    fn package_failure_command_includes_the_package_path() {
+        assert_eq!(
+            display_command(&[
+                "pkexec".into(),
+                "apt-get".into(),
+                "install".into(),
+                "-y".into(),
+                "/run/user/1000/DriveDeck package.deb".into()
+            ]),
+            "'pkexec' 'apt-get' 'install' '-y' '/run/user/1000/DriveDeck package.deb'"
+        );
+    }
+
+    #[test]
+    fn package_command_exit_codes_keep_success_and_cancel_semantics() {
+        for (code, expected) in [(0, "updated"), (126, "cancelled"), (127, "cancelled")] {
+            let output = fake_command(&format!("exit {code}"));
+            let outcome = package_outcome(Ok(output), "2.0.0", "sh -c".into());
+            match (expected, outcome) {
+                ("updated", Outcome::Updated(v)) => assert_eq!(v, "2.0.0"),
+                ("cancelled", Outcome::Cancelled) => {}
+                _ => panic!("unexpected outcome for exit {code}"),
+            }
+        }
+
+        let output = fake_command("printf 'package error'; exit 1");
+        let (reason, command, details) =
+            failure_details(package_outcome(Ok(output), "2.0.0", "sh -c".into()));
+        assert_eq!(
+            reason,
+            "The package manager couldn't install version 2.0.0."
+        );
+        assert_eq!(command, "sh -c");
+        assert_eq!(details, "package error");
+    }
 
     #[test]
     fn the_right_file_is_picked_for_each_kind_of_install() {

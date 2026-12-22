@@ -874,6 +874,11 @@ export component AppWindow inherits Window {
     callback app-client-auto();
     in property <bool> app-is-appimage;
     in property <string> app-msg;
+    in property <string> app-update-failure;
+    in property <string> app-update-details;
+    in-out property <bool> app-update-details-open;
+    in property <string> app-update-copy-message;
+    callback app-update-copy-details();
     // "Check for problems" (doctor.rs): one finding per line; empty until asked
     in property <string> app-doctor;
     in property <bool> app-doctor-busy;
@@ -2777,6 +2782,61 @@ export component AppWindow inherits Window {
                                     primary: true;
                                     clicked => {
                                         root.app-get-update();
+                                    }
+                                }
+                            }
+                            if root.app-update-failure != "": Card {
+                                VerticalLayout {
+                                    padding: 12px;
+                                    spacing: 8px;
+                                    Text {
+                                        text: root.app-update-failure;
+                                        wrap: word-wrap;
+                                    }
+                                    if root.app-update-details != "": Button {
+                                        text: @tr("Details");
+                                        clicked => {
+                                            root.app-update-details-open = !root.app-update-details-open;
+                                        }
+                                    }
+                                    if root.app-update-details-open && root.app-update-details != "": Rectangle {
+                                        height: 190px;
+                                        border-radius: 8px;
+                                        border-width: 1px;
+                                        border-color: Theme.card-border;
+                                        background: Theme.dark ? #111116 : #f4f5f7;
+                                        TextEdit {
+                                            x: 1px;
+                                            y: 1px;
+                                            width: parent.width - 2px;
+                                            height: parent.height - 2px;
+                                            text: root.app-update-details;
+                                            font-family: "monospace";
+                                            font-size: 11px;
+                                            wrap: word-wrap;
+                                            read-only: true;
+                                        }
+                                    }
+                                    if root.app-update-details-open && root.app-update-details != "": HorizontalLayout {
+                                        alignment: start;
+                                        Button {
+                                            text: @tr("Copy details");
+                                            clicked => {
+                                                root.app-update-copy-details();
+                                            }
+                                        }
+                                        if root.app-update-copy-message != "": Hint {
+                                            text: root.app-update-copy-message;
+                                        }
+                                    }
+                                    Hint {
+                                        text: @tr("You can also download the new version from the releases page.");
+                                    }
+                                    Button {
+                                        text: @tr("Open releases page");
+                                        clicked => {
+                                            root.open-url("https://github.com/sweatshopking/DriveDeck/releases/latest");
+                                        }
                                     }
                                 }
                             }

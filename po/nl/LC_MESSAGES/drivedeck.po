@@ -3656,3 +3656,22 @@ msgstr ""
 
 msgid "Your computer still gets the OneDrive client from the place set up for your previous system version. Click \"{}\" again to switch it to this version and update. You'll see what changes before anything happens."
 msgstr "Je computer haalt de OneDrive-client nog op bij de bron die voor je vorige systeemversie is ingesteld. Klik nog een keer op \"{}\" om die naar deze versie om te zetten en bij te werken. Je ziet eerst wat er verandert voordat er iets gebeurt."
+
+#: ui/app.slint:2752
+msgid "Details"
+msgstr "Gegevens"
+
+#: ui/app.slint:2782
+msgid "Copy details"
+msgstr "Details kopiëren"
+
+#: ui/app.slint:2792
+msgid "You can also download the new version from the releases page."
+msgstr "Je kunt de nieuwe versie ook downloaden vanaf de releasepagina."
+
+#: ui/app.slint:2795
+msgid "Open releases page"
+msgstr "Releasepagina openen"
+
+msgid "Couldn't copy details to the clipboard."
+msgstr "De details konden niet naar het klembord worden gekopieerd."

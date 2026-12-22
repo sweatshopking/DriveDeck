@@ -3644,3 +3644,22 @@ msgstr ""
 
 msgid "Your computer still gets the OneDrive client from the place set up for your previous system version. Click \"{}\" again to switch it to this version and update. You'll see what changes before anything happens."
 msgstr "컴퓨터가 아직 이전 시스템 버전용으로 설정된 곳에서 OneDrive 클라이언트를 받고 있습니다. \"{}\"을(를) 다시 클릭하면 이 버전용으로 바꾸고 업데이트합니다. 실제로 바뀌기 전에 무엇이 바뀌는지 먼저 보여 드립니다."
+
+#: ui/app.slint:2752
+msgid "Details"
+msgstr "세부 정보"
+
+#: ui/app.slint:2782
+msgid "Copy details"
+msgstr "세부 정보 복사"
+
+#: ui/app.slint:2792
+msgid "You can also download the new version from the releases page."
+msgstr "새 버전은 릴리스 페이지에서 다운로드할 수도 있습니다."
+
+#: ui/app.slint:2795
+msgid "Open releases page"
+msgstr "릴리스 페이지 열기"
+
+msgid "Couldn't copy details to the clipboard."
+msgstr "세부 정보를 클립보드에 복사할 수 없습니다."
