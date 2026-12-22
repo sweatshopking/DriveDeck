@@ -1163,29 +1163,31 @@ enum Start {
     Failed,
 }
 
-fn start_guarded(confdir: &std::path::Path, unit: &str) -> Start {
+fn start_guarded(
+    confdir: &std::path::Path,
+    unit: &str,
+    deactivating: bool,
+) -> (Start, Option<core::BusyMarker>) {
     // the account held while the start is asked for, so no window takes it in between
     let Ok(_marker) = core::BusyMarker::try_new(confdir) else {
-        return Start::Busy;
+        return (Start::Busy, None);
     };
     // still stopping (a metered network just now): left for a later round, never waited on here
-    let state = core::unit_props(unit, "ActiveState");
-    if state.get("ActiveState").map(String::as_str) == Some("deactivating") {
-        return Start::Busy;
+    if deactivating {
+        return (Start::Busy, None);
     }
     // queued, never waited on (the tray's round goes on); whether it ran is seen on later rounds
     if core::systemctl(&["start", "--no-block", unit]).0 {
-        Start::Started
+        (Start::Started, Some(_marker))
     } else {
-        Start::Failed
+        (Start::Failed, None)
     }
 }
 
-/// When the unit's client last started (systemd's own stamp): changes only when it really ran.
-/// None when systemd couldn't be asked (never taken for "it ran").
-fn last_run(unit: &str) -> Option<String> {
-    core::unit_props(unit, "ExecMainStartTimestampMonotonic")
-        .remove("ExecMainStartTimestampMonotonic")
+fn start_job_pending(output: &str, unit: &str) -> bool {
+    output
+        .lines()
+        .any(|line| line.split_whitespace().nth(1) == Some(unit))
 }
 
 /// Asked again at most once a minute while a start hasn't taken (none every round).
@@ -1195,16 +1197,162 @@ fn retry_due(retry: &HashMap<String, Instant>, unit: &str) -> bool {
         .is_none_or(|t| t.elapsed() >= Duration::from_secs(60))
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum DriveStop {
+    #[default]
+    Unknown,
+    Drive,
+    User,
+}
+
+fn drive_stop_from_timestamps(inactive: Option<u64>, mount_active: Option<u64>) -> DriveStop {
+    // systemd's monotonic stamps distinguish BindsTo (service went inactive before re-mount)
+    // from a deliberate stop after the drive was already mounted; missing/equal stamps fail closed.
+    match (inactive, mount_active) {
+        (Some(stopped), Some(mounted)) if stopped < mounted => DriveStop::Drive,
+        (Some(stopped), Some(mounted)) if stopped > mounted => DriveStop::User,
+        _ => DriveStop::Unknown,
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum DriveAction {
+    #[default]
+    None,
+    SetHold,
+    ClearHold,
+    Start,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum ScheduleAction {
+    #[default]
+    None,
+    Start,
+    ClearDeviceHold,
+    Stop {
+        set_device_hold: bool,
+    },
+    ClearFailedDeviceHold,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct TrayAction {
+    drive: DriveAction,
+    schedule: ScheduleAction,
+    clear_expired_pause: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+struct AccountObservation {
+    enabled: bool,
+    active: bool,
+    failed: bool,
+    signed_in: bool,
+    drive_present: bool,
+    drive_guarded: bool,
+    drive_held: bool,
+    device_held: bool,
+    schedule_managed: bool,
+    pause_configured: bool,
+    global_hold: bool,
+    sync_allowed: bool,
+    busy: bool,
+    preview_in_progress: bool,
+    resync_active: bool,
+    unit_held: bool,
+    retry_start_due: bool,
+    retry_drive_due: bool,
+    failed_since_drive_start: bool,
+    pause_expired: bool,
+    drive_stop: DriveStop,
+    client_repaired: bool,
+}
+
+fn decide(input: &AccountObservation) -> TrayAction {
+    let blocked = input.busy || input.preview_in_progress || input.resync_active || input.unit_held;
+    let drive = if !input.enabled {
+        DriveAction::None
+    } else if !input.drive_present {
+        if input.drive_held {
+            DriveAction::None
+        } else {
+            DriveAction::SetHold
+        }
+    } else if input.drive_held && !input.drive_guarded && !blocked {
+        DriveAction::ClearHold
+    } else if input.drive_held && !blocked && input.sync_allowed {
+        if input.active || !input.signed_in || input.failed_since_drive_start {
+            DriveAction::ClearHold
+        } else if input.drive_stop == DriveStop::User {
+            DriveAction::None
+        } else if input.retry_drive_due && input.drive_stop != DriveStop::Unknown {
+            DriveAction::Start
+        } else {
+            DriveAction::None
+        }
+    } else {
+        DriveAction::None
+    };
+
+    let managed_by_time = input.schedule_managed
+        || input.pause_configured
+        || input.global_hold
+        || input.device_held
+        || input.client_repaired;
+    let schedule = if !input.drive_present
+        || !managed_by_time
+        || !input.enabled
+        || blocked
+        || !input.signed_in
+        || (input.drive_held && input.drive_stop != DriveStop::Drive)
+    {
+        ScheduleAction::None
+    } else if input.sync_allowed
+        && !input.active
+        && (!input.failed || input.client_repaired)
+        && input.client_repaired
+    {
+        ScheduleAction::Start
+    } else if input.sync_allowed && !input.active && !input.failed {
+        if input.retry_start_due {
+            ScheduleAction::Start
+        } else {
+            ScheduleAction::None
+        }
+    } else if input.sync_allowed && input.active && input.device_held && !input.global_hold {
+        ScheduleAction::ClearDeviceHold
+    } else if !input.sync_allowed && input.active {
+        ScheduleAction::Stop {
+            set_device_hold: input.global_hold && !input.device_held,
+        }
+    } else if input.device_held && !input.global_hold && !input.active && input.failed {
+        ScheduleAction::ClearFailedDeviceHold
+    } else {
+        ScheduleAction::None
+    };
+    TrayAction {
+        drive,
+        schedule,
+        clear_expired_pause: input.pause_expired
+            && input.drive_present
+            && managed_by_time
+            && input.enabled
+            && !blocked
+            && input.signed_in
+            && input.sync_allowed
+            && !input.active
+            && !input.failed
+            && !(input.drive_held && input.drive_stop != DriveStop::Drive),
+    }
+}
+
 fn set_drive_held(confdir: &std::path::Path, held: bool) {
-    let mut s = AppSettings::load();
-    s.prefs_mut(confdir).drive_held = held;
-    let _ = s.save();
+    let _ = AppSettings::update(|s| s.prefs_mut(confdir).drive_held = held);
 }
 
 fn set_device_held(confdir: &std::path::Path, held: bool) {
-    let mut s = AppSettings::load();
-    s.prefs_mut(confdir).device_held = held;
-    let _ = s.save();
+    let _ = AppSettings::update(|s| s.prefs_mut(confdir).device_held = held);
 }
 
 /// Every few seconds: re-read accounts and settings, poll systemd, and apply schedules.
@@ -1227,6 +1375,8 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
     // unit -> when we last asked for a start, and when it had last run then
     let mut drive_retry: HashMap<String, (Instant, Option<String>)> = HashMap::new();
     let mut start_retry: HashMap<String, Instant> = HashMap::new();
+    let mut pending_starts: HashMap<String, core::BusyMarker> = HashMap::new();
+    let mut pending_start_check: Option<Instant> = None;
     loop {
         if UPDATE_CHECK_FAILED.swap(false, Ordering::Relaxed) {
             // offline at login, or GitHub busy: try again within the hour
@@ -1243,6 +1393,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
             next_quota_check = Instant::now() + Duration::from_secs(6 * 3600);
             thread::spawn(check_storage);
         }
+        let mut client_repaired = false;
         if round.is_multiple_of(20) {
             let problem = match core::check_client() {
                 core::ClientCheck::Ok { .. } => None,
@@ -1264,7 +1415,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
             if fixed {
                 // the client was just installed: point the units at it and get them going
                 core::repair_managed_units();
-                core::start_idle_units(&AppSettings::load());
+                client_repaired = true;
             }
         }
         round = round.wrapping_add(1);
@@ -1283,135 +1434,161 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
         }
         // The lookup may use desktop D-Bus; do it on this polling thread once per round so
         // ksni callbacks only ever read the cache.
+        let hold = core::device_hold();
+        let preview_units = crate::ui::pending_preview_units();
+        let (infos, unit_states) = core::discover_with_states_and_units(&settings, &preview_units);
+        if !pending_starts.is_empty()
+            && pending_start_check
+                .is_none_or(|checked| checked.elapsed() >= Duration::from_secs(60))
+        {
+            let (ok, jobs) = core::systemctl(&["list-jobs", "--no-legend", "--no-pager"]);
+            if ok {
+                pending_starts.retain(|unit, _| start_job_pending(&jobs, unit));
+            }
+            pending_start_check = Some(Instant::now());
+        } else if pending_starts.is_empty() {
+            pending_start_check = None;
+        }
         // a window that crashed or was killed mid dry run left its trial settings in place: put them
         // back before anything here may start a sync with them (at most once a minute while it fails)
         if crate::ui::interrupted_preview_pending()
             && last_recovery.is_none_or(|t: Instant| t.elapsed() >= Duration::from_secs(60))
         {
-            // (only a failure waits a minute: while it fails, the account stays marked busy, so
+            // (only a failure waits a minute; while it fails, the account stays marked busy, so
             // nothing starts; a window still running is looked at again next round)
-            if let Err(e) = crate::ui::recover_interrupted_preview() {
+            if let Err(e) = crate::ui::recover_interrupted_preview_with_states(Some(&unit_states)) {
                 last_recovery = Some(Instant::now());
                 eprintln!("drivedeck: preview recovery: {e}");
             }
         } else if !crate::ui::interrupted_preview_pending() {
             crate::ui::release_recovery_pins(); // (the window put it right: our hold goes too)
         }
-        let hold = core::device_hold();
-        let (infos, mut unit_states) = core::discover_with_states(&settings);
+        let preview_in_progress = crate::ui::interrupted_preview_pending();
         let present_units: HashSet<String> = infos.iter().filter_map(|i| i.unit.clone()).collect();
         prune_followers(&mut following, &present_units);
-        let states: Vec<(UnitState, bool)> = infos
+        let observations: Vec<(core::UnitState, bool, bool, TrayAction)> = infos
             .iter()
             .map(|i| {
                 let st = i
                     .unit
                     .as_deref()
-                    .map(|u| core::cached_unit_state(&mut unit_states, u, core::unit_state))
+                    .and_then(|u| unit_states.get(u).cloned())
                     .unwrap_or_default();
-                let resyncing = core::resync_running(&i.confdir); // (today's job name or 1.7.6's)
-                (st, resyncing)
+                let resyncing = core::resync_running_cached(&i.confdir, &unit_states);
+                let drive_present = core::drive_missing(i).is_none();
+                let drive_mount = core::drive_mount_unit(i);
+                let prefs = settings.prefs(&i.confdir);
+                let unit = i.unit.as_deref().unwrap_or_default();
+                let retry = drive_retry.get(unit);
+                let failed_since_drive_start = st.failed
+                    && retry.is_some_and(
+                        |(_, ran)| matches!((ran, &st.last_run), (Some(a), Some(b)) if a != b),
+                    );
+                let drive_stop = if let Some(mount) = &drive_mount {
+                    drive_stop_from_timestamps(
+                        st.inactive_enter_monotonic,
+                        unit_states
+                            .get(mount)
+                            .and_then(|m| m.active_enter_monotonic),
+                    )
+                } else {
+                    DriveStop::Unknown
+                };
+                let action = decide(&AccountObservation {
+                    enabled: st.enabled,
+                    active: st.active,
+                    failed: st.failed,
+                    signed_in: i.signed_in,
+                    drive_present,
+                    drive_guarded: drive_mount.is_some(),
+                    drive_held: prefs.drive_held,
+                    device_held: prefs.device_held,
+                    schedule_managed: prefs.schedule.enabled,
+                    pause_configured: prefs.pause_until > 0,
+                    global_hold: hold.is_some(),
+                    sync_allowed: prefs.sync_allowed(),
+                    busy: core::account_busy(&i.confdir),
+                    preview_in_progress,
+                    resync_active: resyncing,
+                    unit_held: i.unit.as_deref().is_some_and(core::unit_held),
+                    retry_start_due: i
+                        .unit
+                        .as_deref()
+                        .is_some_and(|u| retry_due(&start_retry, u)),
+                    retry_drive_due: retry
+                        .is_none_or(|(t, _)| t.elapsed() >= Duration::from_secs(60)),
+                    failed_since_drive_start,
+                    pause_expired: prefs.pause_until > 0 && !prefs.paused(),
+                    drive_stop,
+                    client_repaired,
+                });
+                (st, resyncing, drive_present, action)
             })
             .collect();
 
-        // the drive holding a OneDrive folder: systemd stops the sync when it goes and won't start it
-        // while it's away (driveguard); started again here when it's back, if nothing else holds it
-        for (info, (st, resyncing)) in infos.iter().zip(&states) {
-            let prefs = settings.prefs(&info.confdir);
+        let mut expired_pause = false;
+        for (info, (st, _resyncing, drive_present, action)) in infos.iter().zip(&observations) {
             let Some(unit) = &info.unit else { continue };
-            if !st.enabled {
-                continue;
+            if !drive_present {
+                drive_retry.remove(unit);
             }
-            if core::drive_missing(info).is_some() {
-                drive_retry.remove(unit); // (each return of the drive asks afresh)
-                if !prefs.drive_held {
-                    set_drive_held(&info.confdir, true);
-                }
-            } else if prefs.drive_held {
-                // busy (a backup, a preview), held after a big delete, or not allowed just now (paused, outside
-                // its schedule, a metered network): try again on a later round, until it can start
-                if *resyncing
-                    || core::account_busy(&info.confdir)
-                    || core::unit_held(unit)
-                    || !prefs.sync_allowed()
-                {
-                    continue;
-                }
-                // (the hold stays until the sync is seen running: a start that doesn't take - the
-                // drive's mount not ready yet - is asked again once a minute, never every round)
-                // (failed after our start - it ran since we asked: left alone, as the schedule's hold
-                // is; the error is shown)
-                let failed_since_ours = st.failed
-                    && drive_retry.get(unit).is_some_and(
-                        |(_, ran)| matches!((ran, last_run(unit)), (Some(a), Some(b)) if *a != b),
-                    );
-                if st.active || !info.signed_in || failed_since_ours {
+            match action.drive {
+                DriveAction::None => {}
+                DriveAction::SetHold => set_drive_held(&info.confdir, true),
+                DriveAction::ClearHold => {
                     drive_retry.remove(unit);
                     set_drive_held(&info.confdir, false);
-                } else if drive_retry
-                    .get(unit)
-                    .is_none_or(|(t, _)| t.elapsed() >= Duration::from_secs(60))
-                {
-                    let ran = last_run(unit);
-                    if start_guarded(&info.confdir, unit) != Start::Busy {
-                        drive_retry.insert(unit.clone(), (Instant::now(), ran));
+                }
+                DriveAction::Start => {
+                    // A unit stopped before the drive mount was activated is BindsTo's stop; a
+                    // later InactiveEnterTimestampMonotonic than the mount stamp is a user's stop.
+                    let (result, marker) = start_guarded(&info.confdir, unit, st.deactivating);
+                    if let Some(marker) = marker {
+                        pending_starts.insert(unit.clone(), marker);
+                    }
+                    if result != Start::Busy {
+                        drive_retry.insert(unit.clone(), (Instant::now(), st.last_run.clone()));
                     }
                 }
             }
         }
-
-        // schedules and pauses: start or stop enabled services to match
-        let mut expired_pause = false;
-        for (info, (st, resyncing)) in infos.iter().zip(&states) {
-            let prefs = settings.prefs(&info.confdir);
+        // Keep the original poll ordering: drive-recovery decisions are issued before schedules.
+        for (info, (st, _resyncing, _drive_present, action)) in infos.iter().zip(&observations) {
             let Some(unit) = &info.unit else { continue };
-            if core::drive_missing(info).is_some() {
-                continue; // waiting for its drive (above); a start now would only fail
-            }
-            let managed_by_time = prefs.schedule.enabled
-                || prefs.pause_until > 0
-                || hold.is_some()
-                || prefs.device_held;
-            if !managed_by_time
-                || !st.enabled
-                || *resyncing
-                || !info.signed_in
-                || core::account_busy(&info.confdir)
-                || core::unit_held(unit)
-            {
-                continue;
-            }
-            let allowed = prefs.sync_allowed();
-            if allowed && !st.active && !st.failed {
-                expired_pause |= prefs.pause_until > 0 && !prefs.paused();
-                // (the hold stays until the sync is seen running, below)
-                if retry_due(&start_retry, unit)
-                    && start_guarded(&info.confdir, unit) != Start::Busy
-                {
-                    start_retry.insert(unit.clone(), Instant::now());
+            expired_pause |= action.clear_expired_pause;
+            match action.schedule {
+                ScheduleAction::None => {}
+                ScheduleAction::Start => {
+                    let (result, marker) = start_guarded(&info.confdir, unit, st.deactivating);
+                    if let Some(marker) = marker {
+                        pending_starts.insert(unit.clone(), marker);
+                    }
+                    if result != Start::Busy {
+                        start_retry.insert(unit.clone(), Instant::now());
+                    }
                 }
-            } else if allowed && st.active && prefs.device_held && hold.is_none() {
-                start_retry.remove(unit);
-                set_device_held(&info.confdir, false);
-            } else if !allowed && st.active {
-                // remember a stop for the network or battery, so it restarts when that's over
-                if hold.is_some() && !prefs.device_held {
-                    set_device_held(&info.confdir, true);
+                ScheduleAction::ClearDeviceHold => {
+                    start_retry.remove(unit);
+                    set_device_held(&info.confdir, false);
                 }
-                core::run_detached("systemctl", &["--user", "stop", unit]);
-            } else if prefs.device_held && hold.is_none() && !st.active && st.failed {
-                set_device_held(&info.confdir, false);
+                ScheduleAction::Stop { set_device_hold } => {
+                    if set_device_hold {
+                        set_device_held(&info.confdir, true);
+                    }
+                    core::run_detached("systemctl", &["--user", "stop", unit]);
+                }
+                ScheduleAction::ClearFailedDeviceHold => set_device_held(&info.confdir, false),
             }
         }
 
         if expired_pause {
-            let mut s = AppSettings::load();
-            for p in s.accounts.values_mut() {
-                if p.pause_until > 0 && !p.paused() {
-                    p.pause_until = 0;
+            let _ = AppSettings::update(|s| {
+                for p in s.accounts.values_mut() {
+                    if p.pause_until > 0 && !p.paused() {
+                        p.pause_until = 0;
+                    }
                 }
-            }
-            let _ = s.save();
+            });
         }
 
         for i in &infos {
@@ -1432,7 +1609,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                 t.update = None;
             }
             let mut old: Vec<Acc> = std::mem::take(&mut t.accs);
-            for (info, (st, resyncing)) in infos.into_iter().zip(states) {
+            for (info, (st, resyncing, _, _)) in infos.into_iter().zip(observations) {
                 let prefs = settings.prefs(&info.confdir);
                 let mut a = match old.iter().position(|o| o.info.confdir == info.confdir) {
                     Some(p) => old.remove(p),
@@ -1677,9 +1854,7 @@ fn check_storage() {
         let Some(level) = core::quota_warning(q.used, q.total, warned) else {
             continue;
         };
-        let mut s = AppSettings::load();
-        s.prefs_mut(&info.confdir).quota_warned = level;
-        let _ = s.save();
+        let _ = AppSettings::update(|s| s.prefs_mut(&info.confdir).quota_warned = level);
         let amount = format!(
             "{} of {}",
             crate::graph::human_size(q.used),
@@ -1726,10 +1901,14 @@ fn check_for_update(handle: &ksni::blocking::Handle<Tray>) {
     }
     let v = latest;
     handle.update(|t: &mut Tray| t.update = Some(v.clone()));
-    let mut s = AppSettings::load();
-    if s.update_notified.as_deref() != Some(v.as_str()) {
-        s.update_notified = Some(v.clone());
-        let _ = s.save();
+    let mut notify = false;
+    let _ = AppSettings::update(|s| {
+        if s.update_notified.as_deref() != Some(v.as_str()) {
+            s.update_notified = Some(v.clone());
+            notify = true;
+        }
+    });
+    if notify {
         share::notify(
             &crate::tr!("OneDrive: a new version is out"),
             &crate::tr!(
@@ -1745,12 +1924,16 @@ fn check_for_client_update() {
     let Some((installed, latest)) = crate::update::client_news() else {
         return;
     };
-    let mut s = AppSettings::load();
-    if s.client_update_notified.as_deref() == Some(latest.as_str()) {
+    let mut notify = false;
+    let _ = AppSettings::update(|s| {
+        if s.client_update_notified.as_deref() != Some(latest.as_str()) {
+            s.client_update_notified = Some(latest.clone());
+            notify = true;
+        }
+    });
+    if !notify {
         return;
     }
-    s.client_update_notified = Some(latest.clone());
-    let _ = s.save();
     share::notify(
         &crate::tr!("OneDrive: the sync engine has an update"),
         &crate::tr!(
@@ -1831,6 +2014,382 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn observation() -> AccountObservation {
+        AccountObservation {
+            enabled: true,
+            signed_in: true,
+            drive_present: true,
+            drive_guarded: true,
+            sync_allowed: true,
+            retry_start_due: true,
+            retry_drive_due: true,
+            drive_stop: DriveStop::Drive,
+            ..AccountObservation::default()
+        }
+    }
+
+    fn action(
+        drive: DriveAction,
+        schedule: ScheduleAction,
+        clear_expired_pause: bool,
+    ) -> TrayAction {
+        TrayAction {
+            drive,
+            schedule,
+            clear_expired_pause,
+        }
+    }
+
+    #[test]
+    fn pending_systemd_start_jobs_keep_their_account_busy() {
+        let jobs = "JOB UNIT                       TYPE  STATE\n\
+                    12  onedrive-work.service     start waiting\n\
+                    13  network-online.target     start running\n";
+        assert!(start_job_pending(jobs, "onedrive-work.service"));
+        assert!(!start_job_pending(jobs, "onedrive-other.service"));
+        assert!(!start_job_pending("", "onedrive-work.service"));
+    }
+
+    #[test]
+    fn per_account_tray_decisions_cover_rules_and_combinations() {
+        use DriveAction as D;
+        use ScheduleAction as S;
+        let mut cases = Vec::new();
+        macro_rules! row {
+            ($name:literal, $want:expr $(, $field:ident = $value:expr)* $(,)?) => {{
+                #[allow(unused_mut)]
+                let mut input = observation();
+                $(input.$field = $value;)*
+                cases.push(($name, input, $want));
+            }};
+        }
+
+        row!("idle unmanaged", action(D::None, S::None, false));
+        row!(
+            "disabled unit",
+            action(D::None, S::None, false),
+            enabled = false
+        );
+        row!(
+            "disabled and missing drive",
+            action(D::None, S::None, false),
+            enabled = false,
+            drive_present = false
+        );
+        row!(
+            "drive goes missing",
+            action(D::SetHold, S::None, false),
+            drive_present = false
+        );
+        row!(
+            "drive remains missing",
+            action(D::None, S::None, false),
+            drive_present = false,
+            drive_held = true
+        );
+        row!(
+            "replugged drive starts",
+            action(D::Start, S::None, false),
+            drive_held = true
+        );
+        row!(
+            "drive start is throttled",
+            action(D::None, S::None, false),
+            drive_held = true,
+            retry_drive_due = false
+        );
+        row!(
+            "busy prevents drive start",
+            action(D::None, S::None, false),
+            drive_held = true,
+            busy = true
+        );
+        row!(
+            "preview prevents drive start",
+            action(D::None, S::None, false),
+            drive_held = true,
+            preview_in_progress = true
+        );
+        row!(
+            "resync prevents drive start",
+            action(D::None, S::None, false),
+            drive_held = true,
+            resync_active = true
+        );
+        row!(
+            "big-delete hold prevents drive start",
+            action(D::None, S::None, false),
+            drive_held = true,
+            unit_held = true
+        );
+        row!(
+            "pause prevents drive start",
+            action(D::None, S::None, false),
+            drive_held = true,
+            sync_allowed = false
+        );
+        row!(
+            "active clears drive hold",
+            action(D::ClearHold, S::None, false),
+            drive_held = true,
+            active = true
+        );
+        row!(
+            "signed-out clears drive hold",
+            action(D::ClearHold, S::None, false),
+            drive_held = true,
+            signed_in = false
+        );
+        row!(
+            "failed after attempt clears drive hold",
+            action(D::ClearHold, S::None, false),
+            drive_held = true,
+            failed = true,
+            failed_since_drive_start = true
+        );
+        row!(
+            "user stop stays held",
+            action(D::None, S::None, false),
+            drive_held = true,
+            drive_stop = DriveStop::User
+        );
+        row!(
+            "unknown stop stays held",
+            action(D::None, S::None, false),
+            drive_held = true,
+            drive_stop = DriveStop::Unknown
+        );
+        row!(
+            "stale drive hold clears after the guard is removed",
+            action(D::ClearHold, S::None, false),
+            drive_held = true,
+            drive_guarded = false,
+            drive_stop = DriveStop::Unknown
+        );
+        row!(
+            "allowed schedule starts",
+            action(D::None, S::Start, false),
+            schedule_managed = true
+        );
+        row!(
+            "schedule retry is throttled",
+            action(D::None, S::None, false),
+            schedule_managed = true,
+            retry_start_due = false
+        );
+        row!(
+            "failed unit is not schedule-started",
+            action(D::None, S::None, false),
+            schedule_managed = true,
+            failed = true
+        );
+        row!(
+            "unscheduled unit stays stopped",
+            action(D::None, S::None, false),
+            schedule_managed = false
+        );
+        row!(
+            "pause makes schedule managed",
+            action(D::None, S::Start, false),
+            pause_configured = true
+        );
+        row!(
+            "expired pause clears and starts",
+            action(D::None, S::Start, true),
+            pause_configured = true,
+            pause_expired = true
+        );
+        row!(
+            "expired pause clears while retry waits",
+            action(D::None, S::None, true),
+            pause_configured = true,
+            pause_expired = true,
+            retry_start_due = false
+        );
+        row!(
+            "paused active unit stops",
+            action(
+                D::None,
+                S::Stop {
+                    set_device_hold: false
+                },
+                false
+            ),
+            schedule_managed = true,
+            active = true,
+            sync_allowed = false
+        );
+        row!(
+            "inactive paused unit stays stopped",
+            action(D::None, S::None, false),
+            schedule_managed = true,
+            sync_allowed = false
+        );
+        row!(
+            "network hold remembers stop",
+            action(
+                D::None,
+                S::Stop {
+                    set_device_hold: true
+                },
+                false
+            ),
+            global_hold = true,
+            schedule_managed = true,
+            active = true,
+            sync_allowed = false
+        );
+        row!(
+            "existing device hold is not duplicated",
+            action(
+                D::None,
+                S::Stop {
+                    set_device_hold: false
+                },
+                false
+            ),
+            global_hold = true,
+            device_held = true,
+            active = true,
+            sync_allowed = false
+        );
+        row!(
+            "device hold clears when allowed",
+            action(D::None, S::ClearDeviceHold, false),
+            device_held = true,
+            active = true
+        );
+        row!(
+            "network hold retains device hold",
+            action(D::None, S::None, false),
+            global_hold = true,
+            device_held = true,
+            active = true
+        );
+        row!(
+            "failed device hold clears",
+            action(D::None, S::ClearFailedDeviceHold, false),
+            device_held = true,
+            failed = true
+        );
+        row!(
+            "network hold retains failed device hold",
+            action(D::None, S::None, false),
+            global_hold = true,
+            device_held = true,
+            failed = true
+        );
+        row!(
+            "drive absence blocks schedule",
+            action(D::SetHold, S::None, false),
+            drive_present = false,
+            schedule_managed = true
+        );
+        row!(
+            "busy blocks schedule",
+            action(D::None, S::None, false),
+            schedule_managed = true,
+            busy = true
+        );
+        row!(
+            "preview blocks schedule",
+            action(D::None, S::None, false),
+            schedule_managed = true,
+            preview_in_progress = true
+        );
+        row!(
+            "resync blocks schedule",
+            action(D::None, S::None, false),
+            schedule_managed = true,
+            resync_active = true
+        );
+        row!(
+            "unit hold blocks schedule",
+            action(D::None, S::None, false),
+            schedule_managed = true,
+            unit_held = true
+        );
+        row!(
+            "unsigned account blocks schedule",
+            action(D::None, S::None, false),
+            schedule_managed = true,
+            signed_in = false
+        );
+        row!(
+            "user stop blocks schedule",
+            action(D::None, S::None, false),
+            drive_held = true,
+            drive_stop = DriveStop::User,
+            schedule_managed = true
+        );
+        row!(
+            "user stop remains blocked while active",
+            action(D::ClearHold, S::None, false),
+            drive_held = true,
+            drive_stop = DriveStop::User,
+            schedule_managed = true,
+            active = true
+        );
+        row!(
+            "drive and schedule starts both remain ordered",
+            action(D::Start, S::Start, false),
+            drive_held = true,
+            schedule_managed = true
+        );
+        row!(
+            "client repair starts idle unit",
+            action(D::None, S::Start, false),
+            client_repaired = true
+        );
+        row!(
+            "client repair starts failed idle unit",
+            action(D::None, S::Start, false),
+            client_repaired = true,
+            failed = true
+        );
+        row!(
+            "client repair respects pause",
+            action(D::None, S::None, false),
+            client_repaired = true,
+            sync_allowed = false
+        );
+        row!(
+            "client repair respects user stop",
+            action(D::None, S::None, false),
+            client_repaired = true,
+            drive_held = true,
+            drive_stop = DriveStop::User
+        );
+
+        assert!(cases.len() >= 30);
+        for (name, input, expected) in cases {
+            assert_eq!(decide(&input), expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn drive_replug_compares_systemd_mount_and_service_timestamps() {
+        let mut input = observation();
+        input.drive_held = true;
+        input.drive_stop = drive_stop_from_timestamps(Some(10), Some(20));
+        assert_eq!(
+            decide(&input).drive,
+            DriveAction::Start,
+            "a BindsTo stop before mount activation is restarted"
+        );
+        input.drive_stop = drive_stop_from_timestamps(Some(20), Some(10));
+        assert_eq!(
+            decide(&input).drive,
+            DriveAction::None,
+            "a user stop after mount activation remains held"
+        );
+        assert_eq!(
+            drive_stop_from_timestamps(Some(10), Some(10)),
+            DriveStop::Unknown,
+            "equal or unavailable stamps cannot safely establish a drive stop"
+        );
+    }
 
     fn acc() -> Acc {
         Acc::new(

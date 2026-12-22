@@ -998,15 +998,16 @@ fn start_files(acc: &AccountInfo, plan: &Plan) -> Result<Done, String> {
         )
     })?;
     // recorded before anything else can fail, so the app can always stop the backup again
-    let mut s = AppSettings::load();
-    let p = s.prefs_mut(&acc.confdir);
-    p.backups.retain(|b| b.key != plan.key);
-    p.backups.push(Backup {
-        key: plan.key.clone(),
-        original: plan.source.clone(),
-        target: plan.target.clone(),
-    });
-    s.save().map_err(|e| {
+    AppSettings::update(|s| {
+        let p = s.prefs_mut(&acc.confdir);
+        p.backups.retain(|b| b.key != plan.key);
+        p.backups.push(Backup {
+            key: plan.key.clone(),
+            original: plan.source.clone(),
+            target: plan.target.clone(),
+        });
+    })
+    .map_err(|e| {
         crate::tr!(
             "Your files are in {}, but the backup couldn't be recorded: {}",
             plan.target.display(),
@@ -1030,7 +1031,7 @@ fn start_files(acc: &AccountInfo, plan: &Plan) -> Result<Done, String> {
 /// Stops backing a folder up. Its files stay in OneDrive; the folder comes back empty at its
 /// old place, and the desktop points there again.
 pub fn stop(acc: &AccountInfo, key: &str) -> Result<Backup, String> {
-    let mut s = AppSettings::load();
+    let s = AppSettings::load();
     let b = s
         .prefs(&acc.confdir)
         .backups
@@ -1068,8 +1069,10 @@ pub fn stop(acc: &AccountInfo, key: &str) -> Result<Backup, String> {
     if !is_custom(&b.key) {
         set_xdg_dir(&b.key, &b.original)?;
     }
-    s.prefs_mut(&acc.confdir).backups.retain(|x| x.key != key);
-    s.save().map_err(|e| e.to_string())?;
+    AppSettings::update(|s| {
+        s.prefs_mut(&acc.confdir).backups.retain(|x| x.key != key);
+    })
+    .map_err(|e| e.to_string())?;
     Ok(b)
 }
 

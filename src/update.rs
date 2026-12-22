@@ -410,7 +410,7 @@ fn put_in_place(
         return Some(Outcome::Failed(Failure::plain(crate::tr!(
             "The release doesn't list a checksum for {}, so it wasn't installed.",
             name
-        )))));
+        ))));
     };
     match route {
         Route::AppImage(target) => replace_appimage(target, &url, &expected, version),

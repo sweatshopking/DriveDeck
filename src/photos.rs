@@ -65,11 +65,7 @@ pub fn tell_once() {
 
 /// The user knows about Photos now: no notification any more.
 pub fn told() {
-    let mut s = AppSettings::load();
-    if !s.photos_told {
-        s.photos_told = true;
-        let _ = s.save();
-    }
+    let _ = AppSettings::update_if(|s| !std::mem::replace(&mut s.photos_told, true));
 }
 
 static INSTALLING: AtomicBool = AtomicBool::new(false);
@@ -107,7 +103,9 @@ fn install_quietly() -> Outcome {
         return Outcome::UpToDate;
     }
     let Ok(Some(release)) = crate::update::release_json(&api_url()) else {
-        return Outcome::Failed(crate::update::Failure::plain(crate::tr!("Couldn't ask GitHub about the new version.")));
+        return Outcome::Failed(crate::update::Failure::plain(crate::tr!(
+            "Couldn't ask GitHub about the new version."
+        )));
     };
     let target = appimage();
     if let Some(dir) = target.parent() {
