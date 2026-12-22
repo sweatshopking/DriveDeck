@@ -2168,6 +2168,8 @@ pub enum LogEvent {
     Offline(String),
     /// The client reached Microsoft again ("Successfully reached the Microsoft OneDrive Service")
     Reachable,
+    /// Microsoft told the client about a change: it's online, and it syncs that without a word when all is well
+    Signal,
     File {
         kind: &'static str,
         path: String,
@@ -2638,6 +2640,9 @@ pub fn parse_log(msg: &str) -> Option<LogEvent> {
     if msg.starts_with("Successfully reached the Microsoft OneDrive Service") {
         return Some(LogEvent::Reachable);
     }
+    if msg.starts_with("Received ") && msg.contains(" from WebSocket handler") {
+        return Some(LogEvent::Signal);
+    }
     // the client's API errors are a header ("...returned an error with the following message:")
     // and the reason on the next line; the reason replaces the header
     if let Some(detail) = msg.strip_prefix("Error Message:") {
@@ -2740,14 +2745,15 @@ pub fn icon_theme_path() -> Option<PathBuf> {
 /// Falls back to a plain tail on systems whose journalctl lacks --grep.
 pub fn journal_status_lines(unit: &str) -> Vec<String> {
     // (the network lines too: "can't reach Microsoft" and "reached it again", issue #5)
-    let pattern = "Reading configuration file: |Starting a sync|Sync with Microsoft OneDrive is complete|ERROR|Error Message:|Unable to |--resync|--reauth|requires authentication|re-authenticate|re-authorise|invalid_grant|Cannot connect to the Microsoft OneDrive Service|not reachable at this time|Successfully reached the Microsoft OneDrive Service";
+    let pattern = "Reading configuration file: |Starting a sync|Sync with Microsoft OneDrive is complete|ERROR|Error Message:|Unable to |--resync|--reauth|requires authentication|re-authenticate|re-authorise|invalid_grant|Cannot connect to the Microsoft OneDrive Service|not reachable at this time|Successfully reached the Microsoft OneDrive Service|signal.s. from WebSocket handler";
     let out = Command::new("journalctl")
         .args([
             "--user",
             "-u",
             unit,
             "-n",
-            "60",
+            // (Microsoft's signals can come twice a minute: what's between them still has to fit)
+            "200",
             "-o",
             "short-unix",
             "--no-pager",

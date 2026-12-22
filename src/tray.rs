@@ -1021,6 +1021,13 @@ fn apply_one(a: &mut Acc, when: DateTime<Local>, ev: LogEvent) {
             a.last_error = None;
         }
         LogEvent::Reachable => {}
+        // back online after waking: the client may not say "reached" until its next full round, minutes away. If this
+        // sync can't get through either, it says so again
+        LogEvent::Signal if a.log_phase == Phase::Offline => {
+            a.log_phase = Phase::UpToDate;
+            a.last_error = None;
+        }
+        LogEvent::Signal => {}
         LogEvent::NeedsResync => a.log_phase = Phase::NeedsResync,
         LogEvent::NeedsLogin => {
             a.log_phase = Phase::SignedOut;
@@ -1885,6 +1892,42 @@ mod tests {
         );
         apply_one(&mut a, now, LogEvent::Reachable);
         assert_eq!(a.status().phase, Phase::Error);
+    }
+
+    #[test]
+    fn a_signal_from_microsoft_ends_the_waiting() {
+        // the Surface, 2026-12-23: awake before its Wi-Fi, back by itself 20 s later, and "Waiting for the network" stayed
+        let offline = [
+            "Cannot connect to the Microsoft OneDrive Service - Network Connection Issue: Could not resolve hostname on handle FFFF580BA300",
+            "ERROR: Microsoft OneDrive API returned an error with the following message:",
+            "  Error Message:       Could not resolve hostname on handle FFFF580BA300",
+        ];
+        let signal = "Received 1 signal(s) from WebSocket handler (2026-Dec-23 11:39:00)";
+        let mut a = acc();
+        running(&mut a);
+        let now = Local::now();
+        let say = |a: &mut Acc, line: &str| {
+            apply_one(a, now, core::parse_log(line).expect(line));
+        };
+        for line in offline {
+            say(&mut a, line);
+        }
+        assert_eq!(a.status().phase, Phase::Offline);
+        say(&mut a, signal);
+        assert_eq!(a.status().phase, Phase::UpToDate);
+        assert_eq!(a.last_error, None);
+        // not through after all: waiting again
+        for line in offline {
+            say(&mut a, line);
+        }
+        assert_eq!(a.status().phase, Phase::Offline);
+        // it changes nothing else: not a real error, nor a sync that's going on
+        say(&mut a, "  Error Message:       Something else went wrong");
+        say(&mut a, signal);
+        assert_eq!(a.status().phase, Phase::Error);
+        a.log_phase = Phase::Syncing;
+        say(&mut a, signal);
+        assert_eq!(a.log_phase, Phase::Syncing);
     }
 
     #[test]

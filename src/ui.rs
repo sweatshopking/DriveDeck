@@ -523,6 +523,10 @@ fn log_state(unit: Option<&str>) -> LogState {
                 phase = Phase::Syncing;
                 err = None;
             }
+            Some(LogEvent::Signal) if phase == Phase::Offline => {
+                phase = Phase::UpToDate;
+                err = None;
+            }
             Some(LogEvent::NeedsResync) => phase = Phase::NeedsResync,
             Some(LogEvent::BigDelete) => phase = Phase::BigDelete,
             // a new run checks again; until it says otherwise, the old big delete no longer applies
