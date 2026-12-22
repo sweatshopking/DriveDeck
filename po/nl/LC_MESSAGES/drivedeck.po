@@ -3605,3 +3605,42 @@ msgstr "Annuleren kan nu niet: je bestanden worden veilig gekopieerd en de synch
 
 msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
 msgstr "Nog bezig met controleren: de schijf met je OneDrive-map reageert traag…"
+
+msgid "Photos"
+msgstr "Foto's"
+
+msgid "Open in Photos"
+msgstr "Openen in Foto's"
+
+msgid "Also install DriveDeck Photos"
+msgstr "Ook DriveDeck Photos installeren"
+
+msgid "A free app for the photos and videos in your OneDrive: look through them, search and edit them, all on this computer. You can also add it later in App settings."
+msgstr "Een gratis app voor de foto's en video's in je OneDrive: bekijk, doorzoek en bewerk ze, allemaal op deze computer. Je kunt de app ook later toevoegen via App-instellingen."
+
+msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit."
+msgstr "Alle foto's en video's in je OneDrive op één plek, om te bekijken, te doorzoeken en te bewerken."
+
+msgid "Install"
+msgstr "Installeren"
+
+msgid "New: DriveDeck Photos"
+msgstr "Nieuw: DriveDeck Photos"
+
+msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit. To install it, open DriveDeck's App settings."
+msgstr "Alle foto's en video's in je OneDrive op één plek, om te bekijken, te doorzoeken en te bewerken. Open de App-instellingen van DriveDeck om de app te installeren."
+
+msgid "Couldn't install DriveDeck Photos"
+msgstr "Kan DriveDeck Photos niet installeren"
+
+msgid "DriveDeck Photos is installed"
+msgstr "DriveDeck Photos is geïnstalleerd"
+
+msgid "Open it from your applications menu, or from DriveDeck's tray icon."
+msgstr "Open de app via het toepassingenmenu of via het DriveDeck-pictogram in het systeemvak."
+
+msgid "Removed. Your photos stay where they are."
+msgstr "Verwijderd. Je foto's blijven waar ze zijn."
+
+msgid "Couldn't remove it: {}"
+msgstr "Verwijderen is niet gelukt: {}"

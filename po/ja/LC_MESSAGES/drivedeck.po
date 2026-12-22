@@ -3591,3 +3591,42 @@ msgstr "現在はキャンセルできません。ファイルを安全な場所
 
 msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
 msgstr "確認中です。OneDrive フォルダーのあるドライブの応答が遅くなっています…"
+
+msgid "Photos"
+msgstr "写真"
+
+msgid "Open in Photos"
+msgstr "「写真」で開く"
+
+msgid "Also install DriveDeck Photos"
+msgstr "DriveDeck Photos もインストールする"
+
+msgid "A free app for the photos and videos in your OneDrive: look through them, search and edit them, all on this computer. You can also add it later in App settings."
+msgstr "OneDrive の写真と動画のための無料アプリです。閲覧、検索、編集がすべてこのコンピューター上でできます。あとで「アプリの設定」から追加することもできます。"
+
+msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit."
+msgstr "OneDrive のすべての写真と動画を一か所で閲覧、検索、編集できます。"
+
+msgid "Install"
+msgstr "インストール"
+
+msgid "New: DriveDeck Photos"
+msgstr "新登場: DriveDeck Photos"
+
+msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit. To install it, open DriveDeck's App settings."
+msgstr "OneDrive のすべての写真と動画を一か所で閲覧、検索、編集できます。インストールするには、DriveDeck の「アプリの設定」を開いてください。"
+
+msgid "Couldn't install DriveDeck Photos"
+msgstr "DriveDeck Photos をインストールできませんでした"
+
+msgid "DriveDeck Photos is installed"
+msgstr "DriveDeck Photos をインストールしました"
+
+msgid "Open it from your applications menu, or from DriveDeck's tray icon."
+msgstr "アプリケーションメニューか、DriveDeck のトレイアイコンから開けます。"
+
+msgid "Removed. Your photos stay where they are."
+msgstr "削除しました。写真はそのまま残っています。"
+
+msgid "Couldn't remove it: {}"
+msgstr "削除できませんでした: {}"

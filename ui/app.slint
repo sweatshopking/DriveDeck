@@ -231,6 +231,12 @@ component NavRow inherits Rectangle {
                 height: 10px;
                 background: parent.ink;
             }
+            if root.icon == 2: Image {
+                width: 16px;
+                height: 16px;
+                source: @image-url("../assets/ui/photos.svg");
+                colorize: parent.ink;
+            }
             // settings: three slider lines with their knobs
             for k[i] in [4px, 9px, 6px]: Rectangle {
                 x: 6px;
@@ -919,6 +925,17 @@ export component AppWindow inherits Window {
     callback app-pause-toggled();
     // a newer version that's out, or ""
     in property <string> app-update;
+    // DriveDeck Photos (photos.rs): installed; not, but there to install; and the tick at the first account
+    in property <bool> photos-here;
+    in property <bool> photos-offer;
+    in-out property <bool> photos-wanted: true;
+    in property <bool> photos-busy;
+    in property <bool> photos-removable;
+    in property <string> photos-msg;
+    callback photos-open();
+    callback photos-open-folder();
+    callback photos-install();
+    callback photos-remove();
     callback app-get-update();
     callback app-add-to-menu();
     callback open-url(string);
@@ -1067,6 +1084,13 @@ export component AppWindow inherits Window {
                 }
                 Rectangle {
                     vertical-stretch: 1;
+                }
+                if root.photos-here: NavRow {
+                    text: @tr("Photos");
+                    icon: 2;
+                    clicked => {
+                        root.photos-open();
+                    }
                 }
                 NavRow {
                     text: @tr("App settings");
@@ -1327,6 +1351,12 @@ export component AppWindow inherits Window {
                                                 text: @tr("Open");
                                                 clicked => {
                                                     root.open-folder();
+                                                }
+                                            }
+                                            if root.photos-here: Button {
+                                                text: @tr("Open in Photos");
+                                                clicked => {
+                                                    root.photos-open-folder();
                                                 }
                                             }
                                             Button {
@@ -2556,6 +2586,21 @@ export component AppWindow inherits Window {
                                 }
                             }
                         }
+                        // the companion app, asked once: with the first account
+                        if root.add-mode == 1 && root.accounts.length == 0 && root.photos-offer: Card {
+                            VerticalLayout {
+                                padding: 14px;
+                                spacing: 6px;
+                                CheckBox {
+                                    text: @tr("Also install DriveDeck Photos");
+                                    checked <=> root.photos-wanted;
+                                    enabled: !root.add-busy;
+                                }
+                                Hint {
+                                    text: @tr("A free app for the photos and videos in your OneDrive: look through them, search and edit them, all on this computer. You can also add it later in App settings.");
+                                }
+                            }
+                        }
                         HorizontalLayout {
                             spacing: 8px;
                             alignment: start;
@@ -2747,6 +2792,45 @@ export component AppWindow inherits Window {
                             }
                             if root.app-msg != "": Hint {
                                 text: root.app-msg;
+                            }
+                        }
+                    }
+                    if root.photos-here || root.photos-offer: Card {
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 8px;
+                            Heading {
+                                text: "DriveDeck Photos";
+                            }
+                            Hint {
+                                text: @tr("All the photos and videos in your OneDrive in one place, to look through, search and edit.");
+                            }
+                            HorizontalLayout {
+                                alignment: start;
+                                spacing: 8px;
+                                if root.photos-here: Button {
+                                    text: @tr("Open Photos");
+                                    clicked => {
+                                        root.photos-open();
+                                    }
+                                }
+                                if !root.photos-here: Button {
+                                    text: root.photos-busy ? @tr("Installing…") : @tr("Install");
+                                    primary: true;
+                                    enabled: !root.photos-busy;
+                                    clicked => {
+                                        root.photos-install();
+                                    }
+                                }
+                                if root.photos-here && root.photos-removable: Button {
+                                    text: @tr("Remove");
+                                    clicked => {
+                                        root.photos-remove();
+                                    }
+                                }
+                            }
+                            if root.photos-msg != "": Hint {
+                                text: root.photos-msg;
                             }
                         }
                     }
@@ -3700,6 +3784,9 @@ component FileList inherits Rectangle {
     property <length> row-h: 50px;
     callback open(int);
     callback reveal(int);
+    // pictures and videos can be opened in DriveDeck Photos, where it's installed
+    in property <bool> photos-here;
+    callback open-photos(int);
     forward-focus: keys;
     border-radius: 10px;
     background: Theme.card;
@@ -3732,6 +3819,35 @@ component FileList inherits Rectangle {
                     root.current = i;
                     keys.focus();
                     root.open(i);
+                }
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.down && e.button == PointerEventButton.right) {
+                        root.current = i;
+                        row-menu.show({ x: self.mouse-x, y: self.mouse-y });
+                    }
+                }
+            }
+            row-menu := ContextMenuArea {
+                enabled: false; // shown by the right click above
+                Menu {
+                    if row.can-open: MenuItem {
+                        title: @tr("Open");
+                        activated => {
+                            root.open(i);
+                        }
+                    }
+                    if row.can-open && root.photos-here && (row.kind == 6 || row.kind == 7): MenuItem {
+                        title: @tr("Open in Photos");
+                        activated => {
+                            root.open-photos(i);
+                        }
+                    }
+                    MenuItem {
+                        title: @tr("Show in folder");
+                        activated => {
+                            root.reveal(i);
+                        }
+                    }
                 }
             }
             HorizontalLayout {
@@ -3890,6 +4006,8 @@ export component PopupPanel inherits Window {
     callback open-file(bool, int); // transfer list?, row
     callback reveal-file(bool, int);
     callback open-folder(int); // account index
+    in property <bool> photos-here; // DriveDeck Photos is installed
+    callback open-photos(int); // a row of `recent`, or -1: just open it
     callback view-online(int, int); // account, page: 0 website, 1 recycle bin, 2 restore
     callback filter-changed();
 
@@ -4137,11 +4255,25 @@ export component PopupPanel inherits Window {
                     reveal(i) => {
                         root.reveal-file(false, i);
                     }
+                    photos-here: root.photos-here;
+                    open-photos(i) => {
+                        root.open-photos(i);
+                    }
                 }
 
                 // ---- footer
                 btns := HorizontalLayout {
                     spacing: 8px;
+                    // (no words: three buttons with words don't fit in every language)
+                    if root.photos-here: Button {
+                        icon: @image-url("../assets/ui/photos.svg");
+                        colorize-icon: true;
+                        horizontal-stretch: 0;
+                        accessible-label: @tr("Open Photos");
+                        clicked => {
+                            root.open-photos(-1);
+                        }
+                    }
                     folder-btn := Button {
                         text: @tr("Open folder");
                         icon: @image-url("../assets/ui/folder.svg");

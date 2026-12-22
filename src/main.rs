@@ -25,6 +25,7 @@ mod i18n;
 // tr! is drivedeck-core's (shared with DriveDeck Photos); crate::tr! keeps working
 use drivedeck_core::tr;
 mod localfolders;
+mod photos;
 mod popup;
 mod rename;
 mod runner;

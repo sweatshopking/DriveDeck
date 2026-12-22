@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=DriveDeck Photos
+GenericName=Photo Library
+Comment=See, find and edit the photos and videos you keep in the cloud
+Exec=drivedeck-photos %f
+Icon=drivedeck-photos
+Terminal=false
+Categories=Graphics;Photography;Viewer;
+Keywords=photos;pictures;videos;gallery;album;onedrive;drivedeck;
+StartupNotify=true
+StartupWMClass=drivedeck-photos

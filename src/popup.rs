@@ -28,6 +28,8 @@ struct Data {
     settings: AppSettings,
     /// per account, as in `infos`
     files: Vec<(Vec<FileActivity>, Vec<Transfer>)>,
+    /// DriveDeck Photos is installed
+    photos: bool,
 }
 
 fn read_data() -> Data {
@@ -45,6 +47,7 @@ fn read_data() -> Data {
         statuses: snap.statuses,
         settings: snap.settings,
         files,
+        photos: core::photos_app().is_some(),
     }
 }
 
@@ -173,6 +176,7 @@ fn apply(ui: &PopupPanel, data: Data) {
         let mut st = st.borrow_mut();
         let Some(st) = st.as_mut() else { return };
         let many = data.infos.len() > 1;
+        ui.set_photos_here(data.photos);
 
         // accounts
         let accounts: Vec<PanelAccount> = data
@@ -1113,6 +1117,7 @@ pub fn run(at: Option<(i32, i32)>) {
                 statuses: Vec::new(),
                 settings: AppSettings::default(),
                 files: Vec::new(),
+                photos: false,
             },
             transfers: Vec::new(),
             recent: Vec::new(),
@@ -1257,6 +1262,21 @@ pub fn run(at: Option<(i32, i32)>) {
     };
     ui.on_open_file(move |t, i| act(t, i, false));
     ui.on_reveal_file(move |t, i| act(t, i, true));
+    ui.on_open_photos(|i| {
+        let found = with_state(|s| {
+            let row = s.recent.get(usize::try_from(i).ok()?)?;
+            let info = s.data.infos.get(row.account)?;
+            // (as open_row: only a file that's still inside the sync folder)
+            let p = file_path(info, &row.path)?;
+            let real = p.canonicalize().ok()?;
+            let inside = real.starts_with(info.sync_dir.canonicalize().ok()?);
+            (inside && !row.deleted).then_some(p)
+        })
+        .flatten();
+        if i < 0 || found.is_some() {
+            launch(move || crate::photos::open(found.as_deref()));
+        }
+    });
     // a file that didn't sync: shown in its folder (it may be the one being edited elsewhere)
     ui.on_reveal_blocked(|i| {
         let found = with_state(|s| {

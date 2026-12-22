@@ -3592,3 +3592,42 @@ msgstr "Şu anda iptal edilemez: dosyalarınız güvenli bir yere kopyalanıyor 
 
 msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
 msgstr "Hâlâ denetleniyor: OneDrive klasörünüzün bulunduğu sürücü yavaş yanıt veriyor…"
+
+msgid "Photos"
+msgstr "Fotoğraflar"
+
+msgid "Open in Photos"
+msgstr "Fotoğraflar’da aç"
+
+msgid "Also install DriveDeck Photos"
+msgstr "DriveDeck Photos’u da yükle"
+
+msgid "A free app for the photos and videos in your OneDrive: look through them, search and edit them, all on this computer. You can also add it later in App settings."
+msgstr "OneDrive’ınızdaki fotoğraf ve videolar için ücretsiz bir uygulama: hepsine bu bilgisayarda göz atın, arayın ve düzenleyin. Daha sonra Uygulama ayarları’ndan da ekleyebilirsiniz."
+
+msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit."
+msgstr "OneDrive’ınızdaki tüm fotoğraf ve videolar tek yerde: göz atın, arayın ve düzenleyin."
+
+msgid "Install"
+msgstr "Yükle"
+
+msgid "New: DriveDeck Photos"
+msgstr "Yeni: DriveDeck Photos"
+
+msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit. To install it, open DriveDeck's App settings."
+msgstr "OneDrive’ınızdaki tüm fotoğraf ve videolar tek yerde: göz atın, arayın ve düzenleyin. Yüklemek için DriveDeck’in Uygulama ayarları’nı açın."
+
+msgid "Couldn't install DriveDeck Photos"
+msgstr "DriveDeck Photos yüklenemedi"
+
+msgid "DriveDeck Photos is installed"
+msgstr "DriveDeck Photos yüklendi"
+
+msgid "Open it from your applications menu, or from DriveDeck's tray icon."
+msgstr "Uygulamalar menüsünden veya DriveDeck’in tepsi simgesinden açabilirsiniz."
+
+msgid "Removed. Your photos stay where they are."
+msgstr "Kaldırıldı. Fotoğraflarınız oldukları yerde duruyor."
+
+msgid "Couldn't remove it: {}"
+msgstr "Kaldırılamadı: {}"

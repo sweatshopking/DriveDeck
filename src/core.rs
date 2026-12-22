@@ -645,6 +645,9 @@ pub struct AppSettings {
     /// The newest OneDrive Client for Linux release the user was already told about
     #[serde(skip_serializing_if = "Option::is_none")]
     pub client_update_notified: Option<String>,
+    /// The user was told about DriveDeck Photos (photos.rs), or asked while setting up
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub photos_told: bool,
     /// Sync services started outside this app (see OutsideStart) the user chose to leave as they are
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub outside_start_kept: Vec<String>,
@@ -3567,8 +3570,16 @@ pub fn open_path(p: &Path) {
 /// connected) is not handed to the file manager: KDE's helper would answer with an error window of its own, with no app icon
 /// (the generic Wayland "W") and no word about why. Say so with a notification instead. True when it was opened.
 pub fn open_sync_dir(p: &Path) -> bool {
-    if p.is_dir() {
+    let there = sync_dir_there(p);
+    if there {
         open_path(p);
+    }
+    there
+}
+
+/// Whether an account's synced folder is there; a notification says so when it isn't.
+pub fn sync_dir_there(p: &Path) -> bool {
+    if p.is_dir() {
         return true;
     }
     crate::share::notify(

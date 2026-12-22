@@ -3617,3 +3617,42 @@ msgstr "Сейчас отменить нельзя: ваши файлы копи
 
 msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
 msgstr "Проверка продолжается: диск с вашей папкой OneDrive медленно отвечает…"
+
+msgid "Photos"
+msgstr "Фото"
+
+msgid "Open in Photos"
+msgstr "Открыть в «Фото»"
+
+msgid "Also install DriveDeck Photos"
+msgstr "Также установить DriveDeck Photos"
+
+msgid "A free app for the photos and videos in your OneDrive: look through them, search and edit them, all on this computer. You can also add it later in App settings."
+msgstr "Бесплатное приложение для фотографий и видео в вашем OneDrive: просмотр, поиск и правка — всё на этом компьютере. Его можно добавить и позже в настройках приложения."
+
+msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit."
+msgstr "Все фотографии и видео из вашего OneDrive в одном месте: просмотр, поиск и правка."
+
+msgid "Install"
+msgstr "Установить"
+
+msgid "New: DriveDeck Photos"
+msgstr "Новинка: DriveDeck Photos"
+
+msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit. To install it, open DriveDeck's App settings."
+msgstr "Все фотографии и видео из вашего OneDrive в одном месте: просмотр, поиск и правка. Чтобы установить, откройте настройки приложения DriveDeck."
+
+msgid "Couldn't install DriveDeck Photos"
+msgstr "Не удалось установить DriveDeck Photos"
+
+msgid "DriveDeck Photos is installed"
+msgstr "DriveDeck Photos установлено"
+
+msgid "Open it from your applications menu, or from DriveDeck's tray icon."
+msgstr "Откройте его из меню приложений или через значок DriveDeck в области уведомлений."
+
+msgid "Removed. Your photos stay where they are."
+msgstr "Удалено. Ваши фотографии остались на месте."
+
+msgid "Couldn't remove it: {}"
+msgstr "Не удалось удалить: {}"

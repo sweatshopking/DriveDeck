@@ -583,14 +583,12 @@ impl ksni::Tray for Tray {
             }
         }
         // (only for those who have it: it's its own, optional app)
-        if let Some(photos) = core::photos_app() {
+        if core::photos_app().is_some() {
             m.push(
                 StandardItem {
                     label: crate::tr!("Open Photos"),
                     icon_name: "drivedeck-photos".into(),
-                    activate: Box::new(move |_: &mut Self| {
-                        core::run_detached(&photos.to_string_lossy(), &[]);
-                    }),
+                    activate: Box::new(|_: &mut Self| crate::photos::open(None)),
                     ..Default::default()
                 }
                 .into(),
@@ -1700,6 +1698,7 @@ fn check_storage() {
 /// Looks for a newer version; shows it in the menu, and tells the user once per version.
 fn check_for_update(handle: &ksni::blocking::Handle<Tray>) {
     check_for_client_update();
+    crate::photos::tell_once();
     let latest = match crate::update::latest_version() {
         Ok(Some(v)) => v,
         // nothing to offer: forget any version offered before, and look again tomorrow

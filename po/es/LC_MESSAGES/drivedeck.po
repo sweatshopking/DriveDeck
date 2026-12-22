@@ -3605,3 +3605,42 @@ msgstr "Ahora no se puede cancelar: tus archivos se están copiando a un lugar s
 
 msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
 msgstr "Todavía comprobando: la unidad con tu carpeta de OneDrive tarda en responder…"
+
+msgid "Photos"
+msgstr "Fotos"
+
+msgid "Open in Photos"
+msgstr "Abrir en Fotos"
+
+msgid "Also install DriveDeck Photos"
+msgstr "Instalar también DriveDeck Photos"
+
+msgid "A free app for the photos and videos in your OneDrive: look through them, search and edit them, all on this computer. You can also add it later in App settings."
+msgstr "Una aplicación gratuita para las fotos y los vídeos de su OneDrive: véalos, búsquelos y edítelos, todo en este equipo. También puede añadirla más tarde en Ajustes de la aplicación."
+
+msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit."
+msgstr "Todas las fotos y los vídeos de su OneDrive en un solo lugar, para verlos, buscarlos y editarlos."
+
+msgid "Install"
+msgstr "Instalar"
+
+msgid "New: DriveDeck Photos"
+msgstr "Novedad: DriveDeck Photos"
+
+msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit. To install it, open DriveDeck's App settings."
+msgstr "Todas las fotos y los vídeos de su OneDrive en un solo lugar, para verlos, buscarlos y editarlos. Para instalarla, abra los Ajustes de la aplicación de DriveDeck."
+
+msgid "Couldn't install DriveDeck Photos"
+msgstr "No se pudo instalar DriveDeck Photos"
+
+msgid "DriveDeck Photos is installed"
+msgstr "DriveDeck Photos está instalada"
+
+msgid "Open it from your applications menu, or from DriveDeck's tray icon."
+msgstr "Ábrala desde el menú de aplicaciones o desde el icono de DriveDeck en la bandeja."
+
+msgid "Removed. Your photos stay where they are."
+msgstr "Eliminada. Sus fotos se quedan donde están."
+
+msgid "Couldn't remove it: {}"
+msgstr "No se pudo eliminar: {}"

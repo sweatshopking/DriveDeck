@@ -6098,6 +6098,14 @@ fn add_create_ready(ctx: &Shared) {
         )));
         return;
     };
+    // the first account: Photos was asked about on this page
+    if mode == 1 && ctx.borrow().accounts.is_empty() && ui.get_photos_offer() {
+        if ui.get_photos_wanted() {
+            install_photos(ctx);
+        } else {
+            crate::photos::told();
+        }
+    }
     let index = {
         let mut c = ctx.borrow_mut();
         c.accounts.push(acc.clone());
@@ -6202,6 +6210,50 @@ fn prepare_app_page(ctx: &Shared) {
     ui.set_app_client_chosen(settings.client_path.is_some());
     ui.set_app_client_msg(ss(""));
     show_app_client(ctx);
+    show_photos(ctx);
+}
+
+/// DriveDeck Photos: here, or there to install (nothing about it shows otherwise).
+fn show_photos(ctx: &Shared) {
+    let ui = ctx.borrow().ui();
+    let here = core::photos_app().is_some();
+    ui.set_photos_here(here);
+    ui.set_photos_removable(crate::photos::removable());
+    let shown = ui.get_current() == -2 || ctx.borrow().accounts.is_empty();
+    if here {
+        ui.set_photos_offer(false);
+    } else if shown {
+        // (App settings and the first account's page: only those show it)
+        bg(crate::photos::on_offer, |ctx, offer| {
+            let ui = ctx.borrow().ui();
+            if !ui.get_photos_here() {
+                ui.set_photos_offer(offer);
+            }
+        });
+    }
+}
+
+fn install_photos(ctx: &Shared) {
+    let ui = ctx.borrow().ui();
+    if ui.get_photos_busy() {
+        return;
+    }
+    ui.set_photos_busy(true);
+    ui.set_photos_msg(ss(""));
+    crate::photos::told();
+    bg(crate::photos::install, |ctx, _| {
+        ctx.borrow().ui().set_photos_busy(false);
+        show_photos(ctx);
+    });
+}
+
+fn remove_photos(ctx: &Shared) {
+    let ui = ctx.borrow().ui();
+    ui.set_photos_msg(ss(match crate::photos::remove() {
+        Ok(()) => crate::tr!("Removed. Your photos stay where they are."),
+        Err(e) => crate::tr!("Couldn't remove it: {}", e),
+    }));
+    show_photos(ctx);
 }
 
 /// The About card's "Sync engine" line (which client, which version, chosen or found).
@@ -7184,6 +7236,7 @@ pub fn run(account: Option<String>) {
     show_outside_starts();
     show_watch_limit();
     check_client();
+    show_photos(&ctx);
     let initial_account = account.clone();
     let start_tray_after_load = recovery_error.is_none();
     bg(take_snapshot, move |ctx, snap| {
@@ -7432,6 +7485,16 @@ pub fn run(account: Option<String>) {
         }
     });
     on!(on_app_add_to_menu, |c| add_to_menu(c));
+    on!(on_photos_open, |_c| crate::photos::open(None));
+    on!(on_photos_open_folder, |c| {
+        if let Some(a) = current(c)
+            && core::sync_dir_there(&a.sync_dir)
+        {
+            crate::photos::open(Some(&a.sync_dir));
+        }
+    });
+    on!(on_photos_install, |c| install_photos(c));
+    on!(on_photos_remove, |c| remove_photos(c));
     on!(on_app_doctor_check, |c| run_doctor(c, String::new()));
     on!(on_app_doctor_keep_dates, |c| {
         c.borrow().ui().set_app_doctor_busy(true);

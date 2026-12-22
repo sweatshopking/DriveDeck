@@ -3593,3 +3593,42 @@ msgstr "지금은 취소할 수 없습니다. 파일을 안전한 곳에 복사�
 
 msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
 msgstr "아직 확인 중: OneDrive 폴더가 있는 드라이브의 응답이 느립니다…"
+
+msgid "Photos"
+msgstr "사진"
+
+msgid "Open in Photos"
+msgstr "사진에서 열기"
+
+msgid "Also install DriveDeck Photos"
+msgstr "DriveDeck Photos도 설치"
+
+msgid "A free app for the photos and videos in your OneDrive: look through them, search and edit them, all on this computer. You can also add it later in App settings."
+msgstr "OneDrive의 사진과 동영상을 위한 무료 앱입니다. 이 컴퓨터에서 바로 보고, 검색하고, 편집할 수 있습니다. 나중에 앱 설정에서 추가할 수도 있습니다."
+
+msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit."
+msgstr "OneDrive의 모든 사진과 동영상을 한곳에서 보고, 검색하고, 편집할 수 있습니다."
+
+msgid "Install"
+msgstr "설치"
+
+msgid "New: DriveDeck Photos"
+msgstr "새 소식: DriveDeck Photos"
+
+msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit. To install it, open DriveDeck's App settings."
+msgstr "OneDrive의 모든 사진과 동영상을 한곳에서 보고, 검색하고, 편집할 수 있습니다. 설치하려면 DriveDeck의 앱 설정을 여세요."
+
+msgid "Couldn't install DriveDeck Photos"
+msgstr "DriveDeck Photos를 설치하지 못했습니다"
+
+msgid "DriveDeck Photos is installed"
+msgstr "DriveDeck Photos가 설치되었습니다"
+
+msgid "Open it from your applications menu, or from DriveDeck's tray icon."
+msgstr "애플리케이션 메뉴나 DriveDeck 트레이 아이콘에서 열 수 있습니다."
+
+msgid "Removed. Your photos stay where they are."
+msgstr "제거했습니다. 사진은 그대로 남아 있습니다."
+
+msgid "Couldn't remove it: {}"
+msgstr "제거하지 못했습니다: {}"

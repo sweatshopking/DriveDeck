@@ -127,7 +127,7 @@ fn important_notes(body: &str) -> String {
     }
 }
 
-fn release_json(url: &str) -> Result<Option<serde_json::Value>, ()> {
+pub(crate) fn release_json(url: &str) -> Result<Option<serde_json::Value>, ()> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(15)))
         .http_status_as_error(false)
@@ -289,56 +289,117 @@ pub fn install_latest() -> Outcome {
             return Outcome::Failed(crate::tr!("Couldn't ask GitHub about the new version."));
         }
     };
-    let Some(version) = release["tag_name"]
-        .as_str()
-        .and_then(parse)
-        .map(|(a, b, c)| format!("{a}.{b}.{c}"))
-    else {
+    let Some(version) = release_version(&release) else {
         return Outcome::Failed(crate::tr!("Couldn't ask GitHub about the new version."));
     };
     if !is_newer(&version, env!("CARGO_PKG_VERSION")) {
         return Outcome::UpToDate;
     }
-    let assets = assets(&release);
+    put_in_place(&route, &release, &version, &DRIVEDECK).unwrap_or_else(|| {
+        open_page();
+        Outcome::OpenedPage
+    })
+}
+
+/// "1.8.0", from the release's tag
+fn release_version(release: &serde_json::Value) -> Option<String> {
+    release["tag_name"]
+        .as_str()
+        .and_then(parse)
+        .map(|(a, b, c)| format!("{a}.{b}.{c}"))
+}
+
+/// What a release's files are called: "DriveDeck-1.5.0-x86_64.AppImage", "drivedeck_1.5.0_amd64.deb"
+struct Names {
+    appimage: &'static str,
+    package: &'static str,
+}
+const DRIVEDECK: Names = Names {
+    appimage: "DriveDeck",
+    package: crate::core::APP_ID,
+};
+const PHOTOS: Names = Names {
+    appimage: "DriveDeck-Photos",
+    package: "drivedeck-photos",
+};
+
+/// The release's file for this route: its name and address, and the address of the checksums.
+fn file_for(
+    route: &Route,
+    release: &serde_json::Value,
+    version: &str,
+    names: &Names,
+) -> Option<(String, String, String)> {
+    let assets = assets(release);
     let arch = std::env::consts::ARCH;
-    let wanted = match &route {
-        Route::AppImage(_) => asset_name_appimage(&version, arch),
-        Route::Package { asset, .. } => package_name(&assets, *asset, &version, arch),
-    };
-    let (Some(name), Some(sums_url)) = (
-        wanted,
+    let name = match route {
+        Route::AppImage(_) => asset_name_appimage(names, version, arch),
+        Route::Package { asset, .. } => package_name(names, &assets, *asset, version, arch),
+    }?;
+    let address = |wanted: &str| {
         assets
             .iter()
-            .find(|(n, _)| n == "SHA256SUMS.txt")
-            .map(|(_, u)| u.clone()),
-    ) else {
-        open_page();
-        return Outcome::OpenedPage;
+            .find(|(n, _)| n == wanted)
+            .map(|(_, u)| u.clone())
     };
-    let Some(url) = assets
-        .iter()
-        .find(|(n, _)| *n == name)
-        .map(|(_, u)| u.clone())
-    else {
-        open_page();
-        return Outcome::OpenedPage;
-    };
+    let (url, sums) = (address(&name)?, address("SHA256SUMS.txt")?);
+    Some((name, url, sums))
+}
+
+/// Downloads the right file of a release, checks it and puts it in place. None: the release has
+/// none for this computer, or there's no writing where it should go.
+fn put_in_place(
+    route: &Route,
+    release: &serde_json::Value,
+    version: &str,
+    names: &Names,
+) -> Option<Outcome> {
+    let (name, url, sums_url) = file_for(route, release, version, names)?;
     let sums = match download_text(&sums_url) {
         Ok(t) => t,
-        Err(e) => return Outcome::Failed(e),
+        Err(e) => return Some(Outcome::Failed(e)),
     };
     let Some(expected) = sum_for(&sums, &name) else {
-        return Outcome::Failed(crate::tr!(
+        return Some(Outcome::Failed(crate::tr!(
             "The release doesn't list a checksum for {}, so it wasn't installed.",
             name
-        ));
+        )));
     };
     match route {
-        Route::AppImage(target) => replace_appimage(&target, &url, &expected, &version),
-        Route::Package { install, .. } => {
-            install_package(install, &url, &name, &expected, &version)
-        }
+        Route::AppImage(target) => replace_appimage(target, &url, &expected, version),
+        Route::Package { install, .. } => Some(install_package(
+            install.clone(),
+            &url,
+            &name,
+            &expected,
+            version,
+        )),
     }
+}
+
+// ---------------------------------------------------------------- DriveDeck Photos (photos.rs)
+
+/// How Photos gets here: the way this app came (a package with a package), else as an AppImage
+/// at `appimage`, which needs no password and keeps itself up to date.
+fn photos_route(appimage: &Path, own: Option<Route>) -> Route {
+    match own {
+        Some(r @ Route::Package { .. }) => r,
+        _ => Route::AppImage(appimage.to_path_buf()),
+    }
+}
+
+/// Whether this release of Photos can be installed on this computer
+pub fn photos_fits(release: &serde_json::Value, appimage: &Path) -> bool {
+    let route = photos_route(appimage, route());
+    release_version(release).is_some_and(|v| file_for(&route, release, &v, &PHOTOS).is_some())
+}
+
+/// Installs that release; blocking.
+pub fn install_photos(release: &serde_json::Value, appimage: &Path) -> Outcome {
+    let route = photos_route(appimage, route());
+    release_version(release)
+        .and_then(|v| put_in_place(&route, release, &v, &PHOTOS))
+        .unwrap_or(Outcome::OpenedPage)
 }
 
 /// How this copy was installed decides how it's updated
@@ -397,12 +458,14 @@ fn assets(release: &serde_json::Value) -> Vec<(String, String)> {
         .unwrap_or_default()
 }
 
-fn asset_name_appimage(version: &str, arch: &str) -> Option<String> {
-    matches!(arch, "x86_64" | "aarch64").then(|| format!("DriveDeck-{version}-{arch}.AppImage"))
+fn asset_name_appimage(names: &Names, version: &str, arch: &str) -> Option<String> {
+    matches!(arch, "x86_64" | "aarch64")
+        .then(|| format!("{}-{version}-{arch}.AppImage", names.appimage))
 }
 
 /// drivedeck_1.5.0_amd64.deb; drivedeck-1.5.0-<release>.x86_64.rpm (the release number can change)
 fn package_name(
+    names: &Names,
     assets: &[(String, String)],
     asset: Asset,
     version: &str,
@@ -415,11 +478,11 @@ fn package_name(
                 "aarch64" => "arm64",
                 _ => return None,
             };
-            Some(format!("{}_{version}_{a}.deb", crate::core::APP_ID))
+            Some(format!("{}_{version}_{a}.deb", names.package))
         }
         Asset::Rpm => {
             let (pre, post) = (
-                format!("{}-{version}-", crate::core::APP_ID),
+                format!("{}-{version}-", names.package),
                 format!(".{arch}.rpm"),
             );
             assets
@@ -514,11 +577,8 @@ fn sha256_of(path: &Path) -> Option<String> {
 
 /// Downloads next to the AppImage, then swaps it in with one rename: the running copy keeps
 /// its (old) file, and the tray notices the new one and restarts on it.
-fn replace_appimage(target: &Path, url: &str, expected: &str, version: &str) -> Outcome {
-    let Some(dir) = target.parent() else {
-        open_page();
-        return Outcome::OpenedPage;
-    };
+fn replace_appimage(target: &Path, url: &str, expected: &str, version: &str) -> Option<Outcome> {
+    let dir = target.parent()?;
     let tmp = dir.join(format!(
         ".{}.update-{}",
         crate::core::APP_ID,
@@ -530,23 +590,22 @@ fn replace_appimage(target: &Path, url: &str, expected: &str, version: &str) -> 
         .create_new(true)
         .open(&tmp);
     if probe.is_err() && !tmp.exists() {
-        open_page();
-        return Outcome::OpenedPage;
+        return None;
     }
     drop(probe);
     if let Err(e) = download_checked(url, &tmp, expected) {
-        return Outcome::Failed(e);
+        return Some(Outcome::Failed(e));
     }
     use std::os::unix::fs::PermissionsExt;
     let done = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755))
         .and_then(|_| std::fs::rename(&tmp, target));
-    match done {
+    Some(match done {
         Ok(()) => Outcome::Updated(version.to_string()),
         Err(e) => {
             let _ = std::fs::remove_file(&tmp);
             Outcome::Failed(crate::tr!("Couldn't put the new version in place: {}", e))
         }
-    }
+    })
 }
 
 /// Downloads the package to our private folder and installs it with the system's package
@@ -599,19 +658,67 @@ mod tests {
         .map(|n| (n.to_string(), format!("https://example/{n}")))
         .collect();
         assert_eq!(
-            asset_name_appimage("1.5.0", "x86_64").as_deref(),
+            asset_name_appimage(&DRIVEDECK, "1.5.0", "x86_64").as_deref(),
             Some("DriveDeck-1.5.0-x86_64.AppImage")
         );
-        assert_eq!(asset_name_appimage("1.5.0", "riscv64"), None);
+        assert_eq!(asset_name_appimage(&DRIVEDECK, "1.5.0", "riscv64"), None);
         assert_eq!(
-            package_name(&assets, Asset::Deb, "1.5.0", "x86_64").as_deref(),
+            package_name(&DRIVEDECK, &assets, Asset::Deb, "1.5.0", "x86_64").as_deref(),
             Some("drivedeck_1.5.0_amd64.deb")
         );
         assert_eq!(
-            package_name(&assets, Asset::Rpm, "1.5.0", "x86_64").as_deref(),
+            package_name(&DRIVEDECK, &assets, Asset::Rpm, "1.5.0", "x86_64").as_deref(),
             Some("drivedeck-1.5.0-1.x86_64.rpm")
         );
-        assert_eq!(package_name(&assets, Asset::Rpm, "1.5.1", "x86_64"), None);
+        assert_eq!(
+            package_name(&DRIVEDECK, &assets, Asset::Rpm, "1.5.1", "x86_64"),
+            None
+        );
+    }
+
+    #[test]
+    fn photos_comes_the_way_this_app_did() {
+        let here = Path::new("/home/x/Applications/DriveDeck-Photos.AppImage");
+        let deb = Route::Package {
+            asset: Asset::Deb,
+            install: vec![],
+        };
+        let arch = std::env::consts::ARCH;
+        let release = |files: &[String]| {
+            serde_json::json!({"tag_name": "v0.1.0", "assets": files.iter()
+                .map(|n| serde_json::json!({"name": n, "browser_download_url": format!("https://e/{n}")}))
+                .collect::<Vec<_>>()})
+        };
+        let image = format!("DriveDeck-Photos-0.1.0-{arch}.AppImage");
+        // built by hand, from the AUR, or an AppImage itself: an AppImage of its own, and never
+        // in this app's place
+        let own = Route::AppImage("/home/x/Applications/DriveDeck.AppImage".into());
+        for own in [None, Some(own)] {
+            assert_eq!(photos_route(here, own), Route::AppImage(here.into()));
+        }
+        assert_eq!(
+            photos_route(
+                here,
+                Some(Route::Package {
+                    asset: Asset::Deb,
+                    install: vec![]
+                })
+            ),
+            deb
+        );
+        let r = release(&[image.clone(), "SHA256SUMS.txt".into()]);
+        let to = Route::AppImage(here.into());
+        assert_eq!(file_for(&to, &r, "0.1.0", &PHOTOS).unwrap().0, image);
+        assert!(file_for(&deb, &r, "0.1.0", &PHOTOS).is_none(), "no .deb");
+        assert!(
+            file_for(&to, &r, "0.1.0", &DRIVEDECK).is_none(),
+            "not DriveDeck's file"
+        );
+        let r = release(&[image]);
+        assert!(
+            file_for(&to, &r, "0.1.0", &PHOTOS).is_none(),
+            "no checksums"
+        );
     }
 
     #[test]
