@@ -1320,8 +1320,6 @@ fn decide(input: &AccountObservation) -> TrayAction {
     {
         // (started again as after any other absence, on the next round)
         DriveAction::SetHold
-    } else if input.drive_held && !input.drive_guarded && !blocked {
-        DriveAction::ClearHold
     } else if input.drive_held && !blocked && input.active {
         // (it runs again, also where it's about to be stopped for a schedule or a metered network: that stop is ours,
         // and must not look like the user's while the hold is on)
@@ -1329,13 +1327,25 @@ fn decide(input: &AccountObservation) -> TrayAction {
     } else if input.drive_held && !blocked && input.sync_allowed {
         if !input.signed_in || input.failed_since_drive_start {
             DriveAction::ClearHold
+        } else if !input.drive_guarded {
+            // (on no removable drive any more: it's started all the same, and then the hold goes)
+            match input.retry_drive_due {
+                true => DriveAction::Start,
+                false => DriveAction::None,
+            }
         } else if input.drive_stop == DriveStop::User {
-            DriveAction::None
+            // (it ran since the drive is back, and was stopped then: it stays so, but a schedule has it again)
+            match input.schedule_managed || input.pause_configured {
+                true => DriveAction::ClearHold,
+                false => DriveAction::None,
+            }
         } else if input.retry_drive_due && input.drive_stop != DriveStop::Unknown {
             DriveAction::Start
         } else {
             DriveAction::None
         }
+    } else if input.drive_held && !blocked && !input.drive_guarded {
+        DriveAction::ClearHold
     } else {
         DriveAction::None
     };
@@ -1393,14 +1403,17 @@ fn decide(input: &AccountObservation) -> TrayAction {
 }
 
 /// Remembers which drive the account's folder is on, to know it again at another place.
-fn note_drive(info: &core::AccountInfo, seen: &str) {
+/// Says whether that's done (or there's no drive to know).
+fn note_drive(info: &core::AccountInfo, seen: &str) -> bool {
     let Some(point) = core::drive_guard_of(info) else {
-        return;
+        return true;
     };
-    if let Some(which) = crate::driveguard::which_drive(&point, &crate::driveguard::mounts())
-        && which != seen
-    {
-        let _ = AppSettings::update(|s| s.prefs_mut(&info.confdir).drive_seen = which);
+    match crate::driveguard::which_drive(&point, &crate::driveguard::mounts()) {
+        Some(which) if which == seen => true,
+        Some(which) => {
+            AppSettings::update(|s| s.prefs_mut(&info.confdir).drive_seen = which).is_ok()
+        }
+        None => false,
     }
 }
 
@@ -1550,12 +1563,16 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                 let mounted = mount.and_then(|m| m.active_enter_monotonic);
                 let there = mount.is_some_and(|m| m.active);
                 // which drive that is, once for each time it's mounted
-                if st.active && drive_present && drives_noted.get(unit) != Some(&mounted) {
+                if st.active
+                    && drive_present
+                    && drives_noted.get(unit) != Some(&mounted)
+                    && note_drive(i, &prefs.drive_seen)
+                {
                     drives_noted.insert(unit.to_string(), mounted);
-                    note_drive(i, &prefs.drive_seen);
                 }
                 let blinked = drive_blinked(&mut seen_running, unit, &st, mounted, there);
-                let drive_stop = if drive_mount.is_some() {
+                // (read a moment before the drive was back: not to be judged by yet)
+                let drive_stop = if drive_mount.is_some() && there {
                     drive_stop_from_timestamps(st.stop_began_monotonic, mounted)
                 } else {
                     DriveStop::Unknown
@@ -2262,11 +2279,25 @@ mod tests {
             drive_stop = DriveStop::Unknown
         );
         row!(
-            "stale drive hold clears after the guard is removed",
-            action(D::ClearHold, S::None, false),
+            "a held sync that's on no removable drive any more is started",
+            action(D::Start, S::None, false),
             drive_held = true,
             drive_guarded = false,
             drive_stop = DriveStop::Unknown
+        );
+        row!(
+            "and its hold goes once it runs",
+            action(D::ClearHold, S::None, false),
+            drive_held = true,
+            drive_guarded = false,
+            active = true
+        );
+        row!(
+            "or when it isn't to run now",
+            action(D::ClearHold, S::None, false),
+            drive_held = true,
+            drive_guarded = false,
+            sync_allowed = false
         );
         row!(
             "allowed schedule starts",
@@ -2418,8 +2449,8 @@ mod tests {
             signed_in = false
         );
         row!(
-            "user stop blocks schedule",
-            action(D::None, S::None, false),
+            "a stop since the drive is back: the schedule has it again from the next round",
+            action(D::ClearHold, S::None, false),
             drive_held = true,
             drive_stop = DriveStop::User,
             schedule_managed = true

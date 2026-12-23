@@ -493,9 +493,12 @@ pub fn save(tok: &Token, url: &str, dest: &Path, far: &mut dyn FnMut(u64) -> boo
         words: crate::tr!("Couldn't save it: {}", e),
     };
     let resp = call(tok, url)?;
+    // (sent packed, that's how long it was packed; one that's cut off can't be unpacked anyway)
+    let packed = resp.headers().contains_key("content-encoding");
     let expected: Option<u64> = resp
         .headers()
         .get("content-length")
+        .filter(|_| !packed)
         .and_then(|v| v.to_str().ok()?.parse().ok());
     let mut from = resp.into_body().into_reader();
     let mut to = std::fs::OpenOptions::new()
