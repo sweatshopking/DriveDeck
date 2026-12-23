@@ -1217,11 +1217,13 @@ fn drive_stop_from_timestamps(stopped: Option<u64>, mount_active: Option<u64>) -
 
 /// The drive was away and back between two rounds: the sync was seen running, stopped with the drive, and the
 /// drive has been mounted again since. `running` remembers, for a sync seen running, when its drive was mounted.
+/// `there`: it's mounted now (one that just went still says when it was).
 fn drive_blinked(
     running: &mut HashMap<String, u64>,
     unit: &str,
     st: &core::UnitState,
     mounted: Option<u64>,
+    there: bool,
 ) -> bool {
     if st.active {
         match mounted {
@@ -1240,7 +1242,7 @@ fn drive_blinked(
         && mounted.is_some_and(|m| m > *then)
         && drive_stop_from_timestamps(st.stop_began_monotonic, mounted) == DriveStop::Drive;
     // (stopped with its drive in place: by the user, or it ended. Not ours to start)
-    if !blinked && mounted == Some(*then) {
+    if !blinked && there && mounted == Some(*then) {
         running.remove(unit);
     }
     blinked
@@ -1544,16 +1546,15 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                     && retry.is_some_and(
                         |(_, ran)| matches!((ran, &st.last_run), (Some(a), Some(b)) if a != b),
                     );
-                let mounted = drive_mount
-                    .as_ref()
-                    .and_then(|m| unit_states.get(m))
-                    .and_then(|m| m.active_enter_monotonic);
+                let mount = drive_mount.as_ref().and_then(|m| unit_states.get(m));
+                let mounted = mount.and_then(|m| m.active_enter_monotonic);
+                let there = mount.is_some_and(|m| m.active);
                 // which drive that is, once for each time it's mounted
                 if st.active && drive_present && drives_noted.get(unit) != Some(&mounted) {
                     drives_noted.insert(unit.to_string(), mounted);
                     note_drive(i, &prefs.drive_seen);
                 }
-                let blinked = drive_blinked(&mut seen_running, unit, &st, mounted);
+                let blinked = drive_blinked(&mut seen_running, unit, &st, mounted, there);
                 let drive_stop = if drive_mount.is_some() {
                     drive_stop_from_timestamps(st.stop_began_monotonic, mounted)
                 } else {
@@ -2478,13 +2479,25 @@ mod tests {
         };
         let mut seen = HashMap::new();
         // running on a drive mounted at 10; then stopped at 20 and the drive mounted again at 21
-        assert!(!drive_blinked(&mut seen, unit, &state(true, 0), Some(10)));
+        assert!(!drive_blinked(
+            &mut seen,
+            unit,
+            &state(true, 0),
+            Some(10),
+            true
+        ));
         let stopping = core::UnitState {
             deactivating: true,
             ..state(false, 0)
         };
-        assert!(!drive_blinked(&mut seen, unit, &stopping, Some(10)));
-        assert!(drive_blinked(&mut seen, unit, &state(false, 20), Some(21)));
+        assert!(!drive_blinked(&mut seen, unit, &stopping, Some(10), true));
+        assert!(drive_blinked(
+            &mut seen,
+            unit,
+            &state(false, 20),
+            Some(21),
+            true
+        ));
         let mut input = observation();
         input.drive_blinked = true;
         assert_eq!(decide(&input).drive, DriveAction::SetHold);
@@ -2495,16 +2508,51 @@ mod tests {
         (input.drive_held, input.drive_stop) = (true, DriveStop::Drive);
         assert_eq!(decide(&input).drive, DriveAction::Start, "next round");
         // running again: nothing left to notice
-        assert!(!drive_blinked(&mut seen, unit, &state(true, 20), Some(21)));
+        assert!(!drive_blinked(
+            &mut seen,
+            unit,
+            &state(true, 20),
+            Some(21),
+            true
+        ));
+        // (just unplugged: the mount still says when it was made)
+        let mut gone = HashMap::from([(unit.to_string(), 10)]);
+        assert!(!drive_blinked(
+            &mut gone,
+            unit,
+            &state(false, 20),
+            Some(10),
+            false
+        ));
+        assert!(drive_blinked(
+            &mut gone,
+            unit,
+            &state(false, 20),
+            Some(21),
+            true
+        ));
         // stopped by the user with the drive in place, and the drive replugged after that: stays stopped
-        assert!(!drive_blinked(&mut seen, unit, &state(false, 30), Some(21)));
-        assert!(!drive_blinked(&mut seen, unit, &state(false, 30), Some(40)));
+        assert!(!drive_blinked(
+            &mut seen,
+            unit,
+            &state(false, 30),
+            Some(21),
+            true
+        ));
+        assert!(!drive_blinked(
+            &mut seen,
+            unit,
+            &state(false, 30),
+            Some(40),
+            true
+        ));
         // never seen running, failed, or stopped after the drive was back
         assert!(!drive_blinked(
             &mut HashMap::new(),
             unit,
             &state(false, 20),
-            Some(21)
+            Some(21),
+            true
         ));
         let failed = core::UnitState {
             failed: true,
@@ -2512,7 +2560,7 @@ mod tests {
         };
         for st in [failed, state(false, 25)] {
             let mut seen = HashMap::from([(unit.to_string(), 10)]);
-            assert!(!drive_blinked(&mut seen, unit, &st, Some(21)));
+            assert!(!drive_blinked(&mut seen, unit, &st, Some(21), true));
         }
     }
 

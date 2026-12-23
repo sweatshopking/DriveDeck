@@ -6315,10 +6315,16 @@ fn move_folder_to(ctx: &Shared, acc: &AccountInfo, picked: &Path) {
             match (operation, restarted) {
                 (Ok(done), Some(Ok(()))) | (Ok(done), None) => Ok(done),
                 (Err(e), Some(Ok(()))) | (Err(e), None) => Err(e),
-                (Ok(_), Some(Err(restart))) => Err(crate::tr!(
-                    "The folder operation finished, but the sync engine couldn't be restarted: {}",
-                    restart
-                )),
+                (Ok((_, left)), Some(Err(restart))) => {
+                    let said = crate::tr!(
+                        "The folder operation finished, but the sync engine couldn't be restarted: {}",
+                        restart
+                    );
+                    Err(match left {
+                        Some(left) => format!("{said} {left}"),
+                        None => said,
+                    })
+                }
                 (Err(operation), Some(Err(restart))) => Err(crate::tr!(
                     "{}; the sync engine couldn't be restarted: {}",
                     operation,
