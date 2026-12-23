@@ -6,15 +6,16 @@
 use std::path::Path;
 
 /// As root: a copy nobody else can change, which is what's checked and installed. (The file that was
-/// downloaded could be exchanged while the password is being typed.)
+/// downloaded could be exchanged while the password is being typed. Also for a link to something only
+/// root may read: nobody can read the copy before it's known to be the package.)
 const INSTALL: &str = r#"set -e
 d=$(mktemp -d /var/tmp/drivedeck.XXXXXXXXXX)
 trap 'rm -rf "$d"' EXIT
-chmod 755 "$d"
 f="$d/$(basename "$1")"
-cat "$1" > "$f"
-chmod 644 "$f"
+(umask 077; cat "$1" > "$f")
 echo "$2  $f" | sha256sum -c --status
+chmod 755 "$d"
+chmod 644 "$f"
 shift 2
 "$@" "$f""#;
 

@@ -58,6 +58,11 @@ pub(crate) fn at(url: &str) -> String {
 }
 
 fn unreachable(_: ureq::Error) -> String {
+    not_reached()
+}
+
+/// What's said when there's no network. Any other problem isn't over by waiting for one.
+pub fn not_reached() -> String {
     crate::tr!("Couldn't reach Microsoft. Check your internet connection and try again.")
 }
 

@@ -2307,6 +2307,7 @@ fn save_options(ctx: &Shared) {
             &acc,
             &crate::tr!("Change sync direction"),
             PreviewChange {
+                busy: None,
                 sync_list: None,
                 config: direction_changes,
                 mode: PreviewMode::Check,
@@ -2327,6 +2328,7 @@ fn save_options(ctx: &Shared) {
         &acc,
         &crate::tr!("Apply file settings"),
         PreviewChange {
+            busy: None,
             sync_list: None,
             config: resync,
             mode: PreviewMode::Resync,
@@ -2375,6 +2377,7 @@ fn big_delete_choose(ctx: &Shared, delete_online: bool) {
             &acc,
             &crate::tr!("Delete them online too"),
             PreviewChange {
+                busy: None,
                 sync_list: None,
                 config: Vec::new(),
                 mode: PreviewMode::ForceDelete,
@@ -2389,6 +2392,7 @@ fn big_delete_choose(ctx: &Shared, delete_online: bool) {
             &acc,
             &crate::tr!("Download them again"),
             PreviewChange {
+                busy: None,
                 sync_list: None,
                 config: Vec::new(),
                 mode: PreviewMode::Resync,
@@ -2744,6 +2748,7 @@ fn folders_apply(ctx: &Shared) {
                 &acc,
                 &crate::tr!("Run the full resync"),
                 PreviewChange {
+                    busy: None,
                     sync_list: None,
                     config: Vec::new(),
                     mode: PreviewMode::Resync,
@@ -2803,6 +2808,7 @@ fn folders_apply(ctx: &Shared) {
         &acc,
         &crate::tr!("Change synced folders"),
         PreviewChange {
+            busy: None,
             sync_list: Some(lines),
             config,
             mode: PreviewMode::Resync,
@@ -3075,6 +3081,9 @@ pub fn add_folder(
     } else {
         Some(core::BusyMarker::try_new(&acc.confdir).map_err(|_| NotAdded::NotNow)?)
     };
+    if localfolders::Rules::load(&acc.confdir).leaves_out(path, more > 0) {
+        return Err(NotAdded::ByHand);
+    }
     let rules = core::read_sync_list(&acc.confdir).map_err(failed)?;
     let Some(tree) = with_folder(rules, path)? else {
         return Ok(false);
@@ -3095,6 +3104,11 @@ pub fn add_folder(
         Err((404, _)) if check => 0,
         Err((_, e)) => return Err(NotAdded::Unknown(e)),
     };
+    // (what syncs already is here already)
+    let here: u64 = inside(&tree.original, path)
+        .filter_map(|p| online_folder_size(acc, p).ok())
+        .sum();
+    let size = size.saturating_sub(here);
     let checks = SkipChecks {
         size: size.saturating_add(more),
         added: tree.newly_added().into_iter().map(String::from).collect(),
@@ -3173,6 +3187,18 @@ pub fn add_folder(
 }
 
 /// How much an online folder holds, or the reply's number and why not.
+/// The outermost of these folders that are inside `path`.
+fn inside<'a>(
+    folders: &'a std::collections::BTreeSet<String>,
+    path: &'a str,
+) -> impl Iterator<Item = &'a str> {
+    let below = |p: &str, top: &str| p.strip_prefix(top).is_some_and(|r| r.starts_with('/'));
+    folders
+        .iter()
+        .filter(move |p| below(p, path) && !folders.iter().any(|q| below(p, q) && below(q, path)))
+        .map(String::as_str)
+}
+
 fn online_folder_size(acc: &AccountInfo, path: &str) -> Result<u64, (u16, String)> {
     use drivedeck_core::cloud;
     let token = graph::token(&acc.confdir).map_err(|e| (0, e))?;
@@ -3206,6 +3232,8 @@ struct PreviewChange {
     checks: Option<SkipChecks>,
     /// Added to the dry run's summary
     note: String,
+    /// Held since before: nothing else may start the account's sync until the preview has it
+    busy: Option<core::BusyMarker>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -3498,7 +3526,7 @@ fn start_preview_ready(
     ctx: &Shared,
     acc: &AccountInfo,
     title: &str,
-    change: PreviewChange,
+    mut change: PreviewChange,
     was_active: bool,
 ) {
     let unit = acc.unit.clone();
@@ -3508,7 +3536,8 @@ fn start_preview_ready(
     let out = Arc::new(Mutex::new(PreviewLog::default()));
     let cancelled = Arc::new(AtomicBool::new(false));
     let confdir = acc.confdir.clone();
-    let busy = match core::BusyMarker::try_new(&confdir) {
+    let held = change.busy.take().map(Ok);
+    let busy = match held.unwrap_or_else(|| core::BusyMarker::try_new(&confdir)) {
         Ok(marker) => marker,
         Err(e) => {
             ctx.borrow().ui().set_s_msg(ss(crate::tr!(
@@ -5959,7 +5988,7 @@ fn use_new_location(ctx: &Shared) {
     let mut there = acc.clone();
     there.sync_dir = shown.clone();
     bg(
-        move || -> Result<Option<String>, String> {
+        move || -> Result<(Option<String>, core::BusyMarker), String> {
             // (looked at again: the drive may have gone, or come back to its old place)
             if core::moved_folder(&acc).as_deref() != Some(&shown) {
                 return Err(crate::tr!(
@@ -5983,7 +6012,7 @@ fn use_new_location(ctx: &Shared) {
                     dir.display()
                 ));
             }
-            let _busy = core::BusyMarker::try_new(&acc.confdir).map_err(|e| {
+            let busy = core::BusyMarker::try_new(&acc.confdir).map_err(|e| {
                 crate::tr!(
                     "Couldn't protect this account from another sync operation: {}",
                     e
@@ -5999,7 +6028,7 @@ fn use_new_location(ctx: &Shared) {
             cfg.save()
                 .map_err(|e| crate::tr!("Couldn't save the new folder in the settings: {}", e))?;
             core::repair_managed_units();
-            Ok(follow_folder(&acc, &acc.sync_dir, &shown))
+            Ok((follow_folder(&acc, &acc.sync_dir, &shown), busy))
         },
         move |ctx, r| {
             let ui = ctx.borrow().ui();
@@ -6007,7 +6036,7 @@ fn use_new_location(ctx: &Shared) {
             refresh(ctx);
             match r {
                 Err(e) => ui.set_s_msg(ss(e)),
-                Ok(left) => {
+                Ok((left, busy)) => {
                     ui.set_s_drive_moved(ss(""));
                     ui.set_s_folder(ss(there.sync_dir.to_string_lossy()));
                     ui.set_mv_from(ss(there.sync_dir.to_string_lossy()));
@@ -6023,6 +6052,8 @@ fn use_new_location(ctx: &Shared) {
                         &there,
                         &crate::tr!("Carry on at the new location"),
                         PreviewChange {
+                            // (else the tray starts it, as its drive is back)
+                            busy: Some(busy),
                             sync_list: None,
                             config: Vec::new(),
                             mode: PreviewMode::Resync,
@@ -6291,6 +6322,7 @@ fn move_folder_to(ctx: &Shared, acc: &AccountInfo, picked: &Path) {
                         &moved_acc,
                         &crate::tr!("Finish moving the folder"),
                         PreviewChange {
+                            busy: None,
                             sync_list: None,
                             config: Vec::new(),
                             mode: PreviewMode::Resync,
@@ -8643,6 +8675,14 @@ mod tests {
             lines(&["Photos", "/A"], "/P"),
             Ok(Some(rules(&["/A", "/P", "Photos"])))
         );
+    }
+
+    #[test]
+    fn whats_here_already_is_counted_once() {
+        let all = ["/P/A", "/P/A/B", "/P/AB", "/Q", "/P"].map(String::from);
+        let all = std::collections::BTreeSet::from(all);
+        assert_eq!(inside(&all, "/P").collect::<Vec<_>>(), ["/P/A", "/P/AB"]);
+        assert_eq!(inside(&all, "/Q").count(), 0);
     }
 
     #[test]

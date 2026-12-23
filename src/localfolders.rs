@@ -46,6 +46,23 @@ impl Rules {
     }
 }
 
+impl Rules {
+    /// Do the settings leave this folder out, whatever the folder list says? `up`: it's about something going up.
+    pub fn leaves_out(&self, path: &str, up: bool) -> bool {
+        let hidden = |p: &str| {
+            p.split('/')
+                .any(|n| n.starts_with('.') && n != "." && n != "..")
+        };
+        let mut above = String::new();
+        let skipped = path.split('/').filter(|p| !p.is_empty()).any(|p| {
+            above.push('/');
+            above.push_str(p);
+            skip_dir_matches(&self.skip_dir, self.skip_dir_strict, &above)
+        });
+        skipped || up && self.download_only || self.skip_dotfiles && hidden(path)
+    }
+}
+
 /// Why the client wouldn't upload a local folder even when it's ticked.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Blocked {
@@ -383,6 +400,19 @@ mod tests {
             has_children: false,
             size: Some(1),
         }
+    }
+
+    #[test]
+    fn settings_can_leave_a_folder_out() {
+        let r = Rules {
+            skip_dir: "Trip|Old*".into(),
+            skip_dotfiles: true,
+            download_only: true,
+            ..Rules::default()
+        };
+        assert!(r.leaves_out("/Pictures/Trip/Day 1", false) && r.leaves_out("/A/.x/B", false));
+        assert!(!r.leaves_out("/Pictures/Trips", false) && r.leaves_out("/Pictures/Trips", true));
+        assert!(!Rules::default().leaves_out("/.x/Trip", true));
     }
 
     #[test]

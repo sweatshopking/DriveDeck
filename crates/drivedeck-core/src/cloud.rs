@@ -154,7 +154,11 @@ pub fn restore(tok: &Token, item: &str) -> Got<Value> {
 }
 
 fn said(mut r: ureq::http::Response<ureq::Body>) -> Got<Value> {
-    r.body_mut().read_json().map_err(|_| No::unreachable())
+    r.body_mut()
+        .with_config()
+        .limit(64 << 20)
+        .read_json()
+        .map_err(|_| No::unreachable())
 }
 
 pub fn post(tok: &Token, url: &str, what: Value) -> Got<Value> {
