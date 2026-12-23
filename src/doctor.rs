@@ -1041,6 +1041,7 @@ mod tests {
             settings: core::AppSettings::default(),
             infos: vec![account],
             statuses: vec![status],
+            moved: vec![None],
         };
         let details =
             bug_report_details_for_snapshot(&snap, "built from source", "6.1.2", Some("2.5.0"));

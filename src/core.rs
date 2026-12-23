@@ -3533,6 +3533,28 @@ pub fn drive_missing(acc: &AccountInfo) -> Option<PathBuf> {
     crate::driveguard::missing_drive(&text, &crate::driveguard::mounts())
 }
 
+/// Where an account's OneDrive folder is now, when its drive isn't where it was but the same folder
+/// is there on the drive's new place. (One place only: nothing is guessed. It may ask the drive, so
+/// never on the window's thread.)
+pub fn moved_folder(acc: &AccountInfo) -> Option<PathBuf> {
+    let gone = drive_missing(acc)?;
+    let mounts = crate::driveguard::mounts();
+    let through = [PathBuf::from("/"), home()];
+    let was = crate::driveguard::resolve(&acc.sync_dir, &mounts, &through);
+    let inside = was.strip_prefix(&gone).ok()?;
+    if inside.as_os_str().is_empty() {
+        return None; // (the whole drive: nothing tells it from another one)
+    }
+    let mut found = crate::driveguard::moved_to(&gone, &mounts)
+        .into_iter()
+        .map(|p| p.join(inside))
+        .filter(|p| fs::symlink_metadata(p).is_ok_and(|m| m.is_dir()))
+        // (an empty one is no OneDrive folder)
+        .filter(|p| fs::read_dir(p).is_ok_and(|mut d| d.next().is_some()));
+    let one = found.next()?;
+    found.next().is_none().then_some(one)
+}
+
 /// systemctl calls `unit_action` has started and not finished yet
 static UNIT_ACTIONS_IN_FLIGHT: std::sync::atomic::AtomicUsize =
     std::sync::atomic::AtomicUsize::new(0);

@@ -364,6 +364,8 @@ pub(crate) struct Snapshot {
     pub(crate) settings: AppSettings,
     pub(crate) infos: Vec<AccountInfo>,
     pub(crate) statuses: Vec<Status>,
+    /// Where each account's folder is now, if its drive has a new place
+    pub(crate) moved: Vec<Option<PathBuf>>,
 }
 
 #[derive(Clone)]
@@ -378,6 +380,7 @@ struct Ctx {
     settings: AppSettings,
     accounts: Vec<AccountInfo>,
     statuses: Vec<Status>,
+    moved: Vec<Option<PathBuf>>,
     current: Option<String>, // config dir of the open account
     tree: Tree,
     tokens: HashMap<String, CachedToken>,
@@ -604,10 +607,12 @@ pub(crate) fn take_snapshot() -> Snapshot {
             }
         })
         .collect();
+    let moved = infos.iter().map(core::moved_folder).collect();
     Snapshot {
         settings,
         infos,
         statuses,
+        moved,
     }
 }
 
@@ -825,6 +830,7 @@ fn apply_snapshot(ctx: &Shared, snap: Snapshot) {
     c.settings = snap.settings;
     c.accounts = snap.infos;
     c.statuses = snap.statuses;
+    c.moved = snap.moved;
     let ui = c.ui();
     let rows: Vec<AccountRow> = c
         .accounts
@@ -897,6 +903,13 @@ fn show_status(c: &Ctx, i: usize) {
     ui.set_s_signed_in(a.signed_in && s.phase != Phase::SignedOut);
     ui.set_s_bg_enabled(s.unit.enabled);
     ui.set_s_big_delete(s.phase == Phase::BigDelete);
+    ui.set_s_drive_moved(ss(match c.moved.get(i) {
+        Some(Some(p)) => crate::tr!(
+            "The drive with your OneDrive folder has a new location, so syncing is waiting. Your folder is here now: {}",
+            p.display()
+        ),
+        _ => String::new(),
+    }));
     ui.set_s_allow_resync(prefs.allow_resync.unwrap_or(true));
 }
 
@@ -5813,6 +5826,102 @@ fn move_folder_start(ctx: &Shared) {
     );
 }
 
+/// "Use the new location": the drive with the OneDrive folder is at another place now. Nothing is
+/// moved or copied; the account is told where its folder is, and the preview shows what syncing
+/// there would do.
+fn use_new_location(ctx: &Shared) {
+    let Some(acc) = current(ctx) else { return };
+    let ui = ctx.borrow().ui();
+    if ctx.borrow().preview.is_some() || ui.get_s_busy() {
+        return;
+    }
+    let shown = {
+        let c = ctx.borrow();
+        let at = c.accounts.iter().position(|a| a.key() == acc.key());
+        at.and_then(|i| c.moved.get(i).cloned().flatten())
+    };
+    let Some(shown) = shown else { return };
+    let others: Vec<(String, PathBuf)> = ctx
+        .borrow()
+        .accounts
+        .iter()
+        .filter(|a| a.key() != acc.key())
+        .map(|a| (a.name.clone(), a.sync_dir.clone()))
+        .collect();
+    ui.set_s_busy(true);
+    ui.set_s_msg(ss(crate::tr!("Checking the folder at its new location…")));
+    let mut there = acc.clone();
+    there.sync_dir = shown.clone();
+    bg(
+        move || -> Result<(), String> {
+            // (looked at again: the drive may have gone, or come back to its old place)
+            if core::moved_folder(&acc).as_deref() != Some(&shown) {
+                return Err(crate::tr!(
+                    "The drive isn't there any more. Nothing was changed."
+                ));
+            }
+            if let Some(why) = core::unsuitable_sync_folder(&shown) {
+                return Err(why);
+            }
+            if let Some((name, dir)) = others.iter().find(|o| core::paths_overlap(&o.1, &shown)) {
+                return Err(crate::tr!(
+                    "That folder overlaps with \"{}\" ({}). Pick a separate folder.",
+                    name,
+                    dir.display()
+                ));
+            }
+            let _busy = core::BusyMarker::try_new(&acc.confdir).map_err(|e| {
+                crate::tr!(
+                    "Couldn't protect this account from another sync operation: {}",
+                    e
+                )
+            })?;
+            let mut cfg = ClientConfig::load(&acc.confdir);
+            cfg.set("sync_dir", Some(&shown.to_string_lossy()));
+            if core::needs_disable_permission_set(&shown)
+                && core::client_knows("disable_permission_set", core::client_numbers())
+            {
+                cfg.set("disable_permission_set", Some("true"));
+            }
+            cfg.save()
+                .map_err(|e| crate::tr!("Couldn't save the new folder in the settings: {}", e))?;
+            core::repair_managed_units();
+            Ok(())
+        },
+        move |ctx, r| {
+            let ui = ctx.borrow().ui();
+            ui.set_s_busy(false);
+            refresh(ctx);
+            match r {
+                Err(e) => ui.set_s_msg(ss(e)),
+                Ok(()) => {
+                    ui.set_s_drive_moved(ss(""));
+                    ui.set_s_folder(ss(there.sync_dir.to_string_lossy()));
+                    ui.set_mv_from(ss(there.sync_dir.to_string_lossy()));
+                    ui.set_s_msg(ss(crate::tr!(
+                        "Your OneDrive folder's new location is saved. The sync engine needs a full resync to carry on there — check the preview."
+                    )));
+                    start_preview(
+                        ctx,
+                        &there,
+                        &crate::tr!("Carry on at the new location"),
+                        PreviewChange {
+                            sync_list: None,
+                            config: Vec::new(),
+                            mode: PreviewMode::Resync,
+                            dry_run: true,
+                            checks: None,
+                            note: crate::tr!(
+                                "Your files are already in the new folder, so little or nothing should need to transfer."
+                            ),
+                        },
+                    );
+                }
+            }
+        },
+    );
+}
+
 /// What happened to the files when moving the OneDrive folder.
 enum Moved {
     Renamed,
@@ -7480,6 +7589,7 @@ pub fn run(account: Option<String>) {
         settings: AppSettings::load(),
         accounts: Vec::new(),
         statuses: Vec::new(),
+        moved: Vec::new(),
         current: None,
         tree: Tree::default(),
         tokens: HashMap::new(),
@@ -7739,6 +7849,7 @@ pub fn run(account: Option<String>) {
     });
     on!(on_p_apply, |c| preview_apply(c));
     on!(on_big_delete_online, |c| big_delete_choose(c, true));
+    on!(on_use_new_location, |c| use_new_location(c));
     on!(on_big_delete_restore, |c| big_delete_choose(c, false));
     on!(on_p_cancel, |c| preview_cancel(c));
     on!(on_add_choose, |c, m: i32| add_choose(c, m));

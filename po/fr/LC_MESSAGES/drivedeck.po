@@ -3675,3 +3675,27 @@ msgstr "Ouvrir la page des versions"
 
 msgid "Couldn't copy details to the clipboard."
 msgstr "Impossible de copier les détails dans le presse-papiers."
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Your folder is here now: {}"
+msgstr "Le disque contenant votre dossier OneDrive a un nouvel emplacement, la synchronisation est donc en attente. Votre dossier est maintenant ici : {}"
+
+msgid "Checking the folder at its new location…"
+msgstr "Vérification du dossier à son nouvel emplacement…"
+
+msgid "The drive isn't there any more. Nothing was changed."
+msgstr "Le disque n'est plus là. Rien n'a été modifié."
+
+msgid "Your OneDrive folder's new location is saved. The sync engine needs a full resync to carry on there — check the preview."
+msgstr "Le nouvel emplacement de votre dossier OneDrive est enregistré. Une resynchronisation complète est nécessaire pour continuer là-bas : vérifiez l'aperçu."
+
+msgid "Carry on at the new location"
+msgstr "Continuer au nouvel emplacement"
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Open Settings to carry on there."
+msgstr "Le disque contenant votre dossier OneDrive a un nouvel emplacement, la synchronisation est donc en attente. Ouvrez les paramètres pour continuer là-bas."
+
+msgid "Use the new location…"
+msgstr "Utiliser le nouvel emplacement…"
+
+msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
+msgstr "Rien n'est déplacé ni copié. OneDrive doit y revérifier tous vos fichiers, ce qui peut prendre du temps s'il y en a beaucoup. Vous voyez d'abord ce qu'il ferait."

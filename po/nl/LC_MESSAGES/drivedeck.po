@@ -3675,3 +3675,27 @@ msgstr "Releasepagina openen"
 
 msgid "Couldn't copy details to the clipboard."
 msgstr "De details konden niet naar het klembord worden gekopieerd."
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Your folder is here now: {}"
+msgstr "Het station met je OneDrive-map heeft een nieuwe locatie, dus het synchroniseren wacht. Je map staat nu hier: {}"
+
+msgid "Checking the folder at its new location…"
+msgstr "De map op de nieuwe locatie controleren…"
+
+msgid "The drive isn't there any more. Nothing was changed."
+msgstr "Het station is er niet meer. Er is niets gewijzigd."
+
+msgid "Your OneDrive folder's new location is saved. The sync engine needs a full resync to carry on there — check the preview."
+msgstr "De nieuwe locatie van je OneDrive-map is opgeslagen. Om daar verder te gaan is een volledige hersynchronisatie nodig: controleer het voorbeeld."
+
+msgid "Carry on at the new location"
+msgstr "Verdergaan op de nieuwe locatie"
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Open Settings to carry on there."
+msgstr "Het station met je OneDrive-map heeft een nieuwe locatie, dus het synchroniseren wacht. Open de instellingen om daar verder te gaan."
+
+msgid "Use the new location…"
+msgstr "Nieuwe locatie gebruiken…"
+
+msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
+msgstr "Er wordt niets verplaatst of gekopieerd. OneDrive moet daar al je bestanden opnieuw controleren, wat bij veel bestanden even kan duren. Je ziet eerst wat het zou doen."

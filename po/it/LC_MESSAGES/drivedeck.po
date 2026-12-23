@@ -3675,3 +3675,27 @@ msgstr "Apri la pagina delle release"
 
 msgid "Couldn't copy details to the clipboard."
 msgstr "Impossibile copiare i dettagli negli appunti."
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Your folder is here now: {}"
+msgstr "L'unità con la tua cartella OneDrive ha una nuova posizione, quindi la sincronizzazione è in attesa. Ora la tua cartella è qui: {}"
+
+msgid "Checking the folder at its new location…"
+msgstr "Controllo della cartella nella nuova posizione…"
+
+msgid "The drive isn't there any more. Nothing was changed."
+msgstr "L'unità non c'è più. Non è stato modificato nulla."
+
+msgid "Your OneDrive folder's new location is saved. The sync engine needs a full resync to carry on there — check the preview."
+msgstr "La nuova posizione della tua cartella OneDrive è salvata. Per continuare lì serve una risincronizzazione completa: controlla l'anteprima."
+
+msgid "Carry on at the new location"
+msgstr "Continua nella nuova posizione"
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Open Settings to carry on there."
+msgstr "L'unità con la tua cartella OneDrive ha una nuova posizione, quindi la sincronizzazione è in attesa. Apri le Impostazioni per continuare lì."
+
+msgid "Use the new location…"
+msgstr "Usa la nuova posizione…"
+
+msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
+msgstr "Non viene spostato né copiato nulla. OneDrive deve ricontrollare lì tutti i tuoi file, e con molti file può volerci un po'. Prima vedi che cosa farebbe."

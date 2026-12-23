@@ -1408,6 +1408,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
     let mut next_quota_check = Instant::now() + Duration::from_secs(180);
     let mut last_recovery: Option<Instant> = None;
     // unit -> when we last asked for a start, and when it had last run then
+    let mut told_moved: HashSet<std::path::PathBuf> = HashSet::new();
     let mut drive_retry: HashMap<String, (Instant, Option<String>)> = HashMap::new();
     let mut start_retry: HashMap<String, Instant> = HashMap::new();
     let mut pending_starts: HashMap<String, core::BusyMarker> = HashMap::new();
@@ -1561,6 +1562,15 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                     drive_blinked: blinked,
                 });
                 (st, resyncing, drive_present, action)
+            })
+            .collect();
+
+        let looked_moved: Vec<(std::path::PathBuf, String, bool)> = infos
+            .iter()
+            .zip(&observations)
+            .map(|(i, o)| {
+                let moved = !o.2 && core::moved_folder(i).is_some();
+                (i.confdir.clone(), i.name.clone(), moved)
             })
             .collect();
 
@@ -1807,6 +1817,19 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
             .unwrap_or_default();
         for (name, list) in fresh {
             share::notify(&format!("OneDrive: {name}"), &core::blocked_text(&list));
+        }
+        // a drive that has a new place (said once, till it's back or put right)
+        for (key, name, there) in &looked_moved {
+            if !*there {
+                told_moved.remove(key);
+            } else if told_moved.insert(key.clone()) {
+                share::notify(
+                    &format!("OneDrive: {name}"),
+                    &crate::tr!(
+                        "The drive with your OneDrive folder has a new location, so syncing is waiting. Open Settings to carry on there."
+                    ),
+                );
+            }
         }
         let out_of_watches: Vec<String> = handle
             .update(|t: &mut Tray| {

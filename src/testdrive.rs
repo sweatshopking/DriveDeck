@@ -438,6 +438,7 @@ fn get_str(ui: &AppWindow, k: &str) -> Option<String> {
             "o_recycle" => ui.get_o_recycle().to_string(),
             "o_notify" => ui.get_o_notify().to_string(),
             "s_tone" => ui.get_s_tone().to_string(),
+            "s_drive_moved" => ui.get_s_drive_moved().to_string(),
             "s_big_delete" => ui.get_s_big_delete().to_string(),
             "accounts" => {
                 use slint::Model;
@@ -577,6 +578,7 @@ fn call(ui: &AppWindow, name: &str, n: Option<i32>) -> bool {
             ui.invoke_open_url("https://github.com/sweatshopking/DriveDeck".into())
         }
         "sync_now" => ui.invoke_sync_now(),
+        "use_new_location" => ui.invoke_use_new_location(),
         "big_delete_online" => ui.invoke_big_delete_online(),
         "big_delete_restore" => ui.invoke_big_delete_restore(),
         "set_background" => ui.invoke_set_background(n != 0),

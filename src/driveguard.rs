@@ -235,9 +235,101 @@ pub fn missing_drive(unit_text: &str, mounts: &[Mount]) -> Option<PathBuf> {
     from_unit(unit_text).filter(|p| !is_mount_point(p, mounts))
 }
 
+/// Where a drive the desktop mounts by itself is, if `point` is such a place: whose, and its name
+/// (/run/media/ann/Photos, /media/ann/Photos, and /media/Photos of long ago).
+fn plugged(point: &Path) -> Option<(Option<&str>, &str)> {
+    let inside = point
+        .strip_prefix("/run/media")
+        .or_else(|_| point.strip_prefix("/media"))
+        .ok()?;
+    let parts: Vec<&str> = inside.iter().filter_map(|p| p.to_str()).collect();
+    match parts[..] {
+        [name] => Some((None, name)),
+        [user, name] => Some((Some(user), name)),
+        _ => None,
+    }
+}
+
+/// Where the drive that was at `gone` may be now: a system upgrade moves such drives from /media to
+/// /run/media, and a folder left at the old place makes "Photos" into "Photos1".
+pub fn moved_to(gone: &Path, mounts: &[Mount]) -> Vec<PathBuf> {
+    let gone = normal(gone);
+    let Some((user, name)) = plugged(&gone) else {
+        return Vec::new();
+    };
+    let numbered = |a: &str, b: &str| {
+        a.strip_prefix(b)
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()))
+    };
+    let mut found: Vec<PathBuf> = mounts
+        .iter()
+        .filter(|m| m.point != gone && m.fstype != "autofs")
+        .filter(|m| {
+            plugged(&m.point).is_some_and(|(u, n)| {
+                (u.is_none() || user.is_none() || u == user)
+                    && (n == name || numbered(n, name) || numbered(name, n))
+            })
+        })
+        .map(|m| m.point.clone())
+        .collect();
+    found.sort();
+    found.dedup();
+    found
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_drive_that_moved_is_found_again() {
+        let at = |points: &[&str]| -> Vec<Mount> {
+            points
+                .iter()
+                .map(|p| Mount {
+                    point: PathBuf::from(p),
+                    fstype: "ext4".into(),
+                })
+                .collect()
+        };
+        let find = |gone: &str, points: &[&str]| -> Vec<String> {
+            moved_to(Path::new(gone), &at(points))
+                .iter()
+                .map(|p| p.display().to_string())
+                .collect()
+        };
+        let old = "/media/ann/My Drive";
+        assert_eq!(
+            find(
+                old,
+                &["/", "/run/media/ann/My Drive", "/run/media/ann/Other"]
+            ),
+            ["/run/media/ann/My Drive"]
+        );
+        assert_eq!(
+            find(old, &["/media/ann/My Drive1"]),
+            ["/media/ann/My Drive1"]
+        );
+        assert_eq!(
+            find("/run/media/ann/D1", &["/run/media/ann/D"]),
+            ["/run/media/ann/D"]
+        );
+        assert_eq!(
+            find("/media/D", &["/run/media/ann/D"]),
+            ["/run/media/ann/D"]
+        );
+        // someone else's, another drive, a folder below, and places the desktop doesn't mount at
+        assert!(find(old, &["/run/media/bob/My Drive"]).is_empty());
+        assert!(find(old, &["/run/media/ann/My Drive backup"]).is_empty());
+        assert!(find(old, &["/run/media/ann/My Drive/in/it"]).is_empty());
+        assert!(find("/mnt/D", &["/run/media/ann/D"]).is_empty());
+        assert!(find(old, &["/mnt/My Drive"]).is_empty());
+        // two of them: both, so nobody guesses
+        assert_eq!(
+            find(old, &["/media/ann/My Drive1", "/run/media/ann/My Drive"]).len(),
+            2
+        );
+    }
 
     const INFO: &str = "\
 22 1 0:21 / / rw,relatime shared:1 - btrfs /dev/nvme0n1p2 rw

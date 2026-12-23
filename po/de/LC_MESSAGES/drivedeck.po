@@ -3679,3 +3679,27 @@ msgstr "Release-Seite öffnen"
 
 msgid "Couldn't copy details to the clipboard."
 msgstr "Die Details konnten nicht in die Zwischenablage kopiert werden."
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Your folder is here now: {}"
+msgstr "Das Laufwerk mit Ihrem OneDrive-Ordner hat einen neuen Speicherort, deshalb wartet die Synchronisierung. Ihr Ordner ist jetzt hier: {}"
+
+msgid "Checking the folder at its new location…"
+msgstr "Der Ordner am neuen Speicherort wird geprüft…"
+
+msgid "The drive isn't there any more. Nothing was changed."
+msgstr "Das Laufwerk ist nicht mehr da. Es wurde nichts geändert."
+
+msgid "Your OneDrive folder's new location is saved. The sync engine needs a full resync to carry on there — check the preview."
+msgstr "Der neue Speicherort Ihres OneDrive-Ordners ist gespeichert. Um dort weiterzumachen, ist eine vollständige Neusynchronisierung nötig – prüfen Sie die Vorschau."
+
+msgid "Carry on at the new location"
+msgstr "Am neuen Speicherort weitermachen"
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Open Settings to carry on there."
+msgstr "Das Laufwerk mit Ihrem OneDrive-Ordner hat einen neuen Speicherort, deshalb wartet die Synchronisierung. Öffnen Sie die Einstellungen, um dort weiterzumachen."
+
+msgid "Use the new location…"
+msgstr "Neuen Speicherort verwenden…"
+
+msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
+msgstr "Es wird nichts verschoben oder kopiert. OneDrive muss dort alle Ihre Dateien erneut prüfen, was bei vielen Dateien dauern kann. Sie sehen vorher, was es tun würde."

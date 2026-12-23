@@ -3662,3 +3662,27 @@ msgstr "Sürümler sayfasını aç"
 
 msgid "Couldn't copy details to the clipboard."
 msgstr "Ayrıntılar panoya kopyalanamadı."
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Your folder is here now: {}"
+msgstr "OneDrive klasörünüzün bulunduğu sürücünün konumu değişti, bu yüzden eşitleme bekliyor. Klasörünüz şimdi burada: {}"
+
+msgid "Checking the folder at its new location…"
+msgstr "Klasör yeni konumunda denetleniyor…"
+
+msgid "The drive isn't there any more. Nothing was changed."
+msgstr "Sürücü artık orada değil. Hiçbir şey değiştirilmedi."
+
+msgid "Your OneDrive folder's new location is saved. The sync engine needs a full resync to carry on there — check the preview."
+msgstr "OneDrive klasörünüzün yeni konumu kaydedildi. Orada devam etmek için tam bir yeniden eşitleme gerekiyor; önizlemeyi denetleyin."
+
+msgid "Carry on at the new location"
+msgstr "Yeni konumda devam et"
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Open Settings to carry on there."
+msgstr "OneDrive klasörünüzün bulunduğu sürücünün konumu değişti, bu yüzden eşitleme bekliyor. Orada devam etmek için Ayarlar'ı açın."
+
+msgid "Use the new location…"
+msgstr "Yeni konumu kullan…"
+
+msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
+msgstr "Hiçbir şey taşınmaz veya kopyalanmaz. OneDrive orada tüm dosyalarınızı yeniden denetlemek zorundadır; çok dosya varsa bu biraz sürebilir. Önce ne yapacağını görürsünüz."

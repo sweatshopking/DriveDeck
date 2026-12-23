@@ -3661,3 +3661,27 @@ msgstr "リリースページを開く"
 
 msgid "Couldn't copy details to the clipboard."
 msgstr "詳細をクリップボードにコピーできませんでした。"
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Your folder is here now: {}"
+msgstr "OneDrive フォルダーのあるドライブの場所が変わったため、同期を待機しています。フォルダーは現在ここにあります: {}"
+
+msgid "Checking the folder at its new location…"
+msgstr "新しい場所のフォルダーを確認しています…"
+
+msgid "The drive isn't there any more. Nothing was changed."
+msgstr "ドライブが見つからなくなりました。何も変更していません。"
+
+msgid "Your OneDrive folder's new location is saved. The sync engine needs a full resync to carry on there — check the preview."
+msgstr "OneDrive フォルダーの新しい場所を保存しました。そこで続けるには完全な再同期が必要です。プレビューを確認してください。"
+
+msgid "Carry on at the new location"
+msgstr "新しい場所で続ける"
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Open Settings to carry on there."
+msgstr "OneDrive フォルダーのあるドライブの場所が変わったため、同期を待機しています。設定を開いて続けてください。"
+
+msgid "Use the new location…"
+msgstr "新しい場所を使う…"
+
+msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
+msgstr "移動やコピーは行いません。OneDrive がそこですべてのファイルを確認し直すため、ファイルが多いと時間がかかることがあります。実行される内容は先に表示されます。"

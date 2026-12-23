@@ -3652,3 +3652,27 @@ msgstr "打开发布页面"
 
 msgid "Couldn't copy details to the clipboard."
 msgstr "无法将详细信息复制到剪贴板。"
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Your folder is here now: {}"
+msgstr "您的 OneDrive 文件夹所在驱动器的位置已更改，因此同步正在等待。您的文件夹现在位于：{}"
+
+msgid "Checking the folder at its new location…"
+msgstr "正在检查新位置的文件夹…"
+
+msgid "The drive isn't there any more. Nothing was changed."
+msgstr "该驱动器已不在那里。未做任何更改。"
+
+msgid "Your OneDrive folder's new location is saved. The sync engine needs a full resync to carry on there — check the preview."
+msgstr "已保存您的 OneDrive 文件夹的新位置。要在那里继续，需要完全重新同步，请查看预览。"
+
+msgid "Carry on at the new location"
+msgstr "在新位置继续"
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Open Settings to carry on there."
+msgstr "您的 OneDrive 文件夹所在驱动器的位置已更改，因此同步正在等待。请打开设置以在那里继续。"
+
+msgid "Use the new location…"
+msgstr "使用新位置…"
+
+msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
+msgstr "不会移动或复制任何内容。OneDrive 需要在那里重新检查您的所有文件，文件很多时可能需要一段时间。您会先看到它将执行的操作。"
