@@ -1344,7 +1344,12 @@ fn decide(input: &AccountObservation) -> TrayAction {
         } else {
             DriveAction::None
         }
-    } else if input.drive_held && !blocked && !input.drive_guarded {
+    } else if input.drive_held
+        && !blocked
+        && !input.drive_guarded
+        && (input.schedule_managed || input.pause_configured)
+    {
+        // (that starts it again when it's time. Else it's held till it may run: not on a metered network now)
         DriveAction::ClearHold
     } else {
         DriveAction::None
@@ -2293,8 +2298,16 @@ mod tests {
             active = true
         );
         row!(
-            "or when it isn't to run now",
+            "or when a schedule has it",
             action(D::ClearHold, S::None, false),
+            drive_held = true,
+            drive_guarded = false,
+            schedule_managed = true,
+            sync_allowed = false
+        );
+        row!(
+            "but not while it only may not run now",
+            action(D::None, S::None, false),
             drive_held = true,
             drive_guarded = false,
             sync_allowed = false

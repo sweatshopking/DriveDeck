@@ -4026,8 +4026,16 @@ pub(crate) fn recover_interrupted_preview_with_states(
             ));
         }
     };
-    let p: PendingPreview = serde_json::from_slice(&data)
-        .map_err(|e| crate::tr!("The preview recovery record is damaged: {}", e))?;
+    let p: PendingPreview = serde_json::from_slice(&data).map_err(|e| {
+        // (there's no way back in it, and as long as it's there no account starts or stops. The client itself
+        // asks for a resync where a folder list isn't the one it knows)
+        let file = pending_preview_file();
+        if let Err(e) = fs::rename(&file, file.with_extension("damaged")) {
+            eprintln!("drivedeck: couldn't put the damaged record aside: {e}");
+        }
+        release_recovery_pins();
+        crate::tr!("The preview recovery record is damaged: {}", e)
+    })?;
     if p.window_pid != std::process::id()
         && let Some(current_start) = core::process_start_time(p.window_pid)
         && (p.window_start_time == 0 || current_start == p.window_start_time)
