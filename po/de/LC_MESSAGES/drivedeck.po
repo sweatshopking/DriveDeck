@@ -3628,6 +3628,36 @@ msgstr "Alle Fotos und Videos in Ihrem OneDrive an einem Ort: zum Ansehen, Durch
 msgid "Install"
 msgstr "Installieren"
 
+msgid "See what it does"
+msgstr "Ansehen, was sie kann"
+
+msgid "Next"
+msgstr "Weiter"
+
+msgid "Every photo and video in one place"
+msgstr "Alle Fotos und Videos an einem Ort"
+
+msgid "The photos and videos in your OneDrive, by day, month, or year."
+msgstr "Die Fotos und Videos in Ihrem OneDrive, nach Tag, Monat oder Jahr."
+
+msgid "Found by place, date, or name"
+msgstr "Finden nach Ort, Datum oder Name"
+
+msgid "Type a town, a month, a camera, or a tag. If you turn it on, also what's in the picture, like a dog on a beach."
+msgstr "Geben Sie einen Ort, einen Monat, eine Kamera oder ein Stichwort ein. Wenn Sie es einschalten, auch, was auf dem Bild ist, etwa ein Hund am Strand."
+
+msgid "On the map where they were taken"
+msgstr "Auf der Karte, wo sie entstanden sind"
+
+msgid "All your photos on a map that's drawn on this computer."
+msgstr "Alle Ihre Fotos auf einer Karte, die auf diesem Computer gezeichnet wird."
+
+msgid "Edited without losing the original"
+msgstr "Bearbeiten, ohne das Original zu verlieren"
+
+msgid "Light, filters, crop, and drawing. The original is always kept."
+msgstr "Licht, Filter, Zuschneiden und Zeichnen. Das Original bleibt immer erhalten."
+
 msgid "New: DriveDeck Photos"
 msgstr "Neu: DriveDeck Photos"
 

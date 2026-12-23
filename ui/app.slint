@@ -652,6 +652,164 @@ component Overlay inherits Rectangle {
     TouchArea { }  // swallow clicks behind the dialog
 }
 
+struct NewsPage {
+    title: string,
+    text: string,
+    picture: image,
+}
+
+// DriveDeck Photos in four pictures (of a made-up library).
+component News inherits Card {
+    in property <length> room-w;
+    in property <length> room-h;
+    in property <bool> here;
+    in property <bool> busy;
+    callback close();
+    callback install();
+    callback open();
+    property <int> at;
+    property <[NewsPage]> pages: [
+        { title: @tr("Every photo and video in one place"), text: @tr("The photos and videos in your OneDrive, by day, month, or year."), picture: @image-url("../assets/photos/months.jpg") },
+        { title: @tr("Found by place, date, or name"), text: @tr("Type a town, a month, a camera, or a tag. If you turn it on, also what's in the picture, like a dog on a beach."), picture: @image-url("../assets/photos/search.jpg") },
+        { title: @tr("On the map where they were taken"), text: @tr("All your photos on a map that's drawn on this computer."), picture: @image-url("../assets/photos/map.jpg") },
+        { title: @tr("Edited without losing the original"), text: @tr("Light, filters, crop, and drawing. The original is always kept."), picture: @image-url("../assets/photos/edit.jpg") },
+    ];
+    // (the pictures are 8 wide to 5 high; the words around them need the rest)
+    property <length> picture-w: min(root.room-w - 40px, (root.room-h - 220px) * 1.6, 640px);
+    width: max(root.picture-w + 40px, 460px);
+    height: layout.preferred-height;
+    background: Theme.dialog;
+    border-radius: 14px;
+    drop-shadow-blur: 30px;
+    drop-shadow-offset-y: 8px;
+    drop-shadow-color: #00000059;
+    keys := FocusScope {
+        init => {
+            self.focus();
+        }
+        key-pressed(e) => {
+            if e.text == Key.Escape {
+                root.close();
+                return accept;
+            }
+            if e.text == Key.RightArrow {
+                root.at = min(root.at + 1, root.pages.length - 1);
+                return accept;
+            }
+            if e.text == Key.LeftArrow {
+                root.at = max(root.at - 1, 0);
+                return accept;
+            }
+            reject
+        }
+        layout := VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: start;
+                Image {
+                    source: @image-url("../assets/drivedeck-photos.svg");
+                    width: 24px;
+                    height: 24px;
+                }
+                Heading {
+                    text: root.here ? "DriveDeck Photos" : @tr("New: DriveDeck Photos");
+                    font-size: 16px;
+                    vertical-alignment: center;
+                }
+            }
+            Rectangle {
+                height: root.picture-w / 1.6;
+                Rectangle {
+                    width: root.picture-w;
+                    border-radius: 8px;
+                    clip: true;
+                    accessible-role: image;
+                    accessible-label: root.pages[root.at].title;
+                    for p[i] in root.pages: Image {
+                        width: parent.width;
+                        height: parent.height;
+                        source: p.picture;
+                        image-fit: cover;
+                        opacity: i == root.at ? 1 : 0;
+                        accessible-role: none;
+                        animate opacity {
+                            duration: 200ms;
+                        }
+                    }
+                }
+            }
+            VerticalLayout {
+                spacing: 4px;
+                Heading {
+                    text: root.pages[root.at].title;
+                }
+                Text {
+                    // (two lines on every page, so nothing jumps)
+                    height: 38px;
+                    text: root.pages[root.at].text;
+                    wrap: word-wrap;
+                    overflow: elide;
+                    color: Theme.subtle-text;
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                HorizontalLayout {
+                    for p[i] in root.pages: Rectangle {
+                        width: 18px;
+                        accessible-role: button;
+                        accessible-label: p.title;
+                        accessible-action-default => {
+                            root.at = i;
+                        }
+                        Rectangle {
+                            width: 8px;
+                            height: 8px;
+                            border-radius: 4px;
+                            background: i == root.at ? Theme.accent : Theme.subtle-text.with-alpha(0.4);
+                        }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.at = i;
+                            }
+                        }
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+                Button {
+                    text: root.here || root.busy ? @tr("Close") : @tr("Not now");
+                    clicked => {
+                        root.close();
+                    }
+                }
+                if root.at < root.pages.length - 1: Button {
+                    text: @tr("Next");
+                    clicked => {
+                        root.at += 1;
+                    }
+                }
+                Button {
+                    text: root.here ? @tr("Open Photos") : root.busy ? @tr("Installing…") : @tr("Install");
+                    primary: true;
+                    enabled: !root.busy;
+                    clicked => {
+                        if root.here {
+                            root.open();
+                        } else {
+                            root.install();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 export component AppWindow inherits Window {
     title: @tr("DriveDeck for OneDrive");
     icon: @image-url("../assets/drivedeck.svg");
@@ -944,6 +1102,9 @@ export component AppWindow inherits Window {
     callback photos-open-folder();
     callback photos-install();
     callback photos-remove();
+    // what's new: Photos in pictures (once by itself, and again from App settings)
+    in-out property <bool> news-visible;
+    out property <bool> something-open: root.si-visible || root.p-visible || root.u-visible || root.mv-visible || root.bk-visible || root.cfg-visible || root.r-visible || root.ci-visible || root.o-dev-visible;
     callback app-get-update();
     callback app-add-to-menu();
     callback open-url(string);
@@ -2903,6 +3064,12 @@ export component AppWindow inherits Window {
                                         root.photos-install();
                                     }
                                 }
+                                Button {
+                                    text: @tr("See what it does");
+                                    clicked => {
+                                        root.news-visible = true;
+                                    }
+                                }
                                 if root.photos-here && root.photos-removable: Button {
                                     text: @tr("Remove");
                                     clicked => {
@@ -3283,6 +3450,27 @@ export component AppWindow inherits Window {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    if root.news-visible: Overlay {
+        width: root.width;
+        height: root.height;
+        News {
+            room-w: root.width - 40px;
+            room-h: root.height - 40px;
+            here: root.photos-here;
+            busy: root.photos-busy;
+            close => {
+                root.news-visible = false;
+            }
+            install => {
+                root.photos-install();
+            }
+            open => {
+                root.news-visible = false;
+                root.photos-open();
             }
         }
     }

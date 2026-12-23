@@ -64,8 +64,25 @@ pub fn tell_once() {
 }
 
 /// The user knows about Photos now: no notification any more.
-pub fn told() {
+fn told() {
     let _ = AppSettings::update_if(|s| !std::mem::replace(&mut s.photos_told, true));
+}
+
+/// The user has seen what it does, or chose already: the window doesn't show it by itself again,
+/// and no notification either.
+pub fn shown() {
+    let _ = AppSettings::update_if(|s| {
+        let new = !(s.photos_told && s.photos_shown);
+        (s.photos_told, s.photos_shown) = (true, true);
+        new
+    });
+}
+
+/// Whether the window should show what Photos does, by itself: once ever, to people who use
+/// DriveDeck already. Not on the event loop, as `on_offer`.
+pub fn to_show() -> bool {
+    let s = AppSettings::load();
+    !s.photos_shown && !core::discover(&s).is_empty() && on_offer()
 }
 
 static INSTALLING: AtomicBool = AtomicBool::new(false);

@@ -3612,6 +3612,36 @@ msgstr "OneDrive의 모든 사진과 동영상을 한곳에서 보고, 검색하
 msgid "Install"
 msgstr "설치"
 
+msgid "See what it does"
+msgstr "무엇을 할 수 있는지 보기"
+
+msgid "Next"
+msgstr "다음"
+
+msgid "Every photo and video in one place"
+msgstr "모든 사진과 동영상을 한곳에"
+
+msgid "The photos and videos in your OneDrive, by day, month, or year."
+msgstr "OneDrive의 사진과 동영상을 일, 월, 연도별로 봅니다."
+
+msgid "Found by place, date, or name"
+msgstr "장소, 날짜, 이름으로 찾기"
+
+msgid "Type a town, a month, a camera, or a tag. If you turn it on, also what's in the picture, like a dog on a beach."
+msgstr "도시, 월, 카메라 또는 태그를 입력하세요. 기능을 켜면 해변의 개처럼 사진 속 내용으로도 찾을 수 있습니다."
+
+msgid "On the map where they were taken"
+msgstr "찍은 곳을 지도에서"
+
+msgid "All your photos on a map that's drawn on this computer."
+msgstr "이 컴퓨터에서 그려지는 지도에 모든 사진이 표시됩니다."
+
+msgid "Edited without losing the original"
+msgstr "원본을 잃지 않고 편집"
+
+msgid "Light, filters, crop, and drawing. The original is always kept."
+msgstr "밝기, 필터, 자르기, 그리기. 원본은 항상 보관됩니다."
+
 msgid "New: DriveDeck Photos"
 msgstr "새 소식: DriveDeck Photos"
 

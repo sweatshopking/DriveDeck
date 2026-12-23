@@ -3624,6 +3624,36 @@ msgstr "Alle foto's en video's in je OneDrive op één plek, om te bekijken, te 
 msgid "Install"
 msgstr "Installeren"
 
+msgid "See what it does"
+msgstr "Bekijk wat je ermee kunt"
+
+msgid "Next"
+msgstr "Volgende"
+
+msgid "Every photo and video in one place"
+msgstr "Alle foto's en video's op één plek"
+
+msgid "The photos and videos in your OneDrive, by day, month, or year."
+msgstr "De foto's en video's in je OneDrive, per dag, maand of jaar."
+
+msgid "Found by place, date, or name"
+msgstr "Zoeken op plaats, datum of naam"
+
+msgid "Type a town, a month, a camera, or a tag. If you turn it on, also what's in the picture, like a dog on a beach."
+msgstr "Typ een plaats, een maand, een camera of een label. Als je het aanzet, ook wat er op de foto staat, zoals een hond op het strand."
+
+msgid "On the map where they were taken"
+msgstr "Op de kaart, waar ze gemaakt zijn"
+
+msgid "All your photos on a map that's drawn on this computer."
+msgstr "Al je foto's op een kaart die op deze computer wordt getekend."
+
+msgid "Edited without losing the original"
+msgstr "Bewerken zonder het origineel te verliezen"
+
+msgid "Light, filters, crop, and drawing. The original is always kept."
+msgstr "Licht, filters, bijsnijden en tekenen. Het origineel blijft altijd bewaard."
+
 msgid "New: DriveDeck Photos"
 msgstr "Nieuw: DriveDeck Photos"
 

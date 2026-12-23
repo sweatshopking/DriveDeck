@@ -649,6 +649,9 @@ pub struct AppSettings {
     /// The user was told about DriveDeck Photos (photos.rs), or asked while setting up
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub photos_told: bool,
+    /// The pictures of what Photos does were shown once, or it was already chosen or turned down
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub photos_shown: bool,
     /// Sync services started outside this app (see OutsideStart) the user chose to leave as they are
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub outside_start_kept: Vec<String>,

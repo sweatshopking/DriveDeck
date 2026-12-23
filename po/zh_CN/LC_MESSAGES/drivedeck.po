@@ -3601,6 +3601,36 @@ msgstr "您 OneDrive 中的所有照片和视频集中在一处，可浏览、�
 msgid "Install"
 msgstr "安装"
 
+msgid "See what it does"
+msgstr "看看它能做什么"
+
+msgid "Next"
+msgstr "下一个"
+
+msgid "Every photo and video in one place"
+msgstr "所有照片和视频集中在一处"
+
+msgid "The photos and videos in your OneDrive, by day, month, or year."
+msgstr "您 OneDrive 中的照片和视频，按日、月或年排列。"
+
+msgid "Found by place, date, or name"
+msgstr "按地点、日期或名称查找"
+
+msgid "Type a town, a month, a camera, or a tag. If you turn it on, also what's in the picture, like a dog on a beach."
+msgstr "输入城镇、月份、相机或标签。开启后，还可以输入画面内容，例如沙滩上的狗。"
+
+msgid "On the map where they were taken"
+msgstr "在地图上显示拍摄地点"
+
+msgid "All your photos on a map that's drawn on this computer."
+msgstr "所有照片都显示在这台电脑上绘制的地图中。"
+
+msgid "Edited without losing the original"
+msgstr "编辑时不会丢失原件"
+
+msgid "Light, filters, crop, and drawing. The original is always kept."
+msgstr "光线、滤镜、裁剪和绘图。原件始终保留。"
+
 msgid "New: DriveDeck Photos"
 msgstr "新品：DriveDeck Photos"
 

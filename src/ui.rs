@@ -6665,7 +6665,7 @@ fn add_create_ready(ctx: &Shared) {
         if ui.get_photos_wanted() {
             install_photos(ctx);
         } else {
-            crate::photos::told();
+            crate::photos::shown();
         }
     }
     let index = {
@@ -6795,6 +6795,25 @@ fn show_photos(ctx: &Shared) {
     }
 }
 
+/// What Photos does, in pictures: by itself once, when nothing else is asked or being set up.
+fn show_news_once(ctx: &Shared) {
+    {
+        let c = ctx.borrow();
+        if c.settings.photos_shown || !c.accounts.iter().any(|a| a.signed_in) {
+            return;
+        }
+    }
+    bg(crate::photos::to_show, |ctx, show| {
+        let ui = ctx.borrow().ui();
+        // (busy now: the next time the window opens)
+        let quiet = ui.get_client_problem().is_empty() && !ui.get_something_open();
+        if show && quiet && ui.get_current() >= 0 {
+            crate::photos::shown();
+            ui.set_news_visible(true);
+        }
+    });
+}
+
 fn install_photos(ctx: &Shared) {
     let ui = ctx.borrow().ui();
     if ui.get_photos_busy() {
@@ -6805,7 +6824,7 @@ fn install_photos(ctx: &Shared) {
     };
     ui.set_photos_busy(true);
     ui.set_photos_msg(ss(""));
-    crate::photos::told();
+    crate::photos::shown();
     bg(
         move || crate::photos::install(held),
         |ctx, _| {
@@ -7871,6 +7890,7 @@ pub fn run(account: Option<String>) {
                 0
             });
         select(ctx, start);
+        show_news_once(ctx);
         if start_tray_after_load && !ctx.borrow().accounts.is_empty() {
             start_tray();
         }

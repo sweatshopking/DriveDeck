@@ -3610,6 +3610,36 @@ msgstr "OneDrive のすべての写真と動画を一か所で閲覧、検索、
 msgid "Install"
 msgstr "インストール"
 
+msgid "See what it does"
+msgstr "できることを見る"
+
+msgid "Next"
+msgstr "次へ"
+
+msgid "Every photo and video in one place"
+msgstr "すべての写真と動画を一か所に"
+
+msgid "The photos and videos in your OneDrive, by day, month, or year."
+msgstr "OneDrive の写真と動画を、日、月、年ごとに表示します。"
+
+msgid "Found by place, date, or name"
+msgstr "場所、日付、名前で検索"
+
+msgid "Type a town, a month, a camera, or a tag. If you turn it on, also what's in the picture, like a dog on a beach."
+msgstr "町、月、カメラ、タグを入力します。オンにすると、「砂浜の犬」のように写っているものでも検索できます。"
+
+msgid "On the map where they were taken"
+msgstr "撮影した場所を地図に表示"
+
+msgid "All your photos on a map that's drawn on this computer."
+msgstr "このコンピューター上で描かれる地図に、すべての写真を表示します。"
+
+msgid "Edited without losing the original"
+msgstr "元の写真を残したまま編集"
+
+msgid "Light, filters, crop, and drawing. The original is always kept."
+msgstr "明るさ、フィルター、切り抜き、描画。元の写真は必ず残ります。"
+
 msgid "New: DriveDeck Photos"
 msgstr "新登場: DriveDeck Photos"
 

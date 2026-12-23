@@ -2254,6 +2254,36 @@ msgstr ""
 msgid "This copy can't update itself; the download page is open: {}"
 msgstr ""
 
+msgid "See what it does"
+msgstr ""
+
+msgid "Next"
+msgstr ""
+
+msgid "Every photo and video in one place"
+msgstr ""
+
+msgid "The photos and videos in your OneDrive, by day, month, or year."
+msgstr ""
+
+msgid "Found by place, date, or name"
+msgstr ""
+
+msgid "Type a town, a month, a camera, or a tag. If you turn it on, also what's in the picture, like a dog on a beach."
+msgstr ""
+
+msgid "On the map where they were taken"
+msgstr ""
+
+msgid "All your photos on a map that's drawn on this computer."
+msgstr ""
+
+msgid "Edited without losing the original"
+msgstr ""
+
+msgid "Light, filters, crop, and drawing. The original is always kept."
+msgstr ""
+
 msgid "New: DriveDeck Photos"
 msgstr ""
 

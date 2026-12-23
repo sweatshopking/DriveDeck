@@ -3611,6 +3611,36 @@ msgstr "OneDrive’ınızdaki tüm fotoğraf ve videolar tek yerde: göz atın, 
 msgid "Install"
 msgstr "Yükle"
 
+msgid "See what it does"
+msgstr "Neler yapabildiğini gör"
+
+msgid "Next"
+msgstr "İleri"
+
+msgid "Every photo and video in one place"
+msgstr "Tüm fotoğraf ve videolar tek yerde"
+
+msgid "The photos and videos in your OneDrive, by day, month, or year."
+msgstr "OneDrive’ınızdaki fotoğraf ve videolar; güne, aya veya yıla göre."
+
+msgid "Found by place, date, or name"
+msgstr "Yere, tarihe veya ada göre bulun"
+
+msgid "Type a town, a month, a camera, or a tag. If you turn it on, also what's in the picture, like a dog on a beach."
+msgstr "Bir şehir, ay, kamera veya etiket yazın. Açarsanız, sahilde bir köpek gibi resimde ne olduğunu da yazabilirsiniz."
+
+msgid "On the map where they were taken"
+msgstr "Çekildikleri yerde, haritada"
+
+msgid "All your photos on a map that's drawn on this computer."
+msgstr "Tüm fotoğraflarınız, bu bilgisayarda çizilen bir haritada."
+
+msgid "Edited without losing the original"
+msgstr "Aslını kaybetmeden düzenleyin"
+
+msgid "Light, filters, crop, and drawing. The original is always kept."
+msgstr "Işık, filtreler, kırpma ve çizim. Asıl fotoğraf her zaman saklanır."
+
 msgid "New: DriveDeck Photos"
 msgstr "Yeni: DriveDeck Photos"
 

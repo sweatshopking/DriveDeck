@@ -434,6 +434,7 @@ fn get_str(ui: &AppWindow, k: &str) -> Option<String> {
             "photos_wanted" => ui.get_photos_wanted().to_string(),
             "photos_removable" => ui.get_photos_removable().to_string(),
             "photos_msg" => ui.get_photos_msg().to_string(),
+            "news_visible" => ui.get_news_visible().to_string(),
             "o_sched_on" => ui.get_o_sched_on().to_string(),
             "o_recycle" => ui.get_o_recycle().to_string(),
             "o_notify" => ui.get_o_notify().to_string(),
@@ -503,6 +504,8 @@ fn set(ui: &AppWindow, k: &str, v: &str) -> bool {
     match k {
         "add_name" => ui.set_add_name(s),
         "photos_wanted" => ui.set_photos_wanted(b),
+        "news_visible" => ui.set_news_visible(b),
+        "photos_offer" => ui.set_photos_offer(b),
         "add_folder" => ui.set_add_folder(s),
         "add_query" => ui.set_add_query(s),
         "add_from_index" => ui.set_add_from_index(i),
