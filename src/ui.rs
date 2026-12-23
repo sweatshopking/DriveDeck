@@ -7450,6 +7450,18 @@ fn show_client_done(ctx: &Shared, msg: String) {
     ui.set_client_done(ss(msg));
 }
 
+/// Another try: what's said of the last one goes.
+pub fn clear_update_failure() {
+    let _ = slint::invoke_from_event_loop(|| {
+        with_ctx(|ctx| {
+            let ui = ctx.borrow().ui();
+            ui.set_app_update_failure(ss(""));
+            ui.set_app_update_details(ss(""));
+            ui.set_app_update_copy_message(ss(""));
+        });
+    });
+}
+
 pub fn show_update_failure(reason: String, details: Option<String>) {
     let _ = slint::invoke_from_event_loop(move || {
         with_ctx(|ctx| {

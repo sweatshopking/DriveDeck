@@ -311,7 +311,8 @@ pub fn upload(
         words: e.to_string(),
     };
     let mut from = std::fs::File::open(file).map_err(unread)?;
-    let size = from.metadata().map_err(unread)?.len();
+    let was = from.metadata().map_err(unread)?;
+    let size = was.len();
     if size == 0 {
         return Err(No {
             status: 1,
@@ -340,6 +341,18 @@ pub fn upload(
                 let _ = agent().delete(&to).call();
                 unread(e)
             })?;
+        // (written to meanwhile: what's online would be half the old one and half the new)
+        let same = |now: std::fs::Metadata| {
+            now.len() == size && now.modified().ok() == was.modified().ok()
+        };
+        if !from.metadata().is_ok_and(same) {
+            let _ = agent().delete(&to).call();
+            return Err(No {
+                status: 1,
+                wait: None,
+                words: crate::tr!("The file changed meanwhile. Try again."),
+            });
+        }
         let last = at + piece.len() as u64 - 1;
         let said = agent()
             .put(&to)

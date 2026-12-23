@@ -1311,7 +1311,11 @@ fn decide(input: &AccountObservation) -> TrayAction {
         } else {
             DriveAction::SetHold
         }
-    } else if !input.drive_held && input.drive_blinked {
+    } else if !input.drive_held
+        && input.drive_blinked
+        && input.signed_in
+        && !input.failed_since_drive_start
+    {
         // (started again as after any other absence, on the next round)
         DriveAction::SetHold
     } else if input.drive_held && !input.drive_guarded && !blocked {
@@ -1386,6 +1390,18 @@ fn decide(input: &AccountObservation) -> TrayAction {
     }
 }
 
+/// Remembers which drive the account's folder is on, to know it again at another place.
+fn note_drive(info: &core::AccountInfo, seen: &str) {
+    let Some(point) = core::drive_guard_of(info) else {
+        return;
+    };
+    if let Some(which) = crate::driveguard::which_drive(&point, &crate::driveguard::mounts())
+        && which != seen
+    {
+        let _ = AppSettings::update(|s| s.prefs_mut(&info.confdir).drive_seen = which);
+    }
+}
+
 fn set_drive_held(confdir: &std::path::Path, held: bool) {
     let _ = AppSettings::update(|s| s.prefs_mut(confdir).drive_held = held);
 }
@@ -1418,6 +1434,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
     let mut pending_starts: HashMap<String, core::BusyMarker> = HashMap::new();
     let mut pending_start_check: Option<Instant> = None;
     let mut seen_running: HashMap<String, u64> = HashMap::new();
+    let mut drives_noted: HashMap<String, Option<u64>> = HashMap::new();
     loop {
         if UPDATE_CHECK_FAILED.swap(false, Ordering::Relaxed) {
             // offline at login, or GitHub busy: try again within the hour
@@ -1531,6 +1548,11 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                     .as_ref()
                     .and_then(|m| unit_states.get(m))
                     .and_then(|m| m.active_enter_monotonic);
+                // which drive that is, once for each time it's mounted
+                if st.active && drive_present && drives_noted.get(unit) != Some(&mounted) {
+                    drives_noted.insert(unit.to_string(), mounted);
+                    note_drive(i, &prefs.drive_seen);
+                }
                 let blinked = drive_blinked(&mut seen_running, unit, &st, mounted);
                 let drive_stop = if drive_mount.is_some() {
                     drive_stop_from_timestamps(st.stop_began_monotonic, mounted)
@@ -2466,6 +2488,10 @@ mod tests {
         let mut input = observation();
         input.drive_blinked = true;
         assert_eq!(decide(&input).drive, DriveAction::SetHold);
+        // (signed out: it couldn't start, so there's nothing to hold, however often it's looked at)
+        input.signed_in = false;
+        assert_eq!(decide(&input).drive, DriveAction::None);
+        input.signed_in = true;
         (input.drive_held, input.drive_stop) = (true, DriveStop::Drive);
         assert_eq!(decide(&input).drive, DriveAction::Start, "next round");
         // running again: nothing left to notice

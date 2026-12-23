@@ -16,6 +16,8 @@ use std::path::{Component, Path, PathBuf};
 pub struct Mount {
     pub point: PathBuf,
     pub fstype: String,
+    /// What's mounted there: "/dev/sdb1", "//server/share"
+    pub source: String,
 }
 
 /// The mount table, as /proc/self/mountinfo lists it (later entries are mounted on top).
@@ -31,10 +33,13 @@ pub fn parse_mountinfo(text: &str) -> Vec<Mount> {
         .filter_map(|l| {
             let (left, right) = l.split_once(" - ")?;
             let point = left.split(' ').nth(4)?;
-            let fstype = right.split(' ').next()?;
+            let mut right = right.split(' ');
+            let fstype = right.next()?;
+            let source = right.next().unwrap_or_default();
             Some(Mount {
                 point: PathBuf::from(unescape(point)),
                 fstype: fstype.to_string(),
+                source: unescape(source),
             })
         })
         .collect()
@@ -241,6 +246,24 @@ pub fn missing_drive(unit_text: &str, mounts: &[Mount]) -> Option<PathBuf> {
     from_unit(unit_text).filter(|p| !is_mount_point(p, mounts))
 }
 
+/// Which drive is mounted at `point`, wherever and in whatever order it's plugged in: by the number its file system was
+/// given when it was made.
+pub fn which_drive(point: &Path, mounts: &[Mount]) -> Option<String> {
+    let m = mounts.iter().rev().find(|m| m.point == point)?;
+    if !m.source.starts_with("/dev/") {
+        return Some(format!("{}:{}", m.fstype, m.source));
+    }
+    let device = std::fs::canonicalize(&m.source).ok()?;
+    let all = std::fs::read_dir("/dev/disk/by-uuid").ok()?;
+    let mut uuids: Vec<String> = all
+        .flatten()
+        .filter(|e| std::fs::canonicalize(e.path()).is_ok_and(|d| d == device))
+        .map(|e| format!("uuid:{}", e.file_name().to_string_lossy()))
+        .collect();
+    uuids.sort();
+    uuids.into_iter().next()
+}
+
 /// Where a drive the desktop mounts by itself is, if `point` is such a place: whose, and its name
 /// (/run/media/ann/Photos, /media/ann/Photos, and /media/Photos of long ago).
 fn plugged(point: &Path) -> Option<(Option<&str>, &str)> {
@@ -288,6 +311,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_drive_is_known_by_more_than_its_name() {
+        let ms = parse_mountinfo(
+            "41 22 0:50 / /media/ann/A\\040B rw - tmpfs disk rw\n42 22 8:9 / /media/ann/C rw - ext4 /dev/none-such rw\n",
+        );
+        assert_eq!(ms[0].source, "disk");
+        let which = |p: &str| which_drive(Path::new(p), &ms);
+        assert_eq!(which("/media/ann/A B").as_deref(), Some("tmpfs:disk"));
+        assert_eq!((which("/media/ann/C"), which("/media/ann/D")), (None, None));
+        // (a real one, where there is one: always the same answer)
+        let real = mounts();
+        for m in real.iter().filter(|m| m.source.starts_with("/dev/")) {
+            assert_eq!(which_drive(&m.point, &real), which_drive(&m.point, &real));
+        }
+    }
+
+    #[test]
     fn a_drive_that_moved_is_found_again() {
         let at = |points: &[&str]| -> Vec<Mount> {
             points
@@ -295,6 +334,7 @@ mod tests {
                 .map(|p| Mount {
                     point: PathBuf::from(p),
                     fstype: "ext4".into(),
+                    source: String::new(),
                 })
                 .collect()
         };
@@ -462,10 +502,12 @@ mod tests {
             Mount {
                 point: "/".into(),
                 fstype: "btrfs".into(),
+                source: String::new(),
             },
             Mount {
                 point: share.clone(),
                 fstype: "nfs4".into(),
+                source: String::new(),
             },
         ];
         // nothing inside the share is looked at: the rest is kept as written
@@ -492,14 +534,17 @@ mod tests {
             Mount {
                 point: "/".into(),
                 fstype: "btrfs".into(),
+                source: String::new(),
             },
             Mount {
                 point: home_mount.clone(),
                 fstype: "btrfs".into(),
+                source: String::new(),
             },
             Mount {
                 point: disk.clone(),
                 fstype: "ext4".into(),
+                source: String::new(),
             },
         ];
         assert_eq!(
@@ -531,6 +576,7 @@ mod tests {
         let ms_gone = vec![Mount {
             point: "/".into(),
             fstype: "btrfs".into(),
+            source: String::new(),
         }];
         assert_eq!(
             guard_mount(

@@ -497,6 +497,9 @@ pub struct AccountPrefs {
     /// tray starts it again when the drive is back.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub drive_held: bool,
+    /// Which drive the OneDrive folder is on (driveguard::which_drive), as the tray last saw it syncing there.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub drive_seen: String,
     /// Desktop folders (Documents, Pictures…) backed up into this account
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub backups: Vec<crate::backup::Backup>,
@@ -3560,8 +3563,14 @@ pub fn moved_folder(acc: &AccountInfo) -> Option<PathBuf> {
     if inside.as_os_str().is_empty() {
         return None; // (the whole drive: nothing tells it from another one)
     }
+    // (only the very same drive: a backup of it can have a name like it, and the same folders)
+    let seen = AppSettings::load().prefs(&acc.confdir).drive_seen;
+    if seen.is_empty() {
+        return None;
+    }
     let mut found = crate::driveguard::moved_to(&gone, &mounts)
         .into_iter()
+        .filter(|p| crate::driveguard::which_drive(p, &mounts).as_ref() == Some(&seen))
         .map(|p| p.join(inside))
         .filter(|p| fs::symlink_metadata(p).is_ok_and(|m| m.is_dir()))
         // (an empty one is no OneDrive folder)

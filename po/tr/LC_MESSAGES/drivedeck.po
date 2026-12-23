@@ -3698,3 +3698,6 @@ msgstr "Bunlar hâlâ eski konumu gösteriyor: {}. Her birini kapatıp yeniden a
 
 msgid "Screenshots"
 msgstr "Ekran görüntüleri"
+
+msgid "The file changed meanwhile. Try again."
+msgstr "Dosya bu arada değişti. Yeniden deneyin."

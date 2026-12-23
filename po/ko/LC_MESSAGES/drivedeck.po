@@ -3699,3 +3699,6 @@ msgstr "다음 항목은 아직 이전 위치를 가리킵니다: {}. 각각 껐
 
 msgid "Screenshots"
 msgstr "스크린샷"
+
+msgid "The file changed meanwhile. Try again."
+msgstr "그사이 파일이 바뀌었습니다. 다시 시도하세요."

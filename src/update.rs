@@ -280,6 +280,7 @@ pub fn update_now() {
     if UPDATING.swap(true, Ordering::SeqCst) {
         return;
     }
+    crate::ui::clear_update_failure();
     std::thread::spawn(|| {
         let outcome = install_latest();
         tell(&outcome);
@@ -701,7 +702,7 @@ fn replace_appimage(target: &Path, url: &str, expected: &str, version: &str) -> 
 /// Downloads the package to our private folder and installs it with the system's package
 /// manager (one password prompt).
 fn install_package(
-    mut install: Vec<String>,
+    install: Vec<String>,
     url: &str,
     name: &str,
     expected: &str,
@@ -712,9 +713,11 @@ fn install_package(
     if let Err(e) = download_checked(url, &file, expected) {
         return Outcome::Failed(Failure::plain(e));
     }
-    install.push(file.to_string_lossy().into_owned());
-    let command = display_command(&install);
-    let result = run_package_command(&install);
+    let words: Vec<&str> = install.iter().map(String::as_str).collect();
+    let result = run_package_command(&drivedeck_core::package::as_root(&words, &file, expected));
+    let mut shown = install;
+    shown.push(file.to_string_lossy().into_owned());
+    let command = display_command(&shown);
     let _ = std::fs::remove_file(&file);
     package_outcome(result, version, command)
 }

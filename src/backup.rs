@@ -1044,9 +1044,14 @@ pub fn follow(confdir: &Path, old: &Path, new: &Path) -> Vec<String> {
                 }
             })
             .map(|_| ())
+            // (what's noted still says the old place: so does the link, or it could never be turned off)
+            .inspect_err(|_| {
+                let _ = repoint(&b.original, &b.target);
+            })
         });
         // (only where it said the old place: anything else is someone's own choice)
-        let told = is_custom(&b.key)
+        let told = done.is_err()
+            || is_custom(&b.key)
             || xdg_dir(&b.key).is_none_or(|d| d != b.target)
             || set_xdg_dir(&b.key, &target).is_ok();
         if let Err(e) = &done {
@@ -1074,6 +1079,10 @@ fn relink(link: &Path, old: &Path, new: &Path) -> std::io::Result<()> {
     if !new.is_dir() {
         return Err(ErrorKind::NotFound.into());
     }
+    repoint(link, new)
+}
+
+fn repoint(link: &Path, new: &Path) -> std::io::Result<()> {
     let name = link.file_name().unwrap_or_default().to_string_lossy();
     let beside = link.with_file_name(format!(".{name}.drivedeck-{}", std::process::id()));
     std::os::unix::fs::symlink(new, &beside)?;

@@ -3688,3 +3688,6 @@ msgstr "以下项目仍指向旧位置：{}。请将它们逐一关闭后再打�
 
 msgid "Screenshots"
 msgstr "屏幕截图"
+
+msgid "The file changed meanwhile. Try again."
+msgstr "文件在此期间发生了变化。请重试。"

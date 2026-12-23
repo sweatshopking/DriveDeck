@@ -3709,3 +3709,6 @@ msgstr "Estes ainda apontam para o local antigo: {}. Desative e ative cada um de
 
 msgid "Screenshots"
 msgstr "Capturas de tela"
+
+msgid "The file changed meanwhile. Try again."
+msgstr "O arquivo mudou nesse meio-tempo. Tente de novo."

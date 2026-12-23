@@ -3697,3 +3697,6 @@ msgstr "次のものはまだ以前の場所を指しています: {}。それ�
 
 msgid "Screenshots"
 msgstr "スクリーンショット"
+
+msgid "The file changed meanwhile. Try again."
+msgstr "その間にファイルが変わりました。もう一度お試しください。"

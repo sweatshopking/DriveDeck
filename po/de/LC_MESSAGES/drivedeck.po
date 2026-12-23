@@ -3715,3 +3715,6 @@ msgstr "Diese zeigen noch auf den alten Speicherort: {}. Schalten Sie sie jeweil
 
 msgid "Screenshots"
 msgstr "Bildschirmfotos"
+
+msgid "The file changed meanwhile. Try again."
+msgstr "Die Datei hat sich inzwischen geändert. Versuchen Sie es noch einmal."

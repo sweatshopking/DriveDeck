@@ -3723,3 +3723,6 @@ msgstr "Эти элементы всё ещё указывают на старо
 
 msgid "Screenshots"
 msgstr "Снимки экрана"
+
+msgid "The file changed meanwhile. Try again."
+msgstr "Файл тем временем изменился. Попробуйте снова."

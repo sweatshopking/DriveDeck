@@ -3711,3 +3711,6 @@ msgstr "Deze verwijzen nog naar de oude plek: {}. Zet ze elk uit en weer aan."
 
 msgid "Screenshots"
 msgstr "Schermafbeeldingen"
+
+msgid "The file changed meanwhile. Try again."
+msgstr "Het bestand is intussen gewijzigd. Probeer het opnieuw."
