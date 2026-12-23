@@ -1205,10 +1205,10 @@ enum DriveStop {
     User,
 }
 
-fn drive_stop_from_timestamps(inactive: Option<u64>, mount_active: Option<u64>) -> DriveStop {
-    // systemd's monotonic stamps distinguish BindsTo (service went inactive before re-mount)
+fn drive_stop_from_timestamps(stopped: Option<u64>, mount_active: Option<u64>) -> DriveStop {
+    // systemd's monotonic stamps distinguish BindsTo (the service began to stop before the re-mount)
     // from a deliberate stop after the drive was already mounted; missing/equal stamps fail closed.
-    match (inactive, mount_active) {
+    match (stopped, mount_active) {
         (Some(stopped), Some(mounted)) if stopped < mounted => DriveStop::Drive,
         (Some(stopped), Some(mounted)) if stopped > mounted => DriveStop::User,
         _ => DriveStop::Unknown,
@@ -1238,7 +1238,7 @@ fn drive_blinked(
     };
     let blinked = !st.failed
         && mounted.is_some_and(|m| m > *then)
-        && drive_stop_from_timestamps(st.inactive_enter_monotonic, mounted) == DriveStop::Drive;
+        && drive_stop_from_timestamps(st.stop_began_monotonic, mounted) == DriveStop::Drive;
     // (stopped with its drive in place: by the user, or it ended. Not ours to start)
     if !blinked && mounted == Some(*then) {
         running.remove(unit);
@@ -1501,7 +1501,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
         } else if !crate::ui::interrupted_preview_pending() {
             crate::ui::release_recovery_pins(); // (the window put it right: our hold goes too)
         }
-        let preview_in_progress = crate::ui::interrupted_preview_pending();
+        let preview = crate::ui::pending_preview_of();
         let present_units: HashSet<String> = infos.iter().filter_map(|i| i.unit.clone()).collect();
         prune_followers(&mut following, &present_units);
         let observations: Vec<(core::UnitState, bool, bool, TrayAction)> = infos
@@ -1528,7 +1528,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                     .and_then(|m| m.active_enter_monotonic);
                 let blinked = drive_blinked(&mut seen_running, unit, &st, mounted);
                 let drive_stop = if drive_mount.is_some() {
-                    drive_stop_from_timestamps(st.inactive_enter_monotonic, mounted)
+                    drive_stop_from_timestamps(st.stop_began_monotonic, mounted)
                 } else {
                     DriveStop::Unknown
                 };
@@ -1546,7 +1546,9 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                     global_hold: hold.is_some(),
                     sync_allowed: prefs.sync_allowed(),
                     busy: core::account_busy(&i.confdir),
-                    preview_in_progress,
+                    preview_in_progress: preview
+                        .as_ref()
+                        .is_some_and(|p| p.is_about(&i.confdir, i.unit.as_deref())),
                     resync_active: resyncing,
                     unit_held: i.unit.as_deref().is_some_and(core::unit_held),
                     retry_start_due: i
@@ -1589,7 +1591,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                 }
                 DriveAction::Start => {
                     // A unit stopped before the drive mount was activated is BindsTo's stop; a
-                    // later InactiveEnterTimestampMonotonic than the mount stamp is a user's stop.
+                    // later stop than the mount stamp is a user's.
                     let (result, marker) = start_guarded(&info.confdir, unit, st.deactivating);
                     if let Some(marker) = marker {
                         pending_starts.insert(unit.clone(), marker);
@@ -2434,7 +2436,7 @@ mod tests {
         let unit = "onedrive-work.service";
         let state = |active, stopped| core::UnitState {
             active,
-            inactive_enter_monotonic: Some(stopped),
+            stop_began_monotonic: Some(stopped),
             ..Default::default()
         };
         let mut seen = HashMap::new();

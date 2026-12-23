@@ -3690,3 +3690,12 @@ msgstr "아무것도 옮기거나 복사하지 않습니다. OneDrive가 그곳�
 
 msgid "The file is empty."
 msgstr "파일이 비어 있습니다."
+
+msgid "The folder list was changed outside this window, so nothing was applied. This is how it is now: make your changes again."
+msgstr "폴더 목록이 이 창 밖에서 변경되어 아무것도 적용하지 않았습니다. 지금 상태는 다음과 같습니다. 다시 변경해 주세요."
+
+msgid "These still point to the old place: {}. Turn each of them off and on again."
+msgstr "다음 항목은 아직 이전 위치를 가리킵니다: {}. 각각 껐다가 다시 켜세요."
+
+msgid "Screenshots"
+msgstr "스크린샷"

@@ -3688,3 +3688,12 @@ msgstr "移動やコピーは行いません。OneDrive がそこですべての
 
 msgid "The file is empty."
 msgstr "ファイルが空です。"
+
+msgid "The folder list was changed outside this window, so nothing was applied. This is how it is now: make your changes again."
+msgstr "フォルダーの一覧がこのウィンドウの外で変更されたため、何も適用しませんでした。現在の内容を表示しています。もう一度変更してください。"
+
+msgid "These still point to the old place: {}. Turn each of them off and on again."
+msgstr "次のものはまだ以前の場所を指しています: {}。それぞれオフにしてから、もう一度オンにしてください。"
+
+msgid "Screenshots"
+msgstr "スクリーンショット"

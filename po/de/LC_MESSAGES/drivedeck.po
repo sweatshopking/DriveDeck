@@ -3706,3 +3706,12 @@ msgstr "Es wird nichts verschoben oder kopiert. OneDrive muss dort alle Ihre Dat
 
 msgid "The file is empty."
 msgstr "Die Datei ist leer."
+
+msgid "The folder list was changed outside this window, so nothing was applied. This is how it is now: make your changes again."
+msgstr "Die Ordnerliste wurde außerhalb dieses Fensters geändert, deshalb wurde nichts übernommen. So ist sie jetzt: Nehmen Sie Ihre Änderungen noch einmal vor."
+
+msgid "These still point to the old place: {}. Turn each of them off and on again."
+msgstr "Diese zeigen noch auf den alten Speicherort: {}. Schalten Sie sie jeweils aus und wieder ein."
+
+msgid "Screenshots"
+msgstr "Bildschirmfotos"

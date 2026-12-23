@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-23 03:59+0000\n"
+"POT-Creation-Date: 2026-12-23 05:51+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2717,6 +2717,9 @@ msgstr ""
 msgid "Run the full resync"
 msgstr ""
 
+msgid "The folder list was changed outside this window, so nothing was applied. This is how it is now: make your changes again."
+msgstr ""
+
 msgid "A new folder's size wasn't known yet, so this was checked first instead of starting straight away."
 msgstr ""
 
@@ -3022,6 +3025,12 @@ msgid "Choose where to move the OneDrive folder"
 msgstr ""
 
 msgid "No folder chooser is available on this desktop, so the folder can't be moved from here."
+msgstr ""
+
+msgid "Screenshots"
+msgstr ""
+
+msgid "These still point to the old place: {}. Turn each of them off and on again."
 msgstr ""
 
 msgid "Checking the folder at its new location…"

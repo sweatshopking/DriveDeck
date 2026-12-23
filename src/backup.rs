@@ -1028,6 +1028,63 @@ fn start_files(acc: &AccountInfo, plan: &Plan) -> Result<Done, String> {
     })
 }
 
+/// The account's OneDrive folder is at `new` now: the links at the old places of its backed-up
+/// folders, the desktop's settings for them and what's noted go along. Gives the folders for which
+/// that didn't work; those stay as they were.
+pub fn follow(confdir: &Path, old: &Path, new: &Path) -> Vec<String> {
+    let mut left = Vec::new();
+    for b in AppSettings::load().prefs(confdir).backups {
+        let Ok(inside) = b.target.strip_prefix(old) else {
+            continue;
+        };
+        let target = new.join(inside);
+        let done = relink(&b.original, &b.target, &target).and_then(|()| {
+            AppSettings::update(|s| {
+                for x in &mut s.prefs_mut(confdir).backups {
+                    if x.key == b.key {
+                        x.target.clone_from(&target);
+                    }
+                }
+            })
+            .map(|_| ())
+        });
+        // (only where it said the old place: anything else is someone's own choice)
+        let told = is_custom(&b.key)
+            || xdg_dir(&b.key).is_none_or(|d| d != b.target)
+            || set_xdg_dir(&b.key, &target).is_ok();
+        if let Err(e) = &done {
+            eprintln!("drivedeck: {}: {e}", b.original.display());
+        }
+        if done.is_err() || !told {
+            left.push(b.original.display().to_string());
+        }
+    }
+    left
+}
+
+/// Points our link at `link` from `old` to `new`, in one step. No link there: nothing to do.
+fn relink(link: &Path, old: &Path, new: &Path) -> std::io::Result<()> {
+    use std::io::{Error, ErrorKind};
+    match fs::symlink_metadata(link) {
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e),
+        // (a folder again, or a link to somewhere else: not ours any more)
+        Ok(m) if !m.file_type().is_symlink() || fs::read_link(link)? != old => {
+            return Err(Error::other("it isn't the link that was made there"));
+        }
+        Ok(_) => {}
+    }
+    if !new.is_dir() {
+        return Err(ErrorKind::NotFound.into());
+    }
+    let name = link.file_name().unwrap_or_default().to_string_lossy();
+    let beside = link.with_file_name(format!(".{name}.drivedeck-{}", std::process::id()));
+    std::os::unix::fs::symlink(new, &beside)?;
+    fs::rename(&beside, link).inspect_err(|_| {
+        let _ = fs::remove_file(&beside);
+    })
+}
+
 /// Stops backing a folder up. Its files stay in OneDrive; the folder comes back empty at its
 /// old place, and the desktop points there again.
 pub fn stop(acc: &AccountInfo, key: &str) -> Result<Backup, String> {
@@ -1093,6 +1150,31 @@ mod tests {
         );
         assert_eq!(parse_xdg_value("\"$HOMEevil\"", home), None);
         assert_eq!(parse_xdg_value("\"$(touch /tmp/x)\"", home), None);
+    }
+
+    #[test]
+    fn a_link_follows_the_folder_to_its_new_place() {
+        use std::os::unix::fs::symlink;
+        let d = std::env::temp_dir().join(format!("lodg-relink-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        let (old, new, link) = (d.join("media/Docs"), d.join("run/Docs"), d.join("Docs"));
+        fs::create_dir_all(&new).unwrap();
+        symlink(&old, &link).unwrap();
+        relink(&link, &old, &new).unwrap();
+        assert_eq!(fs::read_link(&link).unwrap(), new);
+        // someone's own link or folder, or nowhere to go: left as it is
+        assert!(relink(&link, &old, &d.join("else")).is_err());
+        assert!(relink(&link, &new, &d.join("gone")).is_err());
+        assert_eq!(fs::read_link(&link).unwrap(), new);
+        assert!(relink(&new, &old, &new).is_err() && new.is_dir());
+        // none there: fine
+        relink(&d.join("none"), &old, &new).unwrap();
+        assert_eq!(
+            fs::read_dir(&d).unwrap().count(),
+            2,
+            "nothing is left beside it"
+        );
+        fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

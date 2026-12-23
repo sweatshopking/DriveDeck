@@ -67,6 +67,9 @@ apt_install() {
         step "The client's package source is already set up."
     else
         list=/etc/apt/sources.list.d/onedrive.list
+        old=""
+        tmp="$(mktemp)"
+        trap 'rm -f "$tmp"' EXIT
         if [ -e "$list" ] || [ -L "$list" ]; then
             if ! only_client_source "$list"; then
                 echo "A OneDrive package source made for another system version is already set up ($list). It was left as it is: update it with the client's installation instructions, then try again." >&2
@@ -78,17 +81,13 @@ apt_install() {
                 exit 3
             fi
             # nothing is changed unless the source for this release really exists
-            check="$(mktemp)"
-            if ! fetch "${repo}Release.key" "$check" >/dev/null 2>&1 ||
-                ! grep -q "BEGIN PGP PUBLIC KEY BLOCK" "$check"; then
-                rm -f "$check"
+            if ! fetch "${repo}Release.key" "$tmp" >/dev/null 2>&1 ||
+                ! grep -q "BEGIN PGP PUBLIC KEY BLOCK" "$tmp"; then
                 echo "The OneDrive client isn't available for this system version yet (${1}). Nothing was changed; try again in a few days." >&2
                 exit 1
             fi
-            rm -f "$check"
+            old=1
             step "Switching the OneDrive client's package source to this system version…"
-            # .bak: apt skips it silently, and it shows what was there
-            mv -f "$list" "$list.bak"
         fi
         step "Adding the OneDrive client's package source…"
         if command -v gpg >/dev/null; then
@@ -96,9 +95,8 @@ apt_install() {
         else
             key=/usr/share/keyrings/obs-onedrive.asc
         fi
-        tmp="$(mktemp)"
-        trap 'rm -f "$tmp"' EXIT
-        fetch "${repo}Release.key" "$tmp"
+        # (one that is switched has it already)
+        [ -n "$old" ] || fetch "${repo}Release.key" "$tmp"
         grep -q "BEGIN PGP PUBLIC KEY BLOCK" "$tmp" || { echo "The package source's signing key didn't download correctly." >&2; exit 1; }
         # apt reads a key in text form only from a .asc file; gpg turns it into the guide's .gpg file
         if [ -e "$key" ] || [ -L "$key" ]; then
@@ -110,7 +108,12 @@ apt_install() {
             cp "$tmp" "$key"
             chmod 644 "$key"
         fi
-        (set -C; echo "deb [arch=$(dpkg --print-architecture) signed-by=$key] $repo ./" > "$list") || {
+        arch="$(dpkg --print-architecture)"
+        # the old source goes only now that all the rest is ready, and comes back if the new one
+        # can't be written. (.bak: apt skips it silently, and it shows what was there)
+        [ -z "$old" ] || mv -f "$list" "$list.bak"
+        (set -C; echo "deb [arch=$arch signed-by=$key] $repo ./" > "$list") || {
+            [ -z "$old" ] || mv -f "$list.bak" "$list"
             echo "A OneDrive package source made for another system version is already set up ($list). It was left as it is: update it with the client's installation instructions, then try again." >&2
             exit 1
         }

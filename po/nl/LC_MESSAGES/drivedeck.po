@@ -3702,3 +3702,12 @@ msgstr "Er wordt niets verplaatst of gekopieerd. OneDrive moet daar al je bestan
 
 msgid "The file is empty."
 msgstr "Het bestand is leeg."
+
+msgid "The folder list was changed outside this window, so nothing was applied. This is how it is now: make your changes again."
+msgstr "De mappenlijst is buiten dit venster gewijzigd, dus er is niets toegepast. Zo is de lijst nu: breng uw wijzigingen opnieuw aan."
+
+msgid "These still point to the old place: {}. Turn each of them off and on again."
+msgstr "Deze verwijzen nog naar de oude plek: {}. Zet ze elk uit en weer aan."
+
+msgid "Screenshots"
+msgstr "Schermafbeeldingen"

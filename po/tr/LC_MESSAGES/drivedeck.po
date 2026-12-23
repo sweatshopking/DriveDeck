@@ -3689,3 +3689,12 @@ msgstr "Hiçbir şey taşınmaz veya kopyalanmaz. OneDrive orada tüm dosyaları
 
 msgid "The file is empty."
 msgstr "Dosya boş."
+
+msgid "The folder list was changed outside this window, so nothing was applied. This is how it is now: make your changes again."
+msgstr "Klasör listesi bu pencerenin dışında değiştirildi, bu yüzden hiçbir şey uygulanmadı. Şu anki hâli bu: değişikliklerinizi yeniden yapın."
+
+msgid "These still point to the old place: {}. Turn each of them off and on again."
+msgstr "Bunlar hâlâ eski konumu gösteriyor: {}. Her birini kapatıp yeniden açın."
+
+msgid "Screenshots"
+msgstr "Ekran görüntüleri"

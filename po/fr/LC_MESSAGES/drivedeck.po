@@ -3702,3 +3702,12 @@ msgstr "Rien n'est déplacé ni copié. OneDrive doit y revérifier tous vos fic
 
 msgid "The file is empty."
 msgstr "Le fichier est vide."
+
+msgid "The folder list was changed outside this window, so nothing was applied. This is how it is now: make your changes again."
+msgstr "La liste des dossiers a été modifiée en dehors de cette fenêtre, rien n'a donc été appliqué. La voici telle qu'elle est maintenant : refaites vos modifications."
+
+msgid "These still point to the old place: {}. Turn each of them off and on again."
+msgstr "Ces éléments pointent encore vers l'ancien emplacement : {}. Désactivez puis réactivez chacun d'eux."
+
+msgid "Screenshots"
+msgstr "Captures d'écran"

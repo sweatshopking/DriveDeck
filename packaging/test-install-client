@@ -93,6 +93,24 @@ check "... the old file stays and no backup is made" grep -qxF "$old" "$d/apt/so
 check "... no .bak" [ ! -e "$d/apt/sources.list.d/onedrive.list.bak" ]
 check "... and it says why" grep -q "isn't available for this system version yet" "$d/out"
 
+# the key downloads once and then the network is gone, and a gpg that fails: the source stays
+for tool in curl gpg; do
+    d="$(case_dir "broken-$tool" "$old")"
+    cp "$work/bin/$tool" "$work/$tool.good"
+    if [ "$tool" = curl ]; then
+        sed -i '2i [ -e /tmp/fetched ] \&\& exit 22; : >/tmp/fetched' "$work/bin/curl"
+        want=0
+    else
+        printf '#!/bin/sh\nexit 2\n' >"$work/bin/gpg"
+        want=2
+    fi
+    code="$(run "$d" apt "$new_dir" switch)"
+    cp "$work/$tool.good" "$work/bin/$tool"
+    check "switching with a $tool that fails later ends as it should" [ "$code" = "$want" ]
+    check "... and there is still a source" [ -s "$d/apt/sources.list.d/onedrive.list" ]
+done
+check "... the old one, when nothing could be switched" grep -qxF "$old" "$d/apt/sources.list.d/onedrive.list"
+
 d="$(case_dir linked -)"
 printf '%s\n' "$old" >"$d/apt/elsewhere.list"
 ln -s ../elsewhere.list "$d/apt/sources.list.d/onedrive.list"

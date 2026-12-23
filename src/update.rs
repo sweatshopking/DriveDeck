@@ -4,7 +4,7 @@
 //! release's SHA256SUMS.txt and put in place. Anything else (the AUR, a build directory) gets
 //! the release page instead. Switched off with "Tell me when a new version is out".
 
-use std::io;
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -626,9 +626,10 @@ fn sha256_of(path: &Path) -> Option<String> {
 /// its (old) file, and the tray notices the new one and restarts on it.
 fn replace_appimage(target: &Path, url: &str, expected: &str, version: &str) -> Option<Outcome> {
     let dir = target.parent()?;
+    // (its own name in it: Photos beside us can be fetched at the same time)
     let tmp = dir.join(format!(
         ".{}.update-{}",
-        crate::core::APP_ID,
+        target.file_name()?.to_string_lossy(),
         std::process::id()
     ));
     // can't write next to it (an AppImage in a system folder, say): the page instead
@@ -700,7 +701,33 @@ fn run_package_command(install: &[String]) -> io::Result<Output> {
             });
         }
     }
-    command.output()
+    let mut child = command.spawn()?;
+    // (what a package's script leaves running can hold the output open for good: only the package
+    // manager itself is waited for, and then the last of what it said)
+    let said = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let reader = child.stdout.take().map(|mut out| {
+        let said = said.clone();
+        std::thread::spawn(move || {
+            let mut piece = [0; 4096];
+            while let Ok(n) = out.read(&mut piece)
+                && n > 0
+            {
+                let mut said = said.lock().unwrap_or_else(|e| e.into_inner());
+                said.extend_from_slice(&piece[..n]);
+            }
+        })
+    });
+    let status = child.wait()?;
+    let until = std::time::Instant::now() + Duration::from_secs(2);
+    while reader.as_ref().is_some_and(|r| !r.is_finished()) && std::time::Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let stdout = std::mem::take(&mut *said.lock().unwrap_or_else(|e| e.into_inner()));
+    Ok(Output {
+        status,
+        stdout,
+        stderr: Vec::new(),
+    })
 }
 
 fn package_outcome(result: io::Result<Output>, version: &str, command: String) -> Outcome {
@@ -784,6 +811,15 @@ mod tests {
 
     fn fake_command(script: &str) -> Output {
         run_package_command(&["sh".into(), "-c".into(), script.into()]).unwrap()
+    }
+
+    #[test]
+    fn what_a_package_leaves_running_is_not_waited_for() {
+        let from = std::time::Instant::now();
+        let out = fake_command("echo done; sleep 30 & exit 3");
+        assert!(from.elapsed() < Duration::from_secs(15));
+        assert_eq!(out.status.code(), Some(3));
+        assert_eq!(out.stdout, b"done\n");
     }
 
     fn failure_details(outcome: Outcome) -> (String, String, String) {

@@ -3700,3 +3700,12 @@ msgstr "Nada é movido nem copiado. O OneDrive precisa verificar todos os seus a
 
 msgid "The file is empty."
 msgstr "O arquivo está vazio."
+
+msgid "The folder list was changed outside this window, so nothing was applied. This is how it is now: make your changes again."
+msgstr "A lista de pastas foi alterada fora desta janela, então nada foi aplicado. Ela está assim agora: faça suas alterações de novo."
+
+msgid "These still point to the old place: {}. Turn each of them off and on again."
+msgstr "Estes ainda apontam para o local antigo: {}. Desative e ative cada um de novo."
+
+msgid "Screenshots"
+msgstr "Capturas de tela"

@@ -46,6 +46,10 @@ struct Tree {
     excluded_original: BTreeSet<String>,
     sync_all_original: bool,
     root_files_original: bool,
+    /// The list as it was read: Photos may add a folder to it while the window is open
+    rules: Vec<String>,
+    /// Said under the list once it has been read again
+    said: String,
     loaded_for: Option<String>,
     generation: u64,
     loading_requests: usize,
@@ -85,7 +89,10 @@ impl Node {
 impl Tree {
     /// The ticked and left-out folders a sync_list stands for.
     fn from_rules(rules: Vec<String>) -> Self {
-        let mut t = Tree::default();
+        let mut t = Tree {
+            rules: rules.clone(),
+            ..Tree::default()
+        };
         for r in rules {
             if let Some(out) = core::sync_list_exclusion(&r) {
                 t.excluded.insert(out, r);
@@ -2404,7 +2411,11 @@ fn load_folders(ctx: &Shared, acc: &AccountInfo, force: bool) {
     let generation = {
         let mut c = ctx.borrow_mut();
         if !force && c.tree.loaded_for.as_deref() == Some(key.as_str()) {
-            return;
+            // (changed by someone else, and nothing is ticked here that would be lost: read again)
+            let same = core::read_sync_list(&acc.confdir).map_or(true, |r| r == c.tree.rules);
+            if same || c.preview.is_some() || folder_changes(&c, &c.ui()).is_some() {
+                return;
+            }
         }
         let generation = c.tree.invalidate_requests();
         c.ui().set_f_loading(false);
@@ -2509,7 +2520,8 @@ fn fetch_children(ctx: &Shared, acc: &AccountInfo, path: String, local_only: boo
                                 .collect();
                             tree.rows.splice(i + 1..i + 1, kids);
                         }
-                        c.ui().set_f_msg(ss(""));
+                        let said = std::mem::take(&mut c.tree.said);
+                        c.ui().set_f_msg(ss(said));
                     }
                     Err(e) => {
                         if let Some(n) = c.tree.rows.iter_mut().find(|n| n.path == path) {
@@ -2736,6 +2748,16 @@ fn folders_apply(ctx: &Shared) {
         }
         _ => return,
     };
+    // (never over what someone else put in it since: Photos adds folders too)
+    if core::read_sync_list(&acc.confdir).is_ok_and(|now| now != ctx.borrow().tree.rules) {
+        load_folders(ctx, &acc, true);
+        let said = crate::tr!(
+            "The folder list was changed outside this window, so nothing was applied. This is how it is now: make your changes again."
+        );
+        ui.set_f_msg(ss(&said));
+        ctx.borrow_mut().tree.said = said;
+        return;
+    }
     let config = root_files
         .map(|r| vec![("sync_root_files".to_string(), r.then(|| "true".to_string()))])
         .unwrap_or_default();
@@ -4025,6 +4047,34 @@ pub fn release_recovery_pins() {
 /// settings may still be in place: true when there is one to recover.
 pub fn interrupted_preview_pending() -> bool {
     pending_preview_file().exists()
+}
+
+/// Whose settings a preview has changed for now. Neither: it can't be read, so it may be anyone's.
+pub(crate) struct PendingOf {
+    confdir: Option<PathBuf>,
+    unit: Option<String>,
+}
+
+impl PendingOf {
+    pub(crate) fn is_about(&self, confdir: &Path, unit: Option<&str>) -> bool {
+        match (&self.confdir, &self.unit) {
+            (None, None) => true,
+            (c, u) => c.as_deref() == Some(confdir) || u.is_some() && u.as_deref() == unit,
+        }
+    }
+}
+
+pub(crate) fn pending_preview_of() -> Option<PendingOf> {
+    let data = match fs::read(pending_preview_file()) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+        r => r.unwrap_or_default(),
+    };
+    let p = serde_json::from_slice::<PendingPreview>(&data).ok();
+    let first = p.as_ref().and_then(|p| p.files.first());
+    Some(PendingOf {
+        confdir: first.and_then(|(path, _)| Some(path.parent()?.to_path_buf())),
+        unit: p.and_then(|p| p.unit),
+    })
 }
 
 pub(crate) fn pending_preview_units() -> Vec<String> {
@@ -5826,6 +5876,51 @@ fn move_folder_start(ctx: &Shared) {
     );
 }
 
+/// What else goes along when the OneDrive folder is somewhere else now: backed-up folders, and where
+/// screenshots are saved. Says what still points to the old place, if anything does.
+fn follow_folder(acc: &AccountInfo, old: &Path, new: &Path) -> Option<String> {
+    let mut left = crate::backup::follow(&acc.confdir, old, new);
+    if let Err(e) = follow_screenshots(&acc.key(), old, new) {
+        eprintln!("drivedeck: screenshots: {e}");
+        left.push(crate::tr!("Screenshots"));
+    }
+    (!left.is_empty()).then(|| {
+        crate::tr!(
+            "These still point to the old place: {}. Turn each of them off and on again.",
+            left.join(", ")
+        )
+    })
+}
+
+fn follow_screenshots(account: &str, old: &Path, new: &Path) -> Result<(), String> {
+    let Some(saved) = AppSettings::load().screenshot_save else {
+        return Ok(());
+    };
+    let plain = |p: &Path| match saved.tool {
+        core::ScreenshotTool::Spectacle => file_url(p),
+        core::ScreenshotTool::Flameshot => p.to_string_lossy().to_string(),
+    };
+    let rest = saved.applied_value.strip_prefix(&plain(old));
+    let Some(rest) = rest.filter(|r| saved.account == account && r.starts_with('/')) else {
+        return Ok(());
+    };
+    let value = format!("{}{rest}", plain(new));
+    let text = fs::read_to_string(&saved.config_file).map_err(|e| e.to_string())?;
+    let (group, key) = screenshot_tool_keys(&saved.tool);
+    // (chosen in the tool itself since: that stays)
+    if ini_value(&text, group, key).as_deref() == Some(&saved.applied_value) {
+        let updated = set_ini_value(&text, group, key, Some(&value));
+        write_ini_if_unchanged(&saved.config_file, &text, &updated)?;
+        AppSettings::update(|s| {
+            if let Some(s) = &mut s.screenshot_save {
+                s.applied_value = value;
+            }
+        })
+        .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 /// "Use the new location": the drive with the OneDrive folder is at another place now. Nothing is
 /// moved or copied; the account is told where its folder is, and the preview shows what syncing
 /// there would do.
@@ -5853,7 +5948,7 @@ fn use_new_location(ctx: &Shared) {
     let mut there = acc.clone();
     there.sync_dir = shown.clone();
     bg(
-        move || -> Result<(), String> {
+        move || -> Result<Option<String>, String> {
             // (looked at again: the drive may have gone, or come back to its old place)
             if core::moved_folder(&acc).as_deref() != Some(&shown) {
                 return Err(crate::tr!(
@@ -5886,7 +5981,7 @@ fn use_new_location(ctx: &Shared) {
             cfg.save()
                 .map_err(|e| crate::tr!("Couldn't save the new folder in the settings: {}", e))?;
             core::repair_managed_units();
-            Ok(())
+            Ok(follow_folder(&acc, &acc.sync_dir, &shown))
         },
         move |ctx, r| {
             let ui = ctx.borrow().ui();
@@ -5894,13 +5989,17 @@ fn use_new_location(ctx: &Shared) {
             refresh(ctx);
             match r {
                 Err(e) => ui.set_s_msg(ss(e)),
-                Ok(()) => {
+                Ok(left) => {
                     ui.set_s_drive_moved(ss(""));
                     ui.set_s_folder(ss(there.sync_dir.to_string_lossy()));
                     ui.set_mv_from(ss(there.sync_dir.to_string_lossy()));
-                    ui.set_s_msg(ss(crate::tr!(
+                    let mut said = crate::tr!(
                         "Your OneDrive folder's new location is saved. The sync engine needs a full resync to carry on there — check the preview."
-                    )));
+                    );
+                    if let Some(left) = left {
+                        said = format!("{said} {left}");
+                    }
+                    ui.set_s_msg(ss(said));
                     start_preview(
                         ctx,
                         &there,
@@ -6029,11 +6128,11 @@ fn move_folder_to(ctx: &Shared, acc: &AccountInfo, picked: &Path) {
     )));
     let (unit, confdir) = (acc.unit.clone(), acc.confdir.clone());
     let (source_dev, source_ino) = (old_meta.dev(), old_meta.ino());
-    let mut moved_acc = acc.clone();
+    let (mut moved_acc, account) = (acc.clone(), acc.clone());
     moved_acc.sync_dir = dest.clone();
     let old_shown = old.display().to_string();
     bg(
-        move || -> Result<Moved, String> {
+        move || -> Result<(Moved, Option<String>), String> {
             let _busy = core::BusyMarker::try_new(&confdir).map_err(|e| {
                 crate::tr!(
                     "Couldn't protect this account from another sync operation: {}",
@@ -6119,9 +6218,10 @@ fn move_folder_to(ctx: &Shared, acc: &AccountInfo, picked: &Path) {
             })();
             // the folder may now be on another drive (or no longer on one): the units wait for the
             // right one before anything starts again (it is stopped now, so nothing restarts here)
-            if operation.is_ok() {
+            let operation = operation.map(|how| {
                 core::repair_managed_units();
-            }
+                (how, follow_folder(&account, &old, &dest))
+            });
             let restarted = if was_active {
                 let u = unit.as_deref().unwrap();
                 let (ok, err) = core::systemctl(&["start", u]);
@@ -6152,10 +6252,10 @@ fn move_folder_to(ctx: &Shared, acc: &AccountInfo, picked: &Path) {
             refresh(ctx);
             match r {
                 Err(e) => ui.set_s_msg(ss(e)),
-                Ok(how) => {
+                Ok((how, left)) => {
                     ui.set_s_folder(ss(moved_acc.sync_dir.to_string_lossy()));
                     ui.set_mv_from(ss(moved_acc.sync_dir.to_string_lossy()));
-                    ui.set_s_msg(ss(match how {
+                    let said = match how {
                         Moved::Renamed => crate::tr!(
                             "Folder moved. The sync engine needs a full resync to carry on there — check the preview."
                         ),
@@ -6163,6 +6263,10 @@ fn move_folder_to(ctx: &Shared, acc: &AccountInfo, picked: &Path) {
                             "Folder copied. Your old folder ({}) was left untouched and is no longer synced: once you've checked your files in the new place, delete it yourself to free the space. Next, check the preview to carry on syncing.",
                             old_shown
                         ),
+                    };
+                    ui.set_s_msg(ss(match left {
+                        Some(left) => format!("{said} {left}"),
+                        None => said,
                     }));
                     start_preview(
                         ctx,
@@ -8399,6 +8503,23 @@ pub fn run(account: Option<String>) {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn a_preview_holds_back_its_own_account_only() {
+        let of = |confdir: Option<&str>, unit: Option<&str>| PendingOf {
+            confdir: confdir.map(PathBuf::from),
+            unit: unit.map(String::from),
+        };
+        let (a, b) = (Path::new("/c/onedrive-a"), Path::new("/c/onedrive-b"));
+        let p = of(Some("/c/onedrive-a"), Some("a.service"));
+        assert!(p.is_about(a, Some("a.service")) && p.is_about(a, None));
+        assert!(!p.is_about(b, Some("b.service")) && !p.is_about(b, None));
+        assert!(!of(Some("/c/onedrive-a"), None).is_about(b, None));
+        assert!(
+            of(None, None).is_about(b, Some("b.service")),
+            "can't be read"
+        );
+    }
     #[test]
     fn homebrew_sync_service_is_reported_without_a_password() {
         use crate::core::{OutsideKind, OutsideStart};

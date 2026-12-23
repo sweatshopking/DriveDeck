@@ -1027,19 +1027,31 @@ fn unit_props_batch_with(
 fn parse_unit_props_batch(output: &str) -> HashMap<String, HashMap<String, String>> {
     let mut all = HashMap::new();
     let mut current: HashMap<String, String> = HashMap::new();
+    // (under each of its names: a unit file can be a link to another one)
+    let mut done = |unit: &mut HashMap<String, String>| {
+        let unit = std::mem::take(unit);
+        let names = unit
+            .get("Names")
+            .into_iter()
+            .flat_map(|n| n.split_whitespace());
+        for name in names.chain(unit.get("Id").map(String::as_str)) {
+            all.insert(name.to_string(), unit.clone());
+        }
+    };
     for line in output.lines() {
+        // (an empty line is between two units: which property comes first depends on the version)
+        if line.is_empty() {
+            done(&mut current);
+        }
         let Some((key, value)) = line.split_once('=') else {
             continue;
         };
         if key == "Id" && current.contains_key("Id") {
-            let id = current["Id"].clone();
-            all.insert(id, std::mem::take(&mut current));
+            done(&mut current);
         }
         current.insert(key.to_string(), value.to_string());
     }
-    if let Some(id) = current.get("Id").cloned() {
-        all.insert(id, current);
-    }
+    done(&mut current);
     all
 }
 
@@ -1055,7 +1067,8 @@ pub struct UnitState {
     pub exit_status: Option<i32>,
     pub deactivating: bool,
     pub last_run: Option<String>,
-    pub inactive_enter_monotonic: Option<u64>,
+    /// When its last stop began (not when it was done: a client can take a while to end)
+    pub stop_began_monotonic: Option<u64>,
     pub active_enter_monotonic: Option<u64>,
     pub exec_start: Option<String>,
 }
@@ -1064,6 +1077,8 @@ fn unit_state_from_props(p: &HashMap<String, String>) -> UnitState {
     let active = p.get("ActiveState").map(String::as_str).unwrap_or("");
     let sub = p.get("SubState").map(String::as_str).unwrap_or("");
     let retrying = active == "activating" && sub == "auto-restart";
+    let at =
+        |what: &str| -> Option<u64> { p.get(&format!("{what}TimestampMonotonic"))?.parse().ok() };
     UnitState {
         exists: p.get("LoadState").map(String::as_str) == Some("loaded"),
         active: matches!(active, "active" | "activating" | "reloading"),
@@ -1077,12 +1092,12 @@ fn unit_state_from_props(p: &HashMap<String, String>) -> UnitState {
             .filter(|s| *s != 0),
         deactivating: active == "deactivating",
         last_run: p.get("ExecMainStartTimestampMonotonic").cloned(),
-        inactive_enter_monotonic: p
-            .get("InactiveEnterTimestampMonotonic")
-            .and_then(|s| s.parse().ok()),
-        active_enter_monotonic: p
-            .get("ActiveEnterTimestampMonotonic")
-            .and_then(|s| s.parse().ok()),
+        // (one that never got going has no such moment: then it's when it was over)
+        stop_began_monotonic: match (at("InactiveExit"), at("ActiveExit")) {
+            (Some(started), Some(stopping)) if stopping >= started => Some(stopping),
+            _ => at("InactiveEnter"),
+        },
+        active_enter_monotonic: at("ActiveEnter"),
         exec_start: p.get("ExecStart").cloned(),
     }
 }
@@ -1090,7 +1105,7 @@ fn unit_state_from_props(p: &HashMap<String, String>) -> UnitState {
 pub fn unit_state(unit: &str) -> UnitState {
     let p = unit_props(
         unit,
-        "LoadState,ActiveState,SubState,UnitFileState,ExecMainStatus,ExecMainStartTimestampMonotonic,InactiveEnterTimestampMonotonic,ActiveEnterTimestampMonotonic,ExecStart",
+        "LoadState,ActiveState,SubState,UnitFileState,ExecMainStatus,ExecMainStartTimestampMonotonic,InactiveEnterTimestampMonotonic,InactiveExitTimestampMonotonic,ActiveExitTimestampMonotonic,ActiveEnterTimestampMonotonic,ExecStart",
     );
     unit_state_from_props(&p)
 }
@@ -2118,7 +2133,7 @@ pub(crate) fn discover_with_states_and_units(
     }
     let properties = unit_props_batch(
         &query_units.iter().cloned().collect::<Vec<_>>(),
-        "Id,LoadState,ActiveState,SubState,UnitFileState,ExecMainStatus,ExecMainStartTimestampMonotonic,InactiveEnterTimestampMonotonic,ActiveEnterTimestampMonotonic,ExecStart",
+        "Id,Names,LoadState,ActiveState,SubState,UnitFileState,ExecMainStatus,ExecMainStartTimestampMonotonic,InactiveEnterTimestampMonotonic,InactiveExitTimestampMonotonic,ActiveExitTimestampMonotonic,ActiveEnterTimestampMonotonic,ExecStart",
     );
     let unit_states: HashMap<String, UnitState> = properties
         .iter()
@@ -3858,6 +3873,41 @@ mod tests {
         std::fs::set_permissions(&photos, std::fs::Permissions::from_mode(0o755)).unwrap();
         assert_eq!(photos_appimage(&d), Some(photos));
         std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn batched_systemd_properties_in_another_order_and_under_other_names() {
+        // (older systemd: the service's own first, an empty line between two)
+        let all = parse_unit_props_batch(
+            "ExecMainStatus=0\nExecStart=A\nId=a.service\nNames=a.service\n\n\
+             ExecMainStatus=126\nExecStart=B\nId=my.service\nNames=my.service onedrive.service\nActiveState=active\n",
+        );
+        assert_eq!(all["a.service"]["ExecStart"], "A");
+        assert_eq!(unit_state_from_props(&all["a.service"]).exit_status, None);
+        for name in ["my.service", "onedrive.service"] {
+            let st = unit_state_from_props(&all[name]);
+            assert!(st.active && st.exit_status == Some(126), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_stop_counts_from_when_it_began() {
+        let st = |exit: &str, started: &str, over: &str| {
+            let p = [
+                ("ActiveExit", exit),
+                ("InactiveExit", started),
+                ("InactiveEnter", over),
+            ]
+            .map(|(k, v)| (format!("{k}TimestampMonotonic"), v.to_string()));
+            unit_state_from_props(&p.into()).stop_began_monotonic
+        };
+        assert_eq!(st("100", "50", "115"), Some(100));
+        assert_eq!(st("0", "0", "0"), Some(0), "never run");
+        assert_eq!(
+            st("100", "200", "210"),
+            Some(210),
+            "never got going the last time"
+        );
     }
 
     #[test]

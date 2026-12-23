@@ -3679,3 +3679,12 @@ msgstr "不会移动或复制任何内容。OneDrive 需要在那里重新检查
 
 msgid "The file is empty."
 msgstr "文件是空的。"
+
+msgid "The folder list was changed outside this window, so nothing was applied. This is how it is now: make your changes again."
+msgstr "文件夹列表已在此窗口之外被更改，因此未应用任何内容。这是当前的列表：请重新进行更改。"
+
+msgid "These still point to the old place: {}. Turn each of them off and on again."
+msgstr "以下项目仍指向旧位置：{}。请将它们逐一关闭后再打开。"
+
+msgid "Screenshots"
+msgstr "屏幕截图"

@@ -3714,3 +3714,12 @@ msgstr "Ничего не перемещается и не копируется.
 
 msgid "The file is empty."
 msgstr "Файл пуст."
+
+msgid "The folder list was changed outside this window, so nothing was applied. This is how it is now: make your changes again."
+msgstr "Список папок изменился вне этого окна, поэтому ничего не применено. Сейчас он такой: внесите изменения ещё раз."
+
+msgid "These still point to the old place: {}. Turn each of them off and on again."
+msgstr "Эти элементы всё ещё указывают на старое место: {}. Выключите и снова включите каждый из них."
+
+msgid "Screenshots"
+msgstr "Снимки экрана"
