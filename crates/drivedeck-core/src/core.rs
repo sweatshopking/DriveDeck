@@ -377,6 +377,35 @@ pub fn sync_list_exclusion(rule: &str) -> Option<String> {
     (r.len() > 1).then(|| r.to_string())
 }
 
+/// Whether a folder ("/A/B") syncs with these sync_list rules. None: rules other than plain folders might decide.
+pub fn folder_syncs(rules: &[String], path: &str) -> Option<bool> {
+    let within = |f: &str| path == f || path.strip_prefix(f).is_some_and(|r| r.starts_with('/'));
+    let (mut any, mut ticked) = (false, false);
+    for r in rules {
+        if let Some(out) = sync_list_exclusion(r) {
+            if within(&out) {
+                return Some(false);
+            }
+            continue;
+        }
+        // (files by their ending: nothing about folders)
+        let ending = r
+            .strip_prefix(['!', '-'])
+            .and_then(|r| r.strip_prefix("*."));
+        if ending.is_some_and(|e| !e.contains(['/', '*', '?', '['])) {
+            continue;
+        }
+        match sync_list_folder(r) {
+            Some(f) if !r.trim_end_matches("/*").contains(['*', '?', '[']) => {
+                any = true;
+                ticked |= within(&f);
+            }
+            _ => return None,
+        }
+    }
+    Some(ticked || !any)
+}
+
 /// Decodes `%XX` escapes; anything that isn't a valid escape is kept as it is.
 pub fn percent_decode(s: &str) -> Vec<u8> {
     let hex = |c: u8| (c as char).to_digit(16).map(|d| d as u8);
@@ -401,6 +430,21 @@ pub fn percent_decode(s: &str) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_folder_syncs_as_its_rules_say() {
+        let syncs = |r: &[&str], p: &str| {
+            folder_syncs(&r.iter().map(|r| r.to_string()).collect::<Vec<_>>(), p)
+        };
+        assert_eq!(syncs(&[], "/A"), Some(true));
+        assert_eq!(syncs(&["!*.tmp", "/A"], "/A/B"), Some(true));
+        assert_eq!(syncs(&["/A"], "/AB"), Some(false));
+        assert_eq!(syncs(&["/A/B"], "/A"), Some(false));
+        assert_eq!(syncs(&["!/A/B/*", "/A"], "/A/B/C"), Some(false));
+        assert_eq!(syncs(&["!/A/B/*"], "/C"), Some(true));
+        assert_eq!(syncs(&["!Junk", "/A"], "/A/B"), None);
+        assert_eq!(syncs(&["/A/*/C"], "/A/B/C"), None);
+    }
 
     #[test]
     fn another_apps_appimage_isnt_ours() {

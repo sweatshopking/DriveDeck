@@ -176,6 +176,12 @@ fn main() {
             args.get(1).map(String::as_str),
             flag_value(&args, "--account"),
         )),
+        Some("--add-folder") => std::process::exit(run_add_folder(
+            args.get(1).map(String::as_str),
+            flag_value(&args, "--account"),
+            flag_value(&args, "--more").and_then(|n| n.parse().ok()),
+            args.iter().any(|a| a == "--check"),
+        )),
         Some("--update") => std::process::exit(run_update()),
         Some("--gnome-search-test") => gnomesearch::test_service(),
         Some("--version") => println!("{} {}", core::APP_NAME, env!("CARGO_PKG_VERSION")),
@@ -207,6 +213,7 @@ fn main() {
                 "--status [--json [--files <n>]]",
                 "--sync-now [--account <account>]",
                 "--pause <minutes|morning|resume> [--account <account>]",
+                "--add-folder </Folder/In/OneDrive> --account <account> [--check]",
                 "--update",
                 "--doctor [--report]",
                 "--report-bug",
@@ -484,6 +491,63 @@ fn run_sync_now(account: Option<&str>) -> i32 {
     // systemctl runs on a background thread: let it finish before this process ends
     core::wait_for_unit_actions(std::time::Duration::from_secs(90));
     if errors.is_empty() { 0 } else { 1 }
+}
+
+/// `--add-folder </A/B> --account <account> [--more <bytes>] [--check]`: one online folder more syncs to this computer,
+/// as if it were ticked in the Folders tab. Says one word: "added" (or "can" with --check), "already", or why not (see
+/// ui::NotAdded).
+fn run_add_folder(
+    path: Option<&str>,
+    account: Option<&str>,
+    more: Option<u64>,
+    check: bool,
+) -> i32 {
+    let path = path.map(|p| p.trim_end_matches('/')).unwrap_or_default();
+    let plain = path.starts_with('/')
+        && path[1..]
+            .split('/')
+            .all(|p| !matches!(p, "" | "." | "..") && !p.contains(['*', '?', '[', '\n', '\r']));
+    let (true, Some(account)) = (plain, account) else {
+        eprintln!("--add-folder takes a folder in OneDrive (\"/Pictures/Trip\") and --account");
+        return 2;
+    };
+    rename::migrate();
+    if core::client_binary().is_none() {
+        println!("not-now");
+        return 1;
+    }
+    let snapshot = ui::take_snapshot();
+    let picked = match pick_accounts(&snapshot.infos, &snapshot.statuses, Some(account)) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("{e}");
+            return 2;
+        }
+    };
+    let [(info, status)] = picked[..] else {
+        eprintln!("--account must name one account");
+        return 2;
+    };
+    match ui::add_folder(info, status.phase, path, more.unwrap_or(0), check) {
+        Ok(new) => {
+            println!(
+                "{}",
+                match (new, check) {
+                    (false, _) => "already",
+                    (true, true) => "can",
+                    (true, false) => "added",
+                }
+            );
+            0
+        }
+        Err(e) => {
+            println!("{}", e.word());
+            if let ui::NotAdded::Unknown(why) | ui::NotAdded::Failed(why) = &e {
+                eprintln!("{why}");
+            }
+            1
+        }
+    }
 }
 
 /// `--pause <minutes|morning|resume> [--account <account>]`: what the panel's pause buttons do.

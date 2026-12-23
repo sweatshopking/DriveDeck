@@ -83,6 +83,27 @@ impl Node {
 }
 
 impl Tree {
+    /// The ticked and left-out folders a sync_list stands for.
+    fn from_rules(rules: Vec<String>) -> Self {
+        let mut t = Tree::default();
+        for r in rules {
+            if let Some(out) = core::sync_list_exclusion(&r) {
+                t.excluded.insert(out, r);
+                continue;
+            }
+            match core::sync_list_folder(&r) {
+                Some(f) if !r.contains('*') || r.ends_with("/*") => {
+                    t.selected.insert(f);
+                }
+                _ => t.extra_rules.push(r),
+            }
+        }
+        t.original = t.selected.clone();
+        t.excluded_original = t.excluded.keys().cloned().collect();
+        t.sync_all_original = t.selected.is_empty();
+        t
+    }
+
     fn invalidate_requests(&mut self) -> u64 {
         self.generation = self.generation.wrapping_add(1);
         self.loading_requests = 0;
@@ -2391,23 +2412,8 @@ fn load_folders(ctx: &Shared, acc: &AccountInfo, force: bool) {
         let mut t = Tree {
             loaded_for: Some(key.clone()),
             generation,
-            ..Default::default()
+            ..Tree::from_rules(rules)
         };
-        for r in rules {
-            if let Some(out) = core::sync_list_exclusion(&r) {
-                t.excluded.insert(out, r);
-                continue;
-            }
-            match core::sync_list_folder(&r) {
-                Some(f) if !r.contains('*') || r.ends_with("/*") => {
-                    t.selected.insert(f);
-                }
-                _ => t.extra_rules.push(r),
-            }
-        }
-        t.original = t.selected.clone();
-        t.excluded_original = t.excluded.keys().cloned().collect();
-        t.sync_all_original = t.selected.is_empty();
         t.root_files_original = ClientConfig::load(&acc.confdir).get_bool("sync_root_files");
         c.tree = t;
         let ui = c.ui();
@@ -2938,6 +2944,200 @@ fn local_items_in(sync_dir: &Path, path: &str, covered_before: &dyn Fn(&str) -> 
         // a folder that synced already (the rule moved up to its parent) is not new
         !(e.file_type().is_ok_and(|t| t.is_dir()) && covered_before(&format!("{path}/{name}")))
     })
+}
+
+// ---------------------------------------------------------------- one folder more, without the window (--add-folder)
+
+/// Why a folder wasn't added. Nothing was changed.
+#[derive(Debug, PartialEq)]
+pub enum NotAdded {
+    /// No such folder in OneDrive, or OneDrive can't be asked
+    Unknown(String),
+    /// Signed out, still syncing, an error, a resync running or a preview open: not now
+    NotNow,
+    /// The folder list has rules of its own that decide about it, or full resyncs are turned off: the Folders tab's work
+    ByHand,
+    /// Files that don't sync are in that folder on this computer: the Folders tab shows first what happens to them
+    FilesThere,
+    NoSpace,
+    NoDrive,
+    Failed(String),
+}
+
+impl NotAdded {
+    /// One word for programs that ask (Photos).
+    pub fn word(&self) -> &'static str {
+        match self {
+            NotAdded::Unknown(_) => "unknown",
+            NotAdded::NotNow => "not-now",
+            NotAdded::ByHand => "by-hand",
+            NotAdded::FilesThere => "files-there",
+            NotAdded::NoSpace => "no-space",
+            NotAdded::NoDrive => "no-drive",
+            NotAdded::Failed(_) => "failed",
+        }
+    }
+}
+
+/// The folder list with `path` added, or None when it syncs already.
+fn with_folder(rules: Vec<String>, path: &str) -> Result<Option<Tree>, NotAdded> {
+    let mut t = Tree::from_rules(rules);
+    // a rule for files by their ending ("!*.tmp") says nothing about folders; any other pattern might
+    let about_files = |r: &String| {
+        r.strip_prefix(['!', '-'])
+            .and_then(|r| r.strip_prefix("*."))
+            .is_some_and(|end| !end.contains(['/', '*', '?', '[']))
+    };
+    if !t.extra_rules.iter().all(about_files) || t.excluded_above(path).is_some() {
+        return Err(NotAdded::ByHand);
+    }
+    // (only things left out: everything else syncs)
+    if t.covered(path) || t.sync_all_original && !t.excluded.contains_key(path) {
+        return Ok(None);
+    }
+    if t.sync_all_original {
+        return Err(NotAdded::ByHand);
+    }
+    t.tick(path);
+    if !(t.covered(path) && t.only_adds()) {
+        return Err(NotAdded::ByHand);
+    }
+    Ok(Some(t))
+}
+
+/// Adds one online folder ("/A/B") to what syncs, as the Folders tab does when folders are only added: the same checks,
+/// recovery record, safety copy and full resync. `more`: bytes about to be moved into it. `check`: only says whether it
+/// could be. Ok(false): it syncs already.
+pub fn add_folder(
+    acc: &AccountInfo,
+    phase: Phase,
+    path: &str,
+    more: u64,
+    check: bool,
+) -> Result<bool, NotAdded> {
+    let failed = |e: std::io::Error| NotAdded::Failed(e.to_string());
+    // (held from before the list is read, so that nobody else changes it meanwhile)
+    if core::account_busy(&acc.confdir) || interrupted_preview_pending() {
+        return Err(NotAdded::NotNow);
+    }
+    let busy = if check {
+        None
+    } else {
+        Some(core::BusyMarker::try_new(&acc.confdir).map_err(|_| NotAdded::NotNow)?)
+    };
+    let rules = core::read_sync_list(&acc.confdir).map_err(failed)?;
+    let Some(tree) = with_folder(rules, path)? else {
+        return Ok(false);
+    };
+    let prefs = AppSettings::load().prefs(&acc.confdir);
+    if !prefs.allow_resync.unwrap_or(true) {
+        return Err(NotAdded::ByHand);
+    }
+    if core::drive_missing(acc).is_some() {
+        return Err(NotAdded::NoDrive);
+    }
+    if !acc.signed_in || phase != Phase::UpToDate || core::resync_running(&acc.confdir) {
+        return Err(NotAdded::NotNow);
+    }
+    let size = match online_folder_size(acc, path) {
+        Ok(n) => n,
+        // (one that is about to be made)
+        Err((404, _)) if check => 0,
+        Err((_, e)) => return Err(NotAdded::Unknown(e)),
+    };
+    let checks = SkipChecks {
+        size: size.saturating_add(more),
+        added: tree.newly_added().into_iter().map(String::from).collect(),
+        selected: tree.original.clone(),
+        excluded: tree.excluded_original.clone(),
+        account: acc.clone(),
+    };
+    let limit = Duration::from_secs(60);
+    let room = fits_with_room(checks.size, core::free_space(&acc.sync_dir));
+    match checks.pass_unless(&AtomicBool::new(false), limit, limit, || {}) {
+        SkipOutcome::Pass => {}
+        SkipOutcome::Show if !room => return Err(NotAdded::NoSpace),
+        SkipOutcome::Show => return Err(NotAdded::FilesThere),
+        SkipOutcome::NotResponding | SkipOutcome::Cancelled => return Err(NotAdded::NoDrive),
+    }
+    let Some(busy) = busy else { return Ok(true) };
+
+    let mut snapshot = Vec::with_capacity(SNAPSHOT_FILES.len());
+    for name in SNAPSHOT_FILES {
+        let file = acc.confdir.join(name);
+        let data = match fs::read(&file) {
+            Ok(d) => Some(d),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(e) => return Err(failed(e)),
+        };
+        snapshot.push((file, data));
+    }
+    let p = Preview {
+        key: acc.key(),
+        title: "Change synced folders".into(),
+        unit: acc.unit.clone(),
+        was_active: acc
+            .unit
+            .as_deref()
+            .is_some_and(|u| core::unit_state(u).active),
+        snapshot,
+        out: Arc::default(),
+        cancelled: Arc::default(),
+        running: false,
+        folders_changed: true,
+        mode: PreviewMode::Resync,
+        note: String::new(),
+        _busy: busy,
+    };
+    save_pending_preview(&p).map_err(NotAdded::Failed)?;
+    let ready = match &p.unit {
+        Some(u) => match core::systemctl(&["stop", u]) {
+            (true, _) => Ok(()),
+            (false, e) => Err(e.trim().to_string()),
+        },
+        None => Ok(()),
+    }
+    .and_then(|()| {
+        core::write_sync_list(&acc.confdir, &tree.rule_lines()).map_err(|e| e.to_string())
+    });
+    let done = match ready {
+        Ok(()) => apply_preview_in_background(p, Some(acc.clone())),
+        Err(e) => {
+            let r = rollback_preview_apply(p, e);
+            if matches!(r, PreviewApplyResult::Failed(_)) {
+                let _ = clear_pending_preview();
+            }
+            r
+        }
+    };
+    match done {
+        PreviewApplyResult::Started { .. } => Ok(true),
+        PreviewApplyResult::Failed(e) | PreviewApplyResult::KeepPreview(_, e) => {
+            Err(NotAdded::Failed(e))
+        }
+        PreviewApplyResult::Restored => Err(NotAdded::Failed(String::new())),
+    }
+}
+
+/// How much an online folder holds, or the reply's number and why not.
+fn online_folder_size(acc: &AccountInfo, path: &str) -> Result<u64, (u16, String)> {
+    use drivedeck_core::cloud;
+    let token = graph::token(&acc.confdir).map_err(|e| (0, e))?;
+    let parts: Vec<String> = path
+        .split('/')
+        .filter(|p| !p.is_empty())
+        .map(cloud::part)
+        .collect();
+    let url = format!(
+        "{}/root:/{}?$select=size,folder",
+        cloud::drive(&token, acc.drive_id.as_deref()),
+        parts.join("/")
+    );
+    let v = cloud::json(&token, &url).map_err(|e| (e.status, e.words))?;
+    match (v.get("folder"), v["size"].as_u64()) {
+        (Some(_), Some(n)) => Ok(n),
+        _ => Err((400, "that isn't a folder".into())),
+    }
 }
 
 // ---------------------------------------------------------------- resync preview
@@ -8128,6 +8328,33 @@ mod tests {
         assert!(hint.contains("password") && hint.contains("brew services start"));
         assert!(super::outside_start_hint(&both[..1]).contains("password"));
         assert!(!super::outside_start_hint(&both[..1]).contains("brew"));
+    }
+
+    #[test]
+    fn one_folder_more_is_only_ever_an_addition() {
+        let rules = |r: &[&str]| r.iter().map(|r| r.to_string()).collect::<Vec<_>>();
+        let lines =
+            |r: &[&str], p: &str| with_folder(rules(r), p).map(|t| t.map(|t| t.rule_lines()));
+        // syncs already: everything does, or a folder above it
+        assert_eq!(lines(&[], "/A/B"), Ok(None));
+        assert_eq!(lines(&["/A"], "/A/B"), Ok(None));
+        assert_eq!(
+            lines(&["!*.tmp", "/A"], "/P/New"),
+            Ok(Some(rules(&["!*.tmp", "/A", "/P/New"])))
+        );
+        // (folders in it that synced come with it)
+        assert_eq!(lines(&["/A", "/P/X"], "/P"), Ok(Some(rules(&["/A", "/P"]))));
+        // left out by name: ticked again
+        assert_eq!(lines(&["!/A/B/*", "/A"], "/A/B"), Ok(Some(rules(&["/A"]))));
+        // inside one that's left out, or a rule that might be about it: not by itself
+        for r in [
+            &["!/A/B/*", "/A"][..],
+            &["!Junk", "/X"],
+            &["/A/*/C", "/X"],
+            &["!/A/B/*"],
+        ] {
+            assert_eq!(lines(r, "/A/B/C"), Err(NotAdded::ByHand), "{r:?}");
+        }
     }
 
     #[test]
