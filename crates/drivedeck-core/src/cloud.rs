@@ -2,6 +2,7 @@
 //! small pictures, whole files. Deleting goes into OneDrive's recycle
 //! bin, and a file that's written over keeps its earlier version there.
 
+use std::collections::HashSet;
 use std::io::{Read, Write};
 use std::path::Path;
 use std::sync::OnceLock;
@@ -268,8 +269,15 @@ fn is_storage(url: &str) -> bool {
 const PIECE: u64 = 32 * 320 * 1024;
 
 /// The file an upload made, when only the answer to its last piece was lost. A name that was taken
-/// got a number, so the first few of those are looked at too. A problem isn't "no": it may be there.
-pub fn made_there(tok: &Token, url: &str, about: &Value, size: u64) -> Got<Option<Value>> {
+/// got a number, so the first few of those are looked at too. `old`: what was in the folder before (their
+/// ids), as the very same photo may have been there. A problem isn't "no": it may be there.
+pub fn made_there(
+    tok: &Token,
+    url: &str,
+    about: &Value,
+    size: u64,
+    old: &HashSet<String>,
+) -> Got<Option<Value>> {
     let Some(at) = url.strip_suffix(":/createUploadSession") else {
         return Ok(None);
     };
@@ -291,6 +299,9 @@ pub fn made_there(tok: &Token, url: &str, about: &Value, size: u64) -> Got<Optio
             Err(e) if e.status == 404 => return Ok(None),
             v => v?,
         };
+        if v["id"].as_str().is_some_and(|i| old.contains(i)) {
+            continue;
+        }
         if v["size"].as_u64() == Some(size) && time(&v).is_some() && time(&v) == time(about) {
             return Ok(Some(v));
         }
@@ -300,12 +311,13 @@ pub fn made_there(tok: &Token, url: &str, about: &Value, size: u64) -> Got<Optio
 
 /// Uploads a file in pieces, so a big one goes on where it was after the network was away. `url`:
 /// where the upload is asked for; `about`: what's said of the new file. `far` hears how many bytes
-/// are there, and says whether to go on: None when it didn't. Nothing is there until all of it is.
+/// are there, and says whether to go on: None when it didn't. `old`: as for `made_there`. Nothing is there until all of it is.
 pub fn upload(
     tok: &Token,
     url: &str,
     about: Value,
     file: &Path,
+    old: &HashSet<String>,
     far: &mut dyn FnMut(u64) -> bool,
 ) -> Got<Option<Value>> {
     use std::io::Seek;
@@ -401,7 +413,7 @@ pub fn upload(
                 let there = agent().get(&to).call();
                 if all_sent
                     && there.as_ref().is_ok_and(|r| r.status().as_u16() == 404)
-                    && let Ok(Some(v)) = made_there(tok, url, &about, size)
+                    && let Ok(Some(v)) = made_there(tok, url, &about, size, old)
                 {
                     far(size);
                     return Ok(Some(v));
@@ -417,7 +429,7 @@ pub fn upload(
                 }
             }
             (0, _) => return Err(No::unreachable()),
-            (404, _) if all_sent => match made_there(tok, url, &about, size) {
+            (404, _) if all_sent => match made_there(tok, url, &about, size, old) {
                 Ok(Some(v)) => {
                     far(size);
                     return Ok(Some(v));
@@ -652,10 +664,17 @@ mod tests {
             let url = format!("{}/items/f:/a.jpg:/createUploadSession", t.graph);
             // (one that isn't there is asked for no longer than this)
             let mut left = 12;
-            let r = upload(&t, &url, about.clone(), &d.join("a.jpg"), &mut |_| {
-                left -= 1;
-                left > 0
-            });
+            let r = upload(
+                &t,
+                &url,
+                about.clone(),
+                &d.join("a.jpg"),
+                &HashSet::new(),
+                &mut |_| {
+                    left -= 1;
+                    left > 0
+                },
+            );
             if there {
                 assert_eq!(r.ok().flatten().unwrap()["name"], "a 1.jpg");
             } else {

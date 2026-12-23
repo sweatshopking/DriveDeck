@@ -3953,6 +3953,31 @@ fn pending_preview_file() -> PathBuf {
     core::app_dir().join("preview-in-progress.json")
 }
 
+/// The same once more: one that's damaged can't tell the way back.
+fn pending_preview_copy() -> PathBuf {
+    pending_preview_file().with_extension("copy")
+}
+
+/// None: there is none. The copy counts only while the record itself is there.
+fn read_pending_preview() -> Option<Result<PendingPreview, String>> {
+    let read = |f: PathBuf| {
+        let data = fs::read(f).map_err(|e| (e.kind(), e.to_string()))?;
+        serde_json::from_slice::<PendingPreview>(&data)
+            .map_err(|e| (std::io::ErrorKind::InvalidData, e.to_string()))
+    };
+    match read(pending_preview_file()) {
+        Ok(p) => Some(Ok(p)),
+        Err((std::io::ErrorKind::NotFound, _)) => None,
+        Err((_, e)) => Some(read(pending_preview_copy()).map_err(|_| e)),
+    }
+}
+
+fn write_pending_preview(p: &PendingPreview) -> Result<(), String> {
+    let json = serde_json::to_vec(p).map_err(|e| e.to_string())?;
+    core::atomic_write(&pending_preview_copy(), &json).map_err(|e| e.to_string())?;
+    core::atomic_write(&pending_preview_file(), &json).map_err(|e| e.to_string())
+}
+
 fn pending_for(p: &Preview, committed: bool) -> PendingPreview {
     PendingPreview {
         window_pid: std::process::id(),
@@ -3967,29 +3992,27 @@ fn pending_for(p: &Preview, committed: bool) -> PendingPreview {
 fn save_pending_preview(p: &Preview) -> Result<(), String> {
     // never over another window's record that isn't recovered yet (its account would lose its
     // way back)
-    if let Ok(data) = fs::read(pending_preview_file())
-        && let Ok(old) = serde_json::from_slice::<PendingPreview>(&data)
+    if let Some(Ok(old)) = read_pending_preview()
         && (old.window_pid != std::process::id()
             || old.window_start_time != core::process_start_time(std::process::id()).unwrap_or(0))
     {
         return Err("another preview's recovery isn't finished yet".to_string());
     }
-    let json = serde_json::to_vec(&pending_for(p, false)).map_err(|e| e.to_string())?;
     core::create_private_dir(&core::app_dir()).map_err(|e| e.to_string())?;
-    core::atomic_write(&pending_preview_file(), &json).map_err(|e| e.to_string())
+    write_pending_preview(&pending_for(p, false))
 }
 
 fn mark_pending_committed(p: &Preview) -> Result<(), String> {
-    let json = serde_json::to_vec(&pending_for(p, true)).map_err(|e| e.to_string())?;
-    core::atomic_write(&pending_preview_file(), &json).map_err(|e| e.to_string())
+    write_pending_preview(&pending_for(p, true))
 }
 
 fn clear_pending_preview() -> std::io::Result<()> {
     match fs::remove_file(pending_preview_file()) {
-        Ok(()) => Ok(()),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(e),
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+        _ => {}
     }
+    let _ = fs::remove_file(pending_preview_copy()); // (it says nothing on its own)
+    Ok(())
 }
 
 /// Puts back the settings of a preview whose window went away without applying or cancelling
@@ -4013,29 +4036,23 @@ pub(crate) fn recover_interrupted_preview_with_states(
         })
         .and_then(|f| f.lock().map(|()| f))
         .map_err(|e| format!("Couldn't lock the preview recovery: {e}"))?;
-    let data = match fs::read(pending_preview_file()) {
-        Ok(data) => data,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+    let p = match read_pending_preview() {
+        None => {
             release_recovery_pins();
             return Ok(());
         }
-        Err(e) => {
-            return Err(crate::tr!(
-                "Couldn't read the preview recovery record: {}",
-                e
-            ));
+        Some(Ok(p)) => p,
+        Some(Err(e)) => {
+            // (the copy is damaged too: there's no way back in them, and as long as it's there no account
+            // starts or stops. The client itself asks for a resync where a folder list isn't the one it knows)
+            let file = pending_preview_file();
+            if let Err(e) = fs::rename(&file, file.with_extension("damaged")) {
+                eprintln!("drivedeck: couldn't put the damaged record aside: {e}");
+            }
+            release_recovery_pins();
+            return Err(crate::tr!("The preview recovery record is damaged: {}", e));
         }
     };
-    let p: PendingPreview = serde_json::from_slice(&data).map_err(|e| {
-        // (there's no way back in it, and as long as it's there no account starts or stops. The client itself
-        // asks for a resync where a folder list isn't the one it knows)
-        let file = pending_preview_file();
-        if let Err(e) = fs::rename(&file, file.with_extension("damaged")) {
-            eprintln!("drivedeck: couldn't put the damaged record aside: {e}");
-        }
-        release_recovery_pins();
-        crate::tr!("The preview recovery record is damaged: {}", e)
-    })?;
     if p.window_pid != std::process::id()
         && let Some(current_start) = core::process_start_time(p.window_pid)
         && (p.window_start_time == 0 || current_start == p.window_start_time)
@@ -4150,11 +4167,7 @@ impl PendingOf {
 }
 
 pub(crate) fn pending_preview_of() -> Option<PendingOf> {
-    let data = match fs::read(pending_preview_file()) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
-        r => r.unwrap_or_default(),
-    };
-    let p = serde_json::from_slice::<PendingPreview>(&data).ok();
+    let p = read_pending_preview()?.ok();
     let first = p.as_ref().and_then(|p| p.files.first());
     Some(PendingOf {
         confdir: first.and_then(|(path, _)| Some(path.parent()?.to_path_buf())),
@@ -4163,10 +4176,7 @@ pub(crate) fn pending_preview_of() -> Option<PendingOf> {
 }
 
 pub(crate) fn pending_preview_units() -> Vec<String> {
-    let Ok(data) = fs::read(pending_preview_file()) else {
-        return Vec::new();
-    };
-    let Ok(pending) = serde_json::from_slice::<PendingPreview>(&data) else {
+    let Some(Ok(pending)) = read_pending_preview() else {
         return Vec::new();
     };
     let mut units = Vec::new();
