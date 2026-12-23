@@ -3685,3 +3685,6 @@ msgstr "新しい場所を使う…"
 
 msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
 msgstr "移動やコピーは行いません。OneDrive がそこですべてのファイルを確認し直すため、ファイルが多いと時間がかかることがあります。実行される内容は先に表示されます。"
+
+msgid "The file is empty."
+msgstr "ファイルが空です。"

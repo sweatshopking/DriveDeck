@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-23 03:31+0000\n"
+"POT-Creation-Date: 2026-12-23 03:59+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3343,6 +3343,9 @@ msgid "The package manager couldn't install version {}."
 msgstr ""
 
 msgid "Microsoft sent an unexpected reply. Try again later."
+msgstr ""
+
+msgid "The file is empty."
 msgstr ""
 
 msgid "Couldn't save it: {}"

@@ -3703,3 +3703,6 @@ msgstr "Neuen Speicherort verwenden…"
 
 msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
 msgstr "Es wird nichts verschoben oder kopiert. OneDrive muss dort alle Ihre Dateien erneut prüfen, was bei vielen Dateien dauern kann. Sie sehen vorher, was es tun würde."
+
+msgid "The file is empty."
+msgstr "Die Datei ist leer."

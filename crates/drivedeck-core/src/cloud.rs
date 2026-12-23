@@ -175,11 +175,122 @@ pub fn batch(tok: &Token, urls: &[String]) -> Got<Vec<(u16, Value)>> {
     Ok(out)
 }
 
+/// Only to Microsoft's own storage, or a test's.
+fn is_storage(url: &str) -> bool {
+    url.starts_with("https://")
+        || cfg!(feature = "test-driver") && url.starts_with("http://127.0.0.1:")
+}
+
+/// How much of a file goes in one piece (Microsoft wants a multiple of 320 KiB).
+const PIECE: u64 = 32 * 320 * 1024;
+
+/// Uploads a file in pieces, so a big one goes on where it was after the network was away. `url`:
+/// where the upload is asked for; `about`: what's said of the new file. `far` hears how many bytes
+/// are there, and says whether to go on: None when it didn't. Nothing is there until all of it is.
+pub fn upload(
+    tok: &Token,
+    url: &str,
+    about: Value,
+    file: &Path,
+    far: &mut dyn FnMut(u64) -> bool,
+) -> Got<Option<Value>> {
+    use std::io::Seek;
+    let odd = || No {
+        status: 400,
+        wait: None,
+        words: crate::tr!("Microsoft sent an unexpected reply. Try again later."),
+    };
+    let unread = |e: std::io::Error| No {
+        status: 1,
+        wait: None,
+        words: e.to_string(),
+    };
+    let mut from = std::fs::File::open(file).map_err(unread)?;
+    let size = from.metadata().map_err(unread)?.len();
+    if size == 0 {
+        return Err(No {
+            status: 1,
+            wait: None,
+            words: crate::tr!("The file is empty."),
+        });
+    }
+    let made = post(tok, url, serde_json::json!({ "item": about }))?;
+    // (this address is the permission: the sign-in stays here)
+    let to = made["uploadUrl"].as_str().ok_or_else(odd)?.to_string();
+    if !is_storage(&to) {
+        return Err(odd());
+    }
+    let (mut at, mut tries) = (0, 0);
+    loop {
+        if !far(at) {
+            let _ = agent().delete(&to).call();
+            return Ok(None);
+        }
+        let mut piece = vec![0; PIECE.min(size - at) as usize];
+        from.seek(std::io::SeekFrom::Start(at))
+            .and_then(|_| from.read_exact(&mut piece))
+            .map_err(|e| {
+                let _ = agent().delete(&to).call();
+                unread(e)
+            })?;
+        let last = at + piece.len() as u64 - 1;
+        let said = agent()
+            .put(&to)
+            .header("Content-Range", format!("bytes {at}-{last}/{size}"))
+            .send(&piece[..]);
+        let status = said.as_ref().map_or(0, |r| r.status().as_u16());
+        match (status, said) {
+            (200 | 201, Ok(mut r)) => {
+                far(size);
+                return r.body_mut().read_json().map(Some).map_err(|_| odd());
+            }
+            (202, _) => {
+                (at, tries) = (last + 1, 0);
+                if at >= size {
+                    return Err(odd());
+                }
+            }
+            (0 | 408 | 409 | 416 | 429 | 500.., said) if tries < 8 => {
+                tries += 1;
+                let wait = said
+                    .ok()
+                    .and_then(|r| r.headers().get("retry-after")?.to_str().ok()?.parse().ok());
+                let wait = wait.unwrap_or(1u64 << tries.min(5)).min(120);
+                for _ in 0..wait * 2 {
+                    if !far(at) {
+                        let _ = agent().delete(&to).call();
+                        return Ok(None);
+                    }
+                    std::thread::sleep(Duration::from_millis(500));
+                }
+                // (which part they have: it may have come through although the answer didn't)
+                if let Ok(mut r) = agent().get(&to).call()
+                    && let Ok(v) = r.body_mut().read_json::<Value>()
+                    && let Some(n) = v["nextExpectedRanges"][0]
+                        .as_str()
+                        .and_then(|r| r.split('-').next()?.parse::<u64>().ok())
+                        .filter(|n| *n < size)
+                {
+                    at = n;
+                }
+            }
+            (0, _) => return Err(No::unreachable()),
+            _ => {
+                let _ = agent().delete(&to).call();
+                return Err(No {
+                    status,
+                    wait: None,
+                    words: graph::request_problem(status),
+                });
+            }
+        }
+    }
+}
+
 /// A small file from an address Microsoft gave for it, which works without the sign-in: that isn't
 /// sent along.
 pub fn open_bytes(url: &str, most: u64) -> Got<Vec<u8>> {
-    let test = cfg!(feature = "test-driver") && url.starts_with("http://127.0.0.1:");
-    if !url.starts_with("https://") && !test {
+    if !is_storage(url) {
         return Err(No::unreachable());
     }
     let mut r = agent().get(url).call().map_err(|_| No::unreachable())?;

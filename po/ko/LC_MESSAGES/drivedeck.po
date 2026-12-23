@@ -3687,3 +3687,6 @@ msgstr "새 위치 사용…"
 
 msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
 msgstr "아무것도 옮기거나 복사하지 않습니다. OneDrive가 그곳에서 모든 파일을 다시 확인해야 하므로 파일이 많으면 시간이 걸릴 수 있습니다. 어떤 작업을 할지 먼저 보여 줍니다."
+
+msgid "The file is empty."
+msgstr "파일이 비어 있습니다."

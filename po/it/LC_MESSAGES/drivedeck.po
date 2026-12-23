@@ -3699,3 +3699,6 @@ msgstr "Usa la nuova posizione…"
 
 msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
 msgstr "Non viene spostato né copiato nulla. OneDrive deve ricontrollare lì tutti i tuoi file, e con molti file può volerci un po'. Prima vedi che cosa farebbe."
+
+msgid "The file is empty."
+msgstr "Il file è vuoto."

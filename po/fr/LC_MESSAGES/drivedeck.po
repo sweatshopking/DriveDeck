@@ -3699,3 +3699,6 @@ msgstr "Utiliser le nouvel emplacement…"
 
 msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
 msgstr "Rien n'est déplacé ni copié. OneDrive doit y revérifier tous vos fichiers, ce qui peut prendre du temps s'il y en a beaucoup. Vous voyez d'abord ce qu'il ferait."
+
+msgid "The file is empty."
+msgstr "Le fichier est vide."
