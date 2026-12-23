@@ -380,11 +380,12 @@ pub fn sync_list_exclusion(rule: &str) -> Option<String> {
 /// Whether a folder ("/A/B") syncs with these sync_list rules. None: rules other than plain folders might decide.
 pub fn folder_syncs(rules: &[String], path: &str) -> Option<bool> {
     let within = |f: &str| path == f || path.strip_prefix(f).is_some_and(|r| r.starts_with('/'));
-    let (mut any, mut ticked) = (false, false);
+    let (mut anywhere, mut ticked) = (false, false);
     for r in rules {
         if let Some(out) = sync_list_exclusion(r) {
             if within(&out) {
-                return Some(false);
+                // (after one that lets it in: that one is found first)
+                return (!ticked && !anywhere).then_some(false);
             }
             continue;
         }
@@ -397,13 +398,18 @@ pub fn folder_syncs(rules: &[String], path: &str) -> Option<bool> {
         }
         match sync_list_folder(r) {
             Some(f) if !r.trim_end_matches("/*").contains(['*', '?', '[']) => {
-                any = true;
+                // (without a slash it's a name that counts anywhere, also as a part of another one)
                 ticked |= within(&f);
+                anywhere |= !r.starts_with('/') && !within(&f);
             }
             _ => return None,
         }
     }
-    Some(ticked || !any)
+    // (a list that only leaves things out syncs nothing: the client wants what syncs to be named)
+    match ticked || rules.is_empty() {
+        true => Some(true),
+        false => (!anywhere).then_some(false),
+    }
 }
 
 /// Decodes `%XX` escapes; anything that isn't a valid escape is kept as it is.
@@ -441,7 +447,12 @@ mod tests {
         assert_eq!(syncs(&["/A"], "/AB"), Some(false));
         assert_eq!(syncs(&["/A/B"], "/A"), Some(false));
         assert_eq!(syncs(&["!/A/B/*", "/A"], "/A/B/C"), Some(false));
-        assert_eq!(syncs(&["!/A/B/*"], "/C"), Some(true));
+        assert_eq!(syncs(&["!/A/B/*"], "/C"), Some(false));
+        assert_eq!(syncs(&["!*.tmp"], "/C"), Some(false));
+        assert_eq!(syncs(&["/A", "!/A/B/*"], "/A/B/C"), None);
+        assert_eq!(syncs(&["Photos"], "/Photos/Trip"), Some(true));
+        assert_eq!(syncs(&["Photos"], "/Family/Photos"), None);
+        assert_eq!(syncs(&["Photos", "/A"], "/A"), Some(true));
         assert_eq!(syncs(&["!Junk", "/A"], "/A/B"), None);
         assert_eq!(syncs(&["/A/*/C"], "/A/B/C"), None);
     }

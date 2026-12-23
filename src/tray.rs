@@ -1316,8 +1316,12 @@ fn decide(input: &AccountObservation) -> TrayAction {
         DriveAction::SetHold
     } else if input.drive_held && !input.drive_guarded && !blocked {
         DriveAction::ClearHold
+    } else if input.drive_held && !blocked && input.active {
+        // (it runs again, also where it's about to be stopped for a schedule or a metered network: that stop is ours,
+        // and must not look like the user's while the hold is on)
+        DriveAction::ClearHold
     } else if input.drive_held && !blocked && input.sync_allowed {
-        if input.active || !input.signed_in || input.failed_since_drive_start {
+        if !input.signed_in || input.failed_since_drive_start {
             DriveAction::ClearHold
         } else if input.drive_stop == DriveStop::User {
             DriveAction::None
@@ -1476,7 +1480,8 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
         let (infos, unit_states) = core::discover_with_states_and_units(&settings, &preview_units);
         if !pending_starts.is_empty()
             && pending_start_check
-                .is_none_or(|checked| checked.elapsed() >= Duration::from_secs(60))
+                // (the account counts as in use until the start is through, so it's looked at often)
+                .is_none_or(|checked| checked.elapsed() >= Duration::from_secs(5))
         {
             let (ok, jobs) = core::systemctl(&["list-jobs", "--no-legend", "--no-pager"]);
             if ok {
@@ -2191,6 +2196,15 @@ mod tests {
             action(D::None, S::None, false),
             drive_held = true,
             sync_allowed = false
+        );
+        row!(
+            "active clears drive hold, also just before a schedule stops it",
+            action(D::ClearHold, S::None, false),
+            drive_held = true,
+            active = true,
+            schedule_managed = true,
+            sync_allowed = false,
+            drive_stop = DriveStop::User
         );
         row!(
             "active clears drive hold",

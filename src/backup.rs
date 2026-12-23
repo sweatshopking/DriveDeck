@@ -325,11 +325,8 @@ fn excluded_by_sync_list(acc: &AccountInfo, name: &str) -> Result<bool, String> 
     if excluded {
         return Ok(true);
     }
-    if rules.is_empty()
-        || !rules
-            .iter()
-            .any(|r| !r.starts_with('!') && !r.starts_with('-'))
-    {
+    // (rules that only leave things out sync nothing: the client wants what syncs to be named)
+    if rules.is_empty() {
         return Ok(false);
     }
     Ok(!rules.iter().any(|r| {
@@ -1236,8 +1233,9 @@ mod tests {
             fs::write(dir.join("sync_list"), rules).unwrap();
             excluded_by_sync_list(&acc, "Documents").unwrap()
         };
-        // only exclusions: everything else still syncs
-        assert!(!excluded("!/Junk/*\n"));
+        // only exclusions: nothing syncs, as nothing is named
+        assert!(excluded("!/Junk/*\n"));
+        assert!(!excluded("") && !excluded("!/Junk/*\n/*\n"));
         // the whole folder, however it's written
         assert!(!excluded("/Documents\n"));
         assert!(!excluded("/Documents/*\n"));

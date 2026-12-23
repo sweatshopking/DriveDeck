@@ -144,6 +144,17 @@ pub fn is_mount_point(point: &Path, mounts: &[Mount]) -> bool {
     mounts.iter().any(|m| m.point == point)
 }
 
+/// The home folder with links followed, and the mounts that are always there: the root one and the one that holds it
+/// (/home may be a drive of its own). For `resolve`.
+pub fn always_there(home: &Path, mounts: &[Mount]) -> (PathBuf, Vec<PathBuf>) {
+    let mut through = vec![PathBuf::from("/")];
+    let home = resolve(home, mounts, &through);
+    if let Some(h) = holder(&home, mounts) {
+        through.push(h.point.clone());
+    }
+    (home, through)
+}
+
 /// The mount point the unit for an account syncing `sync_dir` should wait for, if any: the mount
 /// holding the OneDrive folder, when that isn't the root one or the home folder's. `previous` is the
 /// one the unit named before: kept while that drive is absent (the folder then looks as if it were
@@ -160,12 +171,7 @@ pub fn guard_mount(
     }
     // through any links on the way (on Fedora Atomic /mnt/NFS is really /var/mnt/NFS, as the mount table says;
     // ~/OneDrive may be a link to another drive), through the root drive and the home folder's drive only
-    let root = vec![PathBuf::from("/")];
-    let home = resolve(home, mounts, &root);
-    let mut through = root;
-    if let Some(h) = holder(&home, mounts) {
-        through.push(h.point.clone());
-    }
+    let (home, through) = always_there(home, mounts);
     let sync_dir = resolve(sync_dir, mounts, &through);
     let home = home.as_path();
     if let Some(prev) = previous {
@@ -353,6 +359,26 @@ mod tests {
         assert_eq!(ms[3].fstype, "exfat");
         assert_eq!(unescape("a\\134b\\011c"), "a\\b\tc");
         assert_eq!(unescape("end\\04"), "end\\04"); // a cut-off escape stays as it was
+    }
+
+    #[test]
+    fn a_link_is_followed_from_a_home_on_a_drive_of_its_own() {
+        let d = std::env::temp_dir().join(format!("drivedeck-homes-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let home = d.join("home/ann");
+        std::fs::create_dir_all(&home).unwrap();
+        let d = std::fs::canonicalize(&d).unwrap();
+        let away = d.join("media/ann/Data/OneDrive");
+        std::os::unix::fs::symlink(&away, home.join("OneDrive")).unwrap();
+        let table = format!(
+            "20 1 0:20 / / rw - ext4 /dev/a rw\n21 20 0:21 / {}/home rw - ext4 /dev/b rw\n",
+            d.display()
+        );
+        let ms = parse_mountinfo(&table);
+        let home = d.join("home/ann");
+        let (_, through) = always_there(&home, &ms);
+        assert_eq!(resolve(&home.join("OneDrive"), &ms, &through), away);
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

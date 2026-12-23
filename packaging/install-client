@@ -68,8 +68,10 @@ apt_install() {
     else
         list=/etc/apt/sources.list.d/onedrive.list
         old=""
+        key_was=""
+        key=""
         tmp="$(mktemp)"
-        trap 'rm -f "$tmp"' EXIT
+        trap 'rm -f "$tmp" ${key:+"$key.new"}' EXIT
         if [ -e "$list" ] || [ -L "$list" ]; then
             if ! only_client_source "$list"; then
                 echo "A OneDrive package source made for another system version is already set up ($list). It was left as it is: update it with the client's installation instructions, then try again." >&2
@@ -99,14 +101,22 @@ apt_install() {
         [ -n "$old" ] || fetch "${repo}Release.key" "$tmp"
         grep -q "BEGIN PGP PUBLIC KEY BLOCK" "$tmp" || { echo "The package source's signing key didn't download correctly." >&2; exit 1; }
         # apt reads a key in text form only from a .asc file; gpg turns it into the guide's .gpg file
-        if [ -e "$key" ] || [ -L "$key" ]; then
+        if [ -z "$old" ] && { [ -e "$key" ] || [ -L "$key" ]; }; then
             echo "The existing signing key $key was left unchanged." >&2
-        elif command -v gpg >/dev/null; then
-            gpg --dearmor -o "$key" "$tmp"
-            chmod 644 "$key"
         else
-            cp "$tmp" "$key"
-            chmod 644 "$key"
+            rm -f "$key.new"
+            if command -v gpg >/dev/null; then
+                gpg --dearmor -o "$key.new" "$tmp"
+            else
+                cp "$tmp" "$key.new"
+            fi
+            chmod 644 "$key.new"
+            # (the key from years ago may have run out since: the one just downloaded takes its place)
+            if [ -e "$key" ] || [ -L "$key" ]; then
+                mv -f "$key" "$key.bak"
+                key_was=1
+            fi
+            mv -f "$key.new" "$key"
         fi
         arch="$(dpkg --print-architecture)"
         # the old source goes only now that all the rest is ready, and comes back if the new one
@@ -114,6 +124,7 @@ apt_install() {
         [ -z "$old" ] || mv -f "$list" "$list.bak"
         (set -C; echo "deb [arch=$arch signed-by=$key] $repo ./" > "$list") || {
             [ -z "$old" ] || mv -f "$list.bak" "$list"
+            [ -z "$key_was" ] || mv -f "$key.bak" "$key"
             echo "A OneDrive package source made for another system version is already set up ($list). It was left as it is: update it with the client's installation instructions, then try again." >&2
             exit 1
         }

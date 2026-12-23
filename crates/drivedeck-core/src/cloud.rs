@@ -334,12 +334,17 @@ pub fn upload(
             .put(&to)
             .header("Content-Range", format!("bytes {at}-{last}/{size}"))
             .send(&piece[..]);
-        let status = said.as_ref().map_or(0, |r| r.status().as_u16());
-        match (status, said) {
-            (200 | 201, Ok(mut r)) => {
+        let mut said = said.ok();
+        let mut status = said.as_ref().map_or(0, |r| r.status().as_u16());
+        if let (200 | 201, Some(r)) = (status, &mut said) {
+            if let Ok(v) = r.body_mut().read_json() {
                 far(size);
-                return r.body_mut().read_json().map(Some).map_err(|_| odd());
+                return Ok(Some(v));
             }
+            // (cut off in the middle of the answer: as if there was none)
+            (status, said) = (0, None);
+        }
+        match (status, said) {
             (202, _) => {
                 (at, tries) = (last + 1, 0);
                 if at >= size {
@@ -348,9 +353,8 @@ pub fn upload(
             }
             (0 | 408 | 409 | 416 | 429 | 500.., said) if tries < 8 => {
                 tries += 1;
-                let wait = said
-                    .ok()
-                    .and_then(|r| r.headers().get("retry-after")?.to_str().ok()?.parse().ok());
+                let wait =
+                    said.and_then(|r| r.headers().get("retry-after")?.to_str().ok()?.parse().ok());
                 let wait = wait.unwrap_or(1u64 << tries.min(5)).min(120);
                 for _ in 0..wait * 2 {
                     if !far(at) {
@@ -563,7 +567,12 @@ mod tests {
         let d = folder("up");
         std::fs::write(d.join("a.jpg"), "12345").unwrap();
         // (it became "a 1.jpg", as there's another "a.jpg"; or it isn't there)
-        for there in [true, false] {
+        // (nothing was heard, or only the start of it)
+        for (there, heard) in [
+            (true, ""),
+            (true, "HTTP/1.1 201 Created\r\nContent-Length: 90\r\n\r\n{"),
+            (false, ""),
+        ] {
             let port = std::sync::Arc::new(std::sync::OnceLock::<String>::new());
             let known = port.clone();
             let t = server(move |first, _| {
@@ -577,7 +586,7 @@ mod tests {
                         let to = format!("{}/up", known.get().unwrap());
                         answer("200 OK", &serde_json::json!({"uploadUrl": to}).to_string())
                     }
-                    ["PUT", "/v1.0/up"] => String::new(),
+                    ["PUT", "/v1.0/up"] => heard.to_string(),
                     ["GET", "/v1.0/items/f:/a.jpg"] => made("a.jpg", 7),
                     ["GET", "/v1.0/items/f:/a%201.jpg"] if there => made("a 1.jpg", 5),
                     _ => answer("404 Not Found", "{}"),

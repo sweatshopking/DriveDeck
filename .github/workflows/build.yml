@@ -23,8 +23,8 @@ jobs:
         run: |
           rustup component add rustfmt clippy
           cargo fmt --check
-          cargo clippy --locked --all-targets --features test-driver -- -D warnings
-          cargo test --locked
+          cargo clippy --locked --workspace --all-targets --features test-driver -- -D warnings
+          cargo test --locked --workspace
 
   # Every package is built natively on x86_64 and arm64 runners, then installed and opened on
   # a fresh system before anything is released.

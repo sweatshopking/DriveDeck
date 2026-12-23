@@ -111,6 +111,16 @@ for tool in curl gpg; do
 done
 check "... the old one, when nothing could be switched" grep -qxF "$old" "$d/apt/sources.list.d/onedrive.list"
 
+# a key from the first set-up, which may have run out since: the new one takes its place
+d="$(case_dir old-key "$old")"
+mkdir -p "$d/keyrings"
+echo old-key >"$d/keyrings/obs-onedrive.gpg"
+code="$(run "$d" apt "$new_dir" switch)"
+check "switching takes the key that was just downloaded" [ "$code" = 0 ]
+check "... in the old one's place" grep -q "BEGIN PGP" "$d/keyrings/obs-onedrive.gpg"
+check "... which is kept beside it" grep -qx old-key "$d/keyrings/obs-onedrive.gpg.bak"
+check "... and nothing is left half done" [ ! -e "$d/keyrings/obs-onedrive.gpg.new" ]
+
 d="$(case_dir linked -)"
 printf '%s\n' "$old" >"$d/apt/elsewhere.list"
 ln -s ../elsewhere.list "$d/apt/sources.list.d/onedrive.list"

@@ -3554,7 +3554,7 @@ pub fn drive_missing(acc: &AccountInfo) -> Option<PathBuf> {
 pub fn moved_folder(acc: &AccountInfo) -> Option<PathBuf> {
     let gone = drive_missing(acc)?;
     let mounts = crate::driveguard::mounts();
-    let through = [PathBuf::from("/"), home()];
+    let (_, through) = crate::driveguard::always_there(&home(), &mounts);
     let was = crate::driveguard::resolve(&acc.sync_dir, &mounts, &through);
     let inside = was.strip_prefix(&gone).ok()?;
     if inside.as_os_str().is_empty() {

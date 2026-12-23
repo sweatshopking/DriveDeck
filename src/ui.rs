@@ -107,7 +107,10 @@ impl Tree {
         }
         t.original = t.selected.clone();
         t.excluded_original = t.excluded.keys().cloned().collect();
-        t.sync_all_original = t.selected.is_empty();
+        // (a list that only leaves things out syncs nothing: the client wants each folder named, or all of them)
+        let all = |r: &String| ["/*", "/**", "*", "**", "/"].contains(&r.as_str());
+        t.sync_all_original =
+            t.rules.is_empty() || t.selected.is_empty() && t.extra_rules.iter().any(all);
         t
     }
 
@@ -227,7 +230,12 @@ impl Tree {
             .partition(|r| r.starts_with('!') || r.starts_with('-'));
         let mut lines: Vec<String> = exclusions.into_iter().cloned().collect();
         lines.extend(self.excluded.values().cloned());
-        lines.extend(self.selected.iter().cloned());
+        lines.extend(self.selected.iter().map(|f| {
+            // ("Photos" without a slash is a folder of that name anywhere: it stays that)
+            let own =
+                |r: &&String| !r.starts_with('/') && core::sync_list_folder(r).as_ref() == Some(f);
+            self.rules.iter().find(own).unwrap_or(f).clone()
+        }));
         lines.extend(other.into_iter().cloned());
         lines
     }
@@ -3026,11 +3034,12 @@ fn with_folder(rules: Vec<String>, path: &str) -> Result<Option<Tree>, NotAdded>
     if !t.extra_rules.iter().all(about_files) || t.excluded_above(path).is_some() {
         return Err(NotAdded::ByHand);
     }
-    // (only things left out: everything else syncs)
+    // (all of it, but what's left out by name)
     if t.covered(path) || t.sync_all_original && !t.excluded.contains_key(path) {
         return Ok(None);
     }
-    if t.sync_all_original {
+    // (or a list that only leaves things out, which syncs nothing: most likely not what was meant)
+    if t.sync_all_original || t.selected.is_empty() {
         return Err(NotAdded::ByHand);
     }
     t.tick(path);
@@ -7302,6 +7311,7 @@ const STEP: &str = "STEP ";
 fn run_client_install(ctx: &Shared, plan: clientinstall::Plan) {
     let ui = ctx.borrow().ui();
     let switch_source = std::mem::take(&mut ctx.borrow_mut().switch_source);
+    let from_source = matches!(plan, clientinstall::Plan::AptSource { .. });
     ui.set_ci_visible(false);
     ui.set_client_installing(true);
     ui.set_client_install_msg(ss(crate::tr!("Your computer will ask for your password…")));
@@ -7342,7 +7352,8 @@ fn run_client_install(ctx: &Shared, plan: clientinstall::Plan) {
                 )),
                 // install-client's exit 3: the client's package source is still the previous
                 // system version's (after a system upgrade). Offer switching it; nothing changed yet.
-                Ok((Some(3), _)) if !switch_source => {
+                // (from the other ways to install, 3 is the package manager's own)
+                Ok((Some(3), _)) if from_source && !switch_source => {
                     ctx.borrow_mut().switch_source = true;
                     Some(crate::tr!(
                         "Your computer still gets the OneDrive client from the place set up for your previous system version. Click \"{}\" again to switch it to this version and update. You'll see what changes before anything happens.",
@@ -8584,9 +8595,25 @@ mod tests {
             &["!Junk", "/X"],
             &["/A/*/C", "/X"],
             &["!/A/B/*"],
+            &["!/Junk/*"],
+            &["!*.tmp"],
         ] {
             assert_eq!(lines(r, "/A/B/C"), Err(NotAdded::ByHand), "{r:?}");
         }
+        // (a name that counts anywhere stays one)
+        assert_eq!(
+            lines(&["Photos", "/A"], "/P"),
+            Ok(Some(rules(&["/A", "/P", "Photos"])))
+        );
+    }
+
+    #[test]
+    fn a_list_that_only_leaves_things_out_syncs_nothing() {
+        let all = |r: &[&str]| {
+            Tree::from_rules(r.iter().map(|r| r.to_string()).collect()).sync_all_original
+        };
+        assert!(all(&[]) && all(&["/*"]) && all(&["!/Junk/*", "/*"]));
+        assert!(!all(&["!/Junk/*"]) && !all(&["!*.tmp"]) && !all(&["/A"]) && !all(&["/A/*/C"]));
     }
 
     #[test]
