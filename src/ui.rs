@@ -6803,10 +6803,13 @@ fn show_news_once(ctx: &Shared) {
             return;
         }
     }
-    bg(crate::photos::to_show, |ctx, show| {
+    let asked = Instant::now();
+    bg(crate::photos::to_show, move |ctx, show| {
         let ui = ctx.borrow().ui();
-        // (busy now: the next time the window opens)
-        let quiet = ui.get_client_problem().is_empty() && !ui.get_something_open();
+        // (busy now, or at work already after a slow answer: the next time the window opens)
+        let quiet = ui.get_client_problem().is_empty()
+            && !ui.get_something_open()
+            && asked.elapsed() < Duration::from_secs(6);
         if show && quiet && ui.get_current() >= 0 {
             crate::photos::shown();
             ui.set_news_visible(true);
