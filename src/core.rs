@@ -3550,8 +3550,8 @@ pub fn drive_missing(acc: &AccountInfo) -> Option<PathBuf> {
 
 /// Where an account's OneDrive folder is now, when its drive isn't where it was but the same folder
 /// is there on the drive's new place. (One place only: nothing is guessed. It may ask the drive, so
-/// never on the window's thread.) `all`: every account; what another one syncs isn't this one's.
-pub fn moved_folder(acc: &AccountInfo, all: &[AccountInfo]) -> Option<PathBuf> {
+/// never on the window's thread.) Never what another account syncs, also one that was removed from this app.
+pub fn moved_folder(acc: &AccountInfo) -> Option<PathBuf> {
     let gone = drive_missing(acc)?;
     let mounts = crate::driveguard::mounts();
     let (_, through) = crate::driveguard::always_there(&home(), &mounts);
@@ -3563,10 +3563,15 @@ pub fn moved_folder(acc: &AccountInfo, all: &[AccountInfo]) -> Option<PathBuf> {
     let mut found = crate::driveguard::moved_to(&gone, &mounts)
         .into_iter()
         .map(|p| p.join(inside))
-        .filter(|p| !anothers_folder(p, &acc.key(), all))
         .filter(|p| fs::symlink_metadata(p).is_ok_and(|m| m.is_dir()))
         // (an empty one is no OneDrive folder)
         .filter(|p| fs::read_dir(p).is_ok_and(|mut d| d.next().is_some()));
+    // (all the accounts are only looked up now that there's something to compare them with)
+    let first = found.next()?;
+    let all = discover_including_hidden(&AppSettings::load());
+    let mut found = std::iter::once(first)
+        .chain(found)
+        .filter(|p| !anothers_folder(p, &acc.key(), &all));
     let one = found.next()?;
     found.next().is_none().then_some(one)
 }
@@ -4005,13 +4010,13 @@ ActiveEnterTimestampMonotonic=150
         link(&user, "default.target.wants", "onedrive.service");
         link(&user, "default.target.wants", "pipewire.service");
         link(&user, "graphical-session.target.wants", "onedrive.service");
-        link(&system, "multi-user.target.wants", "onedrive@josh.service");
+        link(&system, "multi-user.target.wants", "onedrive@ann.service");
         link(
             &system,
             "multi-user.target.wants",
             "onedrive@someone.service",
         );
-        let found = outside_starts_in(&user, &system, "josh");
+        let found = outside_starts_in(&user, &system, "ann");
         assert_eq!(
             found,
             vec![
@@ -4020,13 +4025,13 @@ ActiveEnterTimestampMonotonic=150
                     kind: OutsideKind::Everyone
                 },
                 OutsideStart {
-                    unit: "onedrive@josh.service".into(),
+                    unit: "onedrive@ann.service".into(),
                     kind: OutsideKind::Boot
                 },
             ]
         );
         assert_eq!(
-            outside_starts_in(&root.join("none"), &root.join("none"), "josh"),
+            outside_starts_in(&root.join("none"), &root.join("none"), "ann"),
             vec![]
         );
         let _ = fs::remove_dir_all(&root);
@@ -4759,10 +4764,10 @@ ActiveEnterTimestampMonotonic=150
     #[test]
     fn uris() {
         assert_eq!(
-            file_uri(Path::new("/home/a b/Kate's #1.txt")),
-            "file:///home/a%20b/Kate%27s%20%231.txt"
+            file_uri(Path::new("/home/a b/Ann's #1.txt")),
+            "file:///home/a%20b/Ann%27s%20%231.txt"
         );
-        for p in ["/home/a b/Kate's #1.txt", "/tmp/café/100%", "/"] {
+        for p in ["/home/a b/Ann's #1.txt", "/tmp/café/100%", "/"] {
             assert_eq!(path_from_uri(&file_uri(Path::new(p))), Some(p.into()));
         }
         assert_eq!(

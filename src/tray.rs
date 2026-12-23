@@ -1576,7 +1576,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
             .iter()
             .zip(&observations)
             .map(|(i, o)| {
-                let moved = !o.2 && core::moved_folder(i, &infos).is_some();
+                let moved = !o.2 && core::moved_folder(i).is_some();
                 (i.confdir.clone(), i.name.clone(), moved)
             })
             .collect();

@@ -1,5 +1,5 @@
 //! Sync badges for file managers: the tray answers "what state is this file in?" on the session
-//! bus, and says when the answer may have changed (docs/badges-design.md). The Dolphin, Nemo and
+//! bus, and says when the answer may have changed. The Dolphin, Nemo and
 //! Caja plugins ask; with no tray running they show no badges.
 
 use std::collections::HashSet;

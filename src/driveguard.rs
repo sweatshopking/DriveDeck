@@ -340,8 +340,8 @@ mod tests {
     const INFO: &str = "\
 22 1 0:21 / / rw,relatime shared:1 - btrfs /dev/nvme0n1p2 rw
 23 22 0:22 /@home /zz-home rw,relatime shared:2 - btrfs /dev/nvme0n1p2 rw
-40 22 8:17 / /zz-mnt/barracuda rw,relatime shared:9 - btrfs /dev/sdb1 rw
-41 22 0:50 / /zz-run/media/josh/My\\040Drive rw,nosuid - exfat /dev/sdc1 rw
+40 22 8:17 / /zz-mnt/data rw,relatime shared:9 - btrfs /dev/sdb1 rw
+41 22 0:50 / /zz-run/media/ann/My\\040Drive rw,nosuid - exfat /dev/sdc1 rw
 42 22 0:51 / /zz-mnt/share rw - nfs4 server:/export rw
 43 22 0:52 / /zz-mnt/auto rw - autofs systemd-1 rw
 44 43 0:53 / /zz-mnt/auto rw - cifs //nas/x rw
@@ -355,7 +355,7 @@ mod tests {
     fn the_mount_table_is_read_with_escaped_names() {
         let ms = m();
         assert_eq!(ms.len(), 7);
-        assert_eq!(ms[3].point, PathBuf::from("/zz-run/media/josh/My Drive"));
+        assert_eq!(ms[3].point, PathBuf::from("/zz-run/media/ann/My Drive"));
         assert_eq!(ms[3].fstype, "exfat");
         assert_eq!(unescape("a\\134b\\011c"), "a\\b\tc");
         assert_eq!(unescape("end\\04"), "end\\04"); // a cut-off escape stays as it was
@@ -383,11 +383,11 @@ mod tests {
 
     #[test]
     fn only_folders_on_other_drives_are_guarded() {
-        let home = Path::new("/zz-home/josh");
+        let home = Path::new("/zz-home/ann");
         let ms = m();
         // the home folder's mount and the root one: nothing to wait for
         assert_eq!(
-            guard_mount(Path::new("/zz-home/josh/OneDrive"), home, &ms, None),
+            guard_mount(Path::new("/zz-home/ann/OneDrive"), home, &ms, None),
             None
         );
         assert_eq!(
@@ -396,17 +396,12 @@ mod tests {
         );
         // a second disk, a USB drive (spaces in the name), a network share
         assert_eq!(
-            guard_mount(Path::new("/zz-mnt/barracuda/OneDrive"), home, &ms, None),
-            Some(PathBuf::from("/zz-mnt/barracuda"))
+            guard_mount(Path::new("/zz-mnt/data/OneDrive"), home, &ms, None),
+            Some(PathBuf::from("/zz-mnt/data"))
         );
         assert_eq!(
-            guard_mount(
-                Path::new("/zz-run/media/josh/My Drive/OD/"),
-                home,
-                &ms,
-                None
-            ),
-            Some(PathBuf::from("/zz-run/media/josh/My Drive"))
+            guard_mount(Path::new("/zz-run/media/ann/My Drive/OD/"), home, &ms, None),
+            Some(PathBuf::from("/zz-run/media/ann/My Drive"))
         );
         assert_eq!(
             guard_mount(Path::new("/zz-mnt/share"), home, &ms, None),
@@ -423,13 +418,13 @@ mod tests {
 
     #[test]
     fn a_guard_is_kept_while_its_drive_is_absent() {
-        let home = Path::new("/zz-home/josh");
+        let home = Path::new("/zz-home/ann");
         let ms = m();
-        let gone = Path::new("/zz-run/media/josh/Stick");
+        let gone = Path::new("/zz-run/media/ann/Stick");
         // unplugged: the folder now looks as if it were on the root disk; the old guard stays
         assert_eq!(
             guard_mount(
-                Path::new("/zz-run/media/josh/Stick/OD"),
+                Path::new("/zz-run/media/ann/Stick/OD"),
                 home,
                 &ms,
                 Some(gone)
@@ -438,18 +433,18 @@ mod tests {
         );
         // the folder moved home: the old guard goes
         assert_eq!(
-            guard_mount(Path::new("/zz-home/josh/OD"), home, &ms, Some(gone)),
+            guard_mount(Path::new("/zz-home/ann/OD"), home, &ms, Some(gone)),
             None
         );
         // the drive is back under another guard-worthy mount: the current one wins
         assert_eq!(
             guard_mount(
-                Path::new("/zz-mnt/barracuda/OD"),
+                Path::new("/zz-mnt/data/OD"),
                 home,
                 &ms,
-                Some(Path::new("/zz-mnt/barracuda"))
+                Some(Path::new("/zz-mnt/data"))
             ),
-            Some(PathBuf::from("/zz-mnt/barracuda"))
+            Some(PathBuf::from("/zz-mnt/data"))
         );
     }
 
@@ -553,17 +548,14 @@ mod tests {
     #[test]
     fn mount_unit_names_match_systemd_escape() {
         // as `systemd-escape -p --suffix=mount`
+        assert_eq!(mount_unit(Path::new("/mnt/data")), "mnt-data.mount");
         assert_eq!(
-            mount_unit(Path::new("/mnt/barracuda")),
-            "mnt-barracuda.mount"
+            mount_unit(Path::new("/home/ann/dd-guard/my-drive")),
+            "home-ann-dd\\x2dguard-my\\x2ddrive.mount"
         );
         assert_eq!(
-            mount_unit(Path::new("/home/josh/dd-guard/my-drive")),
-            "home-josh-dd\\x2dguard-my\\x2ddrive.mount"
-        );
-        assert_eq!(
-            mount_unit(Path::new("/run/media/josh/My Drive/")),
-            "run-media-josh-My\\x20Drive.mount"
+            mount_unit(Path::new("/run/media/ann/My Drive/")),
+            "run-media-ann-My\\x20Drive.mount"
         );
         assert_eq!(mount_unit(Path::new("/.hidden/x")), "\\x2ehidden-x.mount");
         assert_eq!(mount_unit(Path::new("/")), "-.mount");
@@ -571,10 +563,10 @@ mod tests {
 
     #[test]
     fn unit_lines_round_trip_and_tell_whether_the_drive_is_there() {
-        let point = Path::new("/run/media/josh/100% Drive");
+        let point = Path::new("/run/media/ann/100% Drive");
         let lines = unit_lines(point);
-        assert!(lines.contains("ConditionPathIsMountPoint=/run/media/josh/100%% Drive\n"));
-        assert!(lines.contains("BindsTo=run-media-josh-100\\x25\\x20Drive.mount\n"));
+        assert!(lines.contains("ConditionPathIsMountPoint=/run/media/ann/100%% Drive\n"));
+        assert!(lines.contains("BindsTo=run-media-ann-100\\x25\\x20Drive.mount\n"));
         assert!(lines.lines().all(|l| is_guard_line(l, Some(point))));
         assert!(!is_guard_line("After=network-online.target", Some(point)));
         assert!(!is_guard_line("After=other.mount", Some(point)));

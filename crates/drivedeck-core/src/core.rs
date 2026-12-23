@@ -377,6 +377,11 @@ pub fn sync_list_exclusion(rule: &str) -> Option<String> {
     (r.len() > 1).then(|| r.to_string())
 }
 
+/// A sync_list rule that lets in all there is.
+pub fn is_everything(rule: &str) -> bool {
+    ["/*", "/**", "*", "**", "/"].contains(&rule)
+}
+
 /// Whether a folder ("/A/B") syncs with these sync_list rules. None: rules other than plain folders might decide.
 pub fn folder_syncs(rules: &[String], path: &str) -> Option<bool> {
     let within = |f: &str| path == f || path.strip_prefix(f).is_some_and(|r| r.starts_with('/'));
@@ -387,6 +392,10 @@ pub fn folder_syncs(rules: &[String], path: &str) -> Option<bool> {
                 // (after one that lets it in: that one is found first)
                 return (!ticked && !anywhere).then_some(false);
             }
+            continue;
+        }
+        if is_everything(r) {
+            ticked = true;
             continue;
         }
         // (files by their ending: nothing about folders)
@@ -455,6 +464,8 @@ mod tests {
         assert_eq!(syncs(&["Photos", "/A"], "/A"), Some(true));
         assert_eq!(syncs(&["!Junk", "/A"], "/A/B"), None);
         assert_eq!(syncs(&["/A/*/C"], "/A/B/C"), None);
+        assert_eq!(syncs(&["!/Junk/*", "/*"], "/Pictures/Trip"), Some(true));
+        assert_eq!(syncs(&["!/Junk/*", "/*"], "/Junk/Old"), Some(false));
     }
 
     #[test]

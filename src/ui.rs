@@ -108,7 +108,7 @@ impl Tree {
         t.original = t.selected.clone();
         t.excluded_original = t.excluded.keys().cloned().collect();
         // (a list that only leaves things out syncs nothing: the client wants each folder named, or all of them)
-        let all = |r: &String| ["/*", "/**", "*", "**", "/"].contains(&r.as_str());
+        let all = |r: &String| core::is_everything(r);
         t.sync_all_original =
             t.rules.is_empty() || t.selected.is_empty() && t.extra_rules.iter().any(all);
         t
@@ -622,10 +622,7 @@ pub(crate) fn take_snapshot() -> Snapshot {
             }
         })
         .collect();
-    let moved = infos
-        .iter()
-        .map(|i| core::moved_folder(i, &infos))
-        .collect();
+    let moved = infos.iter().map(core::moved_folder).collect();
     Snapshot {
         settings,
         infos,
@@ -3034,11 +3031,17 @@ fn with_folder(rules: Vec<String>, path: &str) -> Result<Option<Tree>, NotAdded>
             .and_then(|r| r.strip_prefix("*."))
             .is_some_and(|end| !end.contains(['/', '*', '?', '[']))
     };
-    if !t.extra_rules.iter().all(about_files) || t.excluded_above(path).is_some() {
+    let everything = |r: &String| core::is_everything(r);
+    if !(t.extra_rules.iter()).all(|r| about_files(r) || everything(r))
+        || t.excluded_above(path).is_some()
+    {
         return Err(NotAdded::ByHand);
     }
     // (all of it, but what's left out by name)
-    if t.covered(path) || t.sync_all_original && !t.excluded.contains_key(path) {
+    if t.covered(path)
+        || (t.sync_all_original || t.extra_rules.iter().any(everything))
+            && !t.excluded.contains_key(path)
+    {
         return Ok(None);
     }
     // (or a list that only leaves things out, which syncs nothing: most likely not what was meant)
@@ -5951,13 +5954,6 @@ fn use_new_location(ctx: &Shared) {
         at.and_then(|i| c.moved.get(i).cloned().flatten())
     };
     let Some(shown) = shown else { return };
-    let others: Vec<(String, PathBuf)> = ctx
-        .borrow()
-        .accounts
-        .iter()
-        .filter(|a| a.key() != acc.key())
-        .map(|a| (a.name.clone(), a.sync_dir.clone()))
-        .collect();
     ui.set_s_busy(true);
     ui.set_s_msg(ss(crate::tr!("Checking the folder at its new location…")));
     let mut there = acc.clone();
@@ -5965,7 +5961,7 @@ fn use_new_location(ctx: &Shared) {
     bg(
         move || -> Result<Option<String>, String> {
             // (looked at again: the drive may have gone, or come back to its old place)
-            if core::moved_folder(&acc, &[]).as_deref() != Some(&shown) {
+            if core::moved_folder(&acc).as_deref() != Some(&shown) {
                 return Err(crate::tr!(
                     "The drive isn't there any more. Nothing was changed."
                 ));
@@ -5973,6 +5969,13 @@ fn use_new_location(ctx: &Shared) {
             if let Some(why) = core::unsuitable_sync_folder(&shown) {
                 return Err(why);
             }
+            // (removed ones too: their files are still there)
+            let others: Vec<(String, PathBuf)> =
+                core::discover_including_hidden(&AppSettings::load())
+                    .into_iter()
+                    .filter(|a| a.key() != acc.key())
+                    .map(|a| (a.name, a.sync_dir))
+                    .collect();
             if let Some((name, dir)) = others.iter().find(|o| core::paths_overlap(&o.1, &shown)) {
                 return Err(crate::tr!(
                     "That folder overlaps with \"{}\" ({}). Pick a separate folder.",
@@ -7518,12 +7521,13 @@ fn hand_off(account: Option<&str>) -> bool {
     }
 }
 
+static WINDOW_LOCK: Mutex<Option<fs::File>> = Mutex::new(None);
+
 /// Decides whether this launch opens the window. Returns false when an open window took the
 /// request instead. Windows started at the same moment race here, so the one that holds
 /// `window.lock` (for as long as it runs) is the only one that may listen; the others keep
 /// trying to hand off to it while it starts up.
 fn claim_window(account: Option<&str>) -> bool {
-    static LOCK: std::sync::OnceLock<fs::File> = std::sync::OnceLock::new();
     let path = instance_socket().with_file_name("window.lock");
     let _ = fs::create_dir_all(path.parent().unwrap());
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
@@ -7540,7 +7544,7 @@ fn claim_window(account: Option<&str>) -> bool {
             return true; // no runtime dir to coordinate in: just open
         };
         if file.try_lock().is_ok() {
-            let _ = LOCK.set(file);
+            *WINDOW_LOCK.lock().unwrap_or_else(|e| e.into_inner()) = Some(file);
             return true;
         }
         if std::time::Instant::now() > deadline {
@@ -8522,7 +8526,8 @@ pub fn run(account: Option<String>) {
     CTX.with(|c| *c.borrow_mut() = None);
     // a sync started, stopped or restarted just before the window closed still happens
     core::wait_for_unit_actions(std::time::Duration::from_secs(30));
-    // and so does an update or an install that was going on
+    // and so does an update or an install that was going on; a new window can open meanwhile
+    *WINDOW_LOCK.lock().unwrap_or_else(|e| e.into_inner()) = None;
     crate::update::wait_until_installed();
 }
 
@@ -8566,21 +8571,21 @@ mod tests {
         );
         // a system one left alone earlier isn't brought up again when Homebrew's appears
         let mixed = vec![
-            o("onedrive@josh.service", OutsideKind::Boot),
+            o("onedrive@ann.service", OutsideKind::Boot),
             brew[0].clone(),
         ];
-        let text = super::outside_start_text(&mixed, &["onedrive@josh.service".into()]);
+        let text = super::outside_start_text(&mixed, &["onedrive@ann.service".into()]);
         assert!(
-            text.contains("homebrew.") && !text.contains("onedrive@josh"),
+            text.contains("homebrew.") && !text.contains("onedrive@ann"),
             "{text}"
         );
         // mixed with a system one: the password is mentioned, and both are named
         let both = vec![
-            o("onedrive@josh.service", OutsideKind::Boot),
+            o("onedrive@ann.service", OutsideKind::Boot),
             brew[0].clone(),
         ];
         let text = super::outside_start_text(&both, &[]);
-        assert!(text.contains("onedrive@josh.service") && text.contains("homebrew."));
+        assert!(text.contains("onedrive@ann.service") && text.contains("homebrew."));
         let hint = super::outside_start_hint(&both);
         assert!(hint.contains("password") && hint.contains("brew services start"));
         assert!(super::outside_start_hint(&both[..1]).contains("password"));
@@ -8601,6 +8606,13 @@ mod tests {
         );
         // (folders in it that synced come with it)
         assert_eq!(lines(&["/A", "/P/X"], "/P"), Ok(Some(rules(&["/A", "/P"]))));
+        // (all there is, but what's left out)
+        assert_eq!(lines(&["!/Junk/*", "/*"], "/P/New"), Ok(None));
+        assert_eq!(lines(&["/*", "/A"], "/P/New"), Ok(None));
+        assert_eq!(
+            lines(&["!/Junk/*", "/*"], "/Junk/Old"),
+            Err(NotAdded::ByHand)
+        );
         // left out by name: ticked again
         assert_eq!(lines(&["!/A/B/*", "/A"], "/A/B"), Ok(Some(rules(&["/A"]))));
         // inside one that's left out, or a rule that might be about it: not by itself

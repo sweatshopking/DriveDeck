@@ -115,6 +115,8 @@ pub fn install(_held: Installing) -> bool {
 }
 
 fn install_quietly() -> Outcome {
+    // (when another window was at it, it's there by now)
+    let _turn = crate::update::turn();
     if core::photos_app().is_some() {
         return Outcome::UpToDate;
     }

@@ -265,7 +265,7 @@ const PIECE: u64 = 32 * 320 * 1024;
 
 /// The file an upload made, when only the answer to its last piece was lost. A name that was taken
 /// got a number, so the first few of those are looked at too.
-fn made_there(tok: &Token, url: &str, about: &Value, size: u64) -> Option<Value> {
+pub fn made_there(tok: &Token, url: &str, about: &Value, size: u64) -> Option<Value> {
     let at = url.strip_suffix(":/createUploadSession")?;
     let (stem, ext) = match at.rsplit_once('.') {
         Some((a, b)) if !b.contains('/') => (a, format!(".{b}")),

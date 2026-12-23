@@ -333,8 +333,34 @@ fn open_page() {
     crate::core::run_detached("xdg-open", &[RELEASES_URL]);
 }
 
+/// Only one of DriveDeck's processes (the tray, a window, the panel) installs something at a time: waits for its turn.
+/// The second: another one was at it before.
+pub fn turn() -> (Option<std::fs::File>, bool) {
+    turn_in(&crate::core::runtime_dir().join("install.lock"))
+}
+
+fn turn_in(path: &Path) -> (Option<std::fs::File>, bool) {
+    let file = std::fs::File::options()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(path);
+    let Ok(file) = file else {
+        return (None, false);
+    };
+    let waited = file.try_lock().is_err();
+    if waited {
+        let _ = file.lock();
+    }
+    (Some(file), waited)
+}
+
 /// The whole update, start to finish; blocking (also used by `drivedeck --update`).
 pub fn install_latest() -> Outcome {
+    let (_turn, waited) = turn();
+    if waited && crate::core::program_file_replaced() {
+        return Outcome::UpToDate; // (that one has just done it, and said so)
+    }
     let Some(route) = route() else {
         open_page();
         return Outcome::OpenedPage;
@@ -820,6 +846,20 @@ mod tests {
         assert!(from.elapsed() < Duration::from_secs(15));
         assert_eq!(out.status.code(), Some(3));
         assert_eq!(out.stdout, b"done\n");
+    }
+
+    #[test]
+    fn two_installs_take_turns() {
+        let f = std::env::temp_dir().join(format!("dd-turn-{}", std::process::id()));
+        let (first, waited) = turn_in(&f);
+        assert!(first.is_some() && !waited);
+        let g = f.clone();
+        let second = std::thread::spawn(move || turn_in(&g).1);
+        std::thread::sleep(Duration::from_millis(200));
+        assert!(!second.is_finished());
+        drop(first);
+        assert!(second.join().unwrap());
+        let _ = std::fs::remove_file(f);
     }
 
     #[test]
