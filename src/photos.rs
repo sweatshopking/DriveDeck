@@ -70,14 +70,30 @@ pub fn told() {
 
 static INSTALLING: AtomicBool = AtomicBool::new(false);
 
+/// Held while Photos is being installed: taken before the thread that does it starts, so closing the
+/// window right then waits for it too.
+pub struct Installing(());
+
+impl Installing {
+    pub fn start() -> Option<Self> {
+        (!INSTALLING.swap(true, Ordering::SeqCst)).then_some(Installing(()))
+    }
+}
+
+impl Drop for Installing {
+    fn drop(&mut self) {
+        INSTALLING.store(false, Ordering::SeqCst);
+    }
+}
+
+pub fn installing() -> bool {
+    INSTALLING.load(Ordering::SeqCst)
+}
+
 /// Downloads and installs it, and says how that went in a notification; blocking. True when it's
 /// there afterwards.
-pub fn install() -> bool {
-    if INSTALLING.swap(true, Ordering::SeqCst) {
-        return false;
-    }
+pub fn install(_held: Installing) -> bool {
     let outcome = install_quietly();
-    INSTALLING.store(false, Ordering::SeqCst);
     let failed = |why: &str| {
         core::run_detached("xdg-open", &[PAGE]);
         crate::share::notify(

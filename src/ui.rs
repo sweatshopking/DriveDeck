@@ -622,7 +622,10 @@ pub(crate) fn take_snapshot() -> Snapshot {
             }
         })
         .collect();
-    let moved = infos.iter().map(core::moved_folder).collect();
+    let moved = infos
+        .iter()
+        .map(|i| core::moved_folder(i, &infos))
+        .collect();
     Snapshot {
         settings,
         infos,
@@ -3097,10 +3100,13 @@ pub fn add_folder(
         account: acc.clone(),
     };
     let limit = Duration::from_secs(60);
-    let room = fits_with_room(checks.size, core::free_space(&acc.sync_dir));
+    let size = checks.size;
     match checks.pass_unless(&AtomicBool::new(false), limit, limit, || {}) {
         SkipOutcome::Pass => {}
-        SkipOutcome::Show if !room => return Err(NotAdded::NoSpace),
+        // (the drive answered, so it can be asked)
+        SkipOutcome::Show if !fits_with_room(size, core::free_space(&acc.sync_dir)) => {
+            return Err(NotAdded::NoSpace);
+        }
         SkipOutcome::Show => return Err(NotAdded::FilesThere),
         SkipOutcome::NotResponding | SkipOutcome::Cancelled => return Err(NotAdded::NoDrive),
     }
@@ -5959,7 +5965,7 @@ fn use_new_location(ctx: &Shared) {
     bg(
         move || -> Result<Option<String>, String> {
             // (looked at again: the drive may have gone, or come back to its old place)
-            if core::moved_folder(&acc).as_deref() != Some(&shown) {
+            if core::moved_folder(&acc, &[]).as_deref() != Some(&shown) {
                 return Err(crate::tr!(
                     "The drive isn't there any more. Nothing was changed."
                 ));
@@ -6705,13 +6711,19 @@ fn install_photos(ctx: &Shared) {
     if ui.get_photos_busy() {
         return;
     }
+    let Some(held) = crate::photos::Installing::start() else {
+        return;
+    };
     ui.set_photos_busy(true);
     ui.set_photos_msg(ss(""));
     crate::photos::told();
-    bg(crate::photos::install, |ctx, _| {
-        ctx.borrow().ui().set_photos_busy(false);
-        show_photos(ctx);
-    });
+    bg(
+        move || crate::photos::install(held),
+        |ctx, _| {
+            ctx.borrow().ui().set_photos_busy(false);
+            show_photos(ctx);
+        },
+    );
 }
 
 fn remove_photos(ctx: &Shared) {
@@ -8510,6 +8522,8 @@ pub fn run(account: Option<String>) {
     CTX.with(|c| *c.borrow_mut() = None);
     // a sync started, stopped or restarted just before the window closed still happens
     core::wait_for_unit_actions(std::time::Duration::from_secs(30));
+    // and so does an update or an install that was going on
+    crate::update::wait_until_installed();
 }
 
 #[cfg(test)]

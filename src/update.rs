@@ -4,7 +4,7 @@
 //! release's SHA256SUMS.txt and put in place. Anything else (the AUR, a build directory) gets
 //! the release page instead. Switched off with "Tell me when a new version is out".
 
-use std::io::{self, Read};
+use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -282,9 +282,22 @@ pub fn update_now() {
     }
     std::thread::spawn(|| {
         let outcome = install_latest();
-        UPDATING.store(false, Ordering::SeqCst);
         tell(&outcome);
+        UPDATING.store(false, Ordering::SeqCst);
     });
+}
+
+/// Is this process updating DriveDeck or installing Photos right now?
+pub fn installing() -> bool {
+    UPDATING.load(Ordering::SeqCst) || crate::photos::installing()
+}
+
+/// For a process whose window was closed: it leaves when what it was installing is there.
+pub fn wait_until_installed() {
+    let from = std::time::Instant::now();
+    while installing() && from.elapsed() < Duration::from_secs(40 * 60) {
+        std::thread::sleep(Duration::from_millis(200));
+    }
 }
 
 fn tell(outcome: &Outcome) {
@@ -680,49 +693,36 @@ fn install_package(
     package_outcome(result, version, command)
 }
 
+/// What the package manager says goes to a file, not through a pipe: if this app is gone before it's
+/// done, its next words would end it half way.
 fn run_package_command(install: &[String]) -> io::Result<Output> {
-    let mut command = Command::new(&install[0]);
-    command
+    use std::os::unix::fs::{FileExt, OpenOptionsExt};
+    let path = crate::core::runtime_dir().join(format!(
+        "package-output-{}-{:?}",
+        std::process::id(),
+        std::thread::current().id()
+    ));
+    let _ = std::fs::remove_file(&path);
+    let said = std::fs::OpenOptions::new()
+        .read(true)
+        .append(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&path)?;
+    // (it has no name from here on, so nothing is left behind)
+    let _ = std::fs::remove_file(&path);
+    let status = Command::new(&install[0])
         .args(&install[1..])
         .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    #[cfg(unix)]
-    {
-        use std::os::unix::process::CommandExt;
-        // SAFETY: this duplicates the child's configured stdout pipe onto stderr.
-        unsafe {
-            command.pre_exec(|| {
-                if libc::dup2(1, 2) == -1 {
-                    Err(io::Error::last_os_error())
-                } else {
-                    Ok(())
-                }
-            });
-        }
-    }
-    let mut child = command.spawn()?;
-    // (what a package's script leaves running can hold the output open for good: only the package
-    // manager itself is waited for, and then the last of what it said)
-    let said = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
-    let reader = child.stdout.take().map(|mut out| {
-        let said = said.clone();
-        std::thread::spawn(move || {
-            let mut piece = [0; 4096];
-            while let Ok(n) = out.read(&mut piece)
-                && n > 0
-            {
-                let mut said = said.lock().unwrap_or_else(|e| e.into_inner());
-                said.extend_from_slice(&piece[..n]);
-            }
-        })
-    });
-    let status = child.wait()?;
-    let until = std::time::Instant::now() + Duration::from_secs(2);
-    while reader.as_ref().is_some_and(|r| !r.is_finished()) && std::time::Instant::now() < until {
-        std::thread::sleep(Duration::from_millis(20));
-    }
-    let stdout = std::mem::take(&mut *said.lock().unwrap_or_else(|e| e.into_inner()));
+        .stdout(said.try_clone()?)
+        .stderr(said.try_clone()?)
+        .status()?;
+    // (only the end of it is ever shown)
+    let size = said.metadata()?.len();
+    let from = size.saturating_sub(4 * CAPTURE_LIMIT as u64);
+    let mut stdout = vec![0; (size - from) as usize];
+    let read = said.read_at(&mut stdout, from)?;
+    stdout.truncate(read);
     Ok(Output {
         status,
         stdout,
@@ -820,6 +820,19 @@ mod tests {
         assert!(from.elapsed() < Duration::from_secs(15));
         assert_eq!(out.status.code(), Some(3));
         assert_eq!(out.stdout, b"done\n");
+    }
+
+    #[test]
+    fn a_package_manager_can_go_on_without_us() {
+        // (everything it says goes to a plain file, both kinds in order)
+        let out = fake_command("readlink /proc/$$/fd/1; echo a; echo b >&2; echo c");
+        let said = String::from_utf8(out.stdout).unwrap();
+        assert!(
+            !said.contains("pipe:") && said.ends_with("a\nb\nc\n"),
+            "{said}"
+        );
+        let long = fake_command("yes | head -c 200000; echo; echo end");
+        assert!(long.stdout.len() < 40_000 && long.stdout.ends_with(b"end\n"));
     }
 
     fn failure_details(outcome: Outcome) -> (String, String, String) {

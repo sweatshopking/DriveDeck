@@ -1576,7 +1576,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
             .iter()
             .zip(&observations)
             .map(|(i, o)| {
-                let moved = !o.2 && core::moved_folder(i).is_some();
+                let moved = !o.2 && core::moved_folder(i, &infos).is_some();
                 (i.confdir.clone(), i.name.clone(), moved)
             })
             .collect();
@@ -1858,7 +1858,8 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
         }
         // after an update, hand over to the new version (once the new file has stayed put for a
         // whole round, so we don't catch an install half-way)
-        if core::program_file_replaced() {
+        // (nor while this very process is still at it: its last word would be lost)
+        if core::program_file_replaced() && !crate::update::installing() {
             if replaced_seen {
                 restart_into_new_version();
             }

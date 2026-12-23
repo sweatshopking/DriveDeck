@@ -134,7 +134,8 @@ enum How<'a> {
     Delete,
     Post(Value),
     Patch(Value),
-    Put(&'a [u8]),
+    /// The second: only when it's still that version.
+    Put(&'a [u8], Option<&'a str>),
 }
 
 fn call(tok: &Token, url: &str) -> Got<ureq::http::Response<ureq::Body>> {
@@ -167,7 +168,12 @@ pub fn patch(tok: &Token, item: &str, what: Value) -> Got<Value> {
 
 /// Writes a file's content, and says what it is now.
 pub fn put(tok: &Token, url: &str, bytes: &[u8]) -> Got<Value> {
-    said(send(tok, url, How::Put(bytes))?)
+    said(send(tok, url, How::Put(bytes, None))?)
+}
+
+/// The same, but only over the version with this eTag: 412 when it's another one by now.
+pub fn put_over(tok: &Token, url: &str, bytes: &[u8], etag: Option<&str>) -> Got<Value> {
+    said(send(tok, url, How::Put(bytes, etag))?)
 }
 
 fn send(tok: &Token, url: &str, how: How) -> Got<ureq::http::Response<ureq::Body>> {
@@ -189,11 +195,16 @@ fn send(tok: &Token, url: &str, how: How) -> Got<ureq::http::Response<ureq::Body
             .patch(url)
             .header("Authorization", &key)
             .send_json(v),
-        How::Put(b) => agent()
-            .put(url)
-            .header("Authorization", &key)
-            .header("Content-Type", "application/octet-stream")
-            .send(b),
+        How::Put(b, over) => {
+            let mut r = agent()
+                .put(url)
+                .header("Authorization", &key)
+                .header("Content-Type", "application/octet-stream");
+            if let Some(tag) = over {
+                r = r.header("If-Match", tag);
+            }
+            r.send(b)
+        }
     }
     .map_err(|_| No::unreachable())?;
     let status = resp.status().as_u16();

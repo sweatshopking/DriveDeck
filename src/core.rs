@@ -3550,8 +3550,8 @@ pub fn drive_missing(acc: &AccountInfo) -> Option<PathBuf> {
 
 /// Where an account's OneDrive folder is now, when its drive isn't where it was but the same folder
 /// is there on the drive's new place. (One place only: nothing is guessed. It may ask the drive, so
-/// never on the window's thread.)
-pub fn moved_folder(acc: &AccountInfo) -> Option<PathBuf> {
+/// never on the window's thread.) `all`: every account; what another one syncs isn't this one's.
+pub fn moved_folder(acc: &AccountInfo, all: &[AccountInfo]) -> Option<PathBuf> {
     let gone = drive_missing(acc)?;
     let mounts = crate::driveguard::mounts();
     let (_, through) = crate::driveguard::always_there(&home(), &mounts);
@@ -3563,11 +3563,17 @@ pub fn moved_folder(acc: &AccountInfo) -> Option<PathBuf> {
     let mut found = crate::driveguard::moved_to(&gone, &mounts)
         .into_iter()
         .map(|p| p.join(inside))
+        .filter(|p| !anothers_folder(p, &acc.key(), all))
         .filter(|p| fs::symlink_metadata(p).is_ok_and(|m| m.is_dir()))
         // (an empty one is no OneDrive folder)
         .filter(|p| fs::read_dir(p).is_ok_and(|mut d| d.next().is_some()));
     let one = found.next()?;
     found.next().is_none().then_some(one)
+}
+
+fn anothers_folder(at: &Path, key: &str, all: &[AccountInfo]) -> bool {
+    all.iter()
+        .any(|a| a.key() != key && paths_overlap(&a.sync_dir, at))
 }
 
 /// systemctl calls `unit_action` has started and not finished yet
@@ -3691,9 +3697,13 @@ pub fn pause(info: &AccountInfo, secs: i64) -> Result<i64, String> {
         s => now.timestamp() + s,
     };
     let mut allowed = false;
+    // (its drive is back, only the tray hasn't seen it sync again yet: this stop is the pause's, and must not look like
+    // the user's own, or nothing would start it again afterwards)
+    let drive_back = until != 0 && drive_missing(info).is_none();
     AppSettings::update(|s| {
         let p = s.prefs_mut(&info.confdir);
         p.pause_until = until;
+        p.drive_held &= !drive_back;
         p.override_until = 0;
         allowed = p.sync_allowed();
     })
@@ -5158,6 +5168,27 @@ ActiveEnterTimestampMonotonic=150
         assert_eq!(file_kind("Makefile", false), 0);
         assert_eq!(file_kind(".bashrc", false), 0);
         assert_eq!(file_kind("Photos", true), 1);
+    }
+
+    #[test]
+    fn the_folder_of_another_account_is_not_where_this_one_moved_to() {
+        let acc = |name: &str, dir: &str| AccountInfo {
+            name: name.into(),
+            confdir: Path::new("/none").join(name),
+            unit: None,
+            managed: true,
+            sync_dir: dir.into(),
+            drive_id: None,
+            kind: "personal".into(),
+            signed_in: true,
+        };
+        let all = [
+            acc("a", "/none/Data/OneDrive"),
+            acc("b", "/none/Data2/OneDrive"),
+        ];
+        let taken = |p: &str| anothers_folder(Path::new(p), &all[0].key(), &all);
+        assert!(taken("/none/Data2/OneDrive") && taken("/none/Data2/OneDrive/Work"));
+        assert!(!taken("/none/Data3/OneDrive") && !taken("/none/Data/OneDrive"));
     }
 
     #[test]
