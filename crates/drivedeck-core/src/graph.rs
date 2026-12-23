@@ -37,7 +37,7 @@ fn agent() -> &'static ureq::Agent {
 
 /// Test builds can send Microsoft's requests to a local stand-in server instead
 /// (`LODG_TEST_MICROSOFT=http://127.0.0.1:port`). Release builds always use the real addresses.
-fn at(url: &str) -> String {
+pub(crate) fn at(url: &str) -> String {
     #[cfg(feature = "test-driver")]
     if let Ok(fake) = std::env::var("LODG_TEST_MICROSOFT") {
         for real in [
@@ -74,7 +74,7 @@ fn problem(status: u16, reply: &Value) -> String {
 }
 
 /// Turns Microsoft's response codes into an explanation a person can act on.
-fn request_problem(status: u16) -> String {
+pub(crate) fn request_problem(status: u16) -> String {
     match status {
         401 => {
             crate::tr!("Microsoft no longer accepts this sign-in. Open Settings and sign in again.")
@@ -251,7 +251,7 @@ fn for_each_page(
     ))
 }
 
-fn is_graph(url: &str, graph: &str) -> bool {
+pub(crate) fn is_graph(url: &str, graph: &str) -> bool {
     #[cfg(feature = "test-driver")]
     if let Ok(fake) = std::env::var("LODG_TEST_MICROSOFT")
         && url.starts_with(&fake)
@@ -271,7 +271,7 @@ fn web_address(url: &str) -> Result<String, String> {
     }
 }
 
-fn enc(seg: &str) -> String {
+pub(crate) fn enc(seg: &str) -> String {
     let mut s = String::new();
     for b in seg.bytes() {
         if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) {
@@ -283,7 +283,7 @@ fn enc(seg: &str) -> String {
     s
 }
 
-fn drive_base(tok: &Token, drive_id: Option<&str>) -> String {
+pub(crate) fn drive_base(tok: &Token, drive_id: Option<&str>) -> String {
     match drive_id {
         Some(d) => format!("{}/drives/{}", tok.graph, enc(d)),
         None => format!("{}/me/drive", tok.graph),
