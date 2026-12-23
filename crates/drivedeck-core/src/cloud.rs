@@ -268,9 +268,11 @@ fn is_storage(url: &str) -> bool {
 const PIECE: u64 = 32 * 320 * 1024;
 
 /// The file an upload made, when only the answer to its last piece was lost. A name that was taken
-/// got a number, so the first few of those are looked at too.
-pub fn made_there(tok: &Token, url: &str, about: &Value, size: u64) -> Option<Value> {
-    let at = url.strip_suffix(":/createUploadSession")?;
+/// got a number, so the first few of those are looked at too. A problem isn't "no": it may be there.
+pub fn made_there(tok: &Token, url: &str, about: &Value, size: u64) -> Got<Option<Value>> {
+    let Some(at) = url.strip_suffix(":/createUploadSession") else {
+        return Ok(None);
+    };
     let (stem, ext) = match at.rsplit_once('.') {
         Some((a, b)) if !b.contains('/') => (a, format!(".{b}")),
         _ => (at, String::new()),
@@ -285,12 +287,15 @@ pub fn made_there(tok: &Token, url: &str, about: &Value, size: u64) -> Option<Va
             0 => at.to_string(),
             n => format!("{stem}%20{n}{ext}"),
         };
-        let v = json(tok, &one).ok()?;
+        let v = match json(tok, &one) {
+            Err(e) if e.status == 404 => return Ok(None),
+            v => v?,
+        };
         if v["size"].as_u64() == Some(size) && time(&v).is_some() && time(&v) == time(about) {
-            return Some(v);
+            return Ok(Some(v));
         }
     }
-    None
+    Ok(None)
 }
 
 /// Uploads a file in pieces, so a big one goes on where it was after the network was away. `url`:
@@ -396,7 +401,7 @@ pub fn upload(
                 let there = agent().get(&to).call();
                 if all_sent
                     && there.as_ref().is_ok_and(|r| r.status().as_u16() == 404)
-                    && let Some(v) = made_there(tok, url, &about, size)
+                    && let Ok(Some(v)) = made_there(tok, url, &about, size)
                 {
                     far(size);
                     return Ok(Some(v));
@@ -412,10 +417,29 @@ pub fn upload(
                 }
             }
             (0, _) => return Err(No::unreachable()),
-            (404, _) if all_sent && let Some(v) = made_there(tok, url, &about, size) => {
-                far(size);
-                return Ok(Some(v));
-            }
+            (404, _) if all_sent => match made_there(tok, url, &about, size) {
+                Ok(Some(v)) => {
+                    far(size);
+                    return Ok(Some(v));
+                }
+                Err(e) if tries < 8 && (matches!(e.status, 0 | 429) || e.status >= 500) => {
+                    tries += 1;
+                    for _ in 0..e.wait.map_or(1 << tries.min(5), |w| w.as_secs().min(120)) * 2 {
+                        if !far(at) {
+                            return Ok(None);
+                        }
+                        std::thread::sleep(Duration::from_millis(500));
+                    }
+                }
+                Err(e) => return Err(e),
+                Ok(None) => {
+                    return Err(No {
+                        status: 404,
+                        wait: None,
+                        words: graph::request_problem(404),
+                    });
+                }
+            },
             _ => {
                 let _ = agent().delete(&to).call();
                 return Err(No {

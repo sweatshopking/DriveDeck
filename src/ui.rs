@@ -3081,11 +3081,12 @@ pub fn add_folder(
     } else {
         Some(core::BusyMarker::try_new(&acc.confdir).map_err(|_| NotAdded::NotNow)?)
     };
-    if localfolders::Rules::load(&acc.confdir).leaves_out(path, more > 0) {
+    let settings = localfolders::Rules::load(&acc.confdir);
+    if settings.leaves_out(path) {
         return Err(NotAdded::ByHand);
     }
     let rules = core::read_sync_list(&acc.confdir).map_err(failed)?;
-    let Some(tree) = with_folder(rules, path)? else {
+    let Some(mut tree) = with_folder(rules.clone(), path)? else {
         return Ok(false);
     };
     let prefs = AppSettings::load().prefs(&acc.confdir);
@@ -3098,15 +3099,26 @@ pub fn add_folder(
     if !acc.signed_in || phase != Phase::UpToDate || core::resync_running(&acc.confdir) {
         return Err(NotAdded::NotNow);
     }
-    let size = match online_folder_size(acc, path) {
-        Ok(n) => n,
+    let size = match online_folder(acc, path) {
+        // (OneDrive doesn't mind capitals, but the client's folder list does)
+        Ok((n, Some(written))) if written != path => {
+            if settings.leaves_out(&written) {
+                return Err(NotAdded::ByHand);
+            }
+            match with_folder(rules, &written)? {
+                Some(t) => tree = t,
+                None => return Ok(false),
+            }
+            n
+        }
+        Ok((n, _)) => n,
         // (one that is about to be made)
         Err((404, _)) if check => 0,
         Err((_, e)) => return Err(NotAdded::Unknown(e)),
     };
     // (what syncs already is here already)
     let here: u64 = inside(&tree.original, path)
-        .filter_map(|p| online_folder_size(acc, p).ok())
+        .filter_map(|p| Some(online_folder(acc, p).ok()?.0))
         .sum();
     let size = size.saturating_sub(here);
     let checks = SkipChecks {
@@ -3179,14 +3191,21 @@ pub fn add_folder(
     };
     match done {
         PreviewApplyResult::Started { .. } => Ok(true),
-        PreviewApplyResult::Failed(e) | PreviewApplyResult::KeepPreview(_, e) => {
-            Err(NotAdded::Failed(e))
-        }
+        PreviewApplyResult::Failed(e) => Err(NotAdded::Failed(e)),
+        // (nobody has a preview open here: back to how it was. If even that fails, its record stays, and
+        // the tray or the window puts it right)
+        PreviewApplyResult::KeepPreview(p, e) => match rollback_preview_apply(p, e) {
+            PreviewApplyResult::KeepPreview(_, e) => Err(NotAdded::Failed(e)),
+            PreviewApplyResult::Failed(e) => {
+                let _ = clear_pending_preview();
+                Err(NotAdded::Failed(e))
+            }
+            _ => Err(NotAdded::Failed(String::new())),
+        },
         PreviewApplyResult::Restored => Err(NotAdded::Failed(String::new())),
     }
 }
 
-/// How much an online folder holds, or the reply's number and why not.
 /// The outermost of these folders that are inside `path`.
 fn inside<'a>(
     folders: &'a std::collections::BTreeSet<String>,
@@ -3199,7 +3218,8 @@ fn inside<'a>(
         .map(String::as_str)
 }
 
-fn online_folder_size(acc: &AccountInfo, path: &str) -> Result<u64, (u16, String)> {
+/// How much an online folder holds and its path as OneDrive writes it, or the reply's number and why not.
+fn online_folder(acc: &AccountInfo, path: &str) -> Result<(u64, Option<String>), (u16, String)> {
     use drivedeck_core::cloud;
     let token = graph::token(&acc.confdir).map_err(|e| (0, e))?;
     let parts: Vec<String> = path
@@ -3208,15 +3228,26 @@ fn online_folder_size(acc: &AccountInfo, path: &str) -> Result<u64, (u16, String
         .map(cloud::part)
         .collect();
     let url = format!(
-        "{}/root:/{}?$select=size,folder",
+        "{}/root:/{}?$select=size,folder,name,parentReference",
         cloud::drive(&token, acc.drive_id.as_deref()),
         parts.join("/")
     );
     let v = cloud::json(&token, &url).map_err(|e| (e.status, e.words))?;
     match (v.get("folder"), v["size"].as_u64()) {
-        (Some(_), Some(n)) => Ok(n),
+        (Some(_), Some(n)) => Ok((n, as_written(path, &v))),
         _ => Err((400, "that isn't a folder".into())),
     }
+}
+
+/// The folder's path from Microsoft's reply. None when that isn't the same one but for capitals.
+fn as_written(path: &str, v: &serde_json::Value) -> Option<String> {
+    let up = v["parentReference"]["path"]
+        .as_str()?
+        .split_once("root:")?
+        .1;
+    let up = String::from_utf8(core::percent_decode(up)).ok()?;
+    let there = format!("{}/{}", up.trim_end_matches('/'), v["name"].as_str()?);
+    (there.to_lowercase() == path.to_lowercase()).then_some(there)
 }
 
 // ---------------------------------------------------------------- resync preview
@@ -4029,10 +4060,9 @@ pub(crate) fn recover_interrupted_preview_with_states(
         }
     }
     if let Some(u) = &p.unit
-        && match states {
-            Some(states) => states.get(u).is_none_or(|state| state.active),
-            None => core::unit_state(u).active,
-        }
+        && (states.and_then(|s| s.get(u).cloned()))
+            .unwrap_or_else(|| core::unit_state(u))
+            .active
     {
         let (ok, err) = core::systemctl(&["stop", u]);
         if !ok {
@@ -8675,6 +8705,25 @@ mod tests {
             lines(&["Photos", "/A"], "/P"),
             Ok(Some(rules(&["/A", "/P", "Photos"])))
         );
+    }
+
+    #[test]
+    fn a_folder_is_added_as_onedrive_writes_it() {
+        let is = |path: &str, up: &str, name: &str| {
+            let v = serde_json::json!({"name": name, "parentReference": {"path": up}});
+            as_written(path, &v)
+        };
+        let up = "/drive/root:/My%20Pictures";
+        assert_eq!(
+            is("/my pictures/new", up, "New").as_deref(),
+            Some("/My Pictures/New")
+        );
+        assert_eq!(
+            is("/pictures", "/drives/x/root:", "Pictures").as_deref(),
+            Some("/Pictures")
+        );
+        assert_eq!(is("/other/new", up, "New"), None);
+        assert_eq!(as_written("/x", &serde_json::json!({"size": 1})), None);
     }
 
     #[test]

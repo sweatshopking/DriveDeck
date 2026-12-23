@@ -1198,22 +1198,21 @@ pub(crate) fn running_resync_units_cached(
     confdir: &Path,
     states: &HashMap<String, UnitState>,
 ) -> Vec<String> {
+    // (one that wasn't among the answers is asked for by itself: these are stopped)
+    let state = |unit: &str| {
+        let known = states.get(unit).cloned();
+        known.unwrap_or_else(|| unit_state(unit))
+    };
     let mut out = Vec::new();
     let new = resync_unit(confdir);
-    if states.get(&new).is_none_or(|s| s.active) {
+    if state(&new).active {
         out.push(new);
     }
+    // (another account's may have the same old name: only when it says it's this one's)
     let old = legacy_resync_unit(confdir);
-    let old_matches = match states.get(&old) {
-        Some(state) if !state.active => false,
-        Some(state) => state
-            .exec_start
-            .as_deref()
-            .and_then(legacy_job_confdir)
-            .is_none_or(|p| p.components().eq(confdir.components())),
-        None => true,
-    };
-    if old_matches {
+    let job = state(&old);
+    let of = job.exec_start.as_deref().and_then(legacy_job_confdir);
+    if job.active && of.is_some_and(|p| p.components().eq(confdir.components())) {
         out.push(old);
     }
     out
@@ -4259,6 +4258,30 @@ ActiveEnterTimestampMonotonic=150
             (legacy_resync_unit(confdir), UnitState::default()),
         ]);
         assert!(!resync_running_cached(confdir, &states));
+    }
+
+    #[test]
+    fn only_a_job_known_to_be_the_accounts_is_stopped() {
+        let confdir = Path::new("/a/onedrive");
+        let old = legacy_resync_unit(confdir);
+        let with = |exec: Option<&str>| {
+            let job = UnitState {
+                active: true,
+                exec_start: exec.map(Into::into),
+                ..UnitState::default()
+            };
+            let states = HashMap::from([
+                (resync_unit(confdir), UnitState::default()),
+                (old.clone(), job),
+            ]);
+            running_resync_units_cached(confdir, &states)
+        };
+        assert!(with(None).is_empty());
+        assert!(with(Some("onedrive --confdir '/b/onedrive' --sync")).is_empty());
+        assert_eq!(
+            with(Some("onedrive --confdir '/a/onedrive' --sync")),
+            [old.as_str()]
+        );
     }
 
     #[test]

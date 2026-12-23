@@ -28,6 +28,7 @@ pub struct Rules {
     pub skip_dotfiles: bool,
     pub check_nosync: bool,
     pub download_only: bool,
+    pub upload_only: bool,
     /// The client leaves links out (skip_symlinks); by default it follows them and uploads what they point at
     pub skip_symlinks: bool,
 }
@@ -41,14 +42,15 @@ impl Rules {
             skip_dotfiles: cfg.get_bool("skip_dotfiles"),
             check_nosync: cfg.get_bool("check_nosync"),
             download_only: cfg.get_bool("download_only"),
+            upload_only: cfg.get_bool("upload_only"),
             skip_symlinks: cfg.get_bool("skip_symlinks"),
         }
     }
 }
 
 impl Rules {
-    /// Do the settings leave this folder out, whatever the folder list says? `up`: it's about something going up.
-    pub fn leaves_out(&self, path: &str, up: bool) -> bool {
+    /// Would this online folder not come to this computer, whatever the folder list says?
+    pub fn leaves_out(&self, path: &str) -> bool {
         let hidden = |p: &str| {
             p.split('/')
                 .any(|n| n.starts_with('.') && n != "." && n != "..")
@@ -59,7 +61,7 @@ impl Rules {
             above.push_str(p);
             skip_dir_matches(&self.skip_dir, self.skip_dir_strict, &above)
         });
-        skipped || up && self.download_only || self.skip_dotfiles && hidden(path)
+        skipped || self.upload_only || self.skip_dotfiles && hidden(path)
     }
 }
 
@@ -410,9 +412,13 @@ mod tests {
             download_only: true,
             ..Rules::default()
         };
-        assert!(r.leaves_out("/Pictures/Trip/Day 1", false) && r.leaves_out("/A/.x/B", false));
-        assert!(!r.leaves_out("/Pictures/Trips", false) && r.leaves_out("/Pictures/Trips", true));
-        assert!(!Rules::default().leaves_out("/.x/Trip", true));
+        assert!(r.leaves_out("/Pictures/Trip/Day 1") && r.leaves_out("/A/.x/B"));
+        assert!(!r.leaves_out("/Pictures/Trips") && !Rules::default().leaves_out("/.x/Trip"));
+        let up = Rules {
+            upload_only: true,
+            ..Rules::default()
+        };
+        assert!(up.leaves_out("/Pictures"), "nothing comes down");
     }
 
     #[test]
