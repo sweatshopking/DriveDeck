@@ -210,6 +210,7 @@ fn go(a: &Args, cfg: &ClientConfig, replaced: &dyn Fn() -> bool) -> Result<i32, 
             e.resync().map_err(|e| format!("{e:?}"))?;
         }
         e.fresh = a.resync && a.dry;
+        notice(a, &mut e, &root);
         let out = match a.monitor {
             true => stay(a, cfg, &mut e, &root, replaced, &mut waited),
             false => once(a, &mut e),
@@ -268,6 +269,21 @@ fn trouble(e: &No) -> String {
         No::Refused(n, w) => format!("ERROR: The server answered with error {n}: {w}"),
         e => format!("ERROR: {e:?}"),
     }
+}
+
+/// Whether another service syncs this folder as well: then other rules hold.
+fn notice(a: &Args, e: &mut Engine, root: &Path) {
+    let others = drivedeck_core::shared::others(root, &a.confdir);
+    if !others.is_empty() && !e.set.rules.guest {
+        for o in &others {
+            say(&format!(
+                "Another service syncs this folder, too ({:?}: {})",
+                o.by,
+                o.dir.display()
+            ));
+        }
+    }
+    e.guest(!others.is_empty());
 }
 
 /// Until both sides are the same, or it can't go on.
@@ -329,7 +345,14 @@ fn stay(
     let mut looked = Instant::now();
     let mut trimmed: Option<Instant> = None;
     let (mut away, mut odd) = (0u32, 0);
+    // (many deletes with another service in the same folder: since when)
+    let mut many: Option<Instant> = None;
+    let mut noticed = Instant::now();
     loop {
+        if noticed.elapsed() >= Duration::from_secs(60) {
+            notice(a, e, root);
+            noticed = Instant::now();
+        }
         // everything is looked at once an hour, whatever was heard
         let full = if blind.get() {
             often
@@ -358,7 +381,17 @@ fn stay(
             (away, odd, *waited) = (0, 0, 0);
         }
         match r {
+            // (the other service may be bringing the same deletes from another computer: then they were counted there, and
+            // both sides end up without them)
+            Ok(End::TooMany(..))
+                if e.set.rules.guest
+                    && many.get_or_insert_with(Instant::now).elapsed()
+                        < Duration::from_secs(300) =>
+            {
+                wait = 60;
+            }
             Ok(End::Done(_)) => {
+                many = None;
                 if e.began || told.is_none_or(|t| t.elapsed() >= often) {
                     say(lines::DONE);
                     told = Some(Instant::now());

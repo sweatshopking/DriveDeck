@@ -30,6 +30,8 @@ pub struct Scope {
     max_size: u64,
     /// Storages mounted on the server that sync although they're only connected there
     outside: Vec<String>,
+    /// Another service syncs the folder, too: what its program is still fetching is left alone
+    pub guest: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -180,6 +182,7 @@ impl Scope {
     pub fn file(&self, path: &str, size: u64, folder: In) -> bool {
         let (dir, name) = path.rsplit_once('/').unwrap_or(("", path));
         if is_copy(name)
+            || self.guest && half_there(name)
             || self.left_out_name(name)
             || self.max_size > 0 && size > self.max_size
             || self
@@ -232,6 +235,11 @@ impl Scope {
     }
 }
 
+/// What the OneDrive client ("a.txt.partial") or Nextcloud's own app (".a.txt.~1f2e") is still fetching.
+fn half_there(name: &str) -> bool {
+    name.ends_with(".partial") || name.starts_with('.') && name.contains(".~")
+}
+
 /// "name-host-safeBackup-0001.ext"
 pub fn is_copy(name: &str) -> bool {
     name.rfind(COPY).is_some_and(|at| {
@@ -244,6 +252,18 @@ pub fn is_copy(name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_another_program_is_still_fetching() {
+        let mut s = Scope::default();
+        for name in ["a.txt.partial", ".a.txt.~1f2e"] {
+            s.guest = false;
+            assert!(s.file(name, 1, In::Yes), "{name}");
+            s.guest = true;
+            assert!(!s.file(name, 1, In::Yes), "{name}");
+        }
+        assert!(s.file("a.partial.txt", 1, In::Yes));
+    }
 
     fn list(rules: &[&str]) -> Scope {
         let mut s = Scope {

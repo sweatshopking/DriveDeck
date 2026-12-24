@@ -5353,6 +5353,7 @@ fn add_choose(ctx: &Shared, mode: i32) {
     let ui = ctx.borrow().ui();
     ui.set_add_mode(mode);
     ui.set_add_msg(ss(""));
+    ui.set_add_both(ss(""));
     match mode {
         1 => {
             let first = ctx.borrow().accounts.is_empty();
@@ -6110,10 +6111,10 @@ fn use_new_location(ctx: &Shared) {
             let others: Vec<(String, PathBuf)> =
                 core::discover_including_hidden(&AppSettings::load())
                     .into_iter()
-                    .filter(|a| a.key() != acc.key())
+                    .filter(|a| a.key() != acc.key() && a.in_the_way(&shown, acc.is_nextcloud()))
                     .map(|a| (a.name, a.sync_dir))
                     .collect();
-            if let Some((name, dir)) = others.iter().find(|o| core::paths_overlap(&o.1, &shown)) {
+            if let Some((name, dir)) = others.first() {
                 return Err(crate::tr!(
                     "That folder overlaps with \"{}\" ({}). Pick a separate folder.",
                     name,
@@ -6243,6 +6244,18 @@ fn move_folder_to(ctx: &Shared, acc: &AccountInfo, picked: &Path) {
         ui.set_s_msg(ss(
             "Pick a folder outside the current OneDrive folder (and not one that holds it).",
         ));
+        return;
+    }
+    if let Some(other) = ctx
+        .borrow()
+        .accounts
+        .iter()
+        .find(|a| a.key() != acc.key() && core::paths_overlap(&a.sync_dir, &old))
+    {
+        ui.set_s_msg(ss(crate::tr!(
+            "\"{}\" syncs this folder, too, and wouldn't find it any more. Remove one of the two accounts first (your files stay).",
+            other.name
+        )));
         return;
     }
     if let Some(other) = ctx
@@ -6608,18 +6621,43 @@ fn add_checked(ctx: &Shared) -> Result<(String, PathBuf), String> {
     if let Some(why) = core::unsuitable_sync_folder(&folder) {
         return Err(why);
     }
-    match c
+    let nextcloud = ui.get_add_mode() == 3;
+    let (same, other): (Vec<_>, Vec<_>) = c
         .accounts
         .iter()
-        .find(|a| core::paths_overlap(&a.sync_dir, &folder))
-    {
-        Some(other) => Err(crate::tr!(
+        .filter(|a| core::paths_overlap(&a.sync_dir, &folder))
+        .partition(|a| a.is_nextcloud() == nextcloud);
+    if let Some(other) = same.first() {
+        return Err(crate::tr!(
             "That folder overlaps with \"{}\" ({}). Pick a separate folder.",
             other.name,
             other.sync_dir.display()
-        )),
-        None => Ok((name, folder)),
+        ));
     }
+    // (another service's: asked once, for this very folder)
+    let typed = ui.get_add_folder();
+    let sure = ui.get_add_both() == typed;
+    if sure {
+        return Ok((name, folder));
+    }
+    let app = drivedeck_core::nextcloud::app_folders()
+        .iter()
+        .any(|d| core::paths_overlap(d, &folder));
+    let known = other.first().map(|a| a.name.clone());
+    let why = if app && nextcloud {
+        crate::tr!(
+            "Nextcloud's own app syncs this folder. Remove the folder there first (your files stay), so that only one of the two brings your Nextcloud here."
+        )
+    } else if let Some(who) = known.or(app.then(|| "Nextcloud".to_string())) {
+        crate::tr!(
+            "\"{}\" already syncs this folder. Both can: then every change goes to both services, deletes too. Let the first one finish syncing before you add the second.",
+            who
+        )
+    } else {
+        return Ok((name, folder));
+    };
+    ui.set_add_both(typed);
+    Err(why)
 }
 
 /// The settings of a new account are there: it's named, listed, and opened.

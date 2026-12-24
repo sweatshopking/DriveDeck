@@ -1028,6 +1028,8 @@ export component AppWindow inherits Window {
     in property <[string]> add-known;
     in-out property <int> add-known-index;
     in property <string> add-msg;
+    /// The folder that another service syncs, too, once that was said
+    in-out property <string> add-both;
     in property <bool> add-busy;
     in property <[string]> add-from;
     in-out property <int> add-from-index;
@@ -2872,7 +2874,7 @@ export component AppWindow inherits Window {
                                 }
                             }
                             Button {
-                                text: root.add-mode == 2 ? @tr("Add library") : root.add-mode == 3 && root.add-known.length > 1 && root.add-known-index > 0 ? @tr("Add account") : @tr("Continue and sign in…");
+                                text: root.add-both != "" && root.add-both == root.add-folder ? @tr("Sync it with both") : root.add-mode == 2 ? @tr("Add library") : root.add-mode == 3 && root.add-known.length > 1 && root.add-known-index > 0 ? @tr("Add account") : @tr("Continue and sign in…");
                                 primary: true;
                                 enabled: !root.add-busy;
                                 clicked => {
@@ -4803,6 +4805,8 @@ export component FileWindow inherits Window {
     in property <int> mode; // 0 version history, 1 share with people, 2 who has access
     in property <string> file-name;
     in property <string> account;
+    in property <[string]> accounts; // all that have it
+    callback pick-account(int);
     in property <bool> busy;
     in property <string> msg;
     in property <int> msg-tone; // 0 ok, 2 problem, 3 plain
@@ -4852,6 +4856,22 @@ export component FileWindow inherits Window {
                     text: root.file-name + "  ·  " + root.account;
                     color: Theme.subtle-text;
                     overflow: elide;
+                }
+            }
+        }
+
+        if root.accounts.length > 1: HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: @tr("Account");
+                vertical-alignment: center;
+            }
+            ComboBox {
+                accessible-label: @tr("Account");
+                model: root.accounts;
+                enabled: !root.busy;
+                selected => {
+                    root.pick-account(self.current-index);
                 }
             }
         }

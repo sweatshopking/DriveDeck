@@ -1,6 +1,7 @@
 //! File-manager actions: copy a sharing link for a synced file, or open it online.
 //! Also desktop notifications and clipboard helpers shared with the tray.
 
+use std::cmp::Reverse;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -59,30 +60,29 @@ pub fn copy_to_clipboard(text: &str) -> bool {
 
 /// Finds which account a local path belongs to, and its path inside that account.
 pub(crate) fn locate(path: &Path) -> Result<(core::AccountInfo, String), String> {
+    let first = locate_all(path)?.into_iter().next();
+    first.ok_or_else(|| crate::tr!("That isn't inside any of your OneDrive folders."))
+}
+
+/// Every account that a local path belongs to: of nested ones the innermost first, and of two services in one folder
+/// OneDrive.
+pub(crate) fn locate_all(path: &Path) -> Result<Vec<(core::AccountInfo, String)>, String> {
     let path = path
         .canonicalize()
         .map_err(|_| crate::tr!("{} doesn't exist.", path.display()))?;
-    let settings = AppSettings::load();
-    let mut best: Option<(core::AccountInfo, String, usize)> = None;
-    for a in core::discover(&settings) {
+    let mut all = Vec::new();
+    for a in core::discover(&AppSettings::load()) {
         let root = a
             .sync_dir
             .canonicalize()
             .unwrap_or_else(|_| a.sync_dir.clone());
         if let Ok(rel) = path.strip_prefix(&root) {
-            let rel = rel.to_string_lossy().to_string();
-            let depth = root.components().count();
-            // prefer the most specific folder if accounts are nested
-            if best
-                .as_ref()
-                .is_none_or(|(_, _, best_depth)| depth > *best_depth)
-            {
-                best = Some((a, rel, depth));
-            }
+            let order = (Reverse(root.components().count()), a.is_nextcloud());
+            all.push((order, a, rel.to_string_lossy().to_string()));
         }
     }
-    best.map(|(account, rel, _)| (account, rel))
-        .ok_or_else(|| crate::tr!("That isn't inside any of your OneDrive folders."))
+    all.sort_by_key(|x| x.0);
+    Ok(all.into_iter().map(|(_, a, rel)| (a, rel)).collect())
 }
 
 /// Copies a sharing link to `path`: view-only, or one that lets people edit (change, add or

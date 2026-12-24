@@ -197,8 +197,9 @@ fn trim_version_cache(
 }
 
 pub fn run(mode: Mode, path: &Path) {
-    let located = crate::share::locate(path);
-    let (acc, rel) = match located {
+    // (more than one when two services sync the folder)
+    let all = crate::share::locate_all(path).unwrap_or_default();
+    let (acc, rel) = match crate::share::locate(path) {
         Ok(found) => found,
         Err(e) => {
             crate::share::notify("OneDrive", &e);
@@ -236,7 +237,6 @@ pub fn run(mode: Mode, path: &Path) {
         }
     };
     ui.global::<Words>().on_of(crate::ui::words_of);
-    ui.global::<Words>().set_nextcloud(acc.is_nextcloud());
     crate::i18n::select_bundled();
     let _ = slint::set_xdg_app_id(core::APP_ID);
     {
@@ -260,8 +260,34 @@ pub fn run(mode: Mode, path: &Path) {
         Mode::Access => 2,
     });
     ui.set_file_name(ss(&name));
+    let names: Vec<SharedString> = all.iter().map(|(a, _)| ss(&a.name)).collect();
+    ui.set_accounts(ModelRc::new(VecModel::from(names)));
+    ui.on_close_window(|| {
+        let _ = slint::quit_event_loop();
+    });
+    let weak = ui.as_weak();
+    let (path, file) = (path.to_path_buf(), path.to_path_buf());
+    ui.on_pick_account(move |i| {
+        if let (Some((acc, rel)), Some(ui)) = (all.get(i as usize), weak.upgrade()) {
+            show(&ui, mode, acc.clone(), rel.clone(), path.clone());
+        }
+    });
+    show(&ui, mode, acc, rel, file);
+    #[cfg(feature = "test-driver")]
+    let _driver = crate::testdrive::start(&ui);
+    let _ = ui.run();
+}
+
+/// The file as that account has it.
+fn show(ui: &FileWindow, mode: Mode, acc: AccountInfo, rel: String, path: PathBuf) {
+    ui.global::<Words>().set_nextcloud(acc.is_nextcloud());
     ui.set_account(ss(&acc.name));
     ui.set_is_work(acc.kind != "personal");
+    ui.set_msg(ss(""));
+    ui.set_confirm(-1);
+    ui.set_confirm_remove(-1);
+    ui.set_versions(Default::default());
+    ui.set_access_rows(Default::default());
     // an account the settings window hasn't looked at yet has no kind: ask Microsoft
     if mode == Mode::Share && acc.kind.is_empty() {
         let acc2 = acc.clone();
@@ -275,18 +301,12 @@ pub fn run(mode: Mode, path: &Path) {
             },
         );
     }
-    ui.on_close_window(|| {
-        let _ = slint::quit_event_loop();
-    });
     let weak = ui.as_weak();
     match mode {
-        Mode::Versions => versions(&ui, &weak, acc, rel, path.to_path_buf()),
-        Mode::Share => share(&ui, &weak, acc, rel),
-        Mode::Access => access(&ui, &weak, acc, rel),
+        Mode::Versions => versions(ui, &weak, acc, rel, path),
+        Mode::Share => share(ui, &weak, acc, rel),
+        Mode::Access => access(ui, &weak, acc, rel),
     }
-    #[cfg(feature = "test-driver")]
-    let _driver = crate::testdrive::start(&ui);
-    let _ = ui.run();
 }
 
 thread_local! {

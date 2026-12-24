@@ -1863,6 +1863,12 @@ pub struct AccountInfo {
 }
 
 impl AccountInfo {
+    /// Whether another account can't sync `dir` because this one syncs it, or something in it, already. One of another
+    /// service can (see `drivedeck_core::shared`).
+    pub fn in_the_way(&self, dir: &Path, nextcloud: bool) -> bool {
+        self.is_nextcloud() == nextcloud && paths_overlap(&self.sync_dir, dir)
+    }
+
     pub fn key(&self) -> String {
         self.confdir.to_string_lossy().to_string()
     }
@@ -3857,14 +3863,14 @@ pub fn moved_folder(acc: &AccountInfo) -> Option<PathBuf> {
     let all = discover_including_hidden(&AppSettings::load());
     let mut found = std::iter::once(first)
         .chain(found)
-        .filter(|p| !anothers_folder(p, &acc.key(), &all));
+        .filter(|p| !anothers_folder(p, acc, &all));
     let one = found.next()?;
     found.next().is_none().then_some(one)
 }
 
-fn anothers_folder(at: &Path, key: &str, all: &[AccountInfo]) -> bool {
+fn anothers_folder(at: &Path, acc: &AccountInfo, all: &[AccountInfo]) -> bool {
     all.iter()
-        .any(|a| a.key() != key && paths_overlap(&a.sync_dir, at))
+        .any(|a| a.key() != acc.key() && a.in_the_way(at, acc.is_nextcloud()))
 }
 
 /// systemctl calls `unit_action` has started and not finished yet
@@ -5502,7 +5508,7 @@ ActiveEnterTimestampMonotonic=150
             acc("a", "/none/Data/OneDrive"),
             acc("b", "/none/Data2/OneDrive"),
         ];
-        let taken = |p: &str| anothers_folder(Path::new(p), &all[0].key(), &all);
+        let taken = |p: &str| anothers_folder(Path::new(p), &all[0], &all);
         assert!(taken("/none/Data2/OneDrive") && taken("/none/Data2/OneDrive/Work"));
         assert!(!taken("/none/Data3/OneDrive") && !taken("/none/Data/OneDrive"));
     }

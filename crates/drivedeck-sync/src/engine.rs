@@ -277,6 +277,14 @@ impl<'a> Engine<'a> {
         Ok(about)
     }
 
+    /// Whether another service syncs the same folder. It may start to at any time.
+    pub fn guest(&mut self, on: bool) {
+        if self.set.rules.guest != on {
+            (self.set.rules.guest, self.scope.guest) = (on, on);
+            self.dirty = None;
+        }
+    }
+
     /// Forgets what was the same: both sides are joined from scratch.
     pub fn resync(&mut self) -> Got<()> {
         self.store.clear().map_err(broken)?;

@@ -1369,17 +1369,14 @@ impl Worker<'_> {
                 return Err(No::Offline("a download came out wrong".into()));
             }
         };
-        if both && let Some(k) = known {
-            let (mine, stat) = match self.disk.hash(rel, &|| self.stopped()) {
-                Ok(x) => x,
-                Err(e) => {
-                    let _ = std::fs::remove_file(&full);
-                    return Err(e.into());
-                }
-            };
-            if mine == hash && (stat.size, stat.mtime) == (k.size, k.mtime) {
+        // (the very same may be there already: new or changed on both sides alike, or brought by another service meanwhile)
+        let is = std::fs::symlink_metadata(self.disk.full(rel)).ok();
+        let is = is.filter(|m| m.is_file()).map(|m| Stat::of(&m));
+        if is.is_some_and(|s| s.size == item.size) && (both || is != known) {
+            let mine = self.disk.hash(rel, &|| self.stopped());
+            if !matches!(&mine, Ok((h, _)) if *h != hash) {
                 let _ = std::fs::remove_file(&full);
-                return Ok(Done::Down(stat, hash, None));
+                return Ok(Done::Down(mine?.1, hash, None));
             }
         }
         // (nothing known may be replaced when both changed: what's there gets another name)

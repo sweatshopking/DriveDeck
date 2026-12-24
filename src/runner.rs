@@ -418,14 +418,16 @@ pub(crate) fn search_all(query: &str) -> Vec<Match> {
         }
     }
     let mut out = Vec::new();
+    // (two services may sync the same folder: a file in it is listed once)
+    let mut shown: std::collections::HashSet<PathBuf> = Default::default();
     // every account's own names, then whatever Microsoft sent back in time
     for (n, info) in accounts.iter().enumerate() {
         let found = answers
             .iter()
             .find(|(m, ..)| *m == n)
             .and_then(|(_, _, f)| f.as_ref().ok());
-        let local = local_hits(info, query, PER_ACCOUNT);
-        let shown: std::collections::HashSet<&PathBuf> = local.iter().map(|(p, _)| p).collect();
+        let mut local = local_hits(info, query, PER_ACCOUNT);
+        local.retain(|(p, _)| shown.insert(p.clone()));
         out.extend(
             local
                 .iter()
@@ -437,9 +439,7 @@ pub(crate) fn search_all(query: &str) -> Vec<Match> {
             found
                 .into_iter()
                 .flatten()
-                .filter(|hit| {
-                    hit.path.is_empty() || !shown.contains(&info.sync_dir.join(&hit.path))
-                })
+                .filter(|hit| hit.path.is_empty() || shown.insert(info.sync_dir.join(&hit.path)))
                 .enumerate()
                 .map(|(rank, hit)| to_match(info, hit, rank, query)),
         );

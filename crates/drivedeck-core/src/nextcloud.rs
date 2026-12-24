@@ -296,14 +296,32 @@ fn host_of(server: &str) -> &str {
 
 /// The folder in it that Nextcloud's own app keeps on this computer: all of the account, not a part.
 pub fn synced_folder(a: &Account) -> Option<PathBuf> {
+    app_settings().find_map(|t| synced_in(&t, a))
+}
+
+/// The settings of Nextcloud's own app, installed one way or the other.
+fn app_settings() -> impl Iterator<Item = String> {
     let home = crate::core::home();
     [
         crate::core::config_home().join("Nextcloud/nextcloud.cfg"),
         home.join(".var/app/com.nextcloud.desktopclient.nextcloud/config/Nextcloud/nextcloud.cfg"),
     ]
-    .iter()
+    .into_iter()
     .filter_map(|f| std::fs::read_to_string(f).ok())
-    .find_map(|t| synced_in(&t, a))
+}
+
+/// Every folder that Nextcloud's own app syncs on this computer, whatever the account.
+pub fn app_folders() -> Vec<PathBuf> {
+    app_settings().flat_map(|t| folders_in(&t)).collect()
+}
+
+fn folders_in(cfg: &str) -> Vec<PathBuf> {
+    cfg.lines()
+        .filter_map(|l| l.split_once('='))
+        .filter(|(k, _)| k.contains("\\Folders") && k.trim().ends_with("\\localPath"))
+        .map(|(_, v)| PathBuf::from(plain(v.trim())))
+        .filter(|d| d.is_absolute())
+        .collect()
 }
 
 fn synced_in(cfg: &str, a: &Account) -> Option<PathBuf> {
