@@ -1483,6 +1483,7 @@ impl Worker<'_> {
         old: bool,
     ) -> Got<Done> {
         self.disk.way(rel)?;
+        self.disk.can_be(rel)?;
         let part = self.disk.part(rel, &part_name(item));
         let full = self.disk.full(&part);
         let far = self.far(false, path, item.size);

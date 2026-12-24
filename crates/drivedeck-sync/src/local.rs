@@ -211,6 +211,28 @@ impl Disk {
         self.stat(to)
     }
 
+    /// Whether something can have that name on this drive: known before it's downloaded for nothing.
+    pub fn can_be(&self, rel: &Path) -> io::Result<()> {
+        match fs::symlink_metadata(self.full(rel)) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+            Ok(_) => return Ok(()),
+            _ => {}
+        }
+        let name = rel.file_name().unwrap_or_default().to_string_lossy();
+        let odd = |c: &char| c.is_control() || "\"*:<>?|\\".contains(*c);
+        let odd: String = name.chars().filter(odd).take(20).collect();
+        if odd.is_empty() {
+            return Ok(());
+        }
+        // (tried with one that nobody syncs)
+        let name = format!("{PART}{}{odd}.part", self.own);
+        let at = self.full(&rel.with_file_name(name));
+        match File::create_new(&at) {
+            Err(e) if e.kind() != io::ErrorKind::AlreadyExists => Err(e),
+            _ => fs::remove_file(&at),
+        }
+    }
+
     /// Where a download is written until it's whole: next to where it goes, as only that's sure to be the same drive.
     pub fn part(&self, rel: &Path, tag: &str) -> PathBuf {
         rel.with_file_name(format!("{PART}{}{tag}.part", self.own))
@@ -259,6 +281,11 @@ impl Disk {
             trash(&from, to.file_name().unwrap_or_default(), &to)?;
             noreplace(&part, &from)?;
         }
+        // (nothing here was touched when it can't get its name: it's only a copy of what's online)
+        let undone = |e: io::Error| {
+            let _ = fs::remove_file(&from);
+            Err(e)
+        };
         if there.is_none() {
             match noreplace(&from, &to) {
                 Ok(()) => {
@@ -267,7 +294,7 @@ impl Disk {
                 }
                 // (somebody was quicker)
                 Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
-                Err(e) => return Err(e),
+                Err(e) => return undone(e),
             }
         }
         let mut out = from.clone();
@@ -278,13 +305,15 @@ impl Disk {
             Err(e) if unsupported(&e) => {
                 // (this drive can't swap: the old one steps aside first)
                 out = from.with_extension("old");
-                noreplace(&to, &out)?;
+                if let Err(e) = noreplace(&to, &out) {
+                    return undone(e);
+                }
                 if let Err(e) = noreplace(&from, &to) {
                     let _ = noreplace(&out, &to);
-                    return Err(e);
+                    return undone(e);
                 }
             }
-            Err(e) => return Err(e),
+            Err(e) => return undone(e),
         }
         sync_dir(&to);
         let now = is()?;
@@ -307,7 +336,7 @@ impl Disk {
             return Ok(Put::Kept(now, copy));
         }
         // (whoever has it open can go on writing to what's in the trash, and nowhere else)
-        if old {
+        if old || in_use(&out) {
             return match trash(&out, to.file_name().unwrap_or_default(), &to) {
                 Ok(()) => Ok(Put::Done(now)),
                 Err(_) => Ok(Put::Kept(now, self.copy_name(rel, &out)?)),
@@ -522,6 +551,23 @@ pub(crate) fn noreplace(from: &Path, to: &Path) -> io::Result<()> {
 }
 
 /// So that the name survives a power cut too.
+/// Whether some program has it open. When that can't be told: yes.
+fn in_use(p: &Path) -> bool {
+    use std::os::fd::AsRawFd;
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut how = File::options();
+    let Ok(f) = how.read(true).custom_flags(libc::O_NONBLOCK).open(p) else {
+        return true;
+    };
+    // (only given when nobody else has it open)
+    // SAFETY: f is open, and both calls take plain numbers
+    unsafe {
+        let fd = f.as_raw_fd();
+        libc::fcntl(fd, libc::F_SETLEASE, libc::F_WRLCK) != 0
+            || libc::fcntl(fd, libc::F_SETLEASE, libc::F_UNLCK) != 0
+    }
+}
+
 fn sync_dir(p: &Path) {
     if let Some(d) = p.parent().and_then(|d| File::open(d).ok()) {
         let _ = d.sync_all();
