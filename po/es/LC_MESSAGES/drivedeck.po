@@ -3616,10 +3616,10 @@ msgid "Also install DriveDeck Photos"
 msgstr "Instalar también DriveDeck Photos"
 
 msgid "A free app for the photos and videos in your OneDrive: look through them, search and edit them, all on this computer. You can also add it later in App settings."
-msgstr "Una aplicación gratuita para las fotos y los vídeos de su OneDrive: véalos, búsquelos y edítelos, todo en este equipo. También puede añadirla más tarde en Ajustes de la aplicación."
+msgstr "Una aplicación gratuita para las fotos y los vídeos de tu OneDrive: míralos, búscalos y edítalos, todo en este equipo. También puedes añadirla más tarde en Ajustes de la aplicación."
 
 msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit."
-msgstr "Todas las fotos y los vídeos de su OneDrive en un solo lugar, para verlos, buscarlos y editarlos."
+msgstr "Todas las fotos y los vídeos de tu OneDrive en un solo lugar, para verlos, buscarlos y editarlos."
 
 msgid "Install"
 msgstr "Instalar"
@@ -3634,31 +3634,31 @@ msgid "Every photo and video in one place"
 msgstr "Todas las fotos y los vídeos en un solo lugar"
 
 msgid "The photos and videos in your OneDrive and Nextcloud, by day, month, or year."
-msgstr "Las fotos y los vídeos de su OneDrive y Nextcloud, por día, mes o año."
+msgstr "Las fotos y los vídeos de tu OneDrive y Nextcloud, por día, mes o año."
 
 msgid "Found by place, date, or name"
 msgstr "Búsqueda por lugar, fecha o nombre"
 
 msgid "Type a town, a month, a camera, or a tag. If you turn it on, also what's in the picture, like a dog on a beach."
-msgstr "Escriba una ciudad, un mes, una cámara o una etiqueta. Si lo activa, también lo que hay en la foto, como un perro en la playa."
+msgstr "Escribe una ciudad, un mes, una cámara o una etiqueta. Si lo activas, también lo que hay en la foto, como un perro en la playa."
 
 msgid "On the map where they were taken"
 msgstr "En el mapa, donde se hicieron"
 
 msgid "All your photos on a map that's drawn on this computer."
-msgstr "Todas sus fotos en un mapa que se dibuja en este equipo."
+msgstr "Todas tus fotos en un mapa que se dibuja en este equipo."
 
 msgid "Edited without losing the original"
 msgstr "Edición sin perder el original"
 
 msgid "Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."
-msgstr "Luz, recorte y dibujo. Quite cosas o ponga otro cielo. El original siempre se conserva."
+msgstr "Luz, recorte y dibujo. Quita cosas o pon otro cielo. El original siempre se conserva."
 
 msgid "New: DriveDeck Photos"
 msgstr "Novedad: DriveDeck Photos"
 
 msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit. To install it, open DriveDeck's App settings."
-msgstr "Todas las fotos y los vídeos de su OneDrive en un solo lugar, para verlos, buscarlos y editarlos. Para instalarla, abra los Ajustes de la aplicación de DriveDeck."
+msgstr "Todas las fotos y los vídeos de tu OneDrive en un solo lugar, para verlos, buscarlos y editarlos. Para instalarla, abre los Ajustes de la aplicación de DriveDeck."
 
 msgid "Couldn't install DriveDeck Photos"
 msgstr "No se pudo instalar DriveDeck Photos"
@@ -3667,10 +3667,10 @@ msgid "DriveDeck Photos is installed"
 msgstr "DriveDeck Photos está instalada"
 
 msgid "Open it from your applications menu, or from DriveDeck's tray icon."
-msgstr "Ábrala desde el menú de aplicaciones o desde el icono de DriveDeck en la bandeja."
+msgstr "Ábrela desde el menú de aplicaciones o desde el icono de DriveDeck en la bandeja."
 
 msgid "Removed. Your photos stay where they are."
-msgstr "Eliminada. Sus fotos se quedan donde están."
+msgstr "Eliminada. Tus fotos se quedan donde están."
 
 msgid "Couldn't remove it: {}"
 msgstr "No se pudo eliminar: {}"
@@ -3707,7 +3707,7 @@ msgid "Couldn't copy details to the clipboard."
 msgstr "No se pudieron copiar los detalles al portapapeles."
 
 msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Your folder is here now: {}"
-msgstr "La unidad con su carpeta de OneDrive tiene una nueva ubicación, por eso la sincronización está en espera. Su carpeta está ahora aquí: {}"
+msgstr "La unidad con tu carpeta de OneDrive tiene una nueva ubicación, por eso la sincronización está en espera. Tu carpeta está ahora aquí: {}"
 
 msgid "Checking the folder at its new location…"
 msgstr "Comprobando la carpeta en su nueva ubicación…"
@@ -3716,34 +3716,34 @@ msgid "The drive isn't there any more. Nothing was changed."
 msgstr "La unidad ya no está ahí. No se ha cambiado nada."
 
 msgid "Your OneDrive folder's new location is saved. The sync engine needs a full resync to carry on there — check the preview."
-msgstr "La nueva ubicación de su carpeta de OneDrive se ha guardado. Para continuar allí hace falta una resincronización completa: revise la vista previa."
+msgstr "La nueva ubicación de tu carpeta de OneDrive se ha guardado. Para continuar allí hace falta una resincronización completa: revisa la vista previa."
 
 msgid "Carry on at the new location"
 msgstr "Continuar en la nueva ubicación"
 
 msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Open Settings to carry on there."
-msgstr "La unidad con su carpeta de OneDrive tiene una nueva ubicación, por eso la sincronización está en espera. Abra Ajustes para continuar allí."
+msgstr "La unidad con tu carpeta de OneDrive tiene una nueva ubicación, por eso la sincronización está en espera. Abre Ajustes para continuar allí."
 
 msgid "Use the new location…"
 msgstr "Usar la nueva ubicación…"
 
 msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
-msgstr "No se mueve ni se copia nada. OneDrive tiene que volver a comprobar allí todos sus archivos, lo que puede tardar si son muchos. Antes verá lo que haría."
+msgstr "No se mueve ni se copia nada. OneDrive tiene que volver a comprobar allí todos tus archivos, lo que puede tardar si son muchos. Antes verás lo que haría."
 
 msgid "The file is empty."
 msgstr "El archivo está vacío."
 
 msgid "The folder list was changed outside this window, so nothing was applied. This is how it is now: make your changes again."
-msgstr "La lista de carpetas se cambió fuera de esta ventana, así que no se aplicó nada. Así está ahora: vuelva a hacer sus cambios."
+msgstr "La lista de carpetas se cambió fuera de esta ventana, así que no se aplicó nada. Así está ahora: vuelve a hacer tus cambios."
 
 msgid "These still point to the old place: {}. Turn each of them off and on again."
-msgstr "Estos siguen apuntando al lugar anterior: {}. Desactive y vuelva a activar cada uno."
+msgstr "Estos siguen apuntando al lugar anterior: {}. Desactiva y vuelve a activar cada uno."
 
 msgid "Screenshots"
 msgstr "Capturas de pantalla"
 
 msgid "The file changed meanwhile. Try again."
-msgstr "El archivo ha cambiado mientras tanto. Inténtelo de nuevo."
+msgstr "El archivo ha cambiado mientras tanto. Inténtalo de nuevo."
 
 msgid "A setting for the whole computer starts {} at login for everyone who uses it."
 msgstr "Un ajuste para todo el equipo inicia {} al iniciar sesión para todos los que lo usan."
