@@ -3,7 +3,7 @@
 // device, so nothing else on the computer gets in, and the computer's network stays as it is.
 //
 // The apps talk to it through a socket file that only this person can open. One of these runs for all of
-// them; it ends by itself when nobody has needed it for a while. See PROTOCOL.md.
+// them; it ends by itself when nobody has needed it for a while. See README.md.
 package main
 
 import (
