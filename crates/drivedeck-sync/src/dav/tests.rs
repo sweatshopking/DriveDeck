@@ -91,7 +91,8 @@ fn a_real_server() {
             && !i.away
     );
     assert_eq!(text(&d, &f, &one.etag, 1).unwrap(), b"ne");
-    let two = send(&d, &f, Some(&one.etag), b"two").unwrap();
+    // (another size: with the same size and date the ETag can stay the same)
+    let two = send(&d, &f, Some(&one.etag), b"two!").unwrap();
     assert_eq!(
         (two.id, text(&d, &f, &one.etag, 0)),
         (one.id, Err(No::Changed))

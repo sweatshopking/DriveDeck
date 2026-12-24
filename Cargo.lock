@@ -1074,8 +1074,12 @@ name = "drivedeck-core"
 version = "1.8.0"
 dependencies = [
  "libc",
+ "quick-xml",
+ "ring",
+ "rustls",
  "serde_json",
  "ureq",
+ "webpki-roots",
 ]
 
 [[package]]
