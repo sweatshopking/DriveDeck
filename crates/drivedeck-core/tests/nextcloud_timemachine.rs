@@ -50,7 +50,16 @@ fn all(a: &Account, top: &str) -> Files {
         let look = |at: &String| {
             let read = |e: &nextcloud::Entry| match e.size {
                 0 => Vec::new(),
-                n => a.part(&e.path, 0, n).unwrap(),
+                n => (0..5)
+                    .find_map(|_| {
+                        let r = a.part(&e.path, 0, n);
+                        // (now and then a busy server says so)
+                        if r.is_err() {
+                            std::thread::sleep(Duration::from_secs(1));
+                        }
+                        r.ok()
+                    })
+                    .expect("the file"),
             };
             let all = a.list(at).unwrap().1.into_iter();
             all.map(|e| ((!e.folder).then(|| read(&e)), e.path))

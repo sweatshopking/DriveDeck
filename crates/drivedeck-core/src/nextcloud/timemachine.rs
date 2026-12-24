@@ -260,11 +260,7 @@ impl Account {
                     "filter?limit=200&sort=desc&object_type=files&object_id={}",
                     one.id
                 );
-                let mine = |a: &Value| {
-                    after(a, since)
-                        && a["type"] == first["type"]
-                        && a["activity_id"].as_i64() >= first["activity_id"].as_i64()
-                };
+                let mine = |a: &Value| after(a, since) && a["type"] == first["type"];
                 let alone = self.activity(&what)?;
                 let alone = alone.iter().filter(|a| mine(a)).flat_map(told);
                 if alone.into_iter().any(|e| e.what == one.what) {
@@ -429,7 +425,7 @@ impl Account {
         // (what comes back can hold more to do, and one thing can be in another's way: a few rounds)
         for round in 0..8 {
             let mut left = 0;
-            for s in self.way_back(events, b)? {
+            for s in patient(b.go, || self.way_back(events, b))? {
                 if !(b.go)() {
                     return Ok(());
                 }
@@ -437,7 +433,7 @@ impl Account {
                     left += usize::from(!told.contains(&s));
                     continue;
                 }
-                match self.step(&s, round) {
+                match patient(b.go, || self.step(&s, round)) {
                     // (in the way of each other, or changed meanwhile: once more)
                     Ok(false) if round < 7 => left += 1,
                     Err(e) if [404, 409, 412].contains(&e.status) && round < 7 => left += 1,
@@ -492,11 +488,11 @@ impl Account {
 
     /// Moves it. `any`: under another name if that's taken; else that's false.
     fn put_at(&self, from: &str, to: &str, any: bool) -> Got<bool> {
+        // (the server compares files only)
+        let is = self.one(from)?;
         if let Some((up, _)) = to.rsplit_once('/') {
             self.make_folder(up)?;
         }
-        // (the server compares files only)
-        let is = self.one(from)?;
         let etag = if is.folder { "" } else { &is.etag };
         for n in 1..100 {
             let to = match (n, to.rsplit_once('.')) {
@@ -515,6 +511,26 @@ impl Account {
         }
         Ok(false)
     }
+}
+
+/// Tries it again a few times when the server is busy or out of reach.
+fn patient<T>(go: &dyn Fn() -> bool, work: impl Fn() -> Got<T>) -> Got<T> {
+    for wait in [2, 5, 15, 30] {
+        match work() {
+            Err(e) if [0, 423, 429, 502, 503, 504].contains(&e.status) => {
+                let long = e.wait.unwrap_or(Duration::from_secs(wait));
+                let end = std::time::Instant::now() + long.min(Duration::from_secs(60));
+                while go() && std::time::Instant::now() < end {
+                    std::thread::sleep(Duration::from_millis(200));
+                }
+                if !go() {
+                    return Err(e);
+                }
+            }
+            r => return r,
+        }
+    }
+    work()
 }
 
 /// In the account's folder.

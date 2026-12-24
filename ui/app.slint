@@ -5234,7 +5234,7 @@ export component BackWindow inherits Window {
     in property <int> msg-tone; // 0 ok, 2 problem, 3 plain
     in property <[BackRow]> rows;
     /// How many of them do something
-    in property <int> works;
+    in-out property <int> works;
     in-out property <bool> asking;
     in property <string> ask-text;
     callback pick(int);
@@ -5279,6 +5279,7 @@ export component BackWindow inherits Window {
                         current-index: 1;
                         enabled: !root.busy;
                         selected => {
+                            root.works = 0;
                             root.pick(self.current-index);
                         }
                     }
@@ -5288,6 +5289,10 @@ export component BackWindow inherits Window {
                         placeholder-text: "2026-12-23 18:00";
                         enabled: !root.busy;
                         horizontal-stretch: 1;
+                        // (what's shown is for another one)
+                        edited => {
+                            root.works = 0;
+                        }
                     }
                 }
                 HorizontalLayout {
@@ -5303,6 +5308,10 @@ export component BackWindow inherits Window {
                         placeholder-text: @tr("Empty: everything");
                         enabled: !root.busy;
                         horizontal-stretch: 1;
+                        // (what's shown is for another one)
+                        edited => {
+                            root.works = 0;
+                        }
                     }
                 }
             }
