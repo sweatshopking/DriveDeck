@@ -36,10 +36,12 @@ cp -a %{stage}/. %{buildroot}/
 
 %files
 %license /usr/share/licenses/drivedeck/LICENSE
+%license /usr/share/licenses/drivedeck/TAILNET-LICENSES.txt
 %doc /usr/share/doc/drivedeck/THIRD-PARTY.md
 /usr/bin/drivedeck
 /usr/bin/linux-onedrive-gui
 /usr/libexec/drivedeck/install-client
+/usr/libexec/drivedeck/drivedeck-tailnet
 /usr/share/polkit-1/actions/io.github.sweatshopking.DriveDeck.policy
 /usr/share/applications/drivedeck.desktop
 /usr/share/metainfo/io.github.sweatshopking.DriveDeck.metainfo.xml

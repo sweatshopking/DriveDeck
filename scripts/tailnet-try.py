@@ -88,8 +88,17 @@ def helper(sig):
     pc("pkill", f"-{sig}", "-x", "drivedeck-tailn", check=False)
 
 
+def an_hour_later():
+    """The server keeps a file locked for up to an hour when its upload was cut off (with or without Tailscale), and
+    the sync program leaves it alone until then. That's not what's tried here."""
+    time.sleep(5)
+    run("docker", "exec", "-u", "www-data", "ddt-server", "php", "-r",
+        "$d=new PDO('sqlite:/var/www/html/data/nc.db');$d->exec('delete from oc_file_locks');")
+
+
 run("docker", "exec", PC, "sh", "-c", "pkill -x engine; pkill -9 -x drivedeck-tailn; rm -rf /work/a", check=False)
 help.TAILNET = None
+an_hour_later()
 SERVER.ask("DELETE", TOP)
 assert SERVER.ask("MKCOL", TOP)[0] == 201
 a = Computer.__new__(Computer)
@@ -160,15 +169,18 @@ if wanted("kill", "the helper is killed again and again, in the middle of transf
         both(4, 6 << 20)
         time.sleep(0.3 + rnd.random() * 2)
         helper("KILL")
+    an_hour_later()
     settled("after 8 kills")
 
 if wanted("sleep", "the helper stands still for 25 s, then the whole computer for 90 s"):
     both(4, 6 << 20)
     time.sleep(0.5)
     helper("STOP"); time.sleep(25); both(3); helper("CONT")
+    an_hour_later()
     settled("after 25 s")
     both(3, 6 << 20)
-    run("docker", "pause", PC); both_there = len(want); time.sleep(90); run("docker", "unpause", PC)
+    run("docker", "pause", PC); time.sleep(90); run("docker", "unpause", PC)
+    an_hour_later()
     settled("after 90 s")
 
 if wanted("network", "no network for 45 s, then another address"):
@@ -179,6 +191,7 @@ if wanted("network", "no network for 45 s, then another address"):
     time.sleep(45)
     assert all(a.here().get(k) == v for k, v in want.items() if (a.files / k).exists())
     run("docker", "network", "connect", "--ip", "172.30.0.44", WAN, PC)
+    an_hour_later()
     settled("after 45 s, with another address", 180)
 
 if wanted("relay", "only relays: nothing goes straight to the server"):

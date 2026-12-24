@@ -10,7 +10,7 @@ use std::collections::HashSet;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream, ToSocketAddrs};
 use std::os::unix::net::UnixStream;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -314,9 +314,10 @@ fn socket() -> PathBuf {
     }
 }
 
+const NAME: &str = "drivedeck-tailnet";
+
 /// The program, and what comes first after its name.
 fn program() -> Option<(PathBuf, Option<&'static str>)> {
-    const NAME: &str = "drivedeck-tailnet";
     if let Some(p) = std::env::var_os("DRIVEDECK_TAILNET") {
         return Some((p.into(), None));
     }
@@ -324,18 +325,18 @@ fn program() -> Option<(PathBuf, Option<&'static str>)> {
     if let Some(p) = std::env::var_os("APPIMAGE") {
         return Some((p.into(), Some("--tailnet")));
     }
-    let beside = std::env::current_exe()
-        .ok()
-        .and_then(|e| Some(e.parent()?.join(NAME)));
-    let all = [
-        beside,
-        Some(Path::new("/usr/lib/drivedeck").join(NAME)),
-        Some(Path::new("/usr/lib/drivedeck-photos").join(NAME)),
-    ];
-    all.into_iter()
-        .flatten()
-        .find(|p| p.is_file())
-        .map(|p| (p, None))
+    ours(NAME).map(|p| (p, None))
+}
+
+/// Where the packages put it: "/usr/libexec/drivedeck" for a "/usr/bin/drivedeck", in an AppImage too. (Beside
+/// the app when it was built by hand. Either app's will do.)
+fn ours(name: &str) -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let bin = exe.parent()?;
+    let beside = bin.join(name);
+    let all =
+        ["drivedeck", "drivedeck-photos"].map(|app| bin.join("../libexec").join(app).join(name));
+    std::iter::once(beside).chain(all).find(|p| p.is_file())
 }
 
 fn device_name() -> String {
@@ -492,10 +493,13 @@ pub fn status() -> Result<Status, Why> {
     tell("STATUS")
 }
 
-/// For `drivedeck --tailnet`: becomes the program that an AppImage has inside.
-pub fn become_it(program: &Path, args: &[String]) -> std::io::Error {
+/// For `drivedeck --tailnet`: becomes the program that an AppImage has inside. Only comes back if it can't.
+pub fn become_it(args: &[String]) -> std::io::Error {
     use std::os::unix::process::CommandExt;
-    Command::new(program).args(args).exec()
+    match ours(NAME) {
+        Some(p) => Command::new(p).args(args).exec(),
+        None => std::io::ErrorKind::NotFound.into(),
+    }
 }
 
 /// Has this computer been signed in before?

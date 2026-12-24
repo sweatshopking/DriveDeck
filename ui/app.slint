@@ -3546,12 +3546,13 @@ export component AppWindow inherits Window {
                         // (dark on white in a dark window too: that's what cameras look for)
                         background: white;
                         border-radius: 10px;
-                        width: 172px;
-                        height: 172px;
-                        Image {
+                        width: code.width + 32px;
+                        height: code.height + 32px;
+                        code := Image {
                             source: root.si-code;
-                            width: 148px;
-                            height: 148px;
+                            // (whole pixels for each dot, or a camera can't read it)
+                            width: self.source.width * 4px;
+                            height: self.source.height * 4px;
                             image-rendering: pixelated;
                             accessible-role: image;
                             accessible-label: @tr("The sign-in page as a code for your phone's camera");

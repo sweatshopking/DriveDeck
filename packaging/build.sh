@@ -28,6 +28,7 @@ DIST="$ROOT/dist"
 VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' "$ROOT/Cargo.toml" | head -1)"
 TARGET="${CARGO_TARGET_DIR:-$ROOT/target}"
 BIN="$TARGET/release/$APP"
+TAILNET="$TARGET/release/drivedeck-tailnet"
 ARCH="$(uname -m)" # x86_64 or aarch64: the names linuxdeploy, AppImage and rpm use
 case "$ARCH" in
     x86_64) DEB_ARCH=amd64 ;;
@@ -44,7 +45,7 @@ install_deps_ubuntu() {
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -qq
     apt-get install -y -qq --no-install-recommends \
-        ca-certificates curl git make gcc g++ pkg-config file dpkg-dev \
+        ca-certificates curl git make gcc g++ pkg-config file dpkg-dev unzip \
         xz-utils libdbus-1-dev \
         libfontconfig1-dev libfreetype-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
         libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libegl1-mesa-dev \
@@ -54,7 +55,7 @@ install_deps_ubuntu() {
 install_deps_fedora() {
     log "Installing build dependencies (dnf)"
     dnf install -y -q \
-        ca-certificates curl git make gcc gcc-c++ pkgconf-pkg-config file rpm-build \
+        ca-certificates curl git make gcc gcc-c++ pkgconf-pkg-config file rpm-build unzip \
         xz dbus-devel \
         fontconfig-devel freetype-devel libxkbcommon-devel libxkbcommon-x11-devel wayland-devel \
         libX11-devel libXcursor-devel libXrandr-devel libXi-devel mesa-libGL-devel mesa-libEGL-devel \
@@ -106,6 +107,34 @@ install_rust() {
     source "${CARGO_HOME:-$HOME/.cargo}/env"
 }
 
+# Go, for tailnet/: the distributions' own are too old. From Go's own module server, by its checksum.
+install_go() {
+    GO_VERSION=1.27.5
+    local sum
+    case "$DEB_ARCH" in
+        amd64) sum=4759eb3a2fe575e774414e1d470f4ba6306dabcd41721064d788ef09836a1476 ;;
+        arm64) sum=925e6c32e83fc4081e5728484cfb43feefb530e39d38ee355a9753dba7d0993e ;;
+    esac
+    local name="v0.0.1-go$GO_VERSION.linux-$DEB_ARCH" go="$WORK/go-$GO_VERSION"
+    if [ ! -x "$go/bin/go" ]; then
+        log "Getting Go $GO_VERSION"
+        curl -fsSL -o "$WORK/go.zip" "https://proxy.golang.org/golang.org/toolchain/@v/$name.zip"
+        echo "$sum  $WORK/go.zip" | sha256sum -c --quiet -
+        rm -rf "$go" "$WORK/go-unpacked"
+        unzip -q "$WORK/go.zip" -d "$WORK/go-unpacked"
+        mv "$WORK/go-unpacked/golang.org/toolchain@$name" "$go"
+        chmod +x "$go"/bin/* "$go"/pkg/tool/*/*
+        rm -rf "$WORK/go.zip" "$WORK/go-unpacked"
+    fi
+    export PATH="$go/bin:$PATH" GOTOOLCHAIN=local GOFLAGS=-modcacherw
+}
+
+# The connection to a Nextcloud that's only on Tailscale (a program of its own, with nothing it needs from the system).
+build_tailnet() {
+    log "Building drivedeck-tailnet"
+    "$ROOT/tailnet/build.sh" "$TAILNET" "$WORK/TAILNET-LICENSES.txt"
+}
+
 build_app() {
     log "Building $APP $VERSION"
     cargo build --release --locked
@@ -121,6 +150,8 @@ stage_tree() {
     ln -s "$APP" "$dest/usr/bin/$OLD_APP"
     # "Install it for me": the installer, and a polkit action that words its password prompt
     install -Dm755 "$ROOT/packaging/install-client" "$dest/usr/libexec/$APP/install-client"
+    install -Dm755 "$TAILNET" "$dest/usr/libexec/$APP/drivedeck-tailnet"
+    install -Dm644 "$WORK/TAILNET-LICENSES.txt" "$dest/usr/share/licenses/$APP/TAILNET-LICENSES.txt"
     install -Dm644 "$ROOT/packaging/$APPSTREAM_ID.policy" "$dest/usr/share/polkit-1/actions/$APPSTREAM_ID.policy"
     install -Dm644 "$ROOT/packaging/$APP.desktop" "$dest/usr/share/applications/$APP.desktop"
     install -Dm644 "$ROOT/packaging/$APPSTREAM_ID.metainfo.xml" "$dest/usr/share/metainfo/$APPSTREAM_ID.metainfo.xml"
@@ -202,6 +233,9 @@ build_appimage() {
     install -Dm644 "$ROOT/packaging/$APPSTREAM_ID.metainfo.xml" "$appdir/usr/share/metainfo/$APPSTREAM_ID.metainfo.xml"
     install -Dm644 "$ROOT/LICENSE" "$appdir/usr/share/licenses/$APP/LICENSE"
     install -Dm644 "$ROOT/packaging/THIRD-PARTY.md" "$appdir/usr/share/doc/$APP/THIRD-PARTY.md"
+    # (`drivedeck --tailnet` starts it there; in usr/bin, linuxdeploy would try to patch it)
+    install -Dm755 "$TAILNET" "$appdir/usr/libexec/$APP/drivedeck-tailnet"
+    install -Dm644 "$WORK/TAILNET-LICENSES.txt" "$appdir/usr/share/licenses/$APP/TAILNET-LICENSES.txt"
     # offered from App settings, installed for everyone with one password prompt
     stage_plugin "$appdir/usr/share/$APP"
     local expected_sha256
@@ -290,7 +324,9 @@ case "${1:-}" in
     deb-appimage)
         [ "${SKIP_DEPS:-}" = 1 ] || install_deps_ubuntu
         install_rust
+        install_go
         build_app
+        build_tailnet
         build_deb
         build_appimage
         ;;
@@ -301,7 +337,9 @@ case "${1:-}" in
     rpm)
         [ "${SKIP_DEPS:-}" = 1 ] || install_deps_fedora
         install_rust
+        install_go
         build_app
+        build_tailnet
         build_rpm
         ;;
     *)

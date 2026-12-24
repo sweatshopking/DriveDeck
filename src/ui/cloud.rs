@@ -271,7 +271,7 @@ impl Work {
 
 /// An address as a code for a phone's camera: how many dots wide, and which are dark.
 fn squares(url: &str) -> Option<(u32, Vec<bool>)> {
-    let code = qrcodegen::QrCode::encode_text(url, qrcodegen::QrCodeEcc::Medium).ok()?;
+    let code = qrcodegen::QrCode::encode_text(url, qrcodegen::QrCodeEcc::Low).ok()?;
     let n = code.size();
     let dots = (0..n * n).map(|i| code.get_module(i % n, i / n)).collect();
     Some((n as u32, dots))
@@ -530,7 +530,7 @@ fn how(a: &Nextcloud) -> (i32, String, String) {
         None => {
             let device = s.device.split('.').next().unwrap_or_default();
             let mut detail = crate::tr!(
-                "This is \"{}\" in the Tailscale of {}. Only DriveDeck uses it, your computer doesn't.",
+                "This is \"{}\" in the Tailscale of {}. Only DriveDeck uses it. The rest of your computer doesn't.",
                 device,
                 s.person
             );

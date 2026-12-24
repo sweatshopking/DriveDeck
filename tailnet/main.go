@@ -17,10 +17,16 @@ import (
 	"runtime/debug"
 	"syscall"
 	"time"
+
+	"tailscale.com/feature/buildfeatures"
 )
 
 func main() {
 	log.SetFlags(0)
+	if buildfeatures.HasLogTail {
+		// (Tailscale's library sends what it does to its makers. Nobody agreed to that here.)
+		log.Fatal("built without the tags of tailnet/build.sh")
+	}
 	dir := flag.String("dir", "", "the private folder that this device's keys are kept in")
 	sock := flag.String("socket", "", "the socket file to answer at")
 	name := flag.String("name", "", "what the device is called in Tailscale")

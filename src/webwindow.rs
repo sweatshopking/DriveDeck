@@ -98,7 +98,7 @@ fn exec(desktop: &str) -> Option<Vec<String>> {
     (!all.is_empty()).then_some(all)
 }
 
-fn browser_of(line: Vec<String>, home: &Path, data: &Path) -> Option<Browser> {
+fn browser_of(line: Vec<String>, home: &Path, usual: &Path) -> Option<Browser> {
     let program = Path::new(&line[0])
         .file_name()?
         .to_string_lossy()
@@ -122,7 +122,7 @@ fn browser_of(line: Vec<String>, home: &Path, data: &Path) -> Option<Browser> {
         family: family(&Path::new(named).file_name()?.to_string_lossy())?,
         profile: match &snap {
             Some(s) => home.join("snap").join(s).join("common/drivedeck-window"),
-            None => data.join("window"),
+            None => usual.to_path_buf(),
         },
         line,
     })
@@ -145,24 +145,28 @@ fn desktop_file(id: &str) -> Option<String> {
         .find_map(|d| std::fs::read_to_string(d.join("applications").join(id)).ok())
 }
 
+/// Where such a window keeps what a browser keeps, unless the browser is a Flatpak or a Snap.
+pub fn profile() -> PathBuf {
+    drivedeck_core::core::data_home()
+        .join(core::APP_ID)
+        .join("window")
+}
+
 /// The person's own browser, or else one that's there and can do it.
 fn browser() -> Option<Browser> {
-    let (home, data) = (
-        core::home(),
-        drivedeck_core::core::data_home().join(core::APP_ID),
-    );
+    let (home, own) = (core::home(), profile());
     let id = Command::new("xdg-settings")
         .args(["get", "default-web-browser"])
         .stderr(Stdio::null())
         .output()
         .ok()
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
-    let own = id
+    let theirs = id
         .filter(|i| !i.is_empty() && !i.contains('/'))
         .and_then(|i| desktop_file(&i))
         .and_then(|d| exec(&d))
-        .and_then(|l| browser_of(l, &home, &data));
-    own.or_else(|| {
+        .and_then(|l| browser_of(l, &home, &own));
+    theirs.or_else(|| {
         let path = std::env::var_os("PATH").unwrap_or_default();
         let dirs: Vec<PathBuf> = std::env::split_paths(&path).collect();
         [
@@ -180,7 +184,7 @@ fn browser() -> Option<Browser> {
         ]
         .into_iter()
         .find(|b| dirs.iter().any(|d| d.join(b).is_file()))
-        .and_then(|b| browser_of(vec![b.into()], &home, &data))
+        .and_then(|b| browser_of(vec![b.into()], &home, &own))
     })
 }
 
@@ -305,12 +309,9 @@ mod tests {
             "[Desktop Entry]\nExec=firefox %u\n[Desktop Action x]\nExec=firefox --private-window",
         )
         .unwrap();
-        assert_eq!(
-            f,
-            (Family::Firefox, "/d/window".into(), vec!["firefox".into()])
-        );
+        assert_eq!(f, (Family::Firefox, "/d".into(), vec!["firefox".into()]));
         let v = found("[Desktop Entry]\nExec=/usr/bin/vivaldi-stable %U\n").unwrap();
-        assert_eq!((v.0, v.1.as_str()), (Family::Chromium, "/d/window"));
+        assert_eq!((v.0, v.1.as_str()), (Family::Chromium, "/d"));
         let p = found("[Desktop Entry]\nExec=/usr/bin/flatpak run --branch=stable --arch=x86_64 --command=firefox --file-forwarding org.mozilla.firefox @@u %u @@\n").unwrap();
         assert_eq!(
             (p.0, p.1.as_str()),

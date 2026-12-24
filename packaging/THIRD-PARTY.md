@@ -16,6 +16,13 @@ One of them, ksni (the tray icon, public domain under the Unlicense), is built f
 `vendor/ksni` with one small addition: it accepts the activation token desktops hand over when
 the icon is clicked, so the panel opens in front. `vendor/ksni/README.vendored` describes it.
 
+## The connection to a Nextcloud on Tailscale
+
+`drivedeck-tailnet` (source in `tailnet/`, GPL-3.0-or-later like the rest) is built with `tsnet`, the library that
+Tailscale publishes for this under the BSD-3-Clause license, and with the modules listed in `tailnet/go.sum`: BSD, MIT,
+and Apache-2.0. All their license texts are in `TAILNET-LICENSES.txt`, in this package's `licenses` folder.
+Tailscale is a trademark of Tailscale Inc., who didn't make or approve DriveDeck.
+
 ## System libraries in the AppImage
 
 So that one AppImage runs on many distributions, it also carries a few small unmodified libraries
