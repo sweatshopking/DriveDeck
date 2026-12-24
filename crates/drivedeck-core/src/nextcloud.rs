@@ -82,16 +82,20 @@ impl Account {
         host_of(&self.server)
     }
 
+    /// Its folder on this computer: the sign-in, and what the apps keep about it.
+    pub fn folder(&self) -> PathBuf {
+        dir().join(file_name(&self.id()))
+    }
+
     fn file(&self) -> PathBuf {
-        dir().join(file_name(&self.id())).join("account.json")
+        self.folder().join("account.json")
     }
 
     /// Keeps it on this computer, for this person's eyes only.
     pub fn keep(&self) -> std::io::Result<()> {
         use std::os::unix::fs::OpenOptionsExt;
         let file = self.file();
-        let folder = file.parent().unwrap_or(Path::new("."));
-        crate::core::create_private_dir(folder)?;
+        crate::core::create_private_dir(&self.folder())?;
         // (there and private before anything is in it: what's written over it stays so)
         match std::fs::OpenOptions::new()
             .write(true)
@@ -130,19 +134,56 @@ impl Account {
         }
     }
 
-    /// Takes it off this computer, and tells the server that its password isn't needed any more. (When
-    /// the server can't be reached that password stays on its list of devices: false.)
-    pub fn sign_out(&self) -> bool {
-        let told = self
+    /// Which of the two apps uses it: neither takes it away from the other (see `sign_out`). `app` is a
+    /// short name, always the same one for each: "drivedeck", "photos".
+    pub fn used_by(&self, app: &str, on: bool) {
+        let mark = self.folder().join(format!("used-by-{app}"));
+        if !on {
+            let _ = std::fs::remove_file(mark);
+        } else if self.file().exists() && !mark.exists() {
+            let _ = std::fs::write(mark, "");
+        }
+    }
+
+    /// Does the other app use it?
+    pub fn used_by_others(&self, app: &str) -> bool {
+        let mine = format!("used-by-{app}");
+        std::fs::read_dir(self.folder())
+            .into_iter()
+            .flatten()
+            .flatten()
+            .any(|e| {
+                let n = e.file_name().to_string_lossy().into_owned();
+                n.starts_with("used-by-") && n != mine
+            })
+    }
+
+    /// `app` doesn't want it any more. If the other one does, that's all: false. Else it's taken off this
+    /// computer, and the server is told that its password isn't needed any more. (When it can't be
+    /// reached that password stays on its list of devices.) What an app keeps of its own in the
+    /// account's folder is its own to remove.
+    pub fn sign_out(&self, app: &str) -> bool {
+        self.used_by(app, false);
+        if self.used_by_others(app) {
+            return false;
+        }
+        let _ = self
             .ask(
                 Method::DELETE,
                 &format!("{}/ocs/v2.php/core/apppassword", self.server),
             )
             .map(|r| r.header("OCS-APIRequest", "true"))
-            .and_then(|r| send(r, &[]))
-            .is_ok();
-        let _ = std::fs::remove_dir_all(dir().join(file_name(&self.id())));
-        told
+            .and_then(|r| send(r, &[]));
+        let _ = std::fs::remove_file(self.file());
+        let _ = std::fs::remove_dir(self.folder());
+        true
+    }
+
+    /// For what isn't here: how its server is asked (with its certificate, and without following it
+    /// elsewhere), and what the Authorization header says. Only ever to `server`.
+    pub fn connection(&self) -> (&'static ureq::Agent, String) {
+        let key = base64(format!("{}:{}", self.login, self.password).as_bytes());
+        (agent(), format!("Basic {key}"))
     }
 
     fn ask(&self, how: Method, url: &str) -> Got<ureq::http::request::Builder> {
@@ -150,11 +191,10 @@ impl Account {
         if !url.starts_with(&format!("{}/", self.server)) {
             return Err(strange());
         }
-        let key = base64(format!("{}:{}", self.login, self.password).as_bytes());
         Ok(Request::builder()
             .method(how)
             .uri(url)
-            .header("Authorization", format!("Basic {key}")))
+            .header("Authorization", self.connection().1))
     }
 
     fn dav(&self, how: &str, url: &str) -> Got<ureq::http::request::Builder> {
@@ -851,6 +891,8 @@ pub struct Entry {
     pub away: bool,
     pub favourite: bool,
     pub preview: bool,
+    /// The SHA-1 of its content, when whoever put it there told the server.
+    pub sha1: Option<String>,
     /// What the server read of a photo: "DateTimeOriginal", "Make", "latitude", "width"…, as it says it.
     pub photo: BTreeMap<String, String>,
 }
@@ -866,7 +908,7 @@ impl Entry {
 
 const PROPS: &str = "<d:resourcetype/><d:getetag/><d:getlastmodified/><d:getcontentlength/><d:getcontenttype/>\
 <oc:fileid/><oc:permissions/><oc:favorite/><nc:has-preview/><nc:mount-type/><nc:is-mount-root/><nc:is-encrypted/>\
-<nc:metadata-photos-exif/><nc:metadata-photos-ifd0/><nc:metadata-photos-gps/><nc:metadata-photos-size/>";
+<oc:checksums/><nc:metadata-photos-exif/><nc:metadata-photos-ifd0/><nc:metadata-photos-gps/><nc:metadata-photos-size/>";
 const SPACES: &str =
     r#"xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns" xmlns:nc="http://nextcloud.org/ns""#;
 
@@ -993,6 +1035,11 @@ fn entry(path: String, s: &HashMap<String, String>) -> Option<Entry> {
         away: id.starts_with('-'),
         favourite: yes("favorite"),
         preview: yes("has-preview"),
+        // ("SHA1:… MD5:…")
+        sha1: s
+            .get("checksums/checksum")
+            .and_then(|c| c.split_whitespace().find_map(|c| c.strip_prefix("SHA1:")))
+            .map(str::to_lowercase),
         photo: s
             .iter()
             .filter_map(|(k, v)| {
@@ -1053,7 +1100,7 @@ impl Account {
         let what = format!(
             r#"<?xml version="1.0"?><d:propfind {SPACES}><d:prop>{PROPS}</d:prop></d:propfind>"#
         );
-        let (mut out, mut told, mut itself) = (Vec::new(), 0, false);
+        let (mut out, mut told, mut all) = (Vec::new(), 0, true);
         self.list_at("PROPFIND", &self.at(path), deep, &what, &mut |(href, s)| {
             told += 1;
             // (the first is what was asked for, and the others are in it: by their names, as a proxy may
@@ -1069,10 +1116,15 @@ impl Account {
                 }
             };
             let e = entry(at, &s);
-            itself |= told == 1 && e.is_some();
+            // (left out in silence, one would look as if it had been deleted)
+            all &= e.is_some();
             out.extend(e);
         })?;
-        if itself { Ok(out) } else { Err(strange()) }
+        if all && !out.is_empty() {
+            Ok(out)
+        } else {
+            Err(strange())
+        }
     }
 
     /// A folder, and what's right in it.
@@ -1273,6 +1325,7 @@ impl Account {
             Over::Nothing => ask.header("If-None-Match", "*"),
             Over::This(etag) => over(ask, etag),
         };
+        let ask = summed(ask, &sha1(bytes));
         send(dated(ask, modified), bytes).map(|_| ())
     }
 
@@ -1340,10 +1393,9 @@ impl Account {
             })
         };
         // (what came of the last step, if only the answer to it was lost: the very same file is there)
-        let ours = || {
+        let ours = |sum: &str| {
             let e = self.one(path).ok()?;
-            let dated = modified <= 86_400 || (e.modified - modified).abs() <= 1;
-            (e.size == size && dated).then_some(e)
+            (e.size == size && e.sha1.as_deref() == Some(sum)).then_some(e)
         };
         // (no more than 10,000 pieces)
         let most = piece.unwrap_or(u64::MAX).max(5 << 20);
@@ -1356,7 +1408,7 @@ impl Account {
                 None => Ok(None),
                 Some(Err(e)) if e.status == 412 && lost => {
                     far(size);
-                    ours().map(Some).ok_or(e)
+                    ours(&sha1(&bytes)).map(Some).ok_or(e)
                 }
                 Some(r) => {
                     r?;
@@ -1402,8 +1454,10 @@ impl Account {
         };
         let mut done = || -> Got<Option<Entry>> {
             let (mut at, mut n) = (0, 1);
+            let mut sum = ring::digest::Context::new(&ring::digest::SHA1_FOR_LEGACY_USE_ONLY);
             while at < size {
                 let bytes = read(at, long.min(size - at))?;
+                sum.update(&bytes);
                 let url = format!("{parts}/{n:05}");
                 match patient(
                     far,
@@ -1418,11 +1472,12 @@ impl Account {
             }
             // (the last step can take the server long for a big one: an answer that didn't come may
             // still mean that it's done)
+            let sum = hex(sum.finish().as_ref());
             let mut lost = false;
             let put = &mut |_| {
                 let ask = step("MOVE", &format!("{parts}/.file"))?.header("Overwrite", "F");
-                match send(dated(ask, modified), &[]) {
-                    Err(e) if e.status == 0 => match ours() {
+                match send(dated(summed(ask, &sum), modified), &[]) {
+                    Err(e) if e.status == 0 => match ours(&sum) {
                         Some(_) => Ok(()),
                         None => Err(e),
                     },
@@ -1431,7 +1486,9 @@ impl Account {
             };
             match patient(far, size, put, &mut lost)? {
                 None => Ok(None),
-                Some(Err(e)) if lost && matches!(e.status, 404 | 412) => ours().map(Some).ok_or(e),
+                Some(Err(e)) if lost && matches!(e.status, 404 | 412) => {
+                    ours(&sum).map(Some).ok_or(e)
+                }
                 Some(r) => {
                     r?;
                     self.now_there(path).map(Some)
@@ -1600,6 +1657,19 @@ fn over(ask: ureq::http::request::Builder, etag: &str) -> ureq::http::request::B
         "" => ask,
         e => ask.header("If-Match", e),
     }
+}
+
+fn hex(b: &[u8]) -> String {
+    b.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn sha1(b: &[u8]) -> String {
+    hex(ring::digest::digest(&ring::digest::SHA1_FOR_LEGACY_USE_ONLY, b).as_ref())
+}
+
+/// With what its content adds up to, which the server tells again (`Entry::sha1`). It doesn't check it.
+fn summed(ask: ureq::http::request::Builder, sum: &str) -> ureq::http::request::Builder {
+    ask.header("OC-Checksum", format!("SHA1:{sum}"))
 }
 
 /// With the date it gets. (The server refuses all of it for one from before 2 January 1970.)
@@ -1809,6 +1879,7 @@ mod tests {
             None
         );
         std::fs::remove_dir_all(d).unwrap();
+        assert!(mine.connection().1.starts_with("Basic "));
         assert_eq!(mine.id(), "nextcloud:josh@cloud.example.com");
         assert!(!format!("{mine:?}").contains("password"));
     }

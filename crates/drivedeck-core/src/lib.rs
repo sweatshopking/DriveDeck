@@ -8,4 +8,5 @@ pub mod graph;
 pub mod i18n;
 pub mod nextcloud;
 pub mod package;
+pub mod signin;
 mod trust;
