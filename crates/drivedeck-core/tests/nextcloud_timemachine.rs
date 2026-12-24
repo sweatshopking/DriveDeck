@@ -116,6 +116,8 @@ fn act(a: &Account, d: &mut Dice, top: &str, is: &mut Files, date: i64) {
             is.insert(new, Some(text));
         }
         (5 | 6, Some(p), _) => {
+            // (the server knows a version by its date, and keeps one in two seconds at most)
+            std::thread::sleep(Duration::from_millis(2100));
             let etag = sure(|| a.one(&p)).etag;
             sure(|| a.put(&p, &text, Over::This(&etag), date));
             is.insert(p, Some(text));
