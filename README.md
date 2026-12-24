@@ -94,6 +94,26 @@ sync client, syncing issues should go to the original app, which is linked above
   </tr>
 </table>
 
+## New in 1.8.0
+
+- **Drives that come and go.** Unplug the drive with your OneDrive folder and plug it back in, and
+  syncing carries on by itself, even when it was away for only a moment. If your system gives the
+  same drive a new place, DriveDeck finds your folder there and tells you.
+- **Updating the sync engine after a system upgrade.** After you upgrade Ubuntu, Linux Mint, or Debian,
+  the package source of the OneDrive client can still be the one for your old version. DriveDeck now
+  explains that, and offers to switch it for you
+  ([#9](https://github.com/sweatshopking/DriveDeck/issues/9)).
+- **Updates say what went wrong.** When an update can't be installed, *Details* shows what the
+  package manager said, ready to copy into a bug report. An update also finishes when you close the
+  window halfway.
+- **"Waiting for the network" ends sooner:** as soon as OneDrive answers again, not at the next full
+  check.
+- **Ready for DriveDeck Photos,** an optional companion app for the photos and videos in your
+  OneDrive. Once it's out, DriveDeck shows you once what it does and can install it for you. If you
+  don't want it, nothing changes.
+- **For scripts:** `--add-folder` adds one more online folder to what syncs to this computer, with the
+  same checks as the *Folders* tab.
+
 ## New in 1.7.7
 
 This release is mostly about keeping your files safe in rare situations.
