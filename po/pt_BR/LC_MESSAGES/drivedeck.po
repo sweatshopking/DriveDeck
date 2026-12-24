@@ -3742,3 +3742,63 @@ msgstr "Capturas de tela"
 
 msgid "The file changed meanwhile. Try again."
 msgstr "O arquivo mudou nesse meio-tempo. Tente de novo."
+
+msgid "Couldn't reach your Nextcloud server. Check that it's on and that you're connected, and try again."
+msgstr "Não foi possível acessar seu servidor Nextcloud. Verifique se ele está ligado e se você está conectado e tente novamente."
+
+msgid "The Nextcloud server sent an unexpected reply. Try again later."
+msgstr "O servidor Nextcloud enviou uma resposta inesperada. Tente novamente mais tarde."
+
+msgid "The Nextcloud server has another address now. Connect it again with that one."
+msgstr "O servidor Nextcloud agora tem outro endereço. Conecte-o novamente com ele."
+
+msgid "The Nextcloud server no longer accepts this sign-in. Connect it again."
+msgstr "O servidor Nextcloud não aceita mais este acesso. Conecte-o novamente."
+
+msgid "The Nextcloud server doesn't allow that here."
+msgstr "O servidor Nextcloud não permite isso aqui."
+
+msgid "It isn't on the Nextcloud server any more. It may have been moved or deleted."
+msgstr "Não está mais no servidor Nextcloud. Pode ter sido movido ou excluído."
+
+msgid "The folder isn't on the Nextcloud server any more."
+msgstr "A pasta não está mais no servidor Nextcloud."
+
+msgid "It was changed on the Nextcloud server meanwhile."
+msgstr "Enquanto isso, foi alterado no servidor Nextcloud."
+
+msgid "The Nextcloud server doesn't take files that big."
+msgstr "O servidor Nextcloud não aceita arquivos tão grandes."
+
+msgid "Someone is using it on the Nextcloud server just now. Try again later."
+msgstr "Alguém está usando isso agora no servidor Nextcloud. Tente novamente mais tarde."
+
+msgid "The Nextcloud server is busy. Try again in a minute."
+msgstr "O servidor Nextcloud está ocupado. Tente novamente em um minuto."
+
+msgid "The Nextcloud server is being looked after, or is too busy. Try again later."
+msgstr "O servidor Nextcloud está em manutenção ou ocupado demais. Tente novamente mais tarde."
+
+msgid "There's no room left on the Nextcloud server."
+msgstr "Não há mais espaço no servidor Nextcloud."
+
+msgid "The Nextcloud server couldn't do that ({})."
+msgstr "O servidor Nextcloud não conseguiu fazer isso ({})."
+
+msgid "Couldn't reach that address. Check that it's right and that the server is on."
+msgstr "Não foi possível acessar esse endereço. Verifique se ele está certo e se o servidor está ligado."
+
+msgid "That server is an ownCloud or a very old Nextcloud, which isn't supported."
+msgstr "Esse servidor é um ownCloud ou um Nextcloud muito antigo, que não é compatível."
+
+msgid "There's no Nextcloud at that address. Copy it from your browser while your files are open there."
+msgstr "Não há nenhum Nextcloud nesse endereço. Copie-o do navegador enquanto seus arquivos estão abertos nele."
+
+msgid "{} (The server says: {})"
+msgstr "{} (O servidor diz: {})"
+
+msgid "A file has that name already."
+msgstr "Já existe um arquivo com esse nome."
+
+msgid "The server would have let people change it, so no link was made."
+msgstr "O servidor teria deixado outras pessoas alterarem, então nenhum link foi criado."

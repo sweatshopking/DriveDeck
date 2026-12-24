@@ -3806,3 +3806,63 @@ msgstr ""
 
 msgid "Videos"
 msgstr ""
+
+msgid "Couldn't reach your Nextcloud server. Check that it's on and that you're connected, and try again."
+msgstr ""
+
+msgid "The Nextcloud server sent an unexpected reply. Try again later."
+msgstr ""
+
+msgid "The Nextcloud server has another address now. Connect it again with that one."
+msgstr ""
+
+msgid "The Nextcloud server no longer accepts this sign-in. Connect it again."
+msgstr ""
+
+msgid "The Nextcloud server doesn't allow that here."
+msgstr ""
+
+msgid "It isn't on the Nextcloud server any more. It may have been moved or deleted."
+msgstr ""
+
+msgid "The folder isn't on the Nextcloud server any more."
+msgstr ""
+
+msgid "It was changed on the Nextcloud server meanwhile."
+msgstr ""
+
+msgid "The Nextcloud server doesn't take files that big."
+msgstr ""
+
+msgid "Someone is using it on the Nextcloud server just now. Try again later."
+msgstr ""
+
+msgid "The Nextcloud server is busy. Try again in a minute."
+msgstr ""
+
+msgid "The Nextcloud server is being looked after, or is too busy. Try again later."
+msgstr ""
+
+msgid "There's no room left on the Nextcloud server."
+msgstr ""
+
+msgid "The Nextcloud server couldn't do that ({})."
+msgstr ""
+
+msgid "Couldn't reach that address. Check that it's right and that the server is on."
+msgstr ""
+
+msgid "That server is an ownCloud or a very old Nextcloud, which isn't supported."
+msgstr ""
+
+msgid "There's no Nextcloud at that address. Copy it from your browser while your files are open there."
+msgstr ""
+
+msgid "{} (The server says: {})"
+msgstr ""
+
+msgid "A file has that name already."
+msgstr ""
+
+msgid "The server would have let people change it, so no link was made."
+msgstr ""

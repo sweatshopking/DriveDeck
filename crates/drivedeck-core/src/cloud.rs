@@ -44,10 +44,10 @@ type Got<T> = Result<T, No>;
 /// Ends a connection on which nothing comes or goes any more for this long: a network that just
 /// disappears says nothing, and the wait would never end.
 #[derive(Debug)]
-struct Silence(Duration);
+pub(crate) struct Silence(pub(crate) Duration);
 
 #[derive(Debug)]
-struct Heard<T> {
+pub(crate) struct Heard<T> {
     inner: T,
     most: Duration,
 }

@@ -10,6 +10,12 @@ publish = false
 libc = "0.2"
 serde_json = "1.0.154"
 ureq = { version = "3.4.2", features = ["json"] }
+# Nextcloud: its lists are XML, and home servers have certificates of their own (all three are in the
+# build already, through ureq and the window toolkit)
+quick-xml = "0.41"
+ring = "0.17"
+rustls = { version = "0.23", default-features = false, features = ["std", "tls12", "ring", "logging"] }
+webpki-roots = "1"
 
 [features]
 # the scripted UI driver of DriveDeck's automated tests (pretend Microsoft replies)
