@@ -161,8 +161,8 @@ func (h *helper) answer(c *net.UnixConn) {
 		} else {
 			io.WriteString(c, "OK\n")
 		}
-	case say[0] == "BROWSER" && len(say) == 3:
-		h.browser(ctx, c, in, say[1], say[2])
+	case say[0] == "BROWSER":
+		h.browser(ctx, c, in)
 	default:
 		(&no{"unknown", "this helper doesn't know that"}).tell(c)
 	}
