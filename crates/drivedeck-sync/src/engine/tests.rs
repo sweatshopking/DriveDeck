@@ -823,7 +823,7 @@ fn story(seed: u64, quiet: bool) {
                 let side = &sides[there as usize];
                 // (and another file where it was is an edit of it, though its folder may have another name by then)
                 let other = &sides[!there as usize].1;
-                let last = |p: &String| p.rsplit('/').next().map(String::from);
+                let last = |p: &String| p.rsplit('/').next().map(str::to_lowercase);
                 let went = |t: &&Vec<u8>| {
                     let from = side.0.get(*t);
                     from != side.1.get(*t)
