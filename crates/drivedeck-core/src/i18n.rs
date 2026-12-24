@@ -287,7 +287,8 @@ mod tests {
         assert_eq!(
             AVAILABLE_LANGUAGES,
             [
-                "de", "es", "fr", "it", "ja", "ko", "nl", "pt_BR", "ru", "tr", "zh_CN"
+                "cs", "de", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt_BR", "ru", "sv", "tr",
+                "uk", "zh_CN"
             ]
         );
         let root = &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");

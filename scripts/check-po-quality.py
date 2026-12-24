@@ -38,6 +38,8 @@ NATIVE = {
     "fr": {"items", "invitation", "invitations", "application"},
     "it": {"items"},
 }
+# whole texts that are the same word in just one language
+SAME = {"pl": {"Folder"}}
 
 
 def entries(text):
@@ -48,7 +50,7 @@ def entries(text):
 
 def strip_code(s):
     # placeholders, quoted UI names, options, paths and file names aren't prose
-    return re.sub(r'\{[^}]*\}|“[^”]*”|\\"[^\\]*\\"|--\S+|\S+[./]\S+', "", s)
+    return re.sub(r'\{[^}]*\}|“[^”]*”|„[^“”]*[“”]|«[^»]*»|\\"[^\\]*\\"|--\S+|\S+[./]\S+', "", s)
 
 
 def check(lang):
@@ -57,7 +59,8 @@ def check(lang):
     for msgid, msgstr in entries(path.read_text(encoding="utf-8")):
         if not msgid or not msgstr:
             continue
-        if msgstr == msgid and msgid not in ALLOWED_SAME and re.search(r"[A-Za-z]{3}", msgid):
+        same = ALLOWED_SAME | SAME.get(lang, set())
+        if msgstr == msgid and msgid not in same and re.search(r"[A-Za-z]{3}", msgid):
             problems.append(("left in English", msgid))
             continue
         words = {w.lower() for w in ENGLISH.findall(strip_code(msgstr))}

@@ -2,7 +2,7 @@
 
 ### OneDrive on Linux that just works, in your language.
 
-**The easiest install. The lightest app. And the first OneDrive app for Linux that speaks 11 languages.**
+**The easiest install. The lightest app. And the first OneDrive app for Linux that speaks 15 languages.**
 
 [**⬇ Download the latest version**](https://github.com/sweatshopking/DriveDeck/releases/latest)
 · one file, double-click, done · `.deb` · `.rpm` · AppImage · x86-64 and ARM
@@ -21,7 +21,8 @@ language from your system by itself. Nothing to download, nothing to switch on.
 |---|---|---|---|
 | 🇩🇪 Deutsch | 🇪🇸 Español | 🇫🇷 Français | 🇮🇹 Italiano |
 | 🇧🇷 Português (Brasil) | 🇳🇱 Nederlands | 🇯🇵 日本語 | 🇨🇳 简体中文 |
-| 🇷🇺 Русский | 🇹🇷 Türkçe | 🇰🇷 한국어 | 🇬🇧 English |
+| 🇷🇺 Русский | 🇹🇷 Türkçe | 🇰🇷 한국어 | 🇵🇱 Polski |
+| 🇨🇿 Čeština | 🇺🇦 Українська | 🇸🇪 Svenska | 🇬🇧 English |
 
 - **The whole app, not just the menus.** Settings, tray panel, notifications, error explanations, the
   folder picker, the sharing and version-history windows and the Dolphin right-click actions are all
@@ -108,6 +109,8 @@ sync client, syncing issues should go to the original app, which is linked above
   window halfway.
 - **"Waiting for the network" ends sooner:** as soon as OneDrive answers again, not at the next full
   check.
+- **Four more languages:** Polish, Czech, Ukrainian, and Swedish, so DriveDeck now speaks fifteen besides
+  English.
 - **Ready for DriveDeck Photos,** an optional companion app for the photos and videos in your
   OneDrive. Once it's out, DriveDeck shows you once what it does and can install it for you. If you
   don't want it, nothing changes.
@@ -228,8 +231,9 @@ the app in your own language.
 - **From the terminal:** `drivedeck --status` (with `--json` for scripts and status bars),
   `--sync-now`, `--print-link <file>` and `--update`.
 - **In your language:** German, Spanish, French, Italian, Portuguese (Brazil), Dutch, Japanese,
-  Chinese (Simplified), Russian, Turkish and Korean, picked from your system's language. The
-  translations are machine-drafted; corrections are welcome (see `po/README.md`).
+  Chinese (Simplified), Russian, Turkish, Korean, Polish, Czech, Ukrainian, and Swedish, picked from
+  your system's language. The translations are machine-drafted; corrections are welcome (see
+  `po/README.md`).
 - **Smaller improvements:** the big-delete notification names the folder and how many items; more of
   the client's own "needs a full resync" wording is recognised; uninstalling on Arch removes the
   right package; a custom service that would restart the client in a loop is pointed out.

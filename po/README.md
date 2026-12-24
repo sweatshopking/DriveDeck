@@ -26,7 +26,7 @@ Copy the catalog to `po/<language>/LC_MESSAGES/drivedeck.po`, set its `Language`
 `LC_ALL`, `LC_MESSAGES`, then `LANG`; regional locales fall back to their base language and
 then English. Add the language's translated `Name` and `Comment` fields to the desktop files.
 The bundled catalogs cover German, Spanish, French, Italian, Brazilian Portuguese, Dutch,
-Japanese, Simplified Chinese, Russian, Turkish and Korean. Their
+Japanese, Simplified Chinese, Russian, Turkish, Korean, Polish, Czech, Ukrainian, and Swedish. Their
 translations were drafted by machine; corrections are welcome.
 
 Do not translate log messages, quoted messages from the OneDrive client, configuration keys,
