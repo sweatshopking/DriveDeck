@@ -3631,8 +3631,8 @@ msgstr "Avançar"
 msgid "Every photo and video in one place"
 msgstr "Todas as fotos e vídeos em um só lugar"
 
-msgid "The photos and videos in your OneDrive, by day, month, or year."
-msgstr "As fotos e os vídeos do seu OneDrive, por dia, mês ou ano."
+msgid "The photos and videos in your OneDrive and Nextcloud, by day, month, or year."
+msgstr "As fotos e os vídeos do seu OneDrive e Nextcloud, por dia, mês ou ano."
 
 msgid "Found by place, date, or name"
 msgstr "Busca por lugar, data ou nome"
@@ -3649,8 +3649,8 @@ msgstr "Todas as suas fotos em um mapa desenhado neste computador."
 msgid "Edited without losing the original"
 msgstr "Edição sem perder o original"
 
-msgid "Light, filters, crop, and drawing. The original is always kept."
-msgstr "Luz, filtros, corte e desenho. O original é sempre mantido."
+msgid "Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."
+msgstr "Luz, corte e desenho. Remova coisas ou troque o céu. O original é sempre mantido."
 
 msgid "New: DriveDeck Photos"
 msgstr "Novidade: DriveDeck Photos"
@@ -3742,3 +3742,24 @@ msgstr "Capturas de tela"
 
 msgid "The file changed meanwhile. Try again."
 msgstr "O arquivo mudou nesse meio-tempo. Tente de novo."
+
+msgid "A setting for the whole computer starts {} at login for everyone who uses it."
+msgstr "Uma configuração de todo o computador inicia {} no login de todos que o usam."
+
+msgid "A system service, {}, starts syncing for you when the computer starts."
+msgstr "Um serviço do sistema, {}, começa a sincronizar para você quando o computador é ligado."
+
+msgid "Whoever looks after this computer may have set this up on purpose, or an older onedrive package left it behind. While it's there, OneDrive keeps syncing even when the account is turned off here."
+msgstr "Quem cuida deste computador pode ter configurado isso de propósito, ou um pacote onedrive antigo o deixou para trás. Enquanto existir, o OneDrive continua sincronizando mesmo com a conta desativada aqui."
+
+msgid "Homebrew's own service for the client, {}, is switched on (brew services). It syncs your main account by itself. If this app syncs that account too, the same files are synced twice at once: let one of them do it."
+msgstr "O serviço do próprio Homebrew para o cliente, {}, está ativado (brew services). Ele sincroniza sua conta principal sozinho. Se este aplicativo também sincronizar essa conta, os mesmos arquivos serão sincronizados duas vezes ao mesmo tempo: deixe só um deles fazer isso."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl."
+msgstr "Desativar pede sua senha e não muda mais nada. Dá para ativar de novo com systemctl."
+
+msgid "Turning it off changes nothing else. It can be switched back on with brew services start."
+msgstr "Desativar não muda mais nada. Dá para ativar de novo com brew services start."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
+msgstr "Desativar pede sua senha e não muda mais nada. Dá para ativar de novo com systemctl, e o do Homebrew com brew services start."

@@ -2128,8 +2128,8 @@ msgstr "Dalej"
 msgid "Every photo and video in one place"
 msgstr "Wszystkie zdjęcia i filmy w jednym miejscu"
 
-msgid "The photos and videos in your OneDrive, by day, month, or year."
-msgstr "Zdjęcia i filmy z OneDrive według dnia, miesiąca lub roku."
+msgid "The photos and videos in your OneDrive and Nextcloud, by day, month, or year."
+msgstr "Zdjęcia i filmy z OneDrive i Nextcloud według dnia, miesiąca lub roku."
 
 msgid "Found by place, date, or name"
 msgstr "Wyszukiwanie po miejscu, dacie lub nazwie"
@@ -2146,8 +2146,8 @@ msgstr "Wszystkie zdjęcia na mapie rysowanej na tym komputerze."
 msgid "Edited without losing the original"
 msgstr "Edycja bez utraty oryginału"
 
-msgid "Light, filters, crop, and drawing. The original is always kept."
-msgstr "Światło, filtry, kadrowanie i rysowanie. Oryginał jest zawsze zachowywany."
+msgid "Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."
+msgstr "Światło, kadrowanie i rysowanie. Usuń zbędne rzeczy albo wstaw inne niebo. Oryginał jest zawsze zachowywany."
 
 msgid "New: DriveDeck Photos"
 msgstr "Nowość: DriveDeck Photos"
@@ -3681,3 +3681,24 @@ msgstr "Obrazy"
 
 msgid "Videos"
 msgstr "Wideo"
+
+msgid "A setting for the whole computer starts {} at login for everyone who uses it."
+msgstr "Ustawienie całego komputera uruchamia {} przy logowaniu każdej osoby, która z niego korzysta."
+
+msgid "A system service, {}, starts syncing for you when the computer starts."
+msgstr "Usługa systemowa {} zaczyna synchronizację za Ciebie przy uruchomieniu komputera."
+
+msgid "Whoever looks after this computer may have set this up on purpose, or an older onedrive package left it behind. While it's there, OneDrive keeps syncing even when the account is turned off here."
+msgstr "Mogła to celowo ustawić osoba, która zajmuje się tym komputerem, albo zostawił to starszy pakiet onedrive. Dopóki to jest, OneDrive synchronizuje dalej, nawet gdy konto jest tutaj wyłączone."
+
+msgid "Homebrew's own service for the client, {}, is switched on (brew services). It syncs your main account by itself. If this app syncs that account too, the same files are synced twice at once: let one of them do it."
+msgstr "Własna usługa Homebrew dla klienta, {}, jest włączona (brew services). Sama synchronizuje Twoje główne konto. Jeśli ta aplikacja też je synchronizuje, te same pliki są synchronizowane dwa razy naraz: niech robi to tylko jedno z nich."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl."
+msgstr "Wyłączenie wymaga podania hasła i nic więcej nie zmienia. Można to włączyć z powrotem poleceniem systemctl."
+
+msgid "Turning it off changes nothing else. It can be switched back on with brew services start."
+msgstr "Wyłączenie nic więcej nie zmienia. Można to włączyć z powrotem poleceniem brew services start."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
+msgstr "Wyłączenie wymaga podania hasła i nic więcej nie zmienia. Można to włączyć z powrotem poleceniem systemctl, a usługę Homebrew poleceniem brew services start."

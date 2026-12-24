@@ -3619,8 +3619,8 @@ msgstr "次へ"
 msgid "Every photo and video in one place"
 msgstr "すべての写真と動画を一か所に"
 
-msgid "The photos and videos in your OneDrive, by day, month, or year."
-msgstr "OneDrive の写真と動画を、日、月、年ごとに表示します。"
+msgid "The photos and videos in your OneDrive and Nextcloud, by day, month, or year."
+msgstr "OneDrive と Nextcloud の写真と動画を、日、月、年ごとに表示します。"
 
 msgid "Found by place, date, or name"
 msgstr "場所、日付、名前で検索"
@@ -3637,8 +3637,8 @@ msgstr "このコンピューター上で描かれる地図に、すべての写
 msgid "Edited without losing the original"
 msgstr "元の写真を残したまま編集"
 
-msgid "Light, filters, crop, and drawing. The original is always kept."
-msgstr "明るさ、フィルター、切り抜き、描画。元の写真は必ず残ります。"
+msgid "Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."
+msgstr "明るさ、切り抜き、描画。物を消したり、空を入れ替えたりできます。元の写真は必ず残ります。"
 
 msgid "New: DriveDeck Photos"
 msgstr "新登場: DriveDeck Photos"
@@ -3730,3 +3730,24 @@ msgstr "スクリーンショット"
 
 msgid "The file changed meanwhile. Try again."
 msgstr "その間にファイルが変わりました。もう一度お試しください。"
+
+msgid "A setting for the whole computer starts {} at login for everyone who uses it."
+msgstr "コンピューター全体の設定により、すべての利用者のログイン時に{}が起動します。"
+
+msgid "A system service, {}, starts syncing for you when the computer starts."
+msgstr "システムサービス {} が、コンピューターの起動時に同期を始めます。"
+
+msgid "Whoever looks after this computer may have set this up on purpose, or an older onedrive package left it behind. While it's there, OneDrive keeps syncing even when the account is turned off here."
+msgstr "このコンピューターの管理者が意図して設定したか、古い onedrive パッケージが残したものかもしれません。これがある間は、ここでアカウントをオフにしても OneDrive の同期が続きます。"
+
+msgid "Homebrew's own service for the client, {}, is switched on (brew services). It syncs your main account by itself. If this app syncs that account too, the same files are synced twice at once: let one of them do it."
+msgstr "クライアント用の Homebrew 自身のサービス {} がオンになっています（brew services）。メインアカウントを単独で同期します。このアプリでも同じアカウントを同期すると、同じファイルが同時に二重に同期されます。どちらか一方に任せてください。"
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl."
+msgstr "オフにするときはパスワードが必要です。ほかには何も変わりません。systemctl で再びオンにできます。"
+
+msgid "Turning it off changes nothing else. It can be switched back on with brew services start."
+msgstr "オフにしても、ほかには何も変わりません。brew services start で再びオンにできます。"
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
+msgstr "オフにするときはパスワードが必要です。ほかには何も変わりません。systemctl で、Homebrew のものは brew services start で再びオンにできます。"

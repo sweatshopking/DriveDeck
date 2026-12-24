@@ -2126,8 +2126,8 @@ msgstr "Nästa"
 msgid "Every photo and video in one place"
 msgstr "Alla foton och videor på ett ställe"
 
-msgid "The photos and videos in your OneDrive, by day, month, or year."
-msgstr "Fotona och videorna i din OneDrive, efter dag, månad eller år."
+msgid "The photos and videos in your OneDrive and Nextcloud, by day, month, or year."
+msgstr "Fotona och videorna i din OneDrive och Nextcloud, efter dag, månad eller år."
 
 msgid "Found by place, date, or name"
 msgstr "Hitta efter plats, datum eller namn"
@@ -2144,8 +2144,8 @@ msgstr "Alla dina foton på en karta som ritas på den här datorn."
 msgid "Edited without losing the original"
 msgstr "Redigera utan att förlora originalet"
 
-msgid "Light, filters, crop, and drawing. The original is always kept."
-msgstr "Ljus, filter, beskärning och ritning. Originalet sparas alltid."
+msgid "Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."
+msgstr "Ljus, beskärning och ritning. Ta bort saker eller byt himmel. Originalet sparas alltid."
 
 msgid "New: DriveDeck Photos"
 msgstr "Nytt: DriveDeck Photos"
@@ -3669,3 +3669,24 @@ msgstr "Bilder"
 
 msgid "Videos"
 msgstr "Videor"
+
+msgid "A setting for the whole computer starts {} at login for everyone who uses it."
+msgstr "En inställning för hela datorn startar {} vid inloggning för alla som använder den."
+
+msgid "A system service, {}, starts syncing for you when the computer starts."
+msgstr "En systemtjänst, {}, börjar synka åt dig när datorn startar."
+
+msgid "Whoever looks after this computer may have set this up on purpose, or an older onedrive package left it behind. While it's there, OneDrive keeps syncing even when the account is turned off here."
+msgstr "Den som sköter den här datorn kan ha ställt in detta med flit, eller så har ett äldre onedrive-paket lämnat det kvar. Så länge det finns fortsätter OneDrive att synka även när kontot är avstängt här."
+
+msgid "Homebrew's own service for the client, {}, is switched on (brew services). It syncs your main account by itself. If this app syncs that account too, the same files are synced twice at once: let one of them do it."
+msgstr "Homebrews egen tjänst för klienten, {}, är på (brew services). Den synkar ditt huvudkonto på egen hand. Om den här appen också synkar kontot synkas samma filer två gånger samtidigt. Låt bara en av dem göra det."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl."
+msgstr "När du stänger av det behövs ditt lösenord, och inget annat ändras. Det går att slå på igen med systemctl."
+
+msgid "Turning it off changes nothing else. It can be switched back on with brew services start."
+msgstr "Inget annat ändras när du stänger av det. Det går att slå på igen med brew services start."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
+msgstr "När du stänger av det behövs ditt lösenord, och inget annat ändras. Det går att slå på igen med systemctl, och Homebrews med brew services start."

@@ -669,10 +669,10 @@ component News inherits Card {
     callback open();
     property <int> at;
     property <[NewsPage]> pages: [
-        { title: @tr("Every photo and video in one place"), text: @tr("The photos and videos in your OneDrive, by day, month, or year."), picture: @image-url("../assets/photos/months.jpg") },
+        { title: @tr("Every photo and video in one place"), text: @tr("The photos and videos in your OneDrive and Nextcloud, by day, month, or year."), picture: @image-url("../assets/photos/months.jpg") },
         { title: @tr("Found by place, date, or name"), text: @tr("Type a town, a month, a camera, or a tag. If you turn it on, also what's in the picture, like a dog on a beach."), picture: @image-url("../assets/photos/search.jpg") },
         { title: @tr("On the map where they were taken"), text: @tr("All your photos on a map that's drawn on this computer."), picture: @image-url("../assets/photos/map.jpg") },
-        { title: @tr("Edited without losing the original"), text: @tr("Light, filters, crop, and drawing. The original is always kept."), picture: @image-url("../assets/photos/edit.jpg") },
+        { title: @tr("Edited without losing the original"), text: @tr("Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."), picture: @image-url("../assets/photos/edit.jpg") },
     ];
     // (the pictures are 8 wide to 5 high; the words around them need the rest)
     property <length> picture-w: min(root.room-w - 40px, (root.room-h - 220px) * 1.6, 640px);

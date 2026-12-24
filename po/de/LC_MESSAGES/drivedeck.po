@@ -3637,8 +3637,8 @@ msgstr "Weiter"
 msgid "Every photo and video in one place"
 msgstr "Alle Fotos und Videos an einem Ort"
 
-msgid "The photos and videos in your OneDrive, by day, month, or year."
-msgstr "Die Fotos und Videos in Ihrem OneDrive, nach Tag, Monat oder Jahr."
+msgid "The photos and videos in your OneDrive and Nextcloud, by day, month, or year."
+msgstr "Die Fotos und Videos in Ihrem OneDrive und Ihrer Nextcloud, nach Tag, Monat oder Jahr."
 
 msgid "Found by place, date, or name"
 msgstr "Finden nach Ort, Datum oder Name"
@@ -3655,8 +3655,8 @@ msgstr "Alle Ihre Fotos auf einer Karte, die auf diesem Computer gezeichnet wird
 msgid "Edited without losing the original"
 msgstr "Bearbeiten, ohne das Original zu verlieren"
 
-msgid "Light, filters, crop, and drawing. The original is always kept."
-msgstr "Licht, Filter, Zuschneiden und Zeichnen. Das Original bleibt immer erhalten."
+msgid "Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."
+msgstr "Licht, Zuschneiden und Zeichnen. Dinge entfernen oder einen anderen Himmel einsetzen. Das Original bleibt immer erhalten."
 
 msgid "New: DriveDeck Photos"
 msgstr "Neu: DriveDeck Photos"
@@ -3748,3 +3748,24 @@ msgstr "Bildschirmfotos"
 
 msgid "The file changed meanwhile. Try again."
 msgstr "Die Datei hat sich inzwischen geändert. Versuchen Sie es noch einmal."
+
+msgid "A setting for the whole computer starts {} at login for everyone who uses it."
+msgstr "Eine Einstellung für den ganzen Computer startet {} beim Anmelden für alle, die ihn benutzen."
+
+msgid "A system service, {}, starts syncing for you when the computer starts."
+msgstr "Ein Systemdienst, {}, beginnt für dich zu synchronisieren, wenn der Computer startet."
+
+msgid "Whoever looks after this computer may have set this up on purpose, or an older onedrive package left it behind. While it's there, OneDrive keeps syncing even when the account is turned off here."
+msgstr "Vielleicht hat das jemand, der diesen Computer betreut, absichtlich eingerichtet, oder ein älteres onedrive-Paket hat es hinterlassen. Solange es da ist, synchronisiert OneDrive weiter, auch wenn das Konto hier ausgeschaltet ist."
+
+msgid "Homebrew's own service for the client, {}, is switched on (brew services). It syncs your main account by itself. If this app syncs that account too, the same files are synced twice at once: let one of them do it."
+msgstr "Homebrews eigener Dienst für den Client, {}, ist eingeschaltet (brew services). Er synchronisiert dein Hauptkonto von selbst. Wenn diese App das Konto auch synchronisiert, werden dieselben Dateien doppelt synchronisiert: Lass es nur eines von beiden tun."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl."
+msgstr "Beim Ausschalten wird nach deinem Passwort gefragt, sonst ändert sich nichts. Mit systemctl lässt es sich wieder einschalten."
+
+msgid "Turning it off changes nothing else. It can be switched back on with brew services start."
+msgstr "Beim Ausschalten ändert sich sonst nichts. Mit brew services start lässt es sich wieder einschalten."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
+msgstr "Beim Ausschalten wird nach deinem Passwort gefragt, sonst ändert sich nichts. Mit systemctl lässt es sich wieder einschalten, der Dienst von Homebrew mit brew services start."

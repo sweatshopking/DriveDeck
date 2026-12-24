@@ -109,11 +109,10 @@ sync client, syncing issues should go to the original app, which is linked above
   window halfway.
 - **"Waiting for the network" ends sooner:** as soon as OneDrive answers again, not at the next full
   check.
-- **Four more languages:** Polish, Czech, Ukrainian, and Swedish, so DriveDeck now speaks fifteen besides
-  English.
-- **Ready for DriveDeck Photos,** an optional companion app for the photos and videos in your
-  OneDrive. Once it's out, DriveDeck shows you once what it does and can install it for you. If you
-  don't want it, nothing changes.
+- **Four more languages:** Polish, Czech, Ukrainian, and Swedish. That makes 15 besides English.
+- **Ready for DriveDeck Photos,** an optional companion app that shows, finds, and edits the photos and
+  videos in your OneDrive. Once it's out, DriveDeck shows you once what it does and can install it for
+  you. If you don't want it, nothing changes.
 - **For scripts:** `--add-folder` adds one more online folder to what syncs to this computer, with the
   same checks as the *Folders* tab.
 

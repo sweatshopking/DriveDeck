@@ -7075,49 +7075,45 @@ fn outside_start_text(found: &[core::OutsideStart], kept: &[String]) -> String {
     );
     let mut parts = Vec::new();
     if !everyone.is_empty() {
-        parts.push(format!(
-            "A setting for the whole computer starts {everyone} at login for everyone who uses it."
+        parts.push(crate::tr!(
+            "A setting for the whole computer starts {} at login for everyone who uses it.",
+            everyone
         ));
     }
     if !boot.is_empty() {
-        parts.push(format!(
-            "A system service, {boot}, starts syncing for you when the computer starts."
+        parts.push(crate::tr!(
+            "A system service, {}, starts syncing for you when the computer starts.",
+            boot
         ));
     }
     if !everyone.is_empty() || !boot.is_empty() {
-        parts.push(
-            "Whoever looks after this computer may have set this up on purpose, or an older \
-             onedrive package left it behind. While it's there, OneDrive keeps syncing even \
-             when the account is turned off here."
-                .into(),
-        );
+        parts.push(crate::tr!(
+            "Whoever looks after this computer may have set this up on purpose, or an older onedrive package left it behind. While it's there, OneDrive keeps syncing even when the account is turned off here."
+        ));
     }
     if !brew.is_empty() {
-        parts.push(format!(
-            "Homebrew's own service for the client, {brew}, is switched on (brew services). \
-             It syncs your main account by itself. If this app syncs that account too, the \
-             same files are synced twice at once: let one of them do it."
+        parts.push(crate::tr!(
+            "Homebrew's own service for the client, {}, is switched on (brew services). It syncs your main account by itself. If this app syncs that account too, the same files are synced twice at once: let one of them do it.",
+            brew
         ));
     }
     parts.join(" ")
 }
 
 /// The small print under the outside-start banner's buttons, for what it lists.
-fn outside_start_hint(found: &[core::OutsideStart]) -> &'static str {
+fn outside_start_hint(found: &[core::OutsideStart]) -> String {
     let password = found.iter().any(|o| o.kind.needs_password());
     let brew = found.iter().any(|o| !o.kind.needs_password());
     match (password, brew) {
-        (true, true) => {
-            "Turning it off asks for your password and changes nothing else. It can be switched \
-             back on with systemctl, and Homebrew's with brew services start."
-        }
-        (false, true) => {
-            "Turning it off changes nothing else. brew services start switches it back on."
-        }
-        _ => {
-            "Turning it off asks for your password and changes nothing else. It can be switched \
-             back on with systemctl."
-        }
+        (true, true) => crate::tr!(
+            "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
+        ),
+        (false, true) => crate::tr!(
+            "Turning it off changes nothing else. It can be switched back on with brew services start."
+        ),
+        _ => crate::tr!(
+            "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl."
+        ),
     }
 }
 
