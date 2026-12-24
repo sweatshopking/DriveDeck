@@ -7,6 +7,7 @@
 
 use super::desk::id_of;
 use super::*;
+use std::cell::RefCell;
 
 /// Something that was done to a file or folder.
 #[derive(Debug, Clone, PartialEq)]
@@ -530,6 +531,7 @@ impl Account {
         let mut told: std::collections::HashSet<Step> = Default::default();
         // (what comes back can hold more to do, and one thing can be in another's way: a few rounds)
         let mut did_some = true;
+        let pushed = RefCell::new(Vec::new());
         for round in 0..8 {
             // (nothing more comes of it: now it's told what didn't work)
             let more = round < 7 && (round < 2 || did_some);
@@ -552,9 +554,12 @@ impl Account {
                     || s.what == Do::BinAgain && stays.iter().any(|w| within(w, &s.path));
                 let did = match more && wait {
                     true => Ok(false),
-                    false => patient(b.go, || self.step(&s, round, b.ahead)),
+                    false => patient(b.go, || self.step(&s, round, b.ahead, &pushed)),
                 };
-                if !matches!(did, Ok(true)) {
+                if s.what == Do::BringBack {
+                    // (it may have got another name: the next round sees)
+                    waits.push(s.path.clone());
+                } else if !matches!(did, Ok(true)) {
                     match &s.what {
                         Do::MoveBack(_) => waits.push(s.path.clone()),
                         Do::SetAside(from) => stays.push(from.clone()),
@@ -583,29 +588,43 @@ impl Account {
                 break;
             }
         }
+        // (folders that had to be made on the way, and got into the way of the real ones)
+        for p in pushed.into_inner() {
+            if (b.go)() && self.hollow(&p).unwrap_or(false) {
+                let _ = self.delete(&p, "");
+            }
+        }
         Ok(())
     }
 
-    /// Whether it's done.
-    fn step(&self, s: &Step, round: usize, ahead: i64) -> Got<bool> {
+    /// Whether it's done. By the time it's a step's turn something else may be at its place, so each looks first
+    /// whether it's still the right one.
+    fn step(&self, s: &Step, round: usize, ahead: i64, pushed: &RefCell<Vec<String>>) -> Got<bool> {
+        let id = Some(&s.id[..]);
+        let still = || self.one(&s.path).map(|e| e.id == s.id);
         match &s.what {
             // (where a file and a folder had the same name one after the other, one goes a level deeper)
-            Do::SetAside(from) => match self.put_at(from, &s.path, true) {
+            Do::SetAside(from) => match self.put_at(from, id, &s.path, true) {
                 Err(e) if e.status == 409 => {
                     let top = s.path.strip_suffix(from.as_str()).unwrap_or_default();
-                    self.put_at(from, &format!("{top}2/{from}"), true)
+                    self.put_at(from, id, &format!("{top}2/{from}"), true)
                 }
                 r => r,
             },
-            Do::MoveBack(from) => match self.put_at(from, &s.path, false)? {
-                true => Ok(true),
-                // (it wasn't there then, whatever it is: it goes on from its new name)
-                false if round > 0 => {
-                    self.put_at(&s.path, &format!("{}{LET_GO}", s.path), true)?;
-                    self.put_at(from, &s.path, false)
+            Do::MoveBack(from) => {
+                if self.put_at(from, id, &s.path, false)? {
+                    return Ok(true);
                 }
-                false => Ok(false),
-            },
+                if round == 0 {
+                    return Ok(false);
+                }
+                // (what's there wasn't there then, whatever it is: it goes on from its new name)
+                let to = format!("{}{LET_GO}", s.path);
+                pushed
+                    .borrow_mut()
+                    .extend(self.put_to(&s.path, None, &to, true)?);
+                self.put_at(from, id, &s.path, false)
+            }
             Do::BringBack => {
                 let all = self.in_bin()?;
                 match all.iter().find(|x| x.id == s.id) {
@@ -613,25 +632,34 @@ impl Account {
                     None => Ok(false),
                 }
             }
-            Do::Older(v) => self.older(s, v, ahead).map(|_| true),
+            Do::Older(v) => Ok(still()? && self.older(s, v, ahead).map(|_| true)?),
+            // (the server can't be told "only if it's still empty", but what's deleted goes into the recycle bin)
             Do::Clear => {
-                // (the server can't be told "only if it's still empty", but what's deleted goes into the recycle bin)
-                match self.list(&s.path)?.1.is_empty() {
+                let (is, inside) = self.list(&s.path)?;
+                match is.folder && is.id == s.id && inside.is_empty() {
                     true => self.delete(&s.path, "").map(|_| true),
                     false => Ok(false),
                 }
             }
-            Do::BinAgain => self.delete(&s.path, "").map(|_| true),
+            Do::BinAgain => Ok(still()? && self.delete(&s.path, "").map(|_| true)?),
             Do::LetGo if s.path.ends_with(LET_GO) => Ok(true),
-            Do::LetGo => self.put_at(&s.path, &format!("{}{LET_GO}", s.path), true),
+            Do::LetGo => self.put_at(&s.path, id, &format!("{}{LET_GO}", s.path), true),
             Do::Gone | Do::NoVersion => Ok(true),
         }
     }
 
-    /// Moves it. `any`: under another name if that's taken; else that's false.
-    fn put_at(&self, from: &str, to: &str, any: bool) -> Got<bool> {
+    /// Moves it, if it's the one with this id. `any`: under another name if that's taken; else that's false.
+    fn put_at(&self, from: &str, id: Option<&str>, to: &str, any: bool) -> Got<bool> {
+        self.put_to(from, id, to, any).map(|p| p.is_some())
+    }
+
+    /// The same, and says where it is then.
+    fn put_to(&self, from: &str, id: Option<&str>, to: &str, any: bool) -> Got<Option<String>> {
         // (the server compares files only)
         let is = self.one(from)?;
+        if id.is_some_and(|id| id != is.id) {
+            return Ok(None);
+        }
         if let Some((up, _)) = to.rsplit_once('/') {
             self.make_folder(up)?;
         }
@@ -645,13 +673,24 @@ impl Account {
             match self.move_to(from, etag, &to) {
                 Err(e) if e.status == 412 && self.one(&to).is_ok() => {
                     if !any {
-                        return Ok(false);
+                        return Ok(None);
                     }
                 }
-                r => return r.map(|_| true),
+                r => return r.map(|_| Some(to)),
             }
         }
-        Ok(false)
+        Ok(None)
+    }
+
+    /// Whether there's no file in it, however deep.
+    fn hollow(&self, path: &str) -> Got<bool> {
+        let (is, inside) = self.list(path)?;
+        for e in &inside {
+            if !e.folder || !self.hollow(&e.path)? {
+                return Ok(false);
+            }
+        }
+        Ok(is.folder)
     }
 }
 

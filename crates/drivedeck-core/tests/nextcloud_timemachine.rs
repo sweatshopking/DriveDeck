@@ -1,6 +1,7 @@
 //! Goes back in time on a throwaway Nextcloud (scripts/nextcloud-server.sh):
 //!     DDC_NEXTCLOUD="http://127.0.0.1:8034 anna made-up-anna" cargo test -p drivedeck-core --test nextcloud_timemachine -- --ignored --nocapture
 
+use drivedeck_core::cloud::No;
 use drivedeck_core::nextcloud::timemachine::{Back, Do};
 use drivedeck_core::nextcloud::{self, Account, Over};
 use std::collections::BTreeMap;
@@ -61,7 +62,7 @@ fn all(a: &Account, top: &str) -> Files {
                     })
                     .expect("the file"),
             };
-            let all = a.list(at).unwrap().1.into_iter();
+            let all = sure(|| a.list(at)).1.into_iter();
             all.map(|e| ((!e.folder).then(|| read(&e)), e.path))
                 .collect::<Vec<_>>()
         };
@@ -76,6 +77,17 @@ fn all(a: &Account, top: &str) -> Files {
         });
     }
     out
+}
+
+/// (now and then a busy server says so)
+fn sure<T>(work: impl Fn() -> Result<T, No>) -> T {
+    for _ in 0..5 {
+        match work() {
+            Err(e) if e.status == 503 => std::thread::sleep(Duration::from_secs(1)),
+            r => return r.unwrap(),
+        }
+    }
+    work().unwrap()
 }
 
 /// Something that a person might do, on the server and in `is` alike.
@@ -96,24 +108,24 @@ fn act(a: &Account, d: &mut Dice, top: &str, is: &mut Files, date: i64) {
     let within = |p: &str, f: &str| p == f || p.starts_with(&format!("{f}/"));
     match (d.roll(10), file, old) {
         (0 | 1, ..) if !is.contains_key(&new) => {
-            a.make_folder(&new).unwrap();
+            sure(|| a.make_folder(&new));
             is.insert(new, None);
         }
         (2..=4, ..) if !is.contains_key(&new) => {
-            a.put(&new, &text, Over::Nothing, date).unwrap();
+            sure(|| a.put(&new, &text, Over::Nothing, date));
             is.insert(new, Some(text));
         }
         (5 | 6, Some(p), _) => {
-            let etag = a.one(&p).unwrap().etag;
-            a.put(&p, &text, Over::This(&etag), date).unwrap();
+            let etag = sure(|| a.one(&p)).etag;
+            sure(|| a.put(&p, &text, Over::This(&etag), date));
             is.insert(p, Some(text));
         }
         (7, _, Some(p)) => {
-            a.delete(&p, "").unwrap();
+            sure(|| a.delete(&p, ""));
             is.retain(|x, _| !within(x, &p));
         }
         (8 | 9, _, Some(p)) if !is.contains_key(&new) && !within(&new, &p) => {
-            a.move_to(&p, "", &new).unwrap();
+            sure(|| a.move_to(&p, "", &new));
             let all = std::mem::take(is);
             is.extend(all.into_iter().map(|(x, c)| match within(&x, &p) {
                 true => (format!("{new}{}", &x[p.len()..]), c),
