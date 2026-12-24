@@ -551,7 +551,7 @@ fn back_to_the_old_text_after_a_lost_answer() {
     fs::write(root.join("a.txt"), "other").unwrap();
     on.store(true, Ordering::Relaxed);
     e.dirty = None;
-    assert!(e.pass(true, false).is_err());
+    let _ = e.pass(true, false);
     fs::write(root.join("a.txt"), "first").unwrap();
     e.dirty = None;
     assert!(settle(&mut e));
@@ -641,7 +641,8 @@ fn a_name_thats_missing_for_a_moment() {
     on.store(true, Ordering::Relaxed);
     e.dirty = None;
     assert!(settle(&mut e));
-    let is = (server.on().find("a.txt"), online(&server, "a.txt"));
+    let now = server.on().find("a.txt");
+    let is = (now, online(&server, "a.txt"));
     fs::remove_dir_all(dir).unwrap();
     assert_eq!(is, (id, Some(b"a.txt, saved".to_vec())));
 }

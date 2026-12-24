@@ -354,7 +354,7 @@ impl Work<'_> {
 
     /// "A into B" here and "B into A" there: each is fine, both together are a ring. The server's places have none.
     fn unring(&mut self) {
-        loop {
+        for round in 0.. {
             let mut ring = None;
             let mut fine = vec![false; self.f.nodes.len()];
             fine[ROOT] = true;
@@ -381,6 +381,18 @@ impl Work<'_> {
                 }
             }
             let Some(ring) = ring else { return };
+            // (where one of them can't be looked at on the server: then they stay where they were, and there are no rings in
+            // that)
+            if round > self.f.nodes.len() {
+                for id in 1..self.f.nodes.len() {
+                    if let Some(b) = &self.f.nodes[id].base {
+                        self.place[id] = Some(b.clone());
+                    }
+                }
+                ring.iter()
+                    .for_each(|id| self.blocked[*id] = Some(Why::SameName));
+                return;
+            }
             for id in ring {
                 // (one that isn't there stays where it is: what's there never leads into it)
                 if let Some(p) = self.f.nodes[id].at(Side::There) {
@@ -595,7 +607,9 @@ impl Work<'_> {
                 }
                 continue;
             }
-            if side == Side::There && !self.allowed_there(id, want) {
+            // (a folder that somebody shared, or a storage: gone there, it isn't made anew as a plain one)
+            let lost = n.mount && n.base.is_some() && n.there == Seen::Gone;
+            if side == Side::There && (lost || !self.allowed_there(id, want)) {
                 out.push(Step::Blocked(id, Why::ReadOnly));
                 if is.is_none() {
                     cut.push(id);
@@ -609,6 +623,10 @@ impl Work<'_> {
                 && !aside.contains(&who)
             {
                 if f.nodes[who].unknown() {
+                    if is.is_none() {
+                        cut.push(id);
+                        dark.insert(id);
+                    }
                     continue;
                 }
                 // (else it would stay there under a name that was only meant for a moment)
@@ -866,7 +884,7 @@ fn emptied(f: &Forest, side: Side) -> Option<Id> {
     (0..f.nodes.len()).find(|id| {
         let n = &f.nodes[*id];
         let drive = n.other && side == Side::Here && had.get(id).is_some_and(|n| *n >= 50);
-        (*id == ROOT || (n.mount || drive) && *n.seen(side) != Seen::Gone)
+        (*id == ROOT || n.mount || drive && *n.seen(side) != Seen::Gone)
             && had.contains_key(id)
             && !has.contains(id)
     })

@@ -433,7 +433,8 @@ impl Dav {
                 None => ("If-None-Match", "*"),
             },
         ];
-        if up.mtime > 0 {
+        // (it doesn't take dates in the first day of all)
+        if up.mtime > 86_400 {
             headers.push(("X-OC-MTime", &mtime));
         }
         up.file.seek(SeekFrom::Start(0))?;
@@ -558,7 +559,8 @@ impl Dav {
             Some(o) => headers.push(("If", o)),
             None => headers.push(("Overwrite", "F")),
         }
-        if up.mtime > 0 {
+        // (it doesn't take dates in the first day of all)
+        if up.mtime > 86_400 {
             headers.push(("X-OC-MTime", &mtime));
         }
         match self.simple("MOVE", &format!("{dir}/.file"), &headers) {
@@ -682,6 +684,9 @@ impl Server for Dav {
             self.speed.wait(n);
             to.write_all(&piece[..n])?;
             got += n as u64;
+            if long.is_some_and(|l| got > l) {
+                return Err(No::Offline("more came than was promised".into()));
+            }
             if !far(from + got) {
                 return Err(No::Stopped);
             }

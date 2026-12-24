@@ -2713,7 +2713,7 @@ impl BlockReason {
             BlockReason::InUse => "Didn't upload: in use on the server",
             BlockReason::Link => "Doesn't sync: it's a link to somewhere else now",
             BlockReason::Away => "Doesn't sync: its drive isn't connected",
-            BlockReason::LeftOut => "Doesn't sync: too big for your settings",
+            BlockReason::LeftOut => "Doesn't sync: your settings leave it out",
         }
     }
 
@@ -2799,7 +2799,7 @@ pub fn blocked_text(list: &[Blocked]) -> String {
                 name
             ),
             BlockReason::LeftOut => crate::tr!(
-                "“{}” is bigger now than your settings let sync. It stays as it is, here and online.",
+                "“{}” doesn't sync now: your settings leave it out, for its name or its size. What was synced before stays online.",
                 name
             ),
         });

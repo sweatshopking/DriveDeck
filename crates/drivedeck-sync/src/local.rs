@@ -71,6 +71,8 @@ pub struct Disk {
     /// File numbers and change times mean something on this drive. (On FAT, NTFS, and network drives they can be
     /// others after every start.)
     pub steady: bool,
+    /// What this account's half-finished files start with, after `PART`
+    pub own: String,
     host: String,
 }
 
@@ -87,6 +89,7 @@ impl Disk {
         Disk {
             root: root.to_path_buf(),
             steady: steady(root),
+            own: String::new(),
             host: host(),
         }
     }
@@ -126,10 +129,25 @@ impl Disk {
 
     /// What tells this folder from another one at the same place: the drive that's meant to be there may be away.
     pub fn number(&self) -> io::Result<String> {
+        let c = CString::new(self.root.as_os_str().as_bytes())?;
+        // SAFETY: c is a valid C string and st a writable statfs for the call
+        let mut st: libc::statfs = unsafe { std::mem::zeroed() };
+        if unsafe { libc::statfs(c.as_ptr(), &mut st) } != 0 {
+            return Err(io::Error::last_os_error());
+        }
+        let kind = st.f_type as u32;
         Ok(match self.steady {
-            true => self.stat(Path::new(""))?.ino.to_string(),
-            false => "-".into(),
+            true => format!("{kind:x} {}", self.stat(Path::new(""))?.ino),
+            false => format!("{kind:x}"),
         })
+    }
+
+    /// What tells a file from others on this drive: its number, or for want of one that lasts, what else is known of it.
+    pub fn mark(&self, s: &Stat) -> u64 {
+        match self.steady {
+            true => s.ino,
+            false => (s.mtime as u64).rotate_left(20) ^ s.size,
+        }
     }
 
     pub fn stat(&self, rel: &Path) -> io::Result<Stat> {
@@ -188,12 +206,14 @@ impl Disk {
         self.way(from)?;
         self.way(to)?;
         noreplace(&self.full(from), &self.full(to))?;
+        sync_dir(&self.full(from));
+        sync_dir(&self.full(to));
         self.stat(to)
     }
 
     /// Where a download is written until it's whole: next to where it goes, as only that's sure to be the same drive.
     pub fn part(&self, rel: &Path, tag: &str) -> PathBuf {
-        rel.with_file_name(format!("{PART}{tag}.part"))
+        rel.with_file_name(format!("{PART}{}{tag}.part", self.own))
     }
 
     pub fn remove_part(&self, rel: &Path) -> io::Result<()> {
@@ -217,6 +237,9 @@ impl Disk {
         let mut there = fs::symlink_metadata(&to).ok();
         if let Some(m) = there.as_ref().filter(|m| m.is_file()) {
             let _ = f.set_permissions(fs::Permissions::from_mode(m.permissions().mode() & 0o7777));
+        }
+        if there.is_some() {
+            tags(&to, &f);
         }
         if mtime > 0 {
             let t = std::time::UNIX_EPOCH + std::time::Duration::from_secs(mtime as u64);
@@ -343,7 +366,9 @@ impl Disk {
     pub fn trash(&self, rel: &Path) -> io::Result<()> {
         self.way(rel)?;
         let p = self.full(rel);
-        trash(&p, p.file_name().unwrap_or_default(), &p)
+        trash(&p, p.file_name().unwrap_or_default(), &p)?;
+        sync_dir(&p);
+        Ok(())
     }
 
     /// Takes a folder away that's empty by now.
@@ -400,6 +425,34 @@ fn host() -> String {
     match name.is_empty() {
         true => "pc".into(),
         false => name,
+    }
+}
+
+/// Takes over what programs attached to a file: tags, ratings, comments. (As far as this drive does that.)
+fn tags(from: &Path, to: &File) {
+    use std::os::fd::AsRawFd;
+    let Ok(c) = CString::new(from.as_os_str().as_bytes()) else {
+        return;
+    };
+    let mut names = vec![0u8; 64 << 10];
+    // SAFETY: a valid C string and a buffer as long as said
+    let n = unsafe { libc::llistxattr(c.as_ptr(), names.as_mut_ptr().cast(), names.len()) };
+    names.truncate(n.max(0) as usize);
+    for name in names.split(|b| *b == 0).filter(|n| n.starts_with(b"user.")) {
+        let Ok(name) = CString::new(name) else {
+            continue;
+        };
+        let mut value = vec![0u8; 64 << 10];
+        // SAFETY: valid C strings, and buffers as long as said
+        unsafe {
+            let (at, long) = (value.as_mut_ptr().cast(), value.len());
+            let n = libc::lgetxattr(c.as_ptr(), name.as_ptr(), at, long);
+            if n >= 0 {
+                value.truncate(n as usize);
+                let (at, long) = (value.as_ptr().cast(), value.len());
+                libc::fsetxattr(to.as_raw_fd(), name.as_ptr(), at, long, 0);
+            }
+        }
     }
 }
 

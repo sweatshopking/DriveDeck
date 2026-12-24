@@ -44,6 +44,11 @@ impl No {
         matches!(self, No::Offline(_) | No::SignIn | No::Stopped)
     }
 
+    /// Nothing of the server's answer could be used, which may be about the one thing that was asked for only.
+    pub fn no_answer(&self) -> bool {
+        matches!(self, No::Offline(_))
+    }
+
     /// Worth another try soon.
     pub fn passing(&self) -> bool {
         self.everything() || matches!(self, No::Busy(..) | No::Changed)

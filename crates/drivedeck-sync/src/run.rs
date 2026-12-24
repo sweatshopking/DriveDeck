@@ -12,6 +12,7 @@ use crate::store::{History, NEWER, Store};
 use crate::watch::Watch;
 use drivedeck_core::core::ClientConfig;
 use drivedeck_core::nextcloud::Account;
+use sha1::{Digest, Sha1};
 use std::fs::File;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -212,7 +213,10 @@ fn go(a: &Args, cfg: &ClientConfig, replaced: &dyn Fn() -> bool) -> Result<i32, 
         let scope = Scope::load(&a.confdir).map_err(|e| format!("sync_list: {e}"))?;
         let dav = server(&who, cfg);
         let hear = |e: Event| lines::line(&e).iter().for_each(|l| say(l));
-        let mut e = Engine::new(Disk::new(&root), &dav, store, scope, &STOP, &hear);
+        let mut disk = Disk::new(&root);
+        let own = Sha1::digest(a.confdir.as_os_str().as_encoded_bytes());
+        disk.own = format!("{:02x}{:02x}{:02x}-", own[0], own[1], own[2]);
+        let mut e = Engine::new(disk, &dav, store, scope, &STOP, &hear);
         e.set = settings(cfg, &root, a.dry);
         e.history = History::open(&a.confdir.join("history.sqlite3")).ok();
         if std::mem::take(&mut resync) && !a.dry {
@@ -420,6 +424,11 @@ fn stay(
                 odd += 1;
                 wait = 5;
             }
+            // (it can't be written any more: the next start sees whether it's damaged)
+            Err(No::Local(_, w)) if w.starts_with("the record") => {
+                say(&format!("ERROR: {w}"));
+                return Out::Code(FAILED);
+            }
             Err(no) => {
                 // (said once, and then only if it's something else)
                 if away == 0 || !no.passing() {
@@ -444,23 +453,13 @@ fn stay(
         // until it's quiet for a moment
         let begin = Instant::now();
         while (news.all || !news.dirs.is_empty()) && begin.elapsed() < Duration::from_secs(10) {
-            if let Some(d) = e.dirty.as_mut() {
-                d.extend(std::mem::take(&mut news.dirs));
-            }
-            if news.all {
-                e.dirty = None;
-            }
+            e.heard(news);
             news = watch
                 .as_deref()
                 .map(|w| w.wait(Duration::from_secs(1)))
                 .unwrap_or_default();
         }
-        if news.all {
-            e.dirty = None;
-        }
-        if let Some(d) = e.dirty.as_mut() {
-            d.extend(news.dirs);
-        }
+        e.heard(news);
         if STOP.load(Ordering::Relaxed) {
             return Out::Code(0);
         }

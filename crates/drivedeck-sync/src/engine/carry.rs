@@ -18,6 +18,9 @@ const BIG: u64 = 8 << 20;
 
 enum Job {
     Up {
+        /// The folder it goes to, and how big it is
+        folder: String,
+        size: u64,
         id: Id,
         rel: PathBuf,
         path: String,
@@ -71,6 +74,9 @@ impl Now {
             let (up, name) = self.here[at].as_ref()?;
             names.push(name);
             at = *up;
+            if names.len() > self.here.len() {
+                return None;
+            }
         }
         Some(names.into_iter().rev().collect())
     }
@@ -81,6 +87,9 @@ impl Now {
             let (up, name) = self.there[at].as_ref()?;
             names.push(name.as_str());
             at = *up;
+            if names.len() > self.there.len() {
+                return None;
+            }
         }
         names.reverse();
         Some(names.join("/"))
@@ -191,10 +200,20 @@ impl Engine<'_> {
     }
 
     fn failed_step(&mut self, p: &mut Pass, now: &Now, step: &Step, e: No) -> Got<()> {
-        if e.everything()
+        if e.everything() && !self.only_that(&e)
             || matches!(&e, No::Local(ErrorKind::Other, w) if w.starts_with("the record"))
         {
             return Err(e);
+        }
+        // (something that the settings leave out has its name there)
+        if let (Step::MakeDir(Side::There, id), No::Changed) = (step, &e)
+            && let Some((there, at)) = self.waits_for(p, step)
+        {
+            if self.failed_before(there, &at) {
+                let path = p.f.path(Side::Here, *id).unwrap_or_default();
+                self.blocked(&path, Block::SameName);
+            }
+            self.fail(there, &at);
         }
         // (something here that doesn't sync has the name: it's tried again when something changes there)
         let taken = matches!(e, No::Local(ErrorKind::AlreadyExists, _));
@@ -295,6 +314,8 @@ impl Engine<'_> {
             let mut new = Row {
                 can: n.can,
                 extra: n.extra,
+                // (a folder's, that is: what tells it from another one that takes its place)
+                stat: p.facts[id].stat.filter(|_| n.dir).unwrap_or(r.stat),
                 drive: p.facts[id].drive.unwrap_or(r.drive),
                 ..r.clone()
             };
@@ -425,9 +446,14 @@ impl Engine<'_> {
 
     /// Folders in which everything is the same on both sides needn't be listed again until their ETag changes.
     fn finish(&mut self, p: &mut Pass, now: &Now) -> Got<()> {
-        let of: HashMap<i64, Id> = (1..p.f.nodes.len())
-            .filter_map(|id| Some((p.facts[id].row.as_ref()?.id, id)))
+        // (by place: what's shared twice has one number in two places)
+        let of: HashMap<(i64, &str), Id> = (1..p.f.nodes.len())
+            .filter_map(|id| {
+                let r = p.facts[id].row.as_ref()?;
+                Some(((r.parent, &r.name[..]), id))
+            })
             .collect();
+        let mut news: Vec<(Id, String)> = Vec::new();
         // (from the bottom up: ids of folders found later are higher, but moved ones aren't)
         let mut order: Vec<Id> = Vec::new();
         let mut done: HashSet<Id> = HashSet::new();
@@ -441,8 +467,10 @@ impl Engine<'_> {
                 continue;
             }
             todo.push((id, true));
-            for (_, i, _) in p.listed.get(&id).into_iter().flat_map(|l| &l.1) {
-                if let Some(k) = of.get(i).filter(|k| p.listed.contains_key(k)) {
+            let Some(key) = p.row_key(id) else { continue };
+            for (name, ..) in p.listed.get(&id).into_iter().flat_map(|l| &l.1) {
+                let kid = of.get(&(key, &name[..]));
+                if let Some(k) = kid.filter(|k| p.listed.contains_key(k)) {
                     todo.push((*k, false));
                 }
             }
@@ -470,6 +498,7 @@ impl Engine<'_> {
                 }
             }
         }
+        let mut etags: HashMap<Id, String> = HashMap::new();
         for id in order {
             let Some((etag, inside)) = p.listed.get(&id) else {
                 continue;
@@ -478,16 +507,25 @@ impl Engine<'_> {
                 continue;
             };
             let whole = !left.contains(&key)
-                && inside.iter().all(|(name, i, e)| {
-                    let r = of.get(i).and_then(|k| p.facts[*k].row.as_ref());
+                && inside.iter().all(|(name, i, e, sum)| {
+                    let r = of.get(&(key, &name[..])).copied();
+                    let etag = r.and_then(|k| etags.get(&k)).cloned();
+                    let r = r.and_then(|k| p.facts[k].row.as_ref());
                     r.is_some_and(|r| {
-                        r.parent == key && r.name == *name && r.etag == *e && !e.is_empty()
+                        let same = r.dir || sum.is_none() || r.sum == *sum;
+                        r.id == *i && etag.as_ref().unwrap_or(&r.etag) == e && !e.is_empty() && same
                     })
                 });
             let etag = if whole { etag.clone() } else { String::new() };
             if id == ROOT {
                 self.store.set_about("top", &etag).map_err(broken)?;
-            } else if let Some(mut r) = p.facts[id].row.clone().filter(|r| r.etag != etag) {
+            } else if p.facts[id].row.as_ref().is_some_and(|r| r.etag != etag) {
+                etags.insert(id, etag.clone());
+                news.push((id, etag));
+            }
+        }
+        for (id, etag) in news {
+            if let Some(mut r) = p.facts[id].row.clone() {
                 r.etag = etag;
                 self.keep(p, &r)?;
                 p.facts[id].row = Some(r);
@@ -505,7 +543,13 @@ impl Engine<'_> {
             };
             now.here(up).filter(|_| waits && p.facts[id].row.is_some())
         });
-        let gone: Vec<PathBuf> = gone.collect();
+        let mut gone: Vec<PathBuf> = gone.collect();
+        // (and into one that couldn't be looked into: it may not say by itself that it can be by now)
+        let dark = (1..p.f.nodes.len()).filter(|id| {
+            let n = &p.f.nodes[*id];
+            n.dir && n.here == Seen::Unknown
+        });
+        gone.extend(dark.filter_map(|id| now.here(id)));
         self.unfinished = (1..p.f.nodes.len())
             .filter(|id| {
                 let Seen::At { .. } = p.f.nodes[*id].here else {
@@ -720,7 +764,10 @@ impl Engine<'_> {
                 let stat = Stat { mtime: -1, ..is };
                 let _ = self.keep(p, &Row { stat, ..r });
             }
+            let folder = path.rsplit_once('/').map_or(String::new(), |p| p.0.into());
             return Some(Job::Up {
+                folder,
+                size: p.stat(id).map_or(0, |s| s.size),
                 id,
                 rel,
                 path,
@@ -732,7 +779,9 @@ impl Engine<'_> {
         let known = now.here[id].as_ref().and_then(|_| p.stat(id));
         // (an older one comes instead of a newer one: perhaps the server was put back to an old state. Or nobody ever
         // looked whether what's here was the same as there, for want of a sum)
-        let old = r.is_some_and(|r| item.mtime < r.mtime || r.hash.is_none());
+        let old = r
+            .is_some_and(|r| item.mtime < r.mtime || r.hash.is_none() || r.etag == item.etag)
+            || p.careful.contains(&id);
         let sum = p.facts[id].hash.or(r.and_then(|r| r.hash));
         let both = !matches!(step, Step::Download(_));
         Some(Job::Down {
@@ -785,13 +834,17 @@ impl Engine<'_> {
         let (begin, slice) = (Instant::now(), self.set.slice.max(self.looked * 10));
         let late = AtomicBool::new(false);
         let over = AtomicBool::new(false);
-        let full = [AtomicBool::new(false), AtomicBool::new(false)];
+        // (where there's no room, and for how much. Smaller ones may still fit, and
+        // other folders may be on another storage)
+        let full: Mutex<Vec<(String, u64)>> = Mutex::default();
+        // asked to come back later
+        let slow: Mutex<Option<No>> = Mutex::default();
         let mut end = Ok(());
         std::thread::scope(|s| {
             let (tx, rx) = mpsc::channel();
             for _ in 0..threads {
                 let (tx, disk, queue, over, full) = (tx.clone(), &disk, &queue, &over, &full);
-                let late = &late;
+                let (late, slow) = (&late, &slow);
                 s.spawn(move || {
                     loop {
                         let job = queue.lock().unwrap_or_else(|e| e.into_inner()).pop_front();
@@ -800,14 +853,18 @@ impl Engine<'_> {
                             late.store(true, Ordering::Relaxed);
                             return;
                         }
-                        let there = matches!(job, Job::Up { .. });
-                        let r = if over.load(Ordering::Relaxed) || stop.load(Ordering::Relaxed) {
-                            Err(No::Stopped)
-                        } else if full[there as usize].load(Ordering::Relaxed) {
-                            match there {
-                                true => Err(No::Full),
-                                false => Err(No::Local(ErrorKind::StorageFull, String::new())),
+                        let room = |f: &Vec<(String, u64)>| match &job {
+                            Job::Up { folder, size, .. } => {
+                                !f.iter().any(|f| f.0 == *folder && *size >= f.1)
                             }
+                            Job::Down { .. } => true,
+                        };
+                        let room = room(&full.lock().unwrap_or_else(|e| e.into_inner()));
+                        let mut r = if over.load(Ordering::Relaxed) || stop.load(Ordering::Relaxed)
+                        {
+                            Err(No::Stopped)
+                        } else if !room {
+                            Err(No::Changed)
                         } else {
                             let w = Worker {
                                 disk,
@@ -816,26 +873,41 @@ impl Engine<'_> {
                                 say,
                                 reserve,
                             };
-                            w.run(&job)
+                            // (one file that never gets through isn't a server that's away)
+                            w.run(&job).map_err(|e| match e {
+                                No::Offline(w) if server.look("").is_ok() => No::Refused(0, w),
+                                e => e,
+                            })
                         };
                         match &r {
                             Err(e) if e.everything() => over.store(true, Ordering::Relaxed),
-                            Err(No::Full) => full[1].store(true, Ordering::Relaxed),
-                            Err(No::Local(
-                                ErrorKind::StorageFull | ErrorKind::QuotaExceeded,
-                                _,
-                            )) if !there => full[0].store(true, Ordering::Relaxed),
+                            Err(No::Full) => {
+                                if let Job::Up { folder, size, .. } = &job {
+                                    let mut f = full.lock().unwrap_or_else(|e| e.into_inner());
+                                    f.push((folder.clone(), *size));
+                                }
+                            }
+                            // (the whole server, not only a storage that's away)
+                            Err(e @ No::Busy(wait, _))
+                                if wait.is_some()
+                                    || matches!(server.look(""), Err(No::Busy(..))) =>
+                            {
+                                over.store(true, Ordering::Relaxed);
+                                let mut s = slow.lock().unwrap_or_else(|e| e.into_inner());
+                                s.get_or_insert(e.clone());
+                                r = Err(No::Stopped);
+                            }
                             _ => {}
                         }
-                        if tx.send((job, r)).is_err() {
+                        if tx.send((job, r, !room)).is_err() {
                             return;
                         }
                     }
                 });
             }
             drop(tx);
-            for (job, r) in rx {
-                let r = self.transferred(p, now, job, r);
+            for (job, r, skipped) in rx {
+                let r = self.transferred(p, now, job, r, skipped);
                 if let Err(e) = r {
                     over.store(true, Ordering::Relaxed);
                     // (what went wrong first, not what stopped because of it)
@@ -845,6 +917,9 @@ impl Engine<'_> {
                 }
             }
         });
+        if let Some(e) = slow.into_inner().unwrap_or_else(|e| e.into_inner()) {
+            return Err(e);
+        }
         if late.into_inner() {
             self.more = true;
             p.again = true;
@@ -852,7 +927,15 @@ impl Engine<'_> {
         end
     }
 
-    fn transferred(&mut self, p: &mut Pass, now: &mut Now, job: Job, r: Got<Done>) -> Got<()> {
+    /// `skipped`: it wasn't even tried.
+    fn transferred(
+        &mut self,
+        p: &mut Pass,
+        now: &mut Now,
+        job: Job,
+        r: Got<Done>,
+        skipped: bool,
+    ) -> Got<()> {
         let (id, rel, path, up) = match &job {
             Job::Up { id, rel, path, .. } => (*id, rel, path, true),
             Job::Down { id, rel, path, .. } => (*id, rel, path, false),
@@ -868,7 +951,8 @@ impl Engine<'_> {
                     No::Local(ErrorKind::ResourceBusy | ErrorKind::NotFound, _)
                 );
                 // (nothing was to be seen there, and yet it's taken: by something that the settings leave out)
-                let taken = matches!((&job, &e), (Job::Up { over: None, .. }, No::Changed));
+                let taken =
+                    matches!((&job, &e), (Job::Up { over: None, .. }, No::Changed)) && !skipped;
                 if taken {
                     let at = |s| p.f.path(s, id);
                     let was = at(Side::There).or(at(Side::Here)).unwrap_or_default();
@@ -880,8 +964,13 @@ impl Engine<'_> {
                     let was = p.f.path(if up { Side::There } else { Side::Here }, id);
                     let was =
                         was.or_else(|| p.f.path(if up { Side::Here } else { Side::There }, id));
-                    self.fail(up, &was.unwrap_or_default());
-                    self.why_not(path, e);
+                    let was = was.unwrap_or_default();
+                    // (cut off once may be anything)
+                    let once = matches!(e, No::Refused(0, _)) && !self.failed_before(up, &was);
+                    self.fail(up, &was);
+                    if !once {
+                        self.why_not(path, e);
+                    }
                 }
                 return Ok(());
             }
@@ -965,6 +1054,12 @@ impl Engine<'_> {
     }
 
     // ---------------------------------------------------------------- deletes
+
+    fn is_part(&self, name: &std::ffi::OsStr) -> bool {
+        let n = name.to_string_lossy();
+        let own = n.strip_prefix(crate::scope::PART);
+        own.is_some_and(|n| n.starts_with(&self.disk.own)) && n.ends_with(".part")
+    }
 
     /// All of `top` that's on that side now, itself first.
     fn all_in(p: &Pass, now: &Now, side: Side, top: Id) -> Vec<Id> {
@@ -1064,7 +1159,7 @@ impl Engine<'_> {
             for f in self.disk.list(&at)? {
                 match known.get(&at.join(&f.name)) {
                     Some(k) if (f.what == What::Dir) == p.f.nodes[*k].dir => todo.push(*k),
-                    None if is_part(&f.name) => self.disk.remove_part(&at.join(&f.name))?,
+                    None if self.is_part(&f.name) => self.disk.remove_part(&at.join(&f.name))?,
                     // (a leftover that never syncs, or something new: it stays, and so does the folder)
                     _ => clean = false,
                 }
@@ -1276,11 +1371,6 @@ fn aside(name: &str, dir: bool) -> String {
     }
 }
 
-fn is_part(name: &std::ffi::OsStr) -> bool {
-    let n = name.to_string_lossy();
-    n.starts_with(crate::scope::PART) && n.ends_with(".part")
-}
-
 fn before_boot(m: &std::fs::Metadata) -> bool {
     let up = std::fs::read_to_string("/proc/uptime").ok();
     let up = up.and_then(|u| u.split(' ').next()?.parse::<f64>().ok());
@@ -1466,6 +1556,8 @@ impl Worker<'_> {
                 _ => None,
             };
         }
+        // (the good one may be the only one, when what comes is empty or not what the server says it is)
+        let old = old || item.size == 0 || item.hash.is_some_and(|h| h != hash);
         // (nothing known may be replaced when both changed: what's there gets another name)
         let known = known.filter(|_| !both);
         match self.disk.put(&part, rel, known, item.mtime, old) {

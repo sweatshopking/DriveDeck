@@ -14,6 +14,8 @@ use std::time::Duration;
 #[derive(Debug, Default, PartialEq)]
 pub struct News {
     pub dirs: HashSet<PathBuf>,
+    /// Files that somebody wrote to: with the date put back, that's not to be seen everywhere
+    pub files: HashSet<PathBuf>,
     /// Some of it got lost: everything has to be looked at
     pub all: bool,
 }
@@ -226,6 +228,9 @@ impl Watch {
                         .insert(to.join(d.strip_prefix(&was).unwrap_or(Path::new(""))));
                 }
             }
+        }
+        if mask & libc::IN_CLOSE_WRITE != 0 {
+            news.files.insert(dir.join(name));
         }
         news.dirs.insert(dir);
     }
