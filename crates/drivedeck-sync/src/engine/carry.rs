@@ -386,7 +386,9 @@ impl Engine<'_> {
             let whole = none
                 && inside.iter().all(|(name, i, e)| {
                     let r = of.get(i).and_then(|k| p.facts[*k].row.as_ref());
-                    r.is_some_and(|r| r.name == *name && r.etag == *e && !e.is_empty())
+                    r.is_some_and(|r| {
+                        r.parent == key && r.name == *name && r.etag == *e && !e.is_empty()
+                    })
                 });
             let etag = if whole { etag.clone() } else { String::new() };
             if id == ROOT {
@@ -822,6 +824,10 @@ impl Engine<'_> {
         let Some(rel) = now.here(top) else {
             return Ok(());
         };
+        // (another one of the same name may have waited for it to go)
+        if let Some(d) = &mut self.dirty {
+            d.insert(rel.parent().map(Path::to_path_buf).unwrap_or_default());
+        }
         let known: HashMap<PathBuf, Id> = all
             .iter()
             .filter_map(|id| Some((now.here(*id)?, *id)))
@@ -855,7 +861,11 @@ impl Engine<'_> {
             let Some(at) = now.here(id) else { continue };
             if p.f.nodes[id].dir {
                 // (stays when something's in it)
-                let _ = self.disk.remove_empty(&at);
+                if self.disk.remove_empty(&at).is_err()
+                    && let Some(d) = &mut self.dirty
+                {
+                    d.insert(at.parent().map(Path::to_path_buf).unwrap_or_default());
+                }
             } else {
                 self.still(p, id, &self.disk.stat(&at)?)?;
                 self.disk.trash(&at)?;
@@ -908,11 +918,8 @@ impl Engine<'_> {
             true => self.server.delete(&path, etag.as_deref()),
             false => self.set_aside(&path, etag.as_deref()),
         };
-        match gone {
-            // (somebody else did, too)
-            Ok(()) | Err(No::NotFound) => {}
-            Err(e) => return Err(e),
-        }
+        // (not found: somebody else deleted it, too, or it's somewhere else now. The next pass sees which)
+        gone?;
         (self.say)(Event::Deleted(Side::There, path));
         self.forget_all(p, now, Side::There, &all)
     }

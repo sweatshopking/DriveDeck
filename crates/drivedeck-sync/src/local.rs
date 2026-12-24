@@ -210,7 +210,8 @@ impl Disk {
             f.set_modified(t)?;
         }
         f.sync_all()?;
-        drop(f);
+        // (asked by its open file, not by its name: somebody may put another one there right away)
+        let is = || f.metadata().map(|m| Stat::of(&m));
         // (a folder by now: the next look knows what to do)
         if there.as_ref().is_some_and(|m| m.is_dir()) {
             return Err(changing());
@@ -226,7 +227,7 @@ impl Disk {
             match noreplace(&from, &to) {
                 Ok(()) => {
                     sync_dir(&to);
-                    return Ok(Put::Done(self.stat(rel)?));
+                    return Ok(Put::Done(is()?));
                 }
                 // (somebody was quicker)
                 Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
@@ -248,7 +249,7 @@ impl Disk {
             Err(e) => return Err(e),
         }
         sync_dir(&to);
-        let now = self.stat(rel)?;
+        let now = is()?;
         let was = fs::symlink_metadata(&out)?;
         // (its change time is new since the swap)
         let same = known.is_some_and(|k| {

@@ -136,10 +136,16 @@ struct Pass {
     listed: HashMap<Id, (String, Vec<(String, i64, String)>)>,
     /// Something couldn't be looked at that may well be there in a moment
     unsure: [bool; 2],
+    /// Known ones that nobody could say anything about, as their folder on the server couldn't be looked into
+    lost: HashSet<Id>,
+    /// Folders on the server that hold one that couldn't be looked into: they aren't deleted for now
+    murky: HashSet<Id>,
     /// Something has to be looked at again soon
     again: bool,
     about: About,
     dry: bool,
+    /// New folders here with nothing in them that syncs, by place: they're only of interest if the server has them, too
+    left: HashMap<(Id, String), Id>,
     /// Downloads that weren't finished
     parts: Vec<(Id, PathBuf)>,
 }
@@ -279,6 +285,12 @@ impl<'a> Engine<'a> {
             }
             p.again = true;
         }
+        for id in &p.murky {
+            let n = &mut p.f.nodes[*id];
+            if n.here == Seen::Gone {
+                n.there = Seen::Unknown;
+            }
+        }
         let plan = plan::plan(&p.f, self.set.rules);
         if let Some(t) = plan::too_many(&p.f, &plan, self.set.many)
             && !force
@@ -343,6 +355,9 @@ impl<'a> Engine<'a> {
             again: false,
             about,
             dry,
+            left: HashMap::new(),
+            lost: HashSet::new(),
+            murky: HashSet::new(),
             parts: Vec::new(),
         };
         let mut paths: HashMap<Id, (String, In)> =

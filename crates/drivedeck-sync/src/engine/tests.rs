@@ -614,6 +614,9 @@ fn story(seed: u64, quiet: bool) {
     };
     let tell = |why: &str| {
         let last = log.lock().unwrap();
+        if let Ok(d) = std::env::var("DD_LOGS") {
+            fs::write(format!("{d}/{seed}"), last.join("\n")).unwrap();
+        }
         let few = std::env::var("DD_LOG")
             .ok()
             .and_then(|s| s.parse().ok())
@@ -684,7 +687,7 @@ fn story(seed: u64, quiet: bool) {
             tell(&format!("lost {:?}", String::from_utf8_lossy(t)))
         );
     }
-    here.retain(|p, _| !is_copy(p));
+    here.retain(|p, t| t.is_none() || !is_copy(p));
     // (a folder that stays only for the copies in it)
     let dirs: Vec<String> = here
         .iter()

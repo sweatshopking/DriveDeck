@@ -299,7 +299,10 @@ impl Engine<'_> {
         }
         // (a new folder that only holds things that never sync isn't made on the server)
         if left_out && here.is_empty() && p.f.nodes[id].base.is_none() && id != ROOT {
-            p.f.nodes[id].here = Seen::Unknown;
+            let at = std::mem::replace(&mut p.f.nodes[id].here, Seen::Unknown);
+            if let Seen::At { place, .. } = at {
+                p.left.insert((place.parent, place.name), id);
+            }
         }
     }
 
@@ -374,11 +377,13 @@ impl Engine<'_> {
             let mut found = false;
             let by_id: HashMap<i64, Id> = missing
                 .iter()
+                .chain(&p.lost)
                 .filter_map(|i| Some((p.facts[*i].row.as_ref()?.id, *i)))
                 .collect();
             for n in std::mem::take(&mut news) {
                 let was = by_id.get(&n.what.id).copied();
-                match was.filter(|i| missing.contains(i) && p.f.nodes[*i].dir == n.dir) {
+                let open = |i: &Id| missing.contains(i) || p.lost.contains(i);
+                match was.filter(|i| open(i) && p.f.nodes[*i].dir == n.dir) {
                     Some(id) => {
                         found = true;
                         self.found_there(p, &kids, id, n, &mut todo, &mut missing);
@@ -415,6 +420,17 @@ impl Engine<'_> {
             for n in std::mem::take(&mut news) {
                 // (new on both sides, with the same name: one node)
                 let id = mine.get(&(n.parent, n.name.clone(), n.dir)).copied();
+                let left = p.left.remove(&(n.parent, n.name.clone()));
+                if let (None, true, Some(id)) = (id, n.dir, left) {
+                    p.f.nodes[id].here = Seen::At {
+                        place: Place {
+                            parent: n.parent,
+                            name: n.name.clone(),
+                        },
+                        changed: false,
+                    };
+                }
+                let id = id.or(left.filter(|_| n.dir));
                 let id = id.unwrap_or_else(|| p.add(n.dir));
                 p.f.nodes[id].there = Seen::At {
                     place: Place {
@@ -458,9 +474,11 @@ impl Engine<'_> {
     ) {
         let r = p.facts[id].row.clone().expect("it was there before");
         missing.remove(&id);
+        p.lost.remove(&id);
         if n.dir {
             for x in Pass::below(kids, id) {
-                if missing.remove(&x) {
+                let lost = p.lost.remove(&x);
+                if missing.remove(&x) || lost {
                     p.f.nodes[x].there = Seen::Same;
                 }
             }
@@ -500,9 +518,19 @@ impl Engine<'_> {
                 let tries = self.failed.get(&(true, path.clone())).map_or(0, |f| f.0);
                 p.unsure[1] |= !matches!(r, Err(No::Denied(_))) && tries < 5;
                 p.again = true;
+                let mut at = id;
+                while let Some(up) = p.f.nodes[at].at(Side::There).map(|x| x.parent)
+                    && up != ROOT
+                    && p.murky.insert(up)
+                {
+                    at = up;
+                }
                 for x in Pass::below(kids, id) {
-                    missing.remove(&x);
-                    p.f.nodes[x].there = Seen::Unknown;
+                    // (one that turned up elsewhere is there)
+                    if missing.remove(&x) || x == id || p.f.nodes[x].there == Seen::Same {
+                        p.f.nodes[x].there = Seen::Unknown;
+                        p.lost.insert(x);
+                    }
                 }
                 if !self.failed_before(true, &path) {
                     (self.say)(Event::Trouble(format!(
