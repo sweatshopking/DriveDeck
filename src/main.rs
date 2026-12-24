@@ -9,6 +9,7 @@
 mod activation;
 mod advanced;
 mod backup;
+mod backwin;
 mod badges;
 mod clientinstall;
 mod conflict;
@@ -152,6 +153,11 @@ fn main() {
             .get(1)
             .iter()
             .for_each(|p| filewin::run(filewin::Mode::Versions, std::path::Path::new(p))),
+        // (made for the window's own button: an account's settings folder)
+        Some("--back-in-time") => args
+            .get(1)
+            .iter()
+            .for_each(|p| backwin::run(std::path::Path::new(p))),
         Some("--share-people") => args
             .get(1)
             .iter()

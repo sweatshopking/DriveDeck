@@ -23,7 +23,8 @@ use std::time::{Duration, Instant};
 use slint::{ComponentHandle, SharedString};
 
 use crate::ui::{
-    AccessRow, AppWindow, FileWindow, PanelAccount, PanelFile, PopupPanel, VersionRow,
+    AccessRow, AppWindow, BackRow, BackWindow, FileWindow, PanelAccount, PanelFile, PopupPanel,
+    VersionRow,
 };
 
 /// A window the script can drive.
@@ -62,6 +63,45 @@ impl Driven for AppWindow {
     fn demo(&self) {
         fill_demo(self)
     }
+}
+
+impl Driven for BackWindow {
+    fn get(&self, k: &str) -> Option<String> {
+        use slint::Model;
+        Some(match k {
+            "msg" => self.get_msg().to_string(),
+            "busy" => self.get_busy().to_string(),
+            "works" => self.get_works().to_string(),
+            "when" => self.get_when().to_string(),
+            "rows" => {
+                let all = self.get_rows();
+                let one = |r: BackRow| format!("{}: {}", r.what, r.path);
+                all.iter().map(one).collect::<Vec<_>>().join(" | ")
+            }
+            _ => return None,
+        })
+    }
+    fn set(&self, k: &str, v: &str) -> bool {
+        match k {
+            "dark" => self.set_dark(v == "true"),
+            "when" => self.set_when(v.into()),
+            "folder" => self.set_folder(v.into()),
+            "asking" => self.set_asking(v == "true"),
+            _ => return false,
+        }
+        true
+    }
+    fn call(&self, name: &str, n: Option<i32>) -> bool {
+        match name {
+            "look" => self.invoke_look(),
+            "go" => self.invoke_go(),
+            "stop" => self.invoke_stop(),
+            "pick" => self.invoke_pick(n.unwrap_or(1)),
+            _ => return false,
+        }
+        true
+    }
+    fn demo(&self) {}
 }
 
 impl Driven for FileWindow {

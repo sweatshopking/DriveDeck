@@ -1,0 +1,296 @@
+//! "Back in time" for a Nextcloud, in a window of its own: pick a time, see what would change, and go back.
+//! (What it does is in `drivedeck_core::nextcloud::timemachine`.)
+
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use chrono::{Local, NaiveDateTime, TimeZone};
+use drivedeck_core::nextcloud::Account;
+use drivedeck_core::nextcloud::timemachine::{Back, Do, Event, Step};
+use drivedeck_sync::store::History;
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+
+use crate::core;
+use crate::ui::{BackRow, BackWindow, Theme, Words};
+
+const SHOWN: usize = 1000;
+const TIME: &str = "%Y-%m-%d %H:%M";
+
+/// What was found for one time and folder.
+struct Found {
+    to: i64,
+    inside: String,
+    aside: String,
+    events: Vec<Event>,
+}
+
+pub fn open(confdir: &Path) {
+    if let Ok(me) = std::env::current_exe() {
+        let _ = std::process::Command::new(me)
+            .arg("--back-in-time")
+            .arg(confdir)
+            .spawn();
+    }
+}
+
+fn ss(s: impl AsRef<str>) -> SharedString {
+    SharedString::from(s.as_ref())
+}
+
+fn say(ui: &BackWindow, tone: i32, text: impl AsRef<str>) {
+    ui.set_msg(ss(text));
+    ui.set_msg_tone(tone);
+}
+
+fn row(s: &Step) -> BackRow {
+    let what = match &s.what {
+        Do::BringBack => crate::tr!("Comes back"),
+        Do::MoveBack(_) => crate::tr!("Moves back"),
+        Do::Older(_) => crate::tr!("Older version"),
+        Do::SetAside(_) => crate::tr!("Newer, set aside"),
+        Do::Clear => crate::tr!("Newer folder"),
+        Do::Gone => crate::tr!("Gone for good"),
+        Do::NoVersion => crate::tr!("No version from then"),
+    };
+    let path = match &s.what {
+        Do::SetAside(from) => from,
+        _ => &s.path,
+    };
+    BackRow {
+        what: ss(what),
+        path: ss(path),
+        trouble: !s.works(),
+    }
+}
+
+fn rows(all: Vec<BackRow>) -> ModelRc<BackRow> {
+    ModelRc::new(VecModel::from(all))
+}
+
+/// What was typed, as a time that has passed.
+fn time(typed: &str) -> Result<i64, String> {
+    let t = NaiveDateTime::parse_from_str(typed.trim(), TIME)
+        .ok()
+        .and_then(|t| Local.from_local_datetime(&t).earliest())
+        .ok_or_else(|| crate::tr!("Type the date and time like this: {}", "2026-12-23 18:00"))?;
+    match t < Local::now() {
+        true => Ok(t.timestamp()),
+        false => Err(crate::tr!("That time hasn't come yet.")),
+    }
+}
+
+pub fn run(confdir: &Path) {
+    let Some(acc) = core::nextcloud_account(confdir) else {
+        return crate::share::notify(
+            &crate::tr!("Back in time"),
+            &crate::tr!("Sign in to this account first."),
+        );
+    };
+    let ui = match BackWindow::new() {
+        Ok(ui) => ui,
+        Err(e) => return eprintln!("The window couldn't open: {e}"),
+    };
+    ui.global::<Words>().on_of(crate::ui::words_of);
+    ui.global::<Words>().set_nextcloud(true);
+    crate::i18n::select_bundled();
+    let _ = slint::set_xdg_app_id(core::APP_ID);
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || tx.send(crate::dbus::appearance()));
+    let look = rx
+        .recv_timeout(Duration::from_millis(250))
+        .unwrap_or_default();
+    if let Some(dark) = look.dark {
+        ui.set_dark(dark);
+    }
+    ui.global::<Theme>().set_contrast(look.high_contrast);
+    ui.global::<Theme>().set_reduce_motion(look.reduce_motion);
+    ui.set_account(ss(format!("{} ({})", acc.name, acc.host())));
+
+    let ago = |ui: &BackWindow, i: i32| {
+        let hours = [1, 24, 72, 168, 720][i.clamp(0, 4) as usize];
+        let t = Local::now() - chrono::Duration::hours(hours);
+        ui.set_when(ss(t.format(TIME).to_string()));
+    };
+    ago(&ui, 1);
+    let weak = ui.as_weak();
+    ui.on_pick(move |i| {
+        if let Some(ui) = weak.upgrade() {
+            ago(&ui, i);
+        }
+    });
+    let stop = Arc::new(AtomicBool::new(false));
+    let (s, weak) = (stop.clone(), ui.as_weak());
+    ui.on_stop(move || {
+        s.store(true, Ordering::Relaxed);
+        if let Some(ui) = weak.upgrade() {
+            say(&ui, 3, crate::tr!("Stopping after this file…"));
+        }
+    });
+    let found: Arc<Mutex<Option<Found>>> = Arc::default();
+    let (f, s, weak, who) = (found.clone(), stop.clone(), ui.as_weak(), acc.clone());
+    ui.on_look(move || {
+        if let Some(ui) = weak.upgrade() {
+            search(&ui, &who, &f, &s);
+        }
+    });
+    let weak = ui.as_weak();
+    ui.on_go(move || {
+        if let Some(ui) = weak.upgrade() {
+            go(&ui, &acc, &found, &stop);
+        }
+    });
+    let weak = ui.as_weak();
+    ui.on_close_window(move || {
+        if let Some(ui) = weak.upgrade() {
+            let _ = ui.hide();
+        }
+    });
+    #[cfg(feature = "test-driver")]
+    let _driver = crate::testdrive::start(&ui);
+    let _ = ui.run();
+}
+
+/// Looks up what would change, and shows it.
+fn search(
+    ui: &BackWindow,
+    acc: &Account,
+    found: &Arc<Mutex<Option<Found>>>,
+    stop: &Arc<AtomicBool>,
+) {
+    let to = match time(&ui.get_when()) {
+        Ok(t) => t,
+        Err(e) => return say(ui, 2, e),
+    };
+    let when = ui.get_when().trim().replace(':', ".");
+    let inside = ui.get_folder().trim().trim_matches('/').to_string();
+    ui.set_busy(true);
+    ui.set_works(0);
+    ui.set_rows(rows(Vec::new()));
+    say(ui, 3, crate::tr!("Looking at what changed since then…"));
+    stop.store(false, Ordering::Relaxed);
+    let (acc, found, stop, weak) = (acc.clone(), found.clone(), stop.clone(), ui.as_weak());
+    std::thread::spawn(move || {
+        let go = || !stop.load(Ordering::Relaxed);
+        let r = acc.events(to, &go).and_then(|events| {
+            let Some(events) = events else {
+                return Ok(None);
+            };
+            let f = Found {
+                to,
+                inside,
+                aside: crate::tr!("Newer than {}", when),
+                events,
+            };
+            let steps = with(&acc, &f, &go, |b| acc.way_back(&f.events, b))?;
+            Ok(Some((f, steps)))
+        });
+        let stopped = !go();
+        let _ = weak.upgrade_in_event_loop(move |ui| {
+            ui.set_busy(false);
+            let (f, steps) = match r {
+                _ if stopped => return say(&ui, 3, crate::tr!("Stopped. Nothing was changed.")),
+                Err(e) => return say(&ui, 2, e.words),
+                Ok(None) => {
+                    return say(&ui, 2, crate::tr!("This server doesn't keep a list of what was done to your files (its Activity app is off), so it can't be taken back in time. Old versions of single files and the recycle bin still work."));
+                }
+                Ok(Some(x)) => x,
+            };
+            let works = steps.iter().filter(|s| s.works()).count();
+            let lost = steps.len() - works;
+            ui.set_works(works as i32);
+            ui.set_rows(rows(steps.iter().take(SHOWN).map(row).collect()));
+            ui.set_ask_text(ss(crate::tr!(
+                "{} changes in your Nextcloud, and so on all your devices. Newer files move into the folder \"{}\". It can take a while, and you can stop it.",
+                works,
+                f.aside
+            )));
+            *found.lock().unwrap_or_else(|e| e.into_inner()) = Some(f);
+            match (works, lost) {
+                (0, 0) => say(&ui, 0, crate::tr!("Nothing changed since then.")),
+                (_, 0) => say(&ui, 3, crate::tr!("{} changes", works)),
+                _ => say(&ui, 3, crate::tr!("{} changes. {} files can't come back: the server didn't keep them.", works, lost)),
+            }
+        });
+    });
+}
+
+/// With all that's known of the time to go back to.
+fn with<T>(acc: &Account, f: &Found, go: &dyn Fn() -> bool, then: impl FnOnce(&Back) -> T) -> T {
+    let history = History::open(&acc.folder().join("history.sqlite3")).ok();
+    then(&Back {
+        to: f.to,
+        inside: &f.inside,
+        aside: &f.aside,
+        date: &|id| history.as_ref()?.date_at(id.parse().ok()?, f.to),
+        go,
+    })
+}
+
+fn go(ui: &BackWindow, acc: &Account, found: &Arc<Mutex<Option<Found>>>, stop: &Arc<AtomicBool>) {
+    let Some(f) = found.lock().unwrap_or_else(|e| e.into_inner()).take() else {
+        return;
+    };
+    let all = ui.get_works();
+    ui.set_busy(true);
+    ui.set_works(0);
+    say(ui, 3, crate::tr!("Going back…"));
+    stop.store(false, Ordering::Relaxed);
+    let begin = Local::now().format(TIME).to_string();
+    let (acc, stop, weak) = (acc.clone(), stop.clone(), ui.as_weak());
+    std::thread::spawn(move || {
+        let go = || !stop.load(Ordering::Relaxed);
+        let (mut done, mut bad) = (0, Vec::new());
+        let r = with(&acc, &f, &go, |b| {
+            acc.go_back(&f.events, b, &mut |s, r| {
+                match r {
+                    Ok(()) if s.works() => done += 1,
+                    Ok(()) => bad.push(row(s)),
+                    Err(e) => bad.push(BackRow {
+                        what: ss(e.words),
+                        trouble: true,
+                        ..row(s)
+                    }),
+                }
+                let path = s.path.clone();
+                let _ = weak.upgrade_in_event_loop(move |ui| {
+                    say(&ui, 3, format!("{done} / {}  {path}", all.max(done)));
+                });
+            })
+        });
+        let stopped = !go();
+        let _ = weak.upgrade_in_event_loop(move |ui| {
+            ui.set_busy(false);
+            let left = bad.len();
+            ui.set_rows(rows(bad));
+            let undo = crate::tr!("To undo it, go back to {}.", begin);
+            match r {
+                Err(e) => say(
+                    &ui,
+                    2,
+                    crate::tr!(
+                        "It stopped halfway: {} Do it again to go on. {}",
+                        e.words,
+                        undo
+                    ),
+                ),
+                Ok(()) if stopped => say(
+                    &ui,
+                    3,
+                    crate::tr!("Stopped halfway. Do it again to go on. {}", undo),
+                ),
+                Ok(()) if left > 0 => say(
+                    &ui,
+                    2,
+                    crate::tr!("Done, but for the files listed here. {}", undo),
+                ),
+                Ok(()) => say(
+                    &ui,
+                    0,
+                    crate::tr!("Done. Your devices follow in a moment. {}", undo),
+                ),
+            }
+        });
+    });
+}

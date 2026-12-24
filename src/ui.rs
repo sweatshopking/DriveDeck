@@ -8646,6 +8646,9 @@ pub fn run(account: Option<String>) {
     ));
     on!(on_open_online_page, |c, page: i32| {
         let Some(acc) = current(c) else { return };
+        if page == 3 {
+            return crate::backwin::open(&acc.confdir);
+        }
         let cached = c.borrow().token(&acc.key());
         let page = match page {
             1 => graph::WebPage::RecycleBin,

@@ -350,6 +350,17 @@ impl History {
         .collect()
     }
 
+    /// The date that a file had then, by its id on the server.
+    pub fn date_at(&self, id: i64, when: i64) -> Option<i64> {
+        self.db
+            .query_row(
+                "SELECT mtime FROM changes WHERE id = ?1 AND at <= ?2 AND dir = 0 AND kind <> 3 ORDER BY rowid DESC LIMIT 1",
+                [id, when],
+                |r| r.get(0),
+            )
+            .ok()
+    }
+
     /// Nobody can go back further than the server keeps things.
     pub fn trim(&self, before: i64) -> Got<()> {
         self.db

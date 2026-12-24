@@ -1579,6 +1579,12 @@ export component AppWindow inherits Window {
                                                             root.open-online-page(1);
                                                         }
                                                     }
+                                                    if Words.nextcloud: MenuItem {
+                                                        title: @tr("Back in time…");
+                                                        activated => {
+                                                            root.open-online-page(3);
+                                                        }
+                                                    }
                                                     if root.s-personal: MenuItem {
                                                         title: Words.of(@tr("Restore your OneDrive"), Words.nextcloud);
                                                         activated => {
@@ -5184,6 +5190,230 @@ export component FileWindow inherits Window {
                         clicked => {
                             root.restore-version(root.confirm);
                             root.confirm = -1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// One thing that changes when going back in time
+export struct BackRow {
+    what: string,
+    path: string,
+    trouble: bool,
+}
+
+// "Back in time" for a Nextcloud: a window of its own
+export component BackWindow inherits Window {
+    title: @tr("Back in time") + " · DriveDeck";
+    icon: @image-url("../assets/drivedeck.svg");
+    preferred-width: 640px;
+    preferred-height: 600px;
+    min-width: 460px;
+    min-height: 420px;
+    background: Theme.window;
+    default-font-size: 14px;
+
+    in property <bool> dark;
+    changed dark => {
+        Theme.dark = root.dark;
+        Palette.color-scheme = root.dark ? ColorScheme.dark : ColorScheme.light;
+    }
+    init => {
+        Theme.dark = root.dark;
+        Palette.color-scheme = root.dark ? ColorScheme.dark : ColorScheme.light;
+    }
+
+    in property <string> account;
+    in-out property <string> when; // "2026-12-23 18:00"
+    in-out property <string> folder;
+    in property <bool> busy;
+    in property <string> msg;
+    in property <int> msg-tone; // 0 ok, 2 problem, 3 plain
+    in property <[BackRow]> rows;
+    /// How many of them do something
+    in property <int> works;
+    in-out property <bool> asking;
+    in property <string> ask-text;
+    callback pick(int);
+    callback look();
+    callback go();
+    callback stop();
+    callback close-window();
+
+    VerticalLayout {
+        padding: 18px;
+        spacing: 12px;
+        VerticalLayout {
+            spacing: 2px;
+            Text {
+                text: @tr("Back in time");
+                font-size: 18px;
+                font-weight: 700;
+            }
+            Text {
+                text: root.account;
+                color: Theme.subtle-text;
+                overflow: elide;
+            }
+        }
+        Hint {
+            text: @tr("Takes your files back to how they were at a time you pick. Nothing is lost: the versions of today are kept, and files that are newer move into a folder of their own.");
+        }
+        Card {
+            VerticalLayout {
+                padding: 14px;
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: @tr("Go back to");
+                        width: 130px;
+                        vertical-alignment: center;
+                    }
+                    ComboBox {
+                        accessible-label: @tr("Go back to");
+                        model: [@tr("An hour ago"), @tr("Yesterday"), @tr("3 days ago"), @tr("A week ago"), @tr("A month ago")];
+                        current-index: 1;
+                        enabled: !root.busy;
+                        selected => {
+                            root.pick(self.current-index);
+                        }
+                    }
+                    LineEdit {
+                        accessible-label: @tr("Date and time");
+                        text <=> root.when;
+                        placeholder-text: "2026-12-23 18:00";
+                        enabled: !root.busy;
+                        horizontal-stretch: 1;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: @tr("Only this folder");
+                        width: 130px;
+                        vertical-alignment: center;
+                    }
+                    LineEdit {
+                        accessible-label: @tr("Only this folder");
+                        text <=> root.folder;
+                        placeholder-text: @tr("Empty: everything");
+                        enabled: !root.busy;
+                        horizontal-stretch: 1;
+                    }
+                }
+            }
+        }
+        Card {
+            vertical-stretch: 1;
+            ListView {
+                for r in root.rows: Rectangle {
+                    height: 34px;
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        spacing: 10px;
+                        Text {
+                            text: r.what;
+                            width: 190px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            color: r.trouble ? Theme.problem : Theme.subtle-text;
+                        }
+                        Text {
+                            text: r.path;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                        }
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            if root.busy: Spinner {
+                indeterminate: true;
+                width: 20px;
+                height: 20px;
+            }
+            Text {
+                text: root.msg;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+                color: root.msg-tone == 0 ? Theme.ok : root.msg-tone == 2 ? Theme.problem : Theme.subtle-text;
+            }
+            if root.busy: Button {
+                text: @tr("Stop");
+                clicked => {
+                    root.stop();
+                }
+            }
+            if !root.busy: Button {
+                text: @tr("Show what changes");
+                primary: root.works == 0;
+                clicked => {
+                    root.look();
+                }
+            }
+            if !root.busy && root.works > 0: Button {
+                text: @tr("Go back…");
+                primary: true;
+                clicked => {
+                    root.asking = true;
+                }
+            }
+            Button {
+                text: @tr("Close");
+                enabled: !root.busy;
+                clicked => {
+                    root.close-window();
+                }
+            }
+        }
+    }
+
+    if root.asking: Overlay {
+        width: root.width;
+        height: root.height;
+        Card {
+            width: min(440px, root.width - 40px);
+            height: ask-layout.preferred-height;
+            background: Theme.dialog;
+            border-radius: 14px;
+            drop-shadow-blur: 30px;
+            drop-shadow-offset-y: 8px;
+            drop-shadow-color: #00000059;
+            ask-layout := VerticalLayout {
+                padding: 20px;
+                spacing: 10px;
+                Heading {
+                    text: @tr("Go back in time?");
+                    font-size: 16px;
+                }
+                Text {
+                    text: root.ask-text;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: end;
+                    Button {
+                        text: @tr("Cancel");
+                        clicked => {
+                            root.asking = false;
+                        }
+                    }
+                    Button {
+                        text: @tr("Go back");
+                        primary: true;
+                        clicked => {
+                            root.asking = false;
+                            root.go();
                         }
                     }
                 }
