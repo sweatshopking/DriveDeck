@@ -38,6 +38,7 @@ fn no<T: std::fmt::Debug>(r: Result<T, No>) -> u16 {
 #[ignore]
 fn files_come_go_and_come_back() {
     let (a, d) = at();
+    assert!(a.find(&["999999999".into()]).unwrap().is_empty());
     let can = a.can().unwrap();
     assert!(can.bin && can.versions && can.links, "{can:?}");
     let top = fresh(&a, "files");
@@ -132,6 +133,7 @@ fn a_big_file_goes_up_in_pieces_and_never_over_another() {
     assert_eq!(e.size, bytes.len() as u64);
     assert!(heard.len() > 3 && heard.is_sorted(), "{heard:?}");
     assert_eq!(heard.last(), Some(&e.size));
+    assert_eq!(e.sha1.as_deref().map(str::len), Some(40));
     let when = std::fs::metadata(&f).unwrap().modified().unwrap();
     let when = when.duration_since(std::time::UNIX_EPOCH).unwrap();
     assert!((e.modified - when.as_secs() as i64).abs() <= 1);
@@ -227,7 +229,13 @@ fn signing_in_and_out_as_people_do() {
         assert_eq!(same, a);
         println!("{:?}", same.can().unwrap());
         same.one("").unwrap();
-        assert!(same.sign_out());
+        // the other app still wants it: it stays, for both
+        same.used_by("photos", true);
+        same.used_by("drivedeck", true);
+        assert!(!same.sign_out("photos"));
+        nc::account(&a.id()).unwrap().one("").unwrap();
+        assert!(same.sign_out("drivedeck"));
+        assert!(!same.folder().exists());
         assert!(nc::account(&a.id()).is_none());
         assert_eq!(no(same.one("")), 401, "its password is gone there too");
     }
