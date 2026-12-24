@@ -1353,7 +1353,11 @@ pub fn write_managed_unit(unit: &str, name: &str, confdir: &Path) -> std::io::Re
          \n\
          [Install]\n\
          WantedBy=default.target\n",
-        if first.is_empty() { "OneDrive" } else { "Nextcloud" },
+        if first.is_empty() {
+            "OneDrive"
+        } else {
+            "Nextcloud"
+        },
         unit_text(name),
         condition_line(&client),
         drive_guard_lines(confdir, previous_guard.as_deref()),
@@ -1843,8 +1847,14 @@ impl AccountInfo {
     }
     /// How its server is asked. (Read each time: DriveDeck Photos may have signed it in again.)
     pub fn nextcloud(&self) -> Result<Nextcloud, String> {
-        nextcloud_account(&self.confdir)
-            .ok_or_else(|| drivedeck_core::nextcloud::words(401))
+        nextcloud_account(&self.confdir).ok_or_else(|| drivedeck_core::nextcloud::words(401))
+    }
+    /// Takes the sign-in to its Nextcloud off this computer, unless DriveDeck Photos needs it: then it's only
+    /// not synced any more.
+    pub fn forget_sign_in(&self) {
+        if let Some(a) = nextcloud_account(&self.confdir) {
+            a.sign_out(APP_ID);
+        }
     }
     pub fn kind_label(&self) -> &'static str {
         match self.kind.as_str() {
@@ -2290,9 +2300,13 @@ pub(crate) fn discover_with_states_and_units(
             AccountInfo {
                 name,
                 sync_dir: cfg.sync_dir(),
-                signed_in: confdir
-                    .join(if cloud { "account.json" } else { "refresh_token" })
-                    .exists(),
+                signed_in: if cloud {
+                    // (signed out here, DriveDeck Photos may still use it)
+                    confdir.join("account.json").exists()
+                        && confdir.join(format!("used-by-{APP_ID}")).exists()
+                } else {
+                    confdir.join("refresh_token").exists()
+                },
                 confdir,
                 unit,
                 managed,
@@ -3110,7 +3124,9 @@ pub fn icon_theme_path() -> Option<PathBuf> {
 /// Falls back to a plain tail on systems whose journalctl lacks --grep.
 pub fn journal_status_lines(unit: &str) -> Vec<String> {
     // (the network lines too: "can't reach Microsoft" and "reached it again", issue #5)
-    let pattern = &for_both("Reading configuration file: |Starting a sync|Sync with Microsoft OneDrive is complete|ERROR|Error Message:|Unable to |--resync|--reauth|requires authentication|re-authenticate|re-authorise|invalid_grant|Cannot connect to the Microsoft OneDrive Service|not reachable at this time|Successfully reached the Microsoft OneDrive Service|signal.s. from WebSocket handler");
+    let pattern = &for_both(
+        "Reading configuration file: |Starting a sync|Sync with Microsoft OneDrive is complete|ERROR|Error Message:|Unable to |--resync|--reauth|requires authentication|re-authenticate|re-authorise|invalid_grant|Cannot connect to the Microsoft OneDrive Service|not reachable at this time|Successfully reached the Microsoft OneDrive Service|signal.s. from WebSocket handler",
+    );
     let out = Command::new("journalctl")
         .args([
             "--user",

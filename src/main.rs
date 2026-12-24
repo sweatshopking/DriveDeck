@@ -30,6 +30,7 @@ mod popup;
 mod rename;
 mod runner;
 mod scale;
+mod service;
 mod share;
 #[cfg(feature = "test-driver")]
 mod testdrive;

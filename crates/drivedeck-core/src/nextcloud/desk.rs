@@ -1,0 +1,495 @@
+//! What DriveDeck shows and does with files on a Nextcloud besides syncing them: how full it is, its folders, search,
+//! sharing, and earlier versions. Told in the same words as OneDrive's (`graph`), so that an app needs only one way to
+//! show either.
+
+use super::*;
+use crate::graph::{Access, Folder, Hit, LinkScope, Quota, Version};
+
+const SHARES: &str = "apps/files_sharing/api/v1/shares";
+/// What a share may allow, added up.
+const LOOK: u64 = 1;
+const CHANGE: u64 = 2;
+const EDIT_FOLDER: u64 = 1 | 2 | 4 | 8;
+
+/// Unix seconds, as "2026-12-24T03:04:05Z".
+pub fn rfc3339(t: i64) -> String {
+    let (days, s) = (t.div_euclid(86_400), t.rem_euclid(86_400));
+    // (counted in years from March, as in `http_date`)
+    let z = days + 719_468;
+    let (era, doe) = (z.div_euclid(146_097), z.rem_euclid(146_097));
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let (day, month) = (
+        doy - (153 * mp + 2) / 5 + 1,
+        if mp < 10 { mp + 3 } else { mp - 9 },
+    );
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z",
+        s / 3600,
+        s / 60 % 60,
+        s % 60
+    )
+}
+
+fn id_of(v: &Value) -> Option<String> {
+    let text = v.as_str().map(String::from);
+    text.or(v.as_u64().map(|n| n.to_string()))
+        .filter(|i| !i.is_empty())
+}
+
+fn rooted(path: &str) -> String {
+    format!("/{}", path.trim_matches('/'))
+}
+
+/// Someone (or something) a share is with, from the server's word for what it is.
+fn who(s: &Value) -> String {
+    let name = s["share_with_displayname"]
+        .as_str()
+        .or(s["share_with"].as_str())
+        .filter(|n| !n.is_empty())
+        .map(String::from)
+        .unwrap_or_else(|| tr!("Someone"));
+    match s["share_type"].as_u64() {
+        Some(3) if s["share_with"].as_str().is_some_and(|p| !p.is_empty()) => {
+            tr!("Anyone with the link and its password")
+        }
+        Some(3) => tr!("Anyone with the link"),
+        Some(1) => tr!("{} (group)", name),
+        Some(7) => tr!("{} (team)", name),
+        Some(10) => tr!("{} (conversation)", name),
+        _ => name,
+    }
+}
+
+fn access_from(s: &Value, inherited: bool) -> Option<Access> {
+    Some(Access {
+        id: id_of(&s["id"])?,
+        who: who(s),
+        can_edit: s["permissions"].as_u64().unwrap_or(LOOK) & (2 | 4 | 8) != 0,
+        // ("2027-01-31 00:00:00": the day it ends)
+        expires: s["expiration"]
+            .as_str()
+            .map(|t| format!("{}Z", t.trim().replacen(' ', "T", 1))),
+        inherited,
+    })
+}
+
+fn listed(v: Value) -> Vec<Value> {
+    match v {
+        Value::Array(a) => a,
+        _ => Vec::new(),
+    }
+}
+
+/// Which kind of share it's found under (0 someone on this server, 4 an e-mail address, 6 someone on another
+/// server), and what it's called there.
+fn found_exactly(v: &Value, typed: &str) -> Option<(u64, String)> {
+    ["users", "emails", "remotes"].iter().find_map(|of| {
+        v["exact"][of].as_array()?.iter().find_map(|p| {
+            let to = p["value"]["shareWith"].as_str()?;
+            let kind = p["value"]["shareType"].as_u64()?;
+            // (an address that someone here has is theirs, whatever they're called)
+            (kind == 0 || to.eq_ignore_ascii_case(typed)).then(|| (kind, to.to_string()))
+        })
+    })
+}
+
+impl Account {
+    /// Where its files are in a browser.
+    pub fn home_page(&self) -> String {
+        format!("{}/index.php/apps/files/", self.server)
+    }
+
+    pub fn quota(&self) -> Got<Quota> {
+        let what = format!(
+            r#"<?xml version="1.0"?><d:propfind {SPACES}><d:prop><d:quota-available-bytes/><d:quota-used-bytes/></d:prop></d:propfind>"#
+        );
+        let (mut used, mut left) = (0, None);
+        self.list_at("PROPFIND", &self.at(""), "0", &what, &mut |(_, s)| {
+            let number = |k: &str| s.get(k).and_then(|n| n.trim().parse::<i64>().ok());
+            used = number("quota-used-bytes")
+                .and_then(|n| u64::try_from(n).ok())
+                .unwrap_or(0);
+            // (below 0: there's no limit, or it isn't known)
+            left = number("quota-available-bytes").and_then(|n| u64::try_from(n).ok());
+        })?;
+        Ok(Quota {
+            used,
+            total: left.map_or(0, |l| used + l),
+            owner: format!("{} ({})", self.name, self.host()),
+        })
+    }
+
+    /// The folders right in one ("" for the top), with what they hold. Encrypted ones are left out: nothing here can
+    /// read them.
+    pub fn folders(&self, path: &str) -> Got<Vec<(Folder, Kind)>> {
+        let what = format!(
+            r#"<?xml version="1.0"?><d:propfind {SPACES}><d:prop><d:resourcetype/><oc:size/><nc:contained-folder-count/><nc:is-encrypted/><nc:mount-type/></d:prop></d:propfind>"#
+        );
+        let (mut out, mut first) = (Vec::new(), true);
+        self.list_at("PROPFIND", &self.at(path), "1", &what, &mut |(href, s)| {
+            if std::mem::take(&mut first) || !s.contains_key("resourcetype/collection") {
+                return;
+            }
+            let text = |k: &str| s.get(k).map_or("", |t| t.trim());
+            if matches!(text("is-encrypted"), "1" | "true") {
+                return;
+            }
+            let name = decoded(href.trim().trim_end_matches('/'));
+            let name = name.rsplit('/').next().unwrap_or_default().to_string();
+            if name.is_empty() || name == "." || name == ".." {
+                return;
+            }
+            let inside = text("contained-folder-count").parse::<u64>();
+            out.push((
+                Folder {
+                    name,
+                    has_children: inside.map_or(true, |n| n > 0),
+                    size: text("size").parse().ok(),
+                },
+                kind_of(text("mount-type")),
+            ));
+        })?;
+        out.sort_by_key(|(f, _)| f.name.to_lowercase());
+        Ok(out)
+    }
+
+    /// What one folder holds, all in all.
+    pub fn folder_size(&self, path: &str) -> Got<u64> {
+        let what = format!(
+            r#"<?xml version="1.0"?><d:propfind {SPACES}><d:prop><d:resourcetype/><oc:size/></d:prop></d:propfind>"#
+        );
+        let mut size = None;
+        self.list_at("PROPFIND", &self.at(path), "0", &what, &mut |(_, s)| {
+            if s.contains_key("resourcetype/collection") {
+                size = s.get("size").and_then(|n| n.trim().parse().ok());
+            }
+        })?;
+        size.ok_or_else(strange)
+    }
+
+    /// Files and folders with all of these words in their name, the newest first.
+    pub fn search(&self, query: &str, most: usize) -> Got<Vec<Hit>> {
+        let each: String = query
+            .split_whitespace()
+            .map(|w| {
+                // (in the server's search these two stand for other letters)
+                let w: String = w.chars().filter(|c| !matches!(c, '%' | '\\')).collect();
+                format!(
+                    "<d:like><d:prop><d:displayname/></d:prop><d:literal>%{}%</d:literal></d:like>",
+                    xml(&w)
+                )
+            })
+            .collect();
+        if each.is_empty() {
+            return Ok(Vec::new());
+        }
+        let each = match query.split_whitespace().count() {
+            1 => each,
+            _ => format!("<d:and>{each}</d:and>"),
+        };
+        let what = format!(
+            r#"<?xml version="1.0"?><d:searchrequest {SPACES}><d:basicsearch><d:select><d:prop><oc:fileid/><d:resourcetype/></d:prop></d:select><d:from><d:scope><d:href>/files/{}</d:href><d:depth>infinity</d:depth></d:scope></d:from><d:where>{each}</d:where><d:orderby><d:order><d:prop><d:getlastmodified/></d:prop><d:descending/></d:order></d:orderby><d:limit><d:nresults>{most}</d:nresults></d:limit></d:basicsearch></d:searchrequest>"#,
+            xml(&enc(&self.user))
+        );
+        let url = format!("{}/remote.php/dav/", self.server);
+        let mut out = Vec::new();
+        self.list_at("SEARCH", &url, "infinity", &what, &mut |(href, s)| {
+            let (Some(id), Some(path)) = (s.get("fileid"), path_in(&href, &self.user)) else {
+                return;
+            };
+            let (parent, name) = path.rsplit_once('/').unwrap_or(("", &path));
+            out.push(Hit {
+                name: name.to_string(),
+                web_url: self.page_of(id.trim()),
+                folder: s.contains_key("resourcetype/collection"),
+                parent: Some(parent.to_string()),
+                path,
+            });
+        })?;
+        Ok(out)
+    }
+
+    // ---- sharing ----
+
+    /// A link for anyone who has it: to look, or to change what's there as well. One that's there already is told again,
+    /// so that asking twice doesn't leave two.
+    pub fn shared_link(&self, path: &str, edit: bool) -> Got<(String, LinkScope)> {
+        let folder = self.one(path)?.folder;
+        let may = match (edit, folder) {
+            (false, _) => LOOK,
+            (true, false) => LOOK | CHANGE,
+            (true, true) => EDIT_FOLDER,
+        };
+        // (16: to share it on, which some servers add by themselves)
+        let as_asked = |s: &Value| s["permissions"].as_u64().map(|m| m & !16) == Some(may);
+        let plain = |s: &Value| {
+            let none = |k: &str| s[k].as_str().is_none_or(str::is_empty);
+            s["share_type"].as_u64() == Some(3)
+                && none("share_with")
+                && none("password")
+                && none("expiration")
+        };
+        let there = self.shares_of(path)?;
+        let there = there.into_iter().find(|s| plain(s) && as_asked(s));
+        let (made, s) = match there {
+            Some(s) => (false, s),
+            None => {
+                let (path, may) = (rooted(path), may.to_string());
+                let form = [
+                    ("path", path.as_str()),
+                    ("shareType", "3"),
+                    ("permissions", may.as_str()),
+                ];
+                (true, self.ocs(Method::POST, SHARES, &form)?)
+            }
+        };
+        // (never one that lets people do more than was said to the person)
+        if made && !edit && s["permissions"].as_u64().unwrap_or(LOOK) & (2 | 4 | 8) != 0 {
+            if let Some(id) = id_of(&s["id"]) {
+                let _ = self.unshare(&id);
+            }
+            return Err(No {
+                status: 1,
+                wait: None,
+                words: tr!("The server would have let people change it, so no link was made."),
+            });
+        }
+        let url = s["url"].as_str().ok_or_else(strange)?;
+        if !(url.starts_with("https://") || url.starts_with("http://")) {
+            return Err(strange());
+        }
+        Ok((
+            kept_private(url.to_string(), &self.server),
+            LinkScope::Anyone,
+        ))
+    }
+
+    fn shares_of(&self, path: &str) -> Got<Vec<Value>> {
+        let of = format!("{SHARES}?reshares=true&path={}", enc(&rooted(path)));
+        self.ocs(Method::GET, &of, &[]).map(listed)
+    }
+
+    /// Everyone and every link that can open it, and what comes from a folder above.
+    pub fn access(&self, path: &str) -> Got<Vec<Access>> {
+        let own = self.shares_of(path)?;
+        let of = format!("{SHARES}/inherited?path={}", enc(&rooted(path)));
+        let above = match self.ocs(Method::GET, &of, &[]) {
+            Ok(v) => listed(v),
+            // (something shared with this account has its folders above in another one)
+            Err(e) if matches!(e.status, 403 | 404) => Vec::new(),
+            Err(e) => return Err(e),
+        };
+        let mut out: Vec<Access> = own.iter().filter_map(|s| access_from(s, false)).collect();
+        for a in above.iter().filter_map(|s| access_from(s, true)) {
+            if !out.iter().any(|o| o.id == a.id) {
+                out.push(a);
+            }
+        }
+        Ok(out)
+    }
+
+    /// Ends one share (`Access::id`).
+    pub fn unshare(&self, id: &str) -> Got<()> {
+        let what = format!("{SHARES}/{}", enc(id));
+        self.ocs(Method::DELETE, &what, &[]).map(|_| ())
+    }
+
+    /// Shares it with one person: by name or address with someone on the server, or by e-mail with anyone else, where the
+    /// server sends mail.
+    pub fn share_with(&self, path: &str, typed: &str, edit: bool, message: &str) -> Got<()> {
+        let folder = self.one(path)?.folder;
+        let look = format!(
+            "apps/files_sharing/api/v1/sharees?itemType={}&perPage=20&lookup=false&search={}",
+            if folder { "folder" } else { "file" },
+            enc(typed)
+        );
+        let found = found_exactly(&self.ocs(Method::GET, &look, &[])?, typed);
+        let (kind, to) = match found {
+            Some(f) => f,
+            None if typed.contains('@') => (4, typed.to_string()),
+            None => {
+                return Err(No {
+                    status: 404,
+                    wait: None,
+                    words: tr!("Nobody on the server is called \"{}\".", typed),
+                });
+            }
+        };
+        let may = match (edit, folder) {
+            (false, _) => LOOK,
+            (true, false) => LOOK | CHANGE,
+            (true, true) => EDIT_FOLDER,
+        };
+        let (path, kind, may) = (rooted(path), kind.to_string(), may.to_string());
+        let mut form = vec![
+            ("path", path.as_str()),
+            ("shareType", kind.as_str()),
+            ("shareWith", to.as_str()),
+            ("permissions", may.as_str()),
+            ("sendMail", "true"),
+        ];
+        let message: String = message.trim().chars().take(1000).collect();
+        if !message.is_empty() {
+            form.push(("note", message.as_str()));
+        }
+        self.ocs(Method::POST, SHARES, &form).map(|_| ())
+    }
+
+    // ---- earlier versions ----
+
+    fn versions_at(&self, id: &str) -> String {
+        format!(
+            "{}/remote.php/dav/versions/{}/versions/{}",
+            self.server,
+            enc(&self.user),
+            enc(id)
+        )
+    }
+
+    /// What the server kept of a file, the newest first, but before them all the file as it is now (which is an older
+    /// one when that was brought back).
+    pub fn versions(&self, path: &str) -> Got<Vec<Version>> {
+        let now = self.one(path)?;
+        let mut all = self.versions_of(&now.id)?;
+        let listed = all.iter().position(|(t, _)| *t == now.modified);
+        let present = match listed {
+            Some(i) => all.remove(i),
+            None => (
+                now.modified,
+                Version {
+                    id: now.modified.to_string(),
+                    modified: rfc3339(now.modified),
+                    size: now.size,
+                    by: String::new(),
+                },
+            ),
+        };
+        all.insert(0, present);
+        Ok(all.into_iter().map(|(_, v)| v).collect())
+    }
+
+    /// Those of a file by its id, the newest first, with the date each file had (which is all a version is known by).
+    pub fn versions_of(&self, id: &str) -> Got<Vec<(i64, Version)>> {
+        let what = format!(
+            r#"<?xml version="1.0"?><d:propfind {SPACES}><d:prop><d:getlastmodified/><d:getcontentlength/><nc:version-author/></d:prop></d:propfind>"#
+        );
+        let (mut out, mut first) = (Vec::new(), true);
+        let url = self.versions_at(id);
+        self.list_at("PROPFIND", &url, "1", &what, &mut |(href, s)| {
+            if std::mem::take(&mut first) {
+                return;
+            }
+            let id = decoded(href.trim().trim_end_matches('/'));
+            let id = id.rsplit('/').next().unwrap_or_default().to_string();
+            let text = |k: &str| s.get(k).map_or("", |t| t.trim());
+            let Some(t) = id.parse().ok().or(http_date(text("getlastmodified"))) else {
+                return;
+            };
+            let by = text("version-author");
+            out.push((
+                t,
+                Version {
+                    id,
+                    modified: rfc3339(t),
+                    size: text("getcontentlength").parse().unwrap_or(0),
+                    by: if by == self.user { &self.name } else { by }.to_string(),
+                },
+            ));
+        })?;
+        out.sort_by_key(|(t, _)| std::cmp::Reverse(*t));
+        Ok(out)
+    }
+
+    /// Saves an earlier version as `dest`. One that's there already is the same.
+    pub fn save_version(&self, path: &str, version: &str, dest: &Path) -> Got<()> {
+        let failed = |e: std::io::Error| No {
+            status: 1,
+            wait: None,
+            words: tr!("Couldn't save it: {}", e),
+        };
+        if std::fs::symlink_metadata(dest).is_ok_and(|m| m.is_file()) {
+            return Ok(());
+        }
+        let now = self.one(path)?;
+        let url = match version.parse() == Ok(now.modified) {
+            // (it may not be listed, and it's the file itself)
+            true => self.at(path),
+            false => format!("{}/{}", self.versions_at(&now.id), enc(version)),
+        };
+        let mut part = dest.as_os_str().to_owned();
+        part.push(format!(".{}.tmp", std::process::id()));
+        let part = PathBuf::from(part);
+        let _ = std::fs::remove_file(&part);
+        self.save_at(&url, &part, &mut |_| true)?;
+        let placed = match crate::core::rename_noreplace(&part, dest) {
+            // (asked for twice at once)
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
+            r => r,
+        };
+        let _ = std::fs::remove_file(&part);
+        placed.map_err(failed)
+    }
+
+    /// Makes a version the file again. As it is now, it becomes a version itself.
+    pub fn restore_version(&self, id: &str, version: &str) -> Got<()> {
+        let to = format!(
+            "{}/remote.php/dav/versions/{}/restore/target",
+            self.server,
+            enc(&self.user)
+        );
+        let ask = self
+            .dav(
+                "MOVE",
+                &format!("{}/{}", self.versions_at(id), enc(version)),
+            )?
+            .header("Destination", to);
+        send(ask, &[]).map(|_| ())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dates() {
+        assert_eq!(rfc3339(0), "1970-01-01T00:00:00Z");
+        assert_eq!(rfc3339(1_700_000_000), "2023-11-14T22:13:20Z");
+        assert_eq!(rfc3339(951_782_400), "2000-02-29T00:00:00Z");
+        assert_eq!(rfc3339(-86_400), "1969-12-31T00:00:00Z");
+    }
+
+    #[test]
+    fn whose_share_it_is() {
+        let v = json!({"exact": {
+            "users": [{"value": {"shareType": 0, "shareWith": "ben"}}],
+            "emails": [{"value": {"shareType": 4, "shareWith": "ben@example.com"}}],
+        }});
+        assert_eq!(
+            found_exactly(&v, "ben@example.com"),
+            Some((0, "ben".into()))
+        );
+        let v = json!({"exact": {"users": [], "remotes": [{"value": {"shareType": 6, "shareWith": "x@other.example"}}]}});
+        assert_eq!(found_exactly(&v, "y@other.example"), None);
+        assert_eq!(
+            found_exactly(&v, "X@other.example"),
+            Some((6, "x@other.example".into()))
+        );
+    }
+
+    #[test]
+    fn who_can_open_it() {
+        let link = json!({"id": "4", "share_type": 3, "permissions": 17, "expiration": "2027-01-31 00:00:00"});
+        let a = access_from(&link, false).unwrap();
+        assert_eq!(
+            (a.id.as_str(), a.can_edit, a.expires.as_deref()),
+            ("4", false, Some("2027-01-31T00:00:00Z"))
+        );
+        let group = json!({"id": 5, "share_type": 1, "permissions": 15, "share_with_displayname": "Friends"});
+        let a = access_from(&group, true).unwrap();
+        assert!(a.can_edit && a.inherited && a.who.starts_with("Friends"));
+    }
+}

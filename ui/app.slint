@@ -894,6 +894,10 @@ export component AppWindow inherits Window {
 
     // ---------------- sign-in dialog
     in property <bool> si-visible;
+    in property <string> si-title;
+    // a question before it goes on (an address that isn't private, a certificate nobody vouches for)
+    in property <bool> si-ask;
+    callback si-go-on();
     in property <string> si-text;
     in property <bool> si-need-paste;
     in property <bool> si-has-url;
@@ -1010,6 +1014,10 @@ export component AppWindow inherits Window {
     in-out property <string> add-folder;
     in-out property <int> add-cloud;
     in-out property <string> add-tenant;
+    // the address of a Nextcloud server, or an account of one that DriveDeck Photos uses already (0: another)
+    in-out property <string> add-server;
+    in property <[string]> add-known;
+    in-out property <int> add-known-index;
     in property <string> add-msg;
     in property <bool> add-busy;
     in property <[string]> add-from;
@@ -2581,7 +2589,7 @@ export component AppWindow inherits Window {
                     spacing: 12px;
                     alignment: start;
                     Title {
-                        text: root.accounts.length == 0 ? @tr("Welcome — let's add your OneDrive") : @tr("Add an account");
+                        text: root.accounts.length == 0 ? @tr("Welcome — let's add your files") : @tr("Add an account");
                     }
                     if root.add-mode == 0: VerticalLayout {
                         spacing: 12px;
@@ -2605,9 +2613,58 @@ export component AppWindow inherits Window {
                                 root.add-choose(2);
                             }
                         }
+                        ChoiceCard {
+                            title: @tr("Nextcloud");
+                            detail: @tr("Your own server, or one of a company, a school, or a provider.");
+                            height: 86px;
+                            clicked => {
+                                root.add-choose(3);
+                            }
+                        }
                     }
-                    if root.add-mode == 1 || root.add-mode == 2: VerticalLayout {
+                    if root.add-mode != 0: VerticalLayout {
                         spacing: 10px;
+                        if root.add-mode == 3: Card {
+                            VerticalLayout {
+                                padding: 14px;
+                                spacing: 8px;
+                                Heading {
+                                    text: @tr("Your server");
+                                }
+                                if root.add-known.length > 1: HorizontalLayout {
+                                    spacing: 8px;
+                                    Text {
+                                        text: @tr("Account");
+                                        width: 150px;
+                                        vertical-alignment: center;
+                                    }
+                                    ComboBox {
+                                        accessible-label: @tr("Account");
+                                        model: root.add-known;
+                                        current-index <=> root.add-known-index;
+                                    }
+                                }
+                                if root.add-known.length <= 1 || root.add-known-index == 0: HorizontalLayout {
+                                    spacing: 8px;
+                                    Text {
+                                        text: @tr("Address");
+                                        width: 150px;
+                                        vertical-alignment: center;
+                                    }
+                                    LineEdit {
+                                        accessible-label: @tr("Address of the server");
+                                        text <=> root.add-server;
+                                        placeholder-text: "cloud.example.com";
+                                        accepted => {
+                                            root.add-create();
+                                        }
+                                    }
+                                }
+                                Hint {
+                                    text: @tr("The address you open your files at in a browser. You sign in on the server's own page.");
+                                }
+                            }
+                        }
                         if root.add-mode == 2: Card {
                             VerticalLayout {
                                 padding: 14px;
@@ -2803,7 +2860,7 @@ export component AppWindow inherits Window {
                                 }
                             }
                             Button {
-                                text: root.add-mode == 2 ? @tr("Add library") : @tr("Continue and sign in…");
+                                text: root.add-mode == 2 ? @tr("Add library") : root.add-mode == 3 && root.add-known.length > 1 && root.add-known-index > 0 ? @tr("Add account") : @tr("Continue and sign in…");
                                 primary: true;
                                 enabled: !root.add-busy;
                                 clicked => {
@@ -3360,7 +3417,7 @@ export component AppWindow inherits Window {
                 padding: 20px;
                 spacing: 10px;
                 Heading {
-                    text: @tr("Sign in to Microsoft");
+                    text: root.si-title;
                     font-size: 16px;
                 }
                 Text {
@@ -3388,6 +3445,12 @@ export component AppWindow inherits Window {
                         text: @tr("Open sign-in page again");
                         clicked => {
                             root.si-open-url();
+                        }
+                    }
+                    if root.si-ask: Button {
+                        text: @tr("Connect anyway");
+                        clicked => {
+                            root.si-go-on();
                         }
                     }
                     if root.si-need-paste: Button {

@@ -9,6 +9,7 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::core::{self, AccountInfo};
 use crate::graph::{self, Version};
+use crate::service::Online;
 use crate::ui::{AccessRow, FileWindow, Theme, VersionRow};
 
 const VERSION_CACHE_FILES: usize = 50;
@@ -247,10 +248,10 @@ pub fn run(mode: Mode, path: &Path) {
     ui.set_is_work(acc.kind != "personal");
     // an account the settings window hasn't looked at yet has no kind: ask Microsoft
     if mode == Mode::Share && acc.kind.is_empty() {
-        let confdir = acc.confdir.clone();
+        let acc2 = acc.clone();
         bg(
             &ui.as_weak(),
-            move || graph::token(&confdir).and_then(|t| graph::account_kind(&t)),
+            move || Online::of(&acc2)?.kind(),
             |ui, kind| {
                 if let Ok(kind) = kind {
                     ui.set_is_work(kind != "personal");
@@ -301,10 +302,7 @@ fn load_access(weak: &slint::Weak<FileWindow>, acc: &AccountInfo, rel: &str) {
     let (acc, rel) = (acc.clone(), rel.to_string());
     bg(
         weak,
-        move || {
-            graph::token(&acc.confdir)
-                .and_then(|t| graph::access(&t, acc.drive_id.as_deref(), &rel))
-        },
+        move || Online::of(&acc)?.access(&rel),
         |ui, r| {
             ui.set_busy(false);
             match r {
@@ -342,10 +340,7 @@ fn access(ui: &FileWindow, weak: &slint::Weak<FileWindow>, acc: AccountInfo, rel
         let (weak2, acc3, rel3) = (weak.clone(), acc.clone(), rel.clone());
         bg(
             &weak,
-            move || {
-                graph::token(&acc2.confdir)
-                    .and_then(|t| graph::remove_access(&t, acc2.drive_id.as_deref(), &rel2, &a.id))
-            },
+            move || Online::of(&acc2)?.remove_access(&rel2, &a.id),
             move |ui, r| {
                 ui.set_busy(false);
                 match r {
@@ -370,10 +365,7 @@ fn load_versions(weak: &slint::Weak<FileWindow>, acc: &AccountInfo, rel: &str) {
     let (acc, rel) = (acc.clone(), rel.to_string());
     bg(
         weak,
-        move || {
-            graph::token(&acc.confdir)
-                .and_then(|t| graph::versions(&t, acc.drive_id.as_deref(), &rel))
-        },
+        move || Online::of(&acc)?.versions(&rel),
         |ui, r| {
             ui.set_busy(false);
             match r {
@@ -452,8 +444,7 @@ fn versions(
                         let _ =
                             trim_version_cache(d, &dest, VERSION_CACHE_FILES, VERSION_CACHE_BYTES);
                     }
-                    let t = graph::token(&acc.confdir)?;
-                    graph::download_version(&t, acc.drive_id.as_deref(), &rel, &v.id, &dest)?;
+                    Online::of(&acc)?.download_version(&rel, &v.id, &dest)?;
                     if let Some(d) = dest.parent() {
                         let _ =
                             trim_version_cache(d, &dest, VERSION_CACHE_FILES, VERSION_CACHE_BYTES);
@@ -486,8 +477,7 @@ fn versions(
             bg(
                 &weak,
                 move || {
-                    let t = graph::token(&acc.confdir)?;
-                    graph::restore_version(&t, acc.drive_id.as_deref(), &rel, &v.id)
+                    Online::of(&acc)?.restore_version(&rel, &v.id)
                 },
                 move |ui, r| {
                     ui.set_busy(false);
@@ -525,10 +515,7 @@ fn share(ui: &FileWindow, weak: &slint::Weak<FileWindow>, acc: AccountInfo, rel:
         let count = emails.len();
         bg(
             &weak2,
-            move || {
-                let t = graph::token(&acc.confdir)?;
-                graph::invite(&t, acc.drive_id.as_deref(), &rel, &emails, edit, &message)
-            },
+            move || Online::of(&acc)?.invite(&rel, &emails, edit, &message),
             move |ui, r| {
                 ui.set_busy(false);
                 match r {

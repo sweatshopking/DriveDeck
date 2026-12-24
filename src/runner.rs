@@ -20,6 +20,7 @@ use zbus::zvariant::{OwnedValue, Value};
 
 use crate::core::{self, AccountInfo, AppSettings};
 use crate::graph;
+use crate::service::Online;
 
 pub const SERVICE: &str = "io.github.sweatshopking.DriveDeck.Runner";
 const PATH: &str = "/runner";
@@ -151,6 +152,20 @@ fn decode_id(id: &str) -> (&str, Option<&Path>) {
     }
 }
 
+fn service(info: &AccountInfo) -> &'static str {
+    match info.is_nextcloud() {
+        true => "Nextcloud",
+        false => "OneDrive",
+    }
+}
+
+fn top_of(info: &AccountInfo) -> String {
+    match info.is_nextcloud() {
+        true => crate::tr!("Top of Nextcloud"),
+        false => crate::tr!("Top of OneDrive"),
+    }
+}
+
 fn to_match(info: &AccountInfo, hit: &graph::Hit, rank: usize, query: &str) -> Match {
     let local = (!hit.path.is_empty())
         .then(|| info.sync_dir.join(&hit.path))
@@ -158,12 +173,12 @@ fn to_match(info: &AccountInfo, hit: &graph::Hit, rank: usize, query: &str) -> M
     let subtext = match hit.parent.as_deref() {
         // Microsoft didn't say which folder: just the account
         None => info.name.clone(),
-        Some("") => format!("{} · {}", info.name, crate::tr!("Top of OneDrive")),
+        Some("") => format!("{} · {}", info.name, top_of(info)),
         Some(p) => format!("{} · {p}", info.name),
     };
     let mut props = HashMap::new();
     props.insert("subtext".to_string(), text_value(subtext));
-    props.insert("category".to_string(), text_value("OneDrive"));
+    props.insert("category".to_string(), text_value(service(info)));
     (
         encode_id(&hit.web_url, local.as_deref()),
         hit.name.clone(),
@@ -213,17 +228,17 @@ fn accounts() -> Vec<AccountInfo> {
 }
 
 /// A sign-in token for the account, reused until shortly before it runs out
-fn token_for(info: &AccountInfo) -> Result<graph::Token, String> {
-    static TOKENS: Mutex<Option<HashMap<PathBuf, graph::Token>>> = Mutex::new(None);
+fn online(info: &AccountInfo) -> Result<Online, String> {
+    static TOKENS: Mutex<Option<HashMap<PathBuf, Online>>> = Mutex::new(None);
     {
         let tokens = TOKENS.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(t) = tokens.as_ref().and_then(|m| m.get(&info.confdir))
-            && t.expires > Instant::now() + Duration::from_secs(30)
+            && t.fresh()
         {
             return Ok(t.clone());
         }
     }
-    let t = graph::token(&info.confdir)?;
+    let t = Online::of(info)?;
     TOKENS
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -233,8 +248,7 @@ fn token_for(info: &AccountInfo) -> Result<graph::Token, String> {
 }
 
 fn search_account(info: &AccountInfo, query: &str) -> Result<Vec<graph::Hit>, String> {
-    let t = token_for(info)?;
-    graph::search(&t, info.drive_id.as_deref(), query, PER_ACCOUNT)
+    online(info)?.search(query, PER_ACCOUNT)
 }
 
 // ---------------------------------------------------------------- names on this computer
@@ -371,13 +385,13 @@ fn local_match(info: &AccountInfo, path: &Path, folder: bool, rank: usize) -> Ma
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_default();
     let subtext = if parent.is_empty() {
-        format!("{} · {}", info.name, crate::tr!("Top of OneDrive"))
+        format!("{} · {}", info.name, top_of(info))
     } else {
         format!("{} · {parent}", info.name)
     };
     let mut props = HashMap::new();
     props.insert("subtext".to_string(), text_value(subtext));
-    props.insert("category".to_string(), text_value("OneDrive"));
+    props.insert("category".to_string(), text_value(service(info)));
     (
         encode_id("", Some(path)),
         name.clone(),

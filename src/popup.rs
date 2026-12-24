@@ -791,8 +791,7 @@ fn view_online(info: AccountInfo, page: crate::graph::WebPage) {
     }
     // the lookup outlives the panel: it closes at once, and the process waits for this (finish_pending)
     keep_pending(std::thread::spawn(move || {
-        let url = crate::graph::token(&info.confdir)
-            .and_then(|t| crate::graph::web_page(&t, info.drive_id.as_deref(), page));
+        let url = crate::service::Online::of(&info).and_then(|o| o.page(page));
         match url {
             Ok(u) => core::run_detached("xdg-open", &[&u]),
             Err(e) => crate::share::notify(&crate::tr!("Couldn't open OneDrive online"), &e),

@@ -7,6 +7,7 @@ use std::process::{Command, Stdio};
 
 use crate::core::{self, AppSettings};
 use crate::graph;
+use crate::service::Online;
 
 /// Sends a desktop notification.
 pub fn notify(summary: &str, body: &str) {
@@ -131,8 +132,7 @@ pub fn create_share_link(path: &Path, edit: bool) -> Result<(String, graph::Link
             acc.name
         ));
     }
-    let t = graph::token(&acc.confdir)?;
-    graph::create_link(&t, acc.drive_id.as_deref(), &rel, &acc.kind, edit)
+    Online::of(&acc)?.link(&rel, edit)
 }
 
 pub fn print_share_link(path: &Path, edit: bool) -> i32 {
@@ -149,10 +149,7 @@ pub fn print_share_link(path: &Path, edit: bool) -> i32 {
 }
 
 pub fn view_online(path: &Path) {
-    let result = locate(path).and_then(|(acc, rel)| {
-        let t = graph::token(&acc.confdir)?;
-        graph::item_web_url(&t, acc.drive_id.as_deref(), &rel)
-    });
+    let result = locate(path).and_then(|(acc, rel)| Online::of(&acc)?.item_page(&rel));
     match result {
         Ok(url) => core::run_detached("xdg-open", &[&url]),
         Err(e) => notify(&crate::tr!("Couldn't open it online"), &e),

@@ -1958,10 +1958,7 @@ fn check_storage() {
         if !info.signed_in {
             continue;
         }
-        let Ok(tok) = crate::graph::token(&info.confdir) else {
-            continue;
-        };
-        let Ok(q) = crate::graph::quota(&tok, info.drive_id.as_deref()) else {
+        let Ok(q) = crate::service::Online::of(&info).and_then(|o| o.quota()) else {
             continue;
         };
         let warned = settings.prefs(&info.confdir).quota_warned;

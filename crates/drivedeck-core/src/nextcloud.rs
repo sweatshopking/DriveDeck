@@ -22,6 +22,8 @@ use crate::graph::enc;
 use crate::tr;
 pub use crate::trust::{Shown, Wrong};
 
+mod desk;
+
 type Got<T> = Result<T, No>;
 
 // ---- accounts ----
@@ -1021,6 +1023,15 @@ fn path_in(href: &str, user: &str) -> Option<String> {
     Some(href[start..].trim_end_matches('/').to_string())
 }
 
+fn kind_of(mount: &str) -> Kind {
+    match mount {
+        "shared" => Kind::Shared,
+        "group" => Kind::Team,
+        t if t.starts_with("external") => Kind::External,
+        _ => Kind::Own,
+    }
+}
+
 fn entry(path: String, s: &HashMap<String, String>) -> Option<Entry> {
     let text = |k: &str| s.get(k).map(|t| t.trim().to_string()).unwrap_or_default();
     let id = text("fileid");
@@ -1028,12 +1039,7 @@ fn entry(path: String, s: &HashMap<String, String>) -> Option<Entry> {
         return None;
     }
     let yes = |k: &str| matches!(text(k).as_str(), "1" | "true");
-    let kind = match text("mount-type").as_str() {
-        "shared" => Kind::Shared,
-        "group" => Kind::Team,
-        t if t.starts_with("external") => Kind::External,
-        _ => Kind::Own,
-    };
+    let kind = kind_of(&text("mount-type"));
     let may = text("permissions");
     let etag = text("getetag");
     Some(Entry {
@@ -1525,12 +1531,16 @@ impl Account {
     /// A whole file, into `dest` (a new one). `far` hears how many bytes came; false stops it, and that's
     /// Ok(false). Unless all of it came, nothing is left at `dest`.
     pub fn save(&self, path: &str, dest: &Path, far: &mut dyn FnMut(u64) -> bool) -> Got<bool> {
+        self.save_at(&self.at(path), dest, far)
+    }
+
+    fn save_at(&self, url: &str, dest: &Path, far: &mut dyn FnMut(u64) -> bool) -> Got<bool> {
         let failed = |e: std::io::Error| No {
             status: 1,
             wait: None,
             words: tr!("Couldn't save it: {}", e),
         };
-        let resp = send(self.dav("GET", &self.at(path))?, &[])?;
+        let resp = send(self.dav("GET", url)?, &[])?;
         let packed = resp.headers().contains_key("content-encoding");
         let long: Option<u64> = resp
             .headers()

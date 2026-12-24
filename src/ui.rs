@@ -27,6 +27,10 @@ use crate::localfolders;
 
 slint::include_modules!();
 
+/// Signing in to a Nextcloud server.
+mod cloud;
+use crate::service::Online;
+
 const INTERVALS: [u32; 6] = [300, 600, 900, 1800, 3600, 7200];
 const RATES_MB: [u64; 7] = [0, 1, 2, 5, 10, 25, 50];
 const DEFAULT_SKIP_FILE: &str = "~*|.~*|*.tmp|*.swp|*.partial";
@@ -383,13 +387,6 @@ pub(crate) struct Snapshot {
     pub(crate) moved: Vec<Option<PathBuf>>,
 }
 
-#[derive(Clone)]
-struct CachedToken {
-    access: String,
-    expires: Instant,
-    graph: String,
-}
-
 struct Ctx {
     win: slint::Weak<AppWindow>,
     settings: AppSettings,
@@ -398,11 +395,13 @@ struct Ctx {
     moved: Vec<Option<PathBuf>>,
     current: Option<String>, // config dir of the open account
     tree: Tree,
-    tokens: HashMap<String, CachedToken>,
+    tokens: HashMap<String, Online>,
     activity: Vec<String>,
     libraries: Vec<graph::Library>,
     signin: Option<SignIn>,
     signin_starting: Option<Arc<AtomicBool>>,
+    /// Signing in to a Nextcloud server, in place of `signin`.
+    cloud: Option<cloud::Asking>,
     preview_starting: Option<Arc<AtomicBool>>,
     preview: Option<Preview>,
     /// What the client's installer has printed so far, while it runs.
@@ -482,11 +481,8 @@ impl Ctx {
             .and_then(|k| self.account(k))
             .cloned()
     }
-    fn token(&self, key: &str) -> Option<CachedToken> {
-        self.tokens
-            .get(key)
-            .filter(|t| t.expires > Instant::now())
-            .cloned()
+    fn token(&self, key: &str) -> Option<Online> {
+        self.tokens.get(key).filter(|t| t.fresh()).cloned()
     }
 }
 
@@ -496,23 +492,8 @@ fn current(ctx: &Shared) -> Option<AccountInfo> {
     ctx.borrow().current_account()
 }
 
-fn token_for(confdir: &Path, cached: Option<CachedToken>) -> Result<CachedToken, String> {
-    if let Some(t) = cached {
-        return Ok(t);
-    }
-    graph::token(confdir).map(|t| CachedToken {
-        access: t.access,
-        expires: t.expires,
-        graph: t.graph,
-    })
-}
-
-fn as_graph(t: &CachedToken) -> graph::Token {
-    graph::Token {
-        access: t.access.clone(),
-        expires: t.expires,
-        graph: t.graph.clone(),
-    }
+fn online(acc: &AccountInfo, cached: Option<Online>) -> Result<Online, String> {
+    cached.map_or_else(|| Online::of(acc), Ok)
 }
 
 fn ss(s: impl AsRef<str>) -> SharedString {
@@ -1091,18 +1072,14 @@ fn load_quota(ctx: &Shared, acc: &AccountInfo) {
     if !acc.signed_in {
         return;
     }
-    let (key, confdir, drive) = (acc.key(), acc.confdir.clone(), acc.drive_id.clone());
+    let (key, acc) = (acc.key(), acc.clone());
     let cached = ctx.borrow().token(&key);
     let needs_kind = acc.kind.is_empty();
     bg(
         move || {
-            let t = token_for(&confdir, cached)?;
-            let q = graph::quota(&as_graph(&t), drive.as_deref())?;
-            let kind = if needs_kind {
-                graph::account_kind(&as_graph(&t)).ok()
-            } else {
-                None
-            };
+            let t = online(&acc, cached)?;
+            let q = t.quota()?;
+            let kind = if needs_kind { t.kind().ok() } else { None };
             Ok::<_, String>((t, q, kind))
         },
         move |ctx, r| {
@@ -2482,8 +2459,7 @@ fn load_folders(ctx: &Shared, acc: &AccountInfo, force: bool) {
 /// Lists what's inside `path`: the online folders (unless it is only on this computer), with the
 /// folders that are only on this computer added.
 fn fetch_children(ctx: &Shared, acc: &AccountInfo, path: String, local_only: bool) {
-    let (key, confdir, drive) = (acc.key(), acc.confdir.clone(), acc.drive_id.clone());
-    let sync_dir = acc.sync_dir.clone();
+    let (key, acc) = (acc.key(), acc.clone());
     let (cached, generation) = {
         let mut c = ctx.borrow_mut();
         if c.tree.loaded_for.as_deref() != Some(key.as_str()) {
@@ -2502,12 +2478,12 @@ fn fetch_children(ctx: &Shared, acc: &AccountInfo, path: String, local_only: boo
                 let (t, online) = if local_only {
                     (cached, Vec::new())
                 } else {
-                    let t = token_for(&confdir, cached)?;
-                    let online = graph::list_folders(&as_graph(&t), drive.as_deref(), &path)?;
+                    let t = online(&acc, cached)?;
+                    let online = t.folders(&path)?;
                     (Some(t), online)
                 };
-                let rules = localfolders::Rules::load(&confdir);
-                let local = localfolders::list(&sync_dir, &path, &rules);
+                let rules = localfolders::Rules::load(&acc.confdir);
+                let local = localfolders::list(&acc.sync_dir, &path, &rules);
                 Ok::<_, String>((t, localfolders::merge(&online, local)))
             }
         },
@@ -3233,6 +3209,13 @@ fn inside<'a>(
 /// How much an online folder holds and its path as OneDrive writes it, or the reply's number and why not.
 fn online_folder(acc: &AccountInfo, path: &str) -> Result<(u64, Option<String>), (u16, String)> {
     use drivedeck_core::cloud;
+    if acc.is_nextcloud() {
+        let a = acc.nextcloud().map_err(|e| (0, e))?;
+        let size = a.folder_size(path.trim_matches('/'));
+        return size
+            .map(|n| (n, Some(path.to_string())))
+            .map_err(|e| (e.status, e.words));
+    }
     let token = graph::token(&acc.confdir).map_err(|e| (0, e))?;
     let parts: Vec<String> = path
         .split('/')
@@ -4631,13 +4614,19 @@ fn load_activity(ctx: &Shared, acc: &AccountInfo) {
 // ---------------------------------------------------------------- sign in / out
 
 fn sign_in(ctx: &Shared, acc: &AccountInfo, enable_after: Option<bool>) {
-    if ctx.borrow().signin.is_some() || ctx.borrow().signin_starting.is_some() {
+    if signing_in(ctx) {
+        return;
+    }
+    if acc.is_nextcloud() {
+        cloud::again(ctx, acc);
         return;
     }
     let cancelled = Arc::new(AtomicBool::new(false));
     let acc = acc.clone();
     ctx.borrow_mut().signin_starting = Some(cancelled.clone());
     let ui = ctx.borrow().ui();
+    ui.set_si_title(ss(crate::tr!("Sign in to Microsoft")));
+    ui.set_si_ask(false);
     ui.set_si_text(ss(crate::tr!("Preparing sign-in…")));
     ui.set_si_need_paste(false);
     ui.set_si_has_url(false);
@@ -4678,6 +4667,20 @@ fn sign_in(ctx: &Shared, acc: &AccountInfo, enable_after: Option<bool>) {
             }
         },
     );
+}
+
+fn signing_in(ctx: &Shared) -> bool {
+    let c = ctx.borrow();
+    c.signin.is_some() || c.signin_starting.is_some() || c.cloud.is_some()
+}
+
+/// The page to sign in on.
+fn sign_in_page(ctx: &Shared) -> Option<String> {
+    let c = ctx.borrow();
+    match &c.cloud {
+        Some(a) => a.page.clone(),
+        None => c.signin.as_ref().and_then(|s| s.url.clone()),
+    }
 }
 
 enum SignInStart {
@@ -4999,7 +5002,8 @@ fn after_sign_in(acc: AccountInfo, enable: bool, was_active: bool) {
     bg(
         move || {
             // detect personal vs work/school, then switch on background sync
-            if let Ok(t) = graph::token(&acc.confdir)
+            if !acc.is_nextcloud()
+                && let Ok(t) = graph::token(&acc.confdir)
                 && let Ok(kind) = graph::account_kind(&t)
             {
                 let confdir = acc.confdir.clone();
@@ -5066,6 +5070,9 @@ fn signin_submit(ctx: &Shared) {
 fn signin_close(ctx: &Shared) {
     let (cancelled, si) = {
         let mut c = ctx.borrow_mut();
+        if let Some(a) = c.cloud.take() {
+            a.cancel();
+        }
         (c.signin_starting.take(), c.signin.take())
     };
     if let Some(cancelled) = cancelled {
@@ -5104,9 +5111,13 @@ fn sign_out(ctx: &Shared) {
                     ));
                 }
             }
+            if acc.is_nextcloud() {
+                acc.forget_sign_in();
+                return Ok((acc.key(), None));
+            }
             // people often sign out because the sign-in is broken, so a client that can't
             // log out cleanly doesn't stop the saved sign-in from being removed
-            let logout = core::sync_command(&acc.confdir)
+            let logout = core::client_command()
                 .arg("--confdir")
                 .arg(&acc.confdir)
                 .arg("--logout")
@@ -5198,12 +5209,16 @@ fn remove_confirm(ctx: &Shared) {
                 }
             }
             if delete_config {
-                let _ = core::client_command()
-                    .arg("--confdir")
-                    .arg(&acc.confdir)
-                    .arg("--logout")
-                    .stdin(Stdio::null())
-                    .output();
+                if acc.is_nextcloud() {
+                    acc.forget_sign_in();
+                } else {
+                    let _ = core::client_command()
+                        .arg("--confdir")
+                        .arg(&acc.confdir)
+                        .arg("--logout")
+                        .stdin(Stdio::null())
+                        .output();
+                }
                 core::delete_confdir(&acc.confdir)
                     .map_err(|e| crate::tr!("Couldn't delete {}: {}", acc.confdir.display(), e))?;
             }
@@ -5325,6 +5340,7 @@ fn add_choose(ctx: &Shared, mode: i32) {
                 ui.set_add_msg(ss(crate::tr!("Add and sign in to a work or school OneDrive account first. Its sign-in is reused to reach SharePoint.")));
             }
         }
+        3 => cloud::choose(ctx),
         _ => {}
     }
 }
@@ -6432,11 +6448,11 @@ fn add_search(ctx: &Shared) {
     let key = from.key();
     bg(
         move || {
-            let t = token_for(&from.confdir, cached)?;
+            let t = online(&from, cached)?;
             let found = if query.starts_with("http") {
-                graph::libraries_at_url(&as_graph(&t), &query)?
+                graph::libraries_at_url(t.microsoft()?, &query)?
             } else {
-                (graph::find_libraries(&as_graph(&t), &query)?, None)
+                (graph::find_libraries(t.microsoft()?, &query)?, None)
             };
             Ok::<_, String>((t, found))
         },
@@ -6516,6 +6532,10 @@ fn add_create(ctx: &Shared) {
         return;
     }
     ui.set_client_done(ss(""));
+    if ui.get_add_mode() == 3 {
+        cloud::add(ctx);
+        return;
+    }
     ui.set_add_busy(true);
     ui.set_add_msg(ss(crate::tr!("Checking the OneDrive client…")));
     bg(core::check_client, |ctx, check| {
@@ -6531,17 +6551,100 @@ fn add_create(ctx: &Shared) {
     });
 }
 
-fn add_create_ready(ctx: &Shared) {
-    let ui = ctx.borrow().ui();
-    let mode = ui.get_add_mode();
+/// The name and the folder on the "Add an account" page, or why they won't do.
+fn add_checked(ctx: &Shared) -> Result<(String, PathBuf), String> {
+    let c = ctx.borrow();
+    let ui = c.ui();
     let name = ui.get_add_name().trim().to_string();
     let folder = ui.get_add_folder().trim().to_string();
     if name.is_empty() || folder.is_empty() {
-        ui.set_add_msg(ss(crate::tr!(
+        return Err(crate::tr!(
             "Give the account a name and pick a local folder."
-        )));
-        return;
+        ));
     }
+    if name_taken(&c, &name, None) {
+        return Err(crate::tr!(
+            "You already have an account called \"{}\". Pick a different name.",
+            name
+        ));
+    }
+    let folder = core::expand_tilde(&folder);
+    if let Some(why) = core::unsuitable_sync_folder(&folder) {
+        return Err(why);
+    }
+    match c
+        .accounts
+        .iter()
+        .find(|a| core::paths_overlap(&a.sync_dir, &folder))
+    {
+        Some(other) => Err(crate::tr!(
+            "That folder overlaps with \"{}\" ({}). Pick a separate folder.",
+            other.name,
+            other.sync_dir.display()
+        )),
+        None => Ok((name, folder)),
+    }
+}
+
+/// The settings of a new account are there: it's named, listed, and opened.
+fn add_show(
+    ctx: &Shared,
+    confdir: &Path,
+    name: &str,
+    kind: Option<&str>,
+) -> Result<AccountInfo, String> {
+    let key = confdir.to_string_lossy().to_string();
+    AppSettings::update(|s| {
+        let p = s.prefs_mut(confdir);
+        p.name = Some(name.to_string());
+        if let Some(k) = kind {
+            p.kind = Some(k.into());
+        }
+        s.hidden.retain(|h| h != &key);
+    })
+    .map_err(|e| e.to_string())?;
+    let s = AppSettings::load();
+    let acc = core::discover(&s)
+        .into_iter()
+        .find(|a| a.confdir == confdir)
+        .ok_or_else(|| {
+            crate::tr!("Created the account but couldn't find it again — try reopening the app.")
+        })?;
+    let index = {
+        let mut c = ctx.borrow_mut();
+        c.accounts.push(acc.clone());
+        // a placeholder until the next refresh reads its real status
+        c.statuses.push(Status {
+            phase: if acc.signed_in {
+                Phase::Unknown
+            } else {
+                Phase::SignedOut
+            },
+            last_complete: None,
+            stalled_since: None,
+            last_error: None,
+            blocked: Vec::new(),
+            big_delete: None,
+            unit: Default::default(),
+        });
+        c.settings = s;
+        c.accounts.len() - 1
+    };
+    // through select(), so nothing from the previously shown account lingers on the page
+    select(ctx, index as i32);
+    Ok(acc)
+}
+
+fn add_create_ready(ctx: &Shared) {
+    let ui = ctx.borrow().ui();
+    let mode = ui.get_add_mode();
+    let (name, folder) = match add_checked(ctx) {
+        Ok(v) => v,
+        Err(why) => {
+            ui.set_add_msg(ss(why));
+            return;
+        }
+    };
     // a national cloud has to be set before the first sign-in, and needs the tenant
     let cloud = if mode == 1 {
         advanced::CLOUDS
@@ -6563,31 +6666,7 @@ fn add_create_ready(ctx: &Shared) {
             return;
         }
     }
-    if name_taken(&ctx.borrow(), &name, None) {
-        ui.set_add_msg(ss(crate::tr!(
-            "You already have an account called \"{}\". Pick a different name.",
-            name
-        )));
-        return;
-    }
-    let folder = core::expand_tilde(&folder);
-    if let Some(why) = core::unsuitable_sync_folder(&folder) {
-        ui.set_add_msg(ss(why));
-        return;
-    }
     let c = ctx.borrow();
-    if let Some(other) = c
-        .accounts
-        .iter()
-        .find(|a| core::paths_overlap(&a.sync_dir, &folder))
-    {
-        ui.set_add_msg(ss(crate::tr!(
-            "That folder overlaps with \"{}\" ({}). Pick a separate folder.",
-            other.name,
-            other.sync_dir.display()
-        )));
-        return;
-    }
     let library = if mode == 2 {
         let Some(l) = c
             .libraries
@@ -6646,62 +6725,29 @@ fn add_create_ready(ctx: &Shared) {
             .map_err(|e| crate::tr!("Couldn't copy the sign-in: {}", e))?;
         }
         cfg.save().map_err(|e| e.to_string())?;
-        let account_key = confdir.to_string_lossy().to_string();
-        AppSettings::update(|s| {
-            let p = s.prefs_mut(&confdir);
-            p.name = Some(name.clone());
-            if library.is_some() {
-                p.kind = Some("sharepoint".into());
-            }
-            s.hidden.retain(|h| h != &account_key);
-        })
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+        Ok(())
     })();
     if let Err(e) = setup {
         ui.set_add_msg(ss(e));
         return;
     }
-    let s = AppSettings::load();
-    let acc = core::discover(&s)
-        .into_iter()
-        .find(|a| a.confdir == confdir);
-    let Some(acc) = acc else {
-        ui.set_add_msg(ss(crate::tr!(
-            "Created the account but couldn't find it again — try reopening the app."
-        )));
-        return;
+    let first = ctx.borrow().accounts.is_empty();
+    let kind = library.is_some().then_some("sharepoint");
+    let acc = match add_show(ctx, &confdir, &name, kind) {
+        Ok(a) => a,
+        Err(why) => {
+            ui.set_add_msg(ss(why));
+            return;
+        }
     };
     // the first account: Photos was asked about on this page
-    if mode == 1 && ctx.borrow().accounts.is_empty() && ui.get_photos_offer() {
+    if mode == 1 && first && ui.get_photos_offer() {
         if ui.get_photos_wanted() {
             install_photos(ctx);
         } else {
             crate::photos::shown();
         }
     }
-    let index = {
-        let mut c = ctx.borrow_mut();
-        c.accounts.push(acc.clone());
-        // a placeholder until the next refresh reads its real status
-        c.statuses.push(Status {
-            phase: if acc.signed_in {
-                Phase::Unknown
-            } else {
-                Phase::SignedOut
-            },
-            last_complete: None,
-            stalled_since: None,
-            last_error: None,
-            blocked: Vec::new(),
-            big_delete: None,
-            unit: Default::default(),
-        });
-        c.settings = s;
-        c.accounts.len() - 1
-    };
-    // through select(), so nothing from the previously shown account lingers on the page
-    select(ctx, index as i32);
     if library.is_some() {
         after_sign_in(acc, true, false);
     } else {
@@ -7856,6 +7902,7 @@ pub fn run(account: Option<String>) {
         libraries: Vec::new(),
         signin: None,
         signin_starting: None,
+        cloud: None,
         preview_starting: None,
         preview: None,
         install_out: None,
@@ -8045,15 +8092,14 @@ pub fn run(account: Option<String>) {
     });
     on!(on_r_confirm, |c| remove_confirm(c));
     on!(on_r_cancel, |c| c.borrow().ui().set_r_visible(false));
+    on!(on_si_go_on, |c| cloud::go_on(c));
     on!(on_si_open_url, |c| {
-        let url = c.borrow().signin.as_ref().and_then(|s| s.url.clone());
-        if let Some(u) = url {
+        if let Some(u) = sign_in_page(c) {
             core::run_detached("xdg-open", &[&u]);
         }
     });
     on!(on_si_copy_url, |c| {
-        let url = c.borrow().signin.as_ref().and_then(|s| s.url.clone());
-        if let Some(u) = url {
+        if let Some(u) = sign_in_page(c) {
             let ok = crate::share::copy_to_clipboard(&u);
             c.borrow().ui().set_si_text(ss(if ok {
                 "Sign-in link copied. Paste it into any browser, log in, and this window will update by itself."
@@ -8527,10 +8573,7 @@ pub fn run(account: Option<String>) {
             _ => graph::WebPage::Home,
         };
         bg(
-            move || {
-                let t = token_for(&acc.confdir, cached)?;
-                graph::web_page(&as_graph(&t), acc.drive_id.as_deref(), page)
-            },
+            move || online(&acc, cached)?.page(page),
             |c, r| match r {
                 Ok(u) => core::run_detached("xdg-open", &[&u]),
                 Err(e) => c.borrow().ui().set_s_msg(ss(e)),
