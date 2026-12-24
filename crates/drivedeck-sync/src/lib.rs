@@ -6,8 +6,11 @@
 
 pub mod dav;
 pub mod engine;
+pub mod lines;
 pub mod local;
 pub mod plan;
+pub mod run;
 pub mod scope;
 pub mod server;
 pub mod store;
+pub mod watch;

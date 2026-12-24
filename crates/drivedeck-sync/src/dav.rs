@@ -700,6 +700,18 @@ impl Dav {
             piece: PIECE,
         }
     }
+
+    pub fn of(a: &drivedeck_core::nextcloud::Account) -> Self {
+        let (agent, key) = a.connection();
+        Dav {
+            agent: agent.clone(),
+            base: a.server.clone(),
+            key,
+            user: a.user.clone(),
+            speed: Speed::default(),
+            piece: PIECE,
+        }
+    }
 }
 
 fn base64(b: &[u8]) -> String {

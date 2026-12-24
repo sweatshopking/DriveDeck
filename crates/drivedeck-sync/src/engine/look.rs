@@ -125,6 +125,24 @@ impl Engine<'_> {
                 }
             }
         }
+        // renamed to something that can't sync: online it stays as it was
+        let (disk, steady) = (self.disk.clone(), self.disk.steady);
+        self.stuck
+            .retain(|ino, at| steady && disk.stat(at).is_ok_and(|s| s.ino == *ino));
+        for id in 1..p.f.nodes.len() {
+            let ino = p.facts[id].row.as_ref().map(|r| r.stat.ino);
+            if self.stuck.is_empty() || !matches!(p.f.nodes[id].here, Seen::Same | Seen::Gone) {
+                continue;
+            }
+            if let Some(at) = ino.and_then(|i| self.stuck.get(&i))
+                && *at != p.disk_path(id)
+            {
+                for x in Pass::below(&kids, id) {
+                    p.f.nodes[x].here = Seen::Unknown;
+                    p.stuck.push(x);
+                }
+            }
+        }
         Ok(())
     }
 
@@ -139,11 +157,33 @@ impl Engine<'_> {
         missing: &mut HashSet<Id>,
         news: &mut Vec<New<(OsString, Stat)>>,
     ) {
+        let was = (p.again, p.unsure[0]);
+        (p.again, p.unsure[0]) = (false, false);
+        self.look_inside(p, kids, id, deep, todo, missing, news);
+        // (nothing else would make the next pass look here)
+        if let (true, Some(d)) = (p.again || p.unsure[0], &mut self.dirty) {
+            d.insert(p.disk_path(id));
+        }
+        p.again |= was.0;
+        p.unsure[0] |= was.1;
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn look_inside(
+        &mut self,
+        p: &mut Pass,
+        kids: &HashMap<Id, HashMap<String, Id>>,
+        id: Id,
+        deep: bool,
+        todo: &mut VecDeque<(Id, bool)>,
+        missing: &mut HashSet<Id>,
+        news: &mut Vec<New<(OsString, Stat)>>,
+    ) {
         let rel = p.disk_path(id);
         let path = p.f.path(Side::Here, id).unwrap_or_default();
         let how = self.how(&path);
-        if let Some(w) = self.watch {
-            w(&rel);
+        if let Some(w) = &self.watch {
+            w.add(&rel);
         }
         let leave = |p: &mut Pass, missing: &mut HashSet<Id>, id: Id| {
             for x in Pass::below(kids, id) {
@@ -188,6 +228,14 @@ impl Engine<'_> {
             }
             let full = join(&path, &name);
             let dir = f.what == What::Dir;
+            if let (What::Other, Some(kid)) = (f.what, was.get(&name)) {
+                // (moved to another drive with a link in its place, perhaps: that's no wish to delete it online)
+                self.blocked(&full, Block::Link);
+                here.insert(name);
+                leave(p, missing, *kid);
+                left_out = true;
+                continue;
+            }
             let inside = match f.what {
                 What::Other => In::No,
                 What::Dir => self.scope.folder(&full),
@@ -213,10 +261,13 @@ impl Engine<'_> {
                 }
                 if !p.about.takes(&name) {
                     self.blocked(&full, Block::BadName);
+                    self.stuck.insert(f.stat.ino, rel.join(&f.name));
                     left_out = true;
                     continue;
                 }
                 if !dir && self.settling(&f.stat) {
+                    // (it may be one that's missing somewhere else)
+                    p.unsure[0] = true;
                     p.again = true;
                     left_out = true;
                     continue;
@@ -362,7 +413,10 @@ impl Engine<'_> {
         let kids = p.kids();
         let mut missing: HashSet<Id> = HashSet::new();
         let mut news: Vec<New<Item>> = Vec::new();
-        let top = self.store.about("top").map_err(broken)?;
+        let top = match self.fresh {
+            true => String::new(),
+            false => self.store.about("top").map_err(broken)?,
+        };
         let mut todo: VecDeque<Id> = VecDeque::new();
         if top.is_empty() || self.server.look("")?.etag != top {
             todo.push_back(ROOT);

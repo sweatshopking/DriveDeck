@@ -539,7 +539,7 @@ fn settle(e: &mut Engine) -> bool {
         match e.pass(true, false) {
             Ok(End::Done(false)) if e.pass(true, false) == Ok(End::Done(false)) => return true,
             Ok(End::Done(_)) => {
-                e.dirty = None;
+                std::thread::sleep(e.set.settle * 2);
                 e.failed.clear();
                 e.said.clear();
             }
@@ -628,6 +628,11 @@ fn story(seed: u64, quiet: bool) {
             last[last.len().saturating_sub(few)..].join("\n")
         )
     };
+    let start = || {
+        let mut e = engine(&dir, &*server, &stop, &say);
+        e.set.settle = Duration::from_millis(3 * (seed % 2));
+        e
+    };
     let rounds = 2 + people
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -642,11 +647,7 @@ fn story(seed: u64, quiet: bool) {
             p.log("before, there", server.on().files());
         }
         if quiet {
-            assert!(
-                settle(&mut engine(&dir, &*server, &stop, &say)),
-                "{}",
-                tell("no rest")
-            );
+            assert!(settle(&mut start()), "{}", tell("no rest"));
             continue;
         }
         trouble.store(
@@ -658,7 +659,7 @@ fn story(seed: u64, quiet: bool) {
             Ordering::Relaxed,
         );
         let run = std::panic::AssertUnwindSafe(|| {
-            let mut e = engine(&dir, &*server, &stop, &say);
+            let mut e = start();
             for _ in 0..3 {
                 let r = e.pass(true, false);
                 log.lock().unwrap().push(format!("-- {r:?}"));
@@ -667,11 +668,7 @@ fn story(seed: u64, quiet: bool) {
         let _ = std::panic::catch_unwind(run);
         trouble.store(0, Ordering::Relaxed);
     }
-    assert!(
-        settle(&mut engine(&dir, &*server, &stop, &say)),
-        "{}",
-        tell("no rest")
-    );
+    assert!(settle(&mut start()), "{}", tell("no rest"));
     let mut here: BTreeMap<_, _> = local(&root);
     let there = server.on().files();
     let seen: HashSet<Vec<u8>> = here
@@ -769,4 +766,180 @@ fn both_sides_end_the_same_and_nothing_is_lost() {
 fn also_with_lost_answers_power_cuts_and_people_in_between() {
     let (a, b) = how_many(600);
     stories(a, b, false);
+}
+
+// ---------------------------------------------------------------- one thing at a time
+
+/// Both sides with the same few files, and an engine for them.
+fn with(files: &[&str], then: impl FnOnce(&Path, &Made0, &mut Engine, &Mutex<Vec<Event>>)) {
+    let dir = folder("one");
+    let root = dir.join("files");
+    fs::create_dir(&root).unwrap();
+    for f in files {
+        fs::create_dir_all(root.join(f).parent().unwrap()).unwrap();
+        fs::write(root.join(f), f).unwrap();
+    }
+    let (server, stop, said) = (
+        made_up(|_, _| None),
+        AtomicBool::new(false),
+        Mutex::new(Vec::new()),
+    );
+    let say = |e: Event| said.lock().unwrap().push(e);
+    let mut e = engine(&dir, &server, &stop, &say);
+    assert!(settle(&mut e));
+    said.lock().unwrap().clear();
+    then(&root, &server, &mut e, &said);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+fn there(s: &Made0) -> Vec<String> {
+    s.on()
+        .files()
+        .into_iter()
+        .filter(|f| f.1.is_some())
+        .map(|f| f.0)
+        .collect()
+}
+
+/// From the troubles that the OneDrive client and Nextcloud's own had over the years: things that look deleted, and
+/// aren't. Every one of these has cost somebody files there.
+#[test]
+fn what_only_looks_deleted_stays_online() {
+    // renamed to something the server doesn't take, a file and a folder
+    with(&["a/b.txt", "c.txt"], |root, s, e, said| {
+        fs::rename(root.join("c.txt"), root.join("c\\d.txt")).unwrap();
+        fs::rename(root.join("a"), root.join("a\\")).unwrap();
+        for _ in 0..3 {
+            e.dirty = None;
+            assert!(settle(e));
+            assert_eq!(there(s), ["a/b.txt", "c.txt"]);
+        }
+        assert!(
+            said.lock()
+                .unwrap()
+                .contains(&Event::Blocked("c\\d.txt".into(), Block::BadName))
+        );
+        // and then to one that's fine
+        fs::rename(root.join("c\\d.txt"), root.join("d.txt")).unwrap();
+        fs::rename(root.join("a\\"), root.join("e")).unwrap();
+        e.dirty = None;
+        assert!(settle(e));
+        assert_eq!(there(s), ["d.txt", "e/b.txt"]);
+    });
+    // moved to a bigger drive, with a link in its place
+    with(&["a/b.txt", "c.txt"], |root, s, e, said| {
+        let away = root.with_file_name("bigger");
+        fs::rename(root.join("a"), &away).unwrap();
+        std::os::unix::fs::symlink(&away, root.join("a")).unwrap();
+        e.dirty = None;
+        assert!(settle(e));
+        assert_eq!(there(s), ["a/b.txt", "c.txt"]);
+        assert!(
+            said.lock()
+                .unwrap()
+                .contains(&Event::Blocked("a".into(), Block::Link))
+        );
+    });
+    // the drive isn't mounted: nothing there at all, or an empty folder
+    with(&["a/b.txt", "c.txt"], |root, s, e, _| {
+        fs::rename(root, root.with_file_name("else")).unwrap();
+        e.dirty = None;
+        assert!(matches!(e.pass(false, false), Err(No::Local(..))));
+        fs::create_dir(root).unwrap();
+        assert!(matches!(e.pass(false, false), Ok(End::TooMany(..))));
+        assert_eq!(there(s), ["a/b.txt", "c.txt"]);
+    });
+    // written to while it was renamed
+    with(&["a/b.txt", "c.txt"], |root, s, e, _| {
+        e.set.settle = Duration::from_secs(1000);
+        fs::write(root.join("c.txt"), "more").unwrap();
+        fs::rename(root.join("c.txt"), root.join("d.txt")).unwrap();
+        e.dirty = None;
+        assert_eq!(e.pass(true, false), Ok(End::Done(true)));
+        assert_eq!(there(s), ["a/b.txt", "c.txt"]);
+        e.set.settle = Duration::ZERO;
+        assert!(settle(e));
+        assert_eq!(there(s), ["a/b.txt", "d.txt"]);
+    });
+}
+
+#[test]
+fn a_server_that_lost_or_changed_things_takes_nothing_with_it() {
+    // everything gone online at once: it's asked first
+    with(&["a/b.txt", "c.txt"], |root, s, e, _| {
+        let all: Vec<i64> = s
+            .on()
+            .things
+            .keys()
+            .copied()
+            .filter(|i| *i != TOP_ID)
+            .collect();
+        for id in all {
+            s.on().things.remove(&id);
+        }
+        s.on().touch(TOP_ID);
+        assert!(matches!(e.pass(false, false), Ok(End::TooMany(..))));
+        assert_eq!(local(root).len(), 3);
+    });
+    // another server at the same address, or a backup: both sides are joined
+    with(&["a/b.txt", "c.txt"], |root, s, e, _| {
+        let c = s.on().find("c.txt").unwrap();
+        s.on().write(c, b"old".to_vec(), 5, true);
+        let b = s.on().find("a/b.txt").unwrap();
+        s.on().delete(b);
+        s.about.lock().unwrap().fingerprint = "new".into();
+        e.about = None;
+        assert!(settle(e));
+        assert_eq!(there(s), ["a/b.txt", "c.txt"]);
+        let here = local(root);
+        assert_eq!(here["c.txt"], Some(b"old".to_vec()));
+        assert_eq!(
+            here.iter().find(|f| is_copy(f.0)).unwrap().1,
+            &Some(b"c.txt".to_vec())
+        );
+    });
+    // no trash there: what's deleted here goes into a folder of its own
+    with(&["a/b.txt", "c.txt"], |root, s, e, _| {
+        s.about.lock().unwrap().trash = false;
+        e.about = None;
+        fs::remove_dir_all(root.join("a")).unwrap();
+        e.dirty = None;
+        assert!(settle(e));
+        let all = there(s);
+        assert_eq!(all.len(), 2);
+        assert!(
+            all[0].starts_with("Deleted (DriveDeck)/") && all[0].ends_with("/a/b.txt"),
+            "{all:?}"
+        );
+        assert_eq!(local(root).len(), 1);
+        assert!(s.on().trash.is_empty());
+    });
+}
+
+#[test]
+fn a_dry_run_changes_nothing() {
+    with(&["a/b.txt", "c.txt", "d.txt"], |root, s, e, said| {
+        fs::remove_file(root.join("c.txt")).unwrap();
+        fs::write(root.join("e.txt"), "e").unwrap();
+        fs::rename(root.join("d.txt"), root.join("a/d.txt")).unwrap();
+        let id = s.on().find("a/b.txt").unwrap();
+        s.on().write(id, b"new".to_vec(), 5, true);
+        let (here, online, rows) = (local(root), s.on().files(), e.store.all().unwrap());
+        e.dirty = None;
+        for _ in 0..2 {
+            assert_eq!(e.pass(false, true), Ok(End::Done(false)));
+        }
+        assert_eq!(
+            (here, online, rows),
+            (local(root), s.on().files(), e.store.all().unwrap())
+        );
+        let said = said.lock().unwrap();
+        for what in ["Upload", "Download", "Delete(There", "Move(There"] {
+            assert!(
+                said.iter()
+                    .any(|e| format!("{e:?}").starts_with(&format!("Would({what}"))),
+                "{what}: {said:?}"
+            );
+        }
+    });
 }

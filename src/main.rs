@@ -83,6 +83,11 @@ fn main() {
     core::note_program_file();
     match args.first().map(String::as_str) {
         Some("--client") => run_client(&args[1..]),
+        // the sync program of a Nextcloud account, started by systemd like the OneDrive client
+        Some("--nextcloud-engine") => std::process::exit(drivedeck_sync::run::main(
+            &args[1..],
+            &core::program_file_replaced,
+        )),
         Some("--tray") => {
             // A tray restarting itself after an update waits for the old one to finish leaving.
             let tries = if std::env::var_os(tray::RESTART_ENV).is_some() {

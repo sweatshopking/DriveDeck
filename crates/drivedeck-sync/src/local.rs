@@ -167,6 +167,8 @@ impl Disk {
     pub fn make_dir(&self, rel: &Path) -> io::Result<Stat> {
         self.way(rel)?;
         fs::create_dir(self.full(rel))?;
+        // (once it's remembered it must still be there after a power cut: one that's missing counts as deleted)
+        sync_dir(&self.full(rel));
         self.stat(rel)
     }
 

@@ -87,7 +87,37 @@ impl Store {
              CREATE UNIQUE INDEX places ON items(parent, name);
              CREATE TABLE about(name TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;",
         )?;
-        Ok(Store { db })
+        // (a damaged one would be worse than none)
+        let fine: String = db.query_row("PRAGMA quick_check(1)", [], |r| r.get(0))?;
+        match fine == "ok" {
+            true => Ok(Store { db }),
+            false => Err(rusqlite::Error::SqliteFailure(
+                rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_CORRUPT),
+                None,
+            )),
+        }
+    }
+
+    /// Opens it, and starts a new one if it's damaged: then both sides are joined anew. true: that was so.
+    pub fn open_or_new(path: &Path) -> Got<(Self, bool)> {
+        use rusqlite::ffi::ErrorCode::{DatabaseCorrupt, NotADatabase};
+        match Self::open(path) {
+            Err(rusqlite::Error::SqliteFailure(e, _))
+                if matches!(e.code, DatabaseCorrupt | NotADatabase) =>
+            {
+                let name = path
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .into_owned();
+                for end in ["-wal", "-shm"] {
+                    let _ = std::fs::remove_file(path.with_file_name(format!("{name}{end}")));
+                }
+                let _ = std::fs::rename(path, path.with_file_name(format!("{name}.damaged")));
+                Ok((Self::open(path)?, true))
+            }
+            r => Ok((r?, false)),
+        }
     }
 
     /// All rows, those of folders before what's in them.

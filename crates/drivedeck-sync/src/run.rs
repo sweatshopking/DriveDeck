@@ -1,0 +1,422 @@
+//! The program itself: started by systemd like the OneDrive client, with the same options, it runs until it's told to
+//! stop.
+
+use crate::dav::{Dav, Speed};
+use crate::engine::{End, Engine, Event, Settings};
+use crate::lines;
+use crate::local::Disk;
+use crate::plan::{Rules, Side};
+use crate::scope::Scope;
+use crate::server::No;
+use crate::store::{History, Store};
+use crate::watch::Watch;
+use drivedeck_core::core::ClientConfig;
+use drivedeck_core::nextcloud::Account;
+use std::fs::File;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
+
+/// It stopped and waits for the person: starting it again wouldn't help. (Named in the unit.)
+pub const WAITS: i32 = 77;
+/// It wants to be started again, by the new version of itself.
+pub const AGAIN: i32 = 75;
+const FAILED: i32 = 1;
+
+static STOP: AtomicBool = AtomicBool::new(false);
+
+extern "C" fn stop(_: libc::c_int) {
+    STOP.store(true, Ordering::Relaxed);
+}
+
+fn say(line: &str) {
+    // (a closed pipe is no reason to stop syncing)
+    let _ = writeln!(std::io::stdout().lock(), "{line}");
+}
+
+#[derive(Debug, Default)]
+struct Args {
+    confdir: PathBuf,
+    monitor: bool,
+    dry: bool,
+    resync: bool,
+    force: bool,
+    show: bool,
+}
+
+fn args(all: &[String]) -> Result<Args, String> {
+    let mut a = Args::default();
+    let mut it = all.iter();
+    while let Some(x) = it.next() {
+        match x.as_str() {
+            "--confdir" => a.confdir = it.next().ok_or("--confdir needs a folder")?.into(),
+            "--monitor" => a.monitor = true,
+            "--sync" | "--synchronize" => a.monitor = false,
+            "--dry-run" => a.dry = true,
+            "--resync" => a.resync = true,
+            "--force" => a.force = true,
+            "--display-config" => a.show = true,
+            "--resync-auth" | "--verbose" => {}
+            x => match x.strip_prefix("--confdir=") {
+                Some(d) => a.confdir = d.into(),
+                None => return Err(format!("unknown option {x}")),
+            },
+        }
+    }
+    match a.confdir.as_os_str().is_empty() {
+        true => Err("--confdir is missing".into()),
+        false => Ok(a),
+    }
+}
+
+fn number(cfg: &ClientConfig, key: &str) -> Option<u64> {
+    cfg.get(key)?.trim().parse().ok()
+}
+
+/// Two names that differ only in capital letters are one on this drive.
+fn one_case(root: &Path) -> bool {
+    let (a, b) = (
+        format!("{}Aa", crate::scope::PART),
+        format!("{}aA", crate::scope::PART),
+    );
+    let _ = std::fs::remove_file(root.join(&a));
+    let there = File::create(root.join(&a)).is_ok() && root.join(b).exists();
+    let _ = std::fs::remove_file(root.join(a));
+    there
+}
+
+pub fn settings(cfg: &ClientConfig, root: &Path) -> Settings {
+    let (up_only, down_only) = (cfg.get_bool("upload_only"), cfg.get_bool("download_only"));
+    let mut s = Settings {
+        rules: Rules {
+            up: !down_only,
+            down: !up_only,
+            delete_there: !cfg.get_bool("no_remote_delete"),
+            one_case: one_case(root),
+        },
+        ..Settings::default()
+    };
+    if let Some(n) = number(cfg, "classify_as_big_delete") {
+        s.many = n as usize;
+    }
+    if let Some(n) = number(cfg, "threads") {
+        s.threads = n.clamp(1, 16) as usize;
+    }
+    if let Some(n) = number(cfg, "space_reservation") {
+        s.reserve = n.saturating_mul(1 << 20);
+    }
+    s
+}
+
+fn account(confdir: &Path) -> Option<Account> {
+    let all = drivedeck_core::nextcloud::accounts();
+    all.into_iter().find(|a| a.folder() == confdir)
+}
+
+fn server(a: &Account, cfg: &ClientConfig) -> Dav {
+    let mut d = Dav::of(a);
+    d.speed = Speed::new(number(cfg, "rate_limit").unwrap_or(0));
+    d
+}
+
+/// Only one at a time for an account, however it was started. Held for as long as the file is.
+fn lock(confdir: &Path) -> std::io::Result<File> {
+    let f = File::options()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(confdir.join("sync.lock"))?;
+    f.try_lock()?;
+    Ok(f)
+}
+
+/// `replaced`: whether the program's own file is a newer one by now.
+pub fn main(all: &[String], replaced: &dyn Fn() -> bool) -> i32 {
+    let a = match args(all) {
+        Ok(a) => a,
+        Err(e) => {
+            say(&format!("ERROR: {e}"));
+            return FAILED;
+        }
+    };
+    let file = a.confdir.join("config");
+    say(&format!("Reading configuration file: {}", file.display()));
+    let cfg = ClientConfig::load(&a.confdir);
+    if a.show {
+        say(&format!(
+            "Config path                                  = {}",
+            a.confdir.display()
+        ));
+        say(&format!(
+            "Config option 'sync_dir'                     = {}",
+            cfg.sync_dir().display()
+        ));
+        return 0;
+    }
+    if cfg.get("sync_dir").is_none() {
+        say("ERROR: No folder is chosen for this account yet");
+        return WAITS;
+    }
+    for s in [libc::SIGTERM, libc::SIGINT, libc::SIGHUP] {
+        // SAFETY: the handler only sets a flag
+        unsafe { libc::signal(s, stop as *const () as libc::sighandler_t) };
+    }
+    let Ok(_lock) = lock(&a.confdir) else {
+        say("ERROR: This account is being synced already");
+        return FAILED;
+    };
+    match go(&a, &cfg, replaced) {
+        Ok(code) => code,
+        Err(e) => {
+            say(&format!("ERROR: {e}"));
+            FAILED
+        }
+    }
+}
+
+/// Why a round of syncing ended.
+enum Out {
+    SignIn,
+    Code(i32),
+}
+
+fn go(a: &Args, cfg: &ClientConfig, replaced: &dyn Fn() -> bool) -> Result<i32, String> {
+    let root = cfg.sync_dir();
+    let mut resync = a.resync;
+    // 401 can pass (a server that's being updated, a database that's slow): it's asked again, less and less often, and with
+    // the newest sign-in each time
+    let mut waited = 0;
+    loop {
+        let Some(who) = account(&a.confdir) else {
+            say(lines::SIGN_IN);
+            return Ok(WAITS);
+        };
+        let (store, new) =
+            Store::open_or_new(&a.confdir.join("sync.sqlite3")).map_err(|e| e.to_string())?;
+        if new {
+            say(
+                "The record of what's in sync was damaged. Both sides are joined anew, and nothing is deleted.",
+            );
+        }
+        let scope = Scope::load(&a.confdir).map_err(|e| format!("sync_list: {e}"))?;
+        let dav = server(&who, cfg);
+        let hear = |e: Event| lines::line(&e).iter().for_each(|l| say(l));
+        let mut e = Engine::new(Disk::new(&root), &dav, store, scope, &STOP, &hear);
+        e.set = settings(cfg, &root);
+        e.history = History::open(&a.confdir.join("history.sqlite3")).ok();
+        if std::mem::take(&mut resync) && !a.dry {
+            e.resync().map_err(|e| format!("{e:?}"))?;
+        }
+        e.fresh = a.resync && a.dry;
+        let out = match a.monitor {
+            true => stay(a, cfg, &mut e, &root, replaced, &mut waited),
+            false => once(a, &mut e),
+        };
+        match out {
+            Out::Code(c) => return Ok(c),
+            Out::SignIn if waited == 0 => drop(rest(None, 5)),
+            Out::SignIn => {
+                say(lines::SIGN_IN);
+                if !a.monitor {
+                    return Ok(WAITS);
+                }
+                rest(None, (60 << (waited - 1).min(4)).min(900));
+            }
+        }
+        if STOP.load(Ordering::Relaxed) {
+            return Ok(0);
+        }
+        waited += 1;
+    }
+}
+
+/// Waits, but not when it's told to stop.
+fn rest(watch: Option<&Watch>, secs: u64) -> crate::watch::News {
+    let until = Instant::now() + Duration::from_secs(secs);
+    loop {
+        let left = until.saturating_duration_since(Instant::now());
+        // (a signal between the question and the wait would be missed: short ones)
+        let step = left.min(Duration::from_millis(500));
+        match watch {
+            Some(w) => {
+                let n = w.wait(step);
+                if n.all || !n.dirs.is_empty() {
+                    return n;
+                }
+            }
+            None => std::thread::sleep(step),
+        }
+        if left.is_zero() || STOP.load(Ordering::Relaxed) {
+            return Default::default();
+        }
+    }
+}
+
+fn trouble(e: &No) -> String {
+    match e {
+        No::Offline(w) => format!("{}could not connect ({w})", lines::NO_WAY),
+        No::Busy(_, w) => format!(
+            "{}the server is busy or in maintenance ({w})",
+            lines::NO_WAY
+        ),
+        No::Local(_, w) => format!("ERROR: {w}"),
+        No::Refused(n, w) => format!("ERROR: The server answered with error {n}: {w}"),
+        e => format!("ERROR: {e:?}"),
+    }
+}
+
+/// Until both sides are the same, or it can't go on.
+fn once(a: &Args, e: &mut Engine) -> Out {
+    say(lines::START);
+    for n in 0.. {
+        match e.pass(a.force, a.dry) {
+            // (only just written files, or something changed meanwhile)
+            Ok(End::Done(true)) if n < 5 => {
+                rest(None, 3);
+            }
+            Ok(End::Done(_)) => {
+                say(lines::DONE);
+                return Out::Code(0);
+            }
+            Ok(End::TooMany(t, path)) => {
+                lines::too_many(t.side == Side::There, &path, t.count)
+                    .iter()
+                    .for_each(|l| say(l));
+                return Out::Code(WAITS);
+            }
+            Err(No::Stopped) => return Out::Code(0),
+            Err(No::SignIn) => return Out::SignIn,
+            Err(No::Changed | No::NotFound) if n < 5 => {}
+            Err(no) => {
+                say(&trouble(&no));
+                return Out::Code(FAILED);
+            }
+        }
+    }
+    Out::Code(FAILED)
+}
+
+fn stay(
+    a: &Args,
+    cfg: &ClientConfig,
+    e: &mut Engine,
+    root: &Path,
+    replaced: &dyn Fn() -> bool,
+    waited: &mut u32,
+) -> Out {
+    // (the app knows from these lines that all is well: they come at least this often)
+    let often = Duration::from_secs(
+        number(cfg, "monitor_interval")
+            .unwrap_or(300)
+            .clamp(30, 86_400),
+    );
+    let ask = often.min(Duration::from_secs(30));
+    let watch = Watch::new(root);
+    if let Err(no) = &watch {
+        say(&format!(
+            "Unable to watch for changes, so they're looked for every few minutes: {no}"
+        ));
+    }
+    let watch = watch.ok().map(std::sync::Arc::new);
+    e.watch = watch.clone();
+    let blind = std::cell::Cell::new(watch.is_none());
+    let mut told: Option<Instant> = None;
+    let mut looked = Instant::now();
+    let mut trimmed: Option<Instant> = None;
+    let mut away = 0u32;
+    loop {
+        // everything is looked at once an hour, whatever was heard
+        let full = if blind.get() {
+            often
+        } else {
+            Duration::from_secs(3600)
+        };
+        if e.dirty.is_none() || looked.elapsed() >= full {
+            e.dirty = None;
+            looked = Instant::now();
+        }
+        if told.is_none_or(|t| t.elapsed() >= often) && away == 0 {
+            say(lines::START);
+        }
+        let r = e.pass(a.force, false);
+        if let Some(w) = &watch
+            && w.full()
+            && !blind.replace(true)
+        {
+            say("The user limit on the total number of inotify watches has been reached");
+        }
+        let mut wait = ask.as_secs();
+        if r.is_ok() {
+            if away > 0 {
+                say(lines::BACK);
+            }
+            (away, *waited) = (0, 0);
+        }
+        match r {
+            Ok(End::Done(_)) => {
+                if e.began || told.is_none_or(|t| t.elapsed() >= often) {
+                    say(lines::DONE);
+                    told = Some(Instant::now());
+                }
+            }
+            Ok(End::TooMany(t, path)) => {
+                lines::too_many(t.side == Side::There, &path, t.count)
+                    .iter()
+                    .for_each(|l| say(l));
+                return Out::Code(WAITS);
+            }
+            Err(No::Stopped) => return Out::Code(0),
+            Err(No::SignIn) => return Out::SignIn,
+            // (something moved while it was looked at)
+            Err(No::Changed | No::NotFound) => wait = 5,
+            Err(no) => {
+                // (said once, and then only if it's something else)
+                if away == 0 || !no.passing() {
+                    say(&trouble(&no));
+                }
+                away += 1;
+                told = None;
+                wait = match no {
+                    No::Busy(Some(d), _) => d.as_secs().clamp(5, 900),
+                    _ => (5 << away.min(6)).min(300),
+                };
+            }
+        }
+        if trimmed.is_none_or(|t| t.elapsed() > Duration::from_secs(86_400)) {
+            if let Some(h) = &e.history {
+                let _ = h.trim(crate::engine::now() - 365 * 86_400);
+            }
+            trimmed = Some(Instant::now());
+        }
+        // changes that came in while syncing, or that come now
+        let mut news = rest(watch.as_deref(), wait);
+        // until it's quiet for a moment
+        let begin = Instant::now();
+        while (news.all || !news.dirs.is_empty()) && begin.elapsed() < Duration::from_secs(10) {
+            if let Some(d) = e.dirty.as_mut() {
+                d.extend(std::mem::take(&mut news.dirs));
+            }
+            if news.all {
+                e.dirty = None;
+            }
+            news = watch
+                .as_deref()
+                .map(|w| w.wait(Duration::from_secs(1)))
+                .unwrap_or_default();
+        }
+        if let Some(d) = e.dirty.as_mut() {
+            d.extend(news.dirs);
+        }
+        if STOP.load(Ordering::Relaxed) {
+            return Out::Code(0);
+        }
+        if replaced() {
+            say("A new version of DriveDeck is here: starting again with it");
+            return Out::Code(AGAIN);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

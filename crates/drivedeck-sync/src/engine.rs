@@ -22,6 +22,8 @@ use std::time::{Duration, Instant};
 /// Whatever happens, said to whoever listens: the program prints it (see `lines`), tests collect it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
+    /// There's something to do
+    Starting,
     MakingDir(Side, String),
     Moved(Side, String, String),
     Uploaded {
@@ -49,6 +51,8 @@ pub enum Event {
 pub enum Block {
     ReadOnly,
     Locked,
+    /// A link (or something else that's no file) where a file or folder was
+    Link,
     BadName,
     SameName,
     BothChanged,
@@ -119,11 +123,17 @@ pub struct Engine<'a> {
     /// Folders in which something changed here; None: all have to be looked at
     pub dirty: Option<HashSet<PathBuf>>,
     /// Called with each folder that syncs, as it's looked at
-    pub watch: Option<&'a dyn Fn(&std::path::Path)>,
+    pub watch: Option<Arc<crate::watch::Watch>>,
+    /// Whether the last pass had something to do
+    pub began: bool,
+    /// For a dry run of a resync: what's remembered counts for nothing
+    pub fresh: bool,
     about: Option<(Instant, About)>,
     /// What failed, how often, and when it may be tried again
     failed: HashMap<(bool, String), (u32, Instant)>,
     said: HashSet<(String, Block)>,
+    /// Things here that can't sync under the name they have now, by file number. What they were before isn't gone.
+    stuck: HashMap<u64, PathBuf>,
 }
 
 /// What a pass works with.
@@ -146,6 +156,8 @@ struct Pass {
     dry: bool,
     /// New folders here with nothing in them that syncs, by place: they're only of interest if the server has them, too
     left: HashMap<(Id, String), Id>,
+    /// Known ones that are here under a name that can't sync
+    stuck: Vec<Id>,
     /// Downloads that weren't finished
     parts: Vec<(Id, PathBuf)>,
 }
@@ -163,7 +175,7 @@ fn join(a: &str, b: &str) -> String {
     }
 }
 
-fn now() -> i64 {
+pub fn now() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs() as i64)
@@ -196,9 +208,12 @@ impl<'a> Engine<'a> {
             say,
             dirty: None,
             watch: None,
+            began: false,
+            fresh: false,
             about: None,
             failed: HashMap::new(),
             said: HashSet::new(),
+            stuck: HashMap::new(),
         }
     }
 
@@ -208,16 +223,19 @@ impl<'a> Engine<'a> {
 
     /// Whether the two sides may be told apart from what's remembered at all: another server, another account, or one
     /// that was restored from a backup has nothing to do with it any more.
-    fn meet(&mut self) -> Got<About> {
+    fn meet(&mut self, dry: bool) -> Got<About> {
         let about = self.server.about()?;
         let was = (
             self.store.about("instance").map_err(broken)?,
             self.store.about("fingerprint").map_err(broken)?,
         );
         if was != (about.instance.clone(), about.fingerprint.clone()) {
-            // (a first fingerprint on a server that's otherwise the same means a restore, too)
             if !was.0.is_empty() {
                 (self.say)(Event::Trouble("The server isn't as it was (a restored backup, or another one). Both sides are joined, and nothing is deleted.".into()));
+            }
+            if dry {
+                self.fresh = true;
+                return Ok(about);
             }
             self.store.clear().map_err(broken)?;
             self.store
@@ -248,10 +266,11 @@ impl<'a> Engine<'a> {
             .about
             .as_ref()
             .is_some_and(|(t, _)| t.elapsed() < Duration::from_secs(3600));
+        self.began = false;
         if idle && fresh && !top.is_empty() && !dry && self.server.look("")?.etag == top {
             return Ok(End::Done(false));
         }
-        let about = self.meet()?;
+        let about = self.meet(dry)?;
         let mut p = self.load(about, dry)?;
         // (what's done from here on is found by the next look)
         let dirty = std::mem::replace(&mut self.dirty, Some(HashSet::new()));
@@ -278,12 +297,27 @@ impl<'a> Engine<'a> {
                 for (s, unsure) in p.unsure.into_iter().enumerate() {
                     let n = &mut p.f.nodes[id];
                     let seen = if s == 0 { &mut n.here } else { &mut n.there };
-                    if unsure && *seen == Seen::Gone && n.base.is_some() {
+                    if unsure
+                        && *seen == Seen::Gone
+                        && let Some(b) = &n.base
+                    {
+                        let up = b.parent;
                         *seen = Seen::Unknown;
+                        // (it has to be seen again that it's gone)
+                        let up = p.disk_path(up);
+                        if let (0, Some(d)) = (s, &mut self.dirty) {
+                            d.insert(up);
+                        }
                     }
                 }
             }
             p.again = true;
+        }
+        for id in std::mem::take(&mut p.stuck) {
+            let n = &mut p.f.nodes[id];
+            if n.there == Seen::Gone {
+                n.here = Seen::Gone;
+            }
         }
         for id in &p.murky {
             let n = &mut p.f.nodes[*id];
@@ -305,6 +339,11 @@ impl<'a> Engine<'a> {
                 self.would(p, &plan, s);
             }
             return Ok(End::Done(false));
+        }
+        let quiet = |s: &Step| matches!(s, Step::Same(_) | Step::Forget(_) | Step::Blocked(..));
+        if !plan.steps.iter().all(quiet) {
+            self.began = true;
+            (self.say)(Event::Starting);
         }
         self.carry(p, &plan)
     }
@@ -358,11 +397,16 @@ impl<'a> Engine<'a> {
             left: HashMap::new(),
             lost: HashSet::new(),
             murky: HashSet::new(),
+            stuck: Vec::new(),
             parts: Vec::new(),
         };
         let mut paths: HashMap<Id, (String, In)> =
             HashMap::from([(ROOT, (String::new(), self.scope.top()))]);
-        for r in self.store.all().map_err(broken)? {
+        let rows = match self.fresh {
+            true => Vec::new(),
+            false => self.store.all().map_err(broken)?,
+        };
+        for r in rows {
             let up = p
                 .key
                 .get(&r.parent)
