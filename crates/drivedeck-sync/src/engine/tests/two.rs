@@ -38,7 +38,9 @@ fn side_by_side(seed: u64) -> bool {
         .map(|i| {
             let (p, s) = (&pcs[i / 2], i % 2);
             let mut e = engine(&p.stores[s], &servers[s], &stop, &say[i]);
-            e.disk = Arc::new(Disk::new(&p.root));
+            let mut d = Disk::new(&p.root);
+            d.own = format!("s{s}-");
+            e.disk = Arc::new(d);
             e.set.rules.guest = true;
             // (whatever isn't settled by itself must not need it)
             e.set.patience = Duration::from_secs(3600);

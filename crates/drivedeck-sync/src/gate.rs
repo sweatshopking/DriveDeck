@@ -9,6 +9,7 @@ use crate::scope::PART;
 use std::ffi::OsStr;
 use std::fs::{self, File};
 use std::io;
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
 /// Whether something is what was known before, whatever its name is now.
@@ -128,8 +129,11 @@ impl Disk {
             return Err(changing());
         }
         self.out(rel, &|at| {
-            let is = Stat::of(&fs::symlink_metadata(at)?);
-            match is.size == was.size && is.mtime == was.mtime {
+            let m = fs::symlink_metadata(at)?;
+            let is = Stat::of(&m);
+            // (copied over to another drive, whose dates may be less exact: that was looked at right there)
+            let far = fs::metadata(&self.root).is_ok_and(|r| r.dev() != m.dev());
+            match is.size == was.size && (is.mtime == was.mtime || far && at != self.full(rel)) {
                 _ if in_use(at) == Some(true) => Err(open()),
                 same => Ok(same),
             }

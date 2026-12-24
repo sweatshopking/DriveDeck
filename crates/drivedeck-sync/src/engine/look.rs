@@ -38,6 +38,8 @@ impl Engine<'_> {
                 return Ok(());
             }
             std::fs::create_dir_all(&self.disk.root)?;
+            // (nobody could tell before)
+            self.set.rules.one_case |= crate::run::one_case(&self.disk.root);
         }
         let kids = p.kids();
         let mut missing: HashSet<Id> = HashSet::new();
@@ -206,6 +208,24 @@ impl Engine<'_> {
                 p.bare.insert(place.parent);
                 live[place.parent] -= 1;
                 p.left.insert((place.parent, place.name), id);
+            }
+        }
+        for id in 1..p.f.nodes.len() {
+            let n = &p.f.nodes[id];
+            let drive = n.dir && p.facts[id].row.as_ref().is_some_and(|r| r.drive);
+            // (a drive that went away, and the place where it was with it)
+            if drive && n.here == Seen::Gone {
+                let path = p.f.path(Side::There, id).unwrap_or_default();
+                self.blocked(&path, Block::Away);
+                for x in Pass::below(&kids, id) {
+                    if p.f.nodes[x].here == Seen::Gone {
+                        p.f.nodes[x].here = Seen::Unknown;
+                    }
+                }
+            }
+            if p.f.nodes[id].dir && !self.blind.is_empty() {
+                let path = p.f.path(Side::Here, id);
+                p.f.nodes[id].blind = path.is_some_and(|x| self.blind.get(&x) == Some(&true));
             }
         }
         // renamed to something that can't sync: online it stays as it was
@@ -459,7 +479,13 @@ impl Engine<'_> {
                         .store
                         .about(&format!("drive:{full}"))
                         .unwrap_or_default();
-                    p.f.nodes[kid].swapped = !was.is_empty() && was != number;
+                    // (or it's there for the first time, over what synced from the drive below)
+                    let first = p.facts[kid].row.as_ref().is_some_and(|r| !r.drive);
+                    p.f.nodes[kid].swapped = first || !was.is_empty() && was != number;
+                    if !p.dry && (was != number || !self.blind.contains_key(&full)) {
+                        let at = self.disk.full(&rel.join(&f.name));
+                        self.blind.insert(full.clone(), crate::run::one_case(&at));
+                    }
                     if was != number {
                         p.drives.push((full.clone(), number));
                     }

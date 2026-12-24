@@ -233,6 +233,16 @@ impl Engine<'_> {
             }
             self.fail(there, &at);
         }
+        if let (Step::Move(Side::There, id, to), No::Changed) = (step, &e)
+            && let Some(up) = now.there(to.parent)
+            && !now.there.contains(&Some((to.parent, to.name.clone())))
+            && self.server.look(&join(&up, &to.name)).is_ok()
+            && let Some((there, at)) = self.waits_for(p, step)
+        {
+            let path = p.f.path(Side::Here, *id).unwrap_or_default();
+            self.blocked(&path, Block::SameName);
+            self.fail(there, &at);
+        }
         // (something here that doesn't sync has the name: it's tried again when something changes there)
         let taken = matches!(e, No::Local(ErrorKind::AlreadyExists, _));
         p.again |= !taken;
@@ -865,7 +875,12 @@ impl Engine<'_> {
         if c.0 != is {
             *c = (is, now);
         }
-        now - c.1 < self.set.patience
+        let waits = now - c.1 < self.set.patience;
+        if waits {
+            let path = p.f.path(Side::Here, id).unwrap_or_default();
+            self.coming.insert(path);
+        }
+        waits
     }
 
     fn transfer(&mut self, p: &mut Pass, now: &mut Now, jobs: VecDeque<Job>) -> Got<()> {
@@ -1008,7 +1023,14 @@ impl Engine<'_> {
                 // (nothing was to be seen there, and yet it's taken: by something that the settings leave out)
                 let taken =
                     matches!((&job, &e), (Job::Up { over: None, .. }, No::Changed)) && !skipped;
-                if taken {
+                // (it's listed, but the server can't find it: once is a coincidence)
+                let lost = !up && e == No::NotFound && !self.absent.insert(path.clone());
+                if lost {
+                    let was = p.f.path(Side::Here, id).or(p.f.path(Side::There, id));
+                    self.fail(false, &was.unwrap_or_default());
+                    let why = "the server lists it, but doesn't find it";
+                    self.blocked(path, Block::Refused(why.into()));
+                } else if taken {
                     let at = |s| p.f.path(s, id);
                     let was = at(Side::There).or(at(Side::Here)).unwrap_or_default();
                     if self.failed_before(true, &was) {
@@ -1031,6 +1053,7 @@ impl Engine<'_> {
             }
         };
         self.said.retain(|s| s.0 != *path);
+        self.absent.remove(path);
         let name = path.rsplit('/').next().unwrap_or(path).to_string();
         let (new, side) = match done {
             Done::Up(stat, hash, made) => {

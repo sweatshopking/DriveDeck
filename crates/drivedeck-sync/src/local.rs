@@ -8,6 +8,7 @@ use sha1::{Digest, Sha1};
 use std::ffi::{CString, OsStr, OsString};
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
+use std::os::fd::AsRawFd;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Component, Path, PathBuf};
@@ -174,11 +175,50 @@ impl Disk {
             },
             _ => [0, 0],
         };
-        let of = format!("{:x}{:08x}", of[0], of[1]);
+        let mut of = format!("{:x}{:08x}", of[0], of[1]);
+        // (where there's no such number: when the folder was made)
+        if of.bytes().all(|b| b == b'0')
+            && let Ok(born) = fs::symlink_metadata(self.full(rel))?.created()
+            && let Ok(t) = born.duration_since(std::time::UNIX_EPOCH)
+        {
+            of = format!("{:x}", t.as_nanos());
+        }
         Ok(match steady(kind) {
             true => format!("{kind:x} {of} {}", self.stat(rel)?.ino),
             false => format!("{kind:x}"),
         })
+    }
+
+    /// A mark on the folder itself that changes with each sync: an older copy of the drive has an older one. None: it has
+    /// none, or this drive can't have one.
+    pub fn token(&self) -> Option<String> {
+        let (at, name) = self.token_at()?;
+        let mut is = [0u8; 64];
+        // SAFETY: valid C strings, and a buffer as long as said
+        let n = unsafe { libc::getxattr(at.as_ptr(), name.as_ptr(), is.as_mut_ptr().cast(), 64) };
+        let is = is.get(..usize::try_from(n).ok()?)?;
+        String::from_utf8(is.to_vec()).ok()
+    }
+
+    pub fn set_token(&self, to: &str) -> bool {
+        let Some((at, name)) = self.token_at() else {
+            return false;
+        };
+        // SAFETY: as above
+        let r =
+            unsafe { libc::setxattr(at.as_ptr(), name.as_ptr(), to.as_ptr().cast(), to.len(), 0) };
+        r == 0
+    }
+
+    fn token_at(&self) -> Option<(CString, CString)> {
+        let at = CString::new(self.root.as_os_str().as_bytes()).ok()?;
+        // (another system on this computer, or another computer with this drive, has its own)
+        let id = fs::read("/etc/machine-id").unwrap_or_default();
+        let id = Sha1::digest(id)[..4]
+            .iter()
+            .fold(self.own.clone(), |a, b| format!("{a}{b:02x}"));
+        let name = CString::new(format!("user.drivedeck.{id}")).ok()?;
+        Some((at, name))
     }
 
     /// What tells a file from others on this drive: its number, or for want of one that lasts, what else is known of it.
@@ -214,6 +254,14 @@ impl Disk {
     /// Reads a file and says what it is, if nobody wrote to it meanwhile.
     pub fn hash(&self, rel: &Path, stop: &dyn Fn() -> bool) -> io::Result<(Hash, Stat)> {
         let mut f = File::open(self.full(rel))?;
+        // (what a program writes through a mapping only gives the file a new date after what's there went to the drive)
+        // SAFETY: f is open, and the call takes plain numbers
+        unsafe {
+            let all = libc::SYNC_FILE_RANGE_WAIT_BEFORE
+                | libc::SYNC_FILE_RANGE_WRITE
+                | libc::SYNC_FILE_RANGE_WAIT_AFTER;
+            libc::sync_file_range(f.as_raw_fd(), 0, 0, all)
+        };
         let was = Stat::of(&f.metadata()?);
         let h = hash_of(&mut f, stop)?;
         match self.stat(rel)? == was {
@@ -631,10 +679,22 @@ pub(crate) fn noreplace(from: &Path, to: &Path) -> io::Result<()> {
     match rename_noreplace(from, to) {
         Err(e) if unsupported(&e) => match fs::symlink_metadata(to) {
             Ok(_) => Err(io::ErrorKind::AlreadyExists.into()),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => fs::rename(from, to),
+            // (a second name first, if it can have one: that's never put over something that came there just now)
+            Err(e) if e.kind() == io::ErrorKind::NotFound => match second_name(from, to) {
+                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => Err(e),
+                Err(_) => fs::rename(from, to),
+                Ok(()) => fs::remove_file(from),
+            },
             Err(e) => Err(e),
         },
         r => r,
+    }
+}
+
+fn second_name(from: &Path, to: &Path) -> io::Result<()> {
+    match fs::symlink_metadata(from)?.is_file() {
+        true => fs::hard_link(from, to),
+        false => Err(io::ErrorKind::Unsupported.into()),
     }
 }
 
@@ -703,7 +763,10 @@ fn across(trash: &Path, p: &Path, name: &OsStr, was: &Path) -> io::Result<(PathB
     let (to, info) = claim(trash, name, was)?;
     let done = (|| {
         fs::copy(p, &to)?;
-        File::open(&to)?.sync_all()?;
+        let there = File::options().write(true).open(&to)?;
+        // (with its date: that's what it's known by afterwards)
+        there.set_modified(fs::symlink_metadata(p)?.modified()?)?;
+        there.sync_all()?;
         match Stat::of(&fs::symlink_metadata(p)?) == before {
             true => fs::remove_file(p),
             false => Err(changing()),

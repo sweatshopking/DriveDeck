@@ -76,7 +76,7 @@ fn number(cfg: &ClientConfig, key: &str) -> Option<u64> {
 }
 
 /// Two names that differ only in capital letters are one on this drive.
-fn one_case(root: &Path) -> bool {
+pub(crate) fn one_case(root: &Path) -> bool {
     let (a, b) = (
         format!("{}Aa", crate::scope::PART),
         format!("{}aA", crate::scope::PART),

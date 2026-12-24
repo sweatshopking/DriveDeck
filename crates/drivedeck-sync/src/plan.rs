@@ -93,6 +93,8 @@ pub struct Node {
     pub drive: bool,
     /// And it's another drive than the one that was there
     pub swapped: bool,
+    /// That drive takes names that differ only in capital letters for the same
+    pub blind: bool,
     /// Here, and there: it only has the name it has for a moment, as this program was interrupted, and belongs there
     pub meant: [Option<Place>; 2],
 }
@@ -168,6 +170,7 @@ impl Forest {
                 other: false,
                 drive: false,
                 swapped: false,
+                blind: false,
                 meant: [None, None],
             }],
         }
@@ -281,6 +284,8 @@ pub struct TooMany {
 struct Work<'a> {
     f: &'a Forest,
     rules: Rules,
+    /// Some drive in it ignores capital letters
+    blind: bool,
     alive: Vec<bool>,
     place: Vec<Option<Place>>,
     blocked: Vec<Option<Why>>,
@@ -291,6 +296,7 @@ pub fn plan(f: &Forest, rules: Rules) -> Plan {
     let mut w = Work {
         f,
         rules,
+        blind: f.nodes.iter().any(|n| n.blind),
         alive: vec![false; n],
         place: vec![None; n],
         blocked: vec![None; n],
@@ -474,11 +480,27 @@ impl Work<'_> {
     }
 
     fn key(&self, p: &Place) -> (Id, String) {
-        let name = match self.rules.one_case {
+        let name = match self.rules.one_case || self.on_a_blind_one(p.parent) {
             true => p.name.to_lowercase(),
             false => p.name.clone(),
         };
         (p.parent, name)
+    }
+
+    /// In a drive of its own that ignores capital letters.
+    fn on_a_blind_one(&self, mut id: Id) -> bool {
+        if !self.blind {
+            return false;
+        }
+        for _ in 0..self.f.nodes.len() {
+            let n = &self.f.nodes[id];
+            if n.blind || id == ROOT {
+                return n.blind;
+            }
+            let up = n.at(Side::Here).or(n.at(Side::There)).or(n.base.as_ref());
+            id = up.map_or(ROOT, |p| p.parent);
+        }
+        false
     }
 
     /// Two nodes that would get one and the same name.

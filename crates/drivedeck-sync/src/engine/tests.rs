@@ -321,6 +321,7 @@ mod known;
 mod running;
 mod safety;
 mod second;
+mod seventh;
 mod sixth;
 mod third;
 mod two;
@@ -429,7 +430,10 @@ impl People {
             .join(&dir)
             .join(self.names[self.dice.roll(self.names.len())]);
         // (what's taken away goes here first: only then is it certain what it was)
-        let away = self.root.with_file_name(format!("away{}", self.n));
+        // (an odd drive may not let go of the last one yet)
+        static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let n = N.fetch_add(1, Ordering::Relaxed);
+        let away = self.root.with_file_name(format!("away{n}"));
         let pick = |me: &mut Self, of: &[String]| me.root.join(&of[me.dice.roll(of.len())]);
         match self.dice.roll(12) {
             0..=2 => {

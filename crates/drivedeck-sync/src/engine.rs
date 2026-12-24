@@ -138,6 +138,12 @@ pub struct Engine<'a> {
     pub say: &'a (dyn Fn(Event) + Sync),
     /// Folders in which something changed here; None: all have to be looked at
     pub dirty: Option<HashSet<PathBuf>>,
+    /// Drives in the folder, by their place, and whether they ignore capital letters
+    pub(super) blind: HashMap<String, bool>,
+    /// Changed on both sides, and still waited for whether another service brings one of them
+    pub(super) coming: HashSet<String>,
+    /// What was listed online, and not there when it was asked for
+    pub(super) absent: HashSet<String>,
     /// What the last look didn't find, here and there
     gone: [HashSet<i64>; 2],
     /// Called with each folder that syncs, as it's looked at
@@ -205,6 +211,8 @@ struct Pass {
     all: bool,
     /// Downloads that wait for another try: what's there of them stays
     keep: HashSet<String>,
+    /// Something that's missing waits for another look
+    held: bool,
     /// The folders that were looked at here, as they were right before
     times: Vec<(PathBuf, Stat)>,
     /// Drives mounted in the folder that aren't what they were, or new, and what tells them from others
@@ -227,6 +235,11 @@ struct Pass {
     stuck: Vec<Id>,
     /// Downloads that weren't finished
     parts: Vec<(Id, PathBuf)>,
+}
+
+fn now_exact() -> u128 {
+    let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    t.map_or(0, |d| d.as_nanos())
 }
 
 fn nfc(s: &str) -> String {
@@ -279,6 +292,9 @@ impl<'a> Engine<'a> {
             say,
             dirty: None,
             gone: Default::default(),
+            blind: HashMap::new(),
+            coming: HashSet::new(),
+            absent: HashSet::new(),
             watch: None,
             began: false,
             more: false,
@@ -314,9 +330,19 @@ impl<'a> Engine<'a> {
             self.store.about("instance").map_err(broken)?,
             self.store.about("fingerprint").map_err(broken)?,
         );
-        if was != (about.instance.clone(), about.fingerprint.clone()) {
+        let other = was != (about.instance.clone(), about.fingerprint.clone());
+        let older = !was.0.is_empty() && self.disk.token().is_some() && self.other_token();
+        if other || older {
             if !was.0.is_empty() {
-                (self.say)(Event::Trouble("The server isn't as it was (a restored backup, or another one). Both sides are joined, and nothing is deleted.".into()));
+                let what = match older {
+                    true => {
+                        "The folder here is an older copy of itself (a restored backup, or a copy of the drive)"
+                    }
+                    false => "The server isn't as it was (a restored backup, or another one)",
+                };
+                (self.say)(Event::Trouble(format!(
+                    "{what}. Both sides are joined, and nothing is deleted."
+                )));
             }
             if dry {
                 self.fresh = true;
@@ -466,6 +492,9 @@ impl<'a> Engine<'a> {
                 self.blocked(path, Block::Refused("it didn't get through".into()));
             }
         }
+        for path in std::mem::take(&mut self.coming) {
+            self.blocked(&path, Block::BothChanged);
+        }
         let now = self.passes;
         let all = self.writing.iter().filter(|(_, w)| w.2 == now);
         let all: Vec<PathBuf> = all.map(|(p, _)| p.clone()).collect();
@@ -542,6 +571,7 @@ impl<'a> Engine<'a> {
         dry: bool,
     ) -> Got<End> {
         let begin = Instant::now();
+        self.coming.clear();
         self.look_here(p, dirty)?;
         let all = self.all_there()?;
         self.look_there(p, all)?;
@@ -607,7 +637,7 @@ impl<'a> Engine<'a> {
                     continue;
                 }
                 *seen = Seen::Unknown;
-                p.again = true;
+                (p.again, p.held) = (true, true);
                 let up = up.map(|up| p.disk_path(up));
                 if let (0, Some(up), Some(d)) = (s, up, &mut self.dirty) {
                     d.insert(up);
@@ -626,6 +656,7 @@ impl<'a> Engine<'a> {
                     {
                         let up = b.parent;
                         *seen = Seen::Unknown;
+                        p.held = true;
                         // (it has to be seen again that it's gone)
                         let up = p.disk_path(up);
                         if let (0, Some(d)) = (s, &mut self.dirty) {
@@ -691,6 +722,7 @@ impl<'a> Engine<'a> {
         // (on a drive without lasting numbers they still tell as long as this runs)
         let other =
             !was.is_empty() && (was != number && !number.is_empty() || gone != 0 && gone != is);
+        let other = other || self.other_token();
         let lately = self.lately();
         if let Some(t) = plan::too_many(&p.f, &plan, self.set.many, lately, other)
             && !force
@@ -720,7 +752,19 @@ impl<'a> Engine<'a> {
             self.join(false)?;
             return Ok(End::Done(true));
         }
-        if was != number && !number.is_empty() && !dry {
+        // (what's missing isn't asked about yet: then it's still the other one the next time)
+        if p.held && gone != 0 {
+            self.root = gone;
+        }
+        if p.held {
+            p.drives.clear();
+            for id in 1..p.f.nodes.len() {
+                if p.f.nodes[id].swapped {
+                    p.facts[id].drive = None;
+                }
+            }
+        }
+        if was != number && !number.is_empty() && !dry && !p.held {
             self.store.set_about("root", &number).map_err(broken)?;
         }
         for (path, number) in &p.drives {
@@ -756,7 +800,33 @@ impl<'a> Engine<'a> {
             self.began = true;
             (self.say)(Event::Starting);
         }
-        self.carry(p, &plan)
+        let r = self.carry(p, &plan);
+        if r.is_ok() && !p.held {
+            self.new_token()?;
+        }
+        r
+    }
+
+    /// Whether the folder is an older copy of itself (a clone of the drive, or one that was put back).
+    fn other_token(&self) -> bool {
+        let ours = ["token", "token next"].map(|n| self.store.about(n).unwrap_or_default());
+        let is = self.disk.token().unwrap_or_default();
+        !ours[0].is_empty() && !ours.contains(&is)
+    }
+
+    /// After work was done, or when there's none yet: only then something would be missing in an older copy.
+    fn new_token(&mut self) -> Got<()> {
+        let was = self.store.about("token").map_err(broken)?;
+        if !self.began && !was.is_empty() && !self.other_token() {
+            return Ok(());
+        }
+        let next = format!("{:x}", now_exact());
+        // (stopped in between, both count)
+        self.store.set_about("token next", &next).map_err(broken)?;
+        if self.disk.set_token(&next) {
+            self.store.set_about("token", &next).map_err(broken)?;
+        }
+        Ok(())
     }
 
     /// Whether anything happened in the folders here since the look began.
@@ -1061,6 +1131,7 @@ impl<'a> Engine<'a> {
             parts: Vec::new(),
             keep: HashSet::new(),
             times: Vec::new(),
+            held: false,
             drives: Vec::new(),
             odd: self.store.odd().map_err(broken)?,
         };
@@ -1131,6 +1202,7 @@ impl<'a> Engine<'a> {
                 other: false,
                 drive,
                 swapped: false,
+                blind: false,
                 meant: [None, None],
             });
             p.facts.push(Facts {
