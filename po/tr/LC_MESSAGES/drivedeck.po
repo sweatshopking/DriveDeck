@@ -3620,8 +3620,8 @@ msgstr "İleri"
 msgid "Every photo and video in one place"
 msgstr "Tüm fotoğraf ve videolar tek yerde"
 
-msgid "The photos and videos in your OneDrive, by day, month, or year."
-msgstr "OneDrive’ınızdaki fotoğraf ve videolar; güne, aya veya yıla göre."
+msgid "The photos and videos in your OneDrive and Nextcloud, by day, month, or year."
+msgstr "OneDrive ve Nextcloud’unuzdaki fotoğraf ve videolar; güne, aya veya yıla göre."
 
 msgid "Found by place, date, or name"
 msgstr "Yere, tarihe veya ada göre bulun"
@@ -3638,8 +3638,8 @@ msgstr "Tüm fotoğraflarınız, bu bilgisayarda çizilen bir haritada."
 msgid "Edited without losing the original"
 msgstr "Aslını kaybetmeden düzenleyin"
 
-msgid "Light, filters, crop, and drawing. The original is always kept."
-msgstr "Işık, filtreler, kırpma ve çizim. Asıl fotoğraf her zaman saklanır."
+msgid "Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."
+msgstr "Işık, kırpma ve çizim. Nesneleri kaldırın ya da başka bir gökyüzü koyun. Asıl fotoğraf her zaman saklanır."
 
 msgid "New: DriveDeck Photos"
 msgstr "Yeni: DriveDeck Photos"
@@ -3731,3 +3731,35 @@ msgstr "Ekran görüntüleri"
 
 msgid "The file changed meanwhile. Try again."
 msgstr "Dosya bu arada değişti. Yeniden deneyin."
+
+msgid "A setting for the whole computer starts {} at login for everyone who uses it."
+msgstr "Bilgisayarın tamamı için geçerli bir ayar, onu kullanan herkes için oturum açılışında {} hizmetini başlatıyor."
+
+msgid "A system service, {}, starts syncing for you when the computer starts."
+msgstr "Bir sistem hizmeti olan {}, bilgisayar açıldığında sizin için eşitlemeye başlıyor."
+
+msgid "Whoever looks after this computer may have set this up on purpose, or an older onedrive package left it behind. While it's there, OneDrive keeps syncing even when the account is turned off here."
+msgstr "Bunu bu bilgisayarla ilgilenen kişi bilerek ayarlamış ya da eski bir onedrive paketi bırakmış olabilir. Durduğu sürece, hesap burada kapalı olsa bile OneDrive eşitlemeyi sürdürür."
+
+msgid "Homebrew's own service for the client, {}, is switched on (brew services). It syncs your main account by itself. If this app syncs that account too, the same files are synced twice at once: let one of them do it."
+msgstr "Homebrew'un istemci için kendi hizmeti olan {} açık (brew services). Ana hesabınızı kendi başına eşitliyor. Bu uygulama da o hesabı eşitlerse aynı dosyalar aynı anda iki kez eşitlenir: bunu yalnızca biri yapsın."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl."
+msgstr "Kapatmak parolanızı ister ve başka hiçbir şeyi değiştirmez. systemctl ile yeniden açılabilir."
+
+msgid "Turning it off changes nothing else. It can be switched back on with brew services start."
+msgstr "Kapatmak başka hiçbir şeyi değiştirmez. brew services start ile yeniden açılabilir."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
+msgstr "Kapatmak parolanızı ister ve başka hiçbir şeyi değiştirmez. systemctl ile, Homebrew'unki de brew services start ile yeniden açılabilir."
+
+msgid "Interface size"
+msgstr "Arayüz boyutu"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "DriveDeck’in kendisi için Nextcloud eşitlemesi üzerinde çalışıyoruz. Çok geçmeden 2.0 sürümüyle sunmayı umuyoruz."
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "Bu yalnızca bir kez gösterilir."

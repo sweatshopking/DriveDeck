@@ -93,7 +93,14 @@ fn also(language: &str) -> Option<&'static Also> {
 }
 
 pub fn translate(message: &str) -> &str {
-    let language = language();
+    translate_into(language(), message)
+}
+
+fn translate_into<'a>(language: &str, message: &'a str) -> &'a str {
+    // (a catalog keeps its own header under the empty text: that's never what was asked for)
+    if message.is_empty() {
+        return message;
+    }
     also(language)
         .and_then(|a| a.messages.get(message).map(String::as_str))
         .or_else(|| lookup(language, message))
@@ -287,7 +294,8 @@ mod tests {
         assert_eq!(
             AVAILABLE_LANGUAGES,
             [
-                "de", "es", "fr", "it", "ja", "ko", "nl", "pt_BR", "ru", "tr", "zh_CN"
+                "cs", "de", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt_BR", "ru", "sv", "tr",
+                "uk", "zh_CN"
             ]
         );
         let root = &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -548,6 +556,18 @@ mod tests {
         assert_eq!(at("pl", &[1, 2, 5, 12, 22, 25]), [0, 1, 2, 2, 1, 2]);
         assert_eq!(at("ru", &[1, 2, 5, 11, 21, 22, 111]), [0, 1, 2, 2, 0, 1, 2]);
         assert_eq!(at("cs", &[1, 3, 5]), [0, 1, 2]);
+        assert_eq!(at("uk", &[1, 2, 5, 11, 21, 22, 111]), [0, 1, 2, 2, 0, 1, 2]);
+        assert_eq!(at("sv", &[0, 1, 2, 5]), [1, 0, 1, 1]);
+    }
+
+    #[test]
+    fn an_empty_text_stays_empty_in_every_language() {
+        // the advanced settings without a hint or a unit once showed the catalog's header there
+        for language in AVAILABLE_LANGUAGES {
+            assert_eq!(translate_into(language, ""), "", "{language}");
+            assert_ne!(translate_into(language, "Accounts"), "", "{language}");
+        }
+        assert_eq!(translate_into("de", "Accounts"), "Konten");
     }
 
     #[test]

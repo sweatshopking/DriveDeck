@@ -821,6 +821,18 @@ fn apply_look(ui: &AppWindow, setting: Option<bool>, look: Look) {
     ui.set_app_glass_note(ss(glass_note(setting, look)));
 }
 
+/// What App settings offers for the size of the interface.
+fn show_sizes(ui: &AppWindow, size: Option<u32>) {
+    let sizes = crate::scale::offered(ui.window(), size);
+    let names = sizes.iter().map(|s| ss(format!("{s}%")));
+    let names: Vec<_> = std::iter::once(ss(crate::tr!("Automatic")))
+        .chain(names)
+        .collect();
+    let at = size.and_then(|s| sizes.iter().position(|o| *o == s));
+    ui.set_app_sizes(ModelRc::new(VecModel::from(names)));
+    ui.set_app_size(at.map_or(0, |i| i as i32 + 1));
+}
+
 /// The letter on an account's badge: the first letter or digit of its name, as a capital.
 pub fn initial(name: &str) -> String {
     name.chars()
@@ -6812,6 +6824,7 @@ fn show_news_once(ctx: &Shared) {
             && asked.elapsed() < Duration::from_secs(6);
         if show && quiet && ui.get_current() >= 0 {
             crate::photos::shown();
+            ui.set_news_by_itself(true);
             ui.set_news_visible(true);
         }
     });
@@ -7075,49 +7088,45 @@ fn outside_start_text(found: &[core::OutsideStart], kept: &[String]) -> String {
     );
     let mut parts = Vec::new();
     if !everyone.is_empty() {
-        parts.push(format!(
-            "A setting for the whole computer starts {everyone} at login for everyone who uses it."
+        parts.push(crate::tr!(
+            "A setting for the whole computer starts {} at login for everyone who uses it.",
+            everyone
         ));
     }
     if !boot.is_empty() {
-        parts.push(format!(
-            "A system service, {boot}, starts syncing for you when the computer starts."
+        parts.push(crate::tr!(
+            "A system service, {}, starts syncing for you when the computer starts.",
+            boot
         ));
     }
     if !everyone.is_empty() || !boot.is_empty() {
-        parts.push(
-            "Whoever looks after this computer may have set this up on purpose, or an older \
-             onedrive package left it behind. While it's there, OneDrive keeps syncing even \
-             when the account is turned off here."
-                .into(),
-        );
+        parts.push(crate::tr!(
+            "Whoever looks after this computer may have set this up on purpose, or an older onedrive package left it behind. While it's there, OneDrive keeps syncing even when the account is turned off here."
+        ));
     }
     if !brew.is_empty() {
-        parts.push(format!(
-            "Homebrew's own service for the client, {brew}, is switched on (brew services). \
-             It syncs your main account by itself. If this app syncs that account too, the \
-             same files are synced twice at once: let one of them do it."
+        parts.push(crate::tr!(
+            "Homebrew's own service for the client, {}, is switched on (brew services). It syncs your main account by itself. If this app syncs that account too, the same files are synced twice at once: let one of them do it.",
+            brew
         ));
     }
     parts.join(" ")
 }
 
 /// The small print under the outside-start banner's buttons, for what it lists.
-fn outside_start_hint(found: &[core::OutsideStart]) -> &'static str {
+fn outside_start_hint(found: &[core::OutsideStart]) -> String {
     let password = found.iter().any(|o| o.kind.needs_password());
     let brew = found.iter().any(|o| !o.kind.needs_password());
     match (password, brew) {
-        (true, true) => {
-            "Turning it off asks for your password and changes nothing else. It can be switched \
-             back on with systemctl, and Homebrew's with brew services start."
-        }
-        (false, true) => {
-            "Turning it off changes nothing else. brew services start switches it back on."
-        }
-        _ => {
-            "Turning it off asks for your password and changes nothing else. It can be switched \
-             back on with systemctl."
-        }
+        (true, true) => crate::tr!(
+            "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
+        ),
+        (false, true) => crate::tr!(
+            "Turning it off changes nothing else. It can be switched back on with brew services start."
+        ),
+        _ => crate::tr!(
+            "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl."
+        ),
     }
 }
 
@@ -8422,6 +8431,23 @@ pub fn run(account: Option<String>) {
         let look = *LOOK.lock().unwrap();
         apply_look(&ui, glass, look);
     });
+    on!(on_app_size_changed, |c, i: i32| {
+        let ui = c.borrow().ui();
+        // (the list as it is now: the first is the desktop's)
+        let sizes = crate::scale::offered(ui.window(), c.borrow().settings.interface_size);
+        let size = (i as usize)
+            .checked_sub(1)
+            .and_then(|i| sizes.get(i).copied());
+        if let Err(e) = AppSettings::update(|s| s.interface_size = size) {
+            ui.set_app_msg(ss(crate::tr!("Couldn't save the setting: {}", e)));
+        }
+        c.borrow_mut().settings.interface_size = size;
+        // once the list that was clicked is gone
+        slint::Timer::single_shot(Duration::from_millis(60), move || {
+            crate::scale::set(ui.window(), size);
+            show_sizes(&ui, size);
+        });
+    });
     on!(on_client_recheck, |_c| check_client());
     on!(on_client_install, |c| install_client(c));
     on!(on_ci_confirm, |c| {
@@ -8553,13 +8579,25 @@ pub fn run(account: Option<String>) {
         use slint::winit_030::winit::event::{ElementState, WindowEvent};
         use slint::winit_030::winit::platform::startup_notify::WindowExtStartupNotify;
         use slint::winit_030::{EventResult, WinitWindowAccessor};
-        ui.window().on_winit_window_event(|w, ev| {
+        let sized = ui.as_weak();
+        ui.window().on_winit_window_event(move |w, ev| {
             // the window only exists once the event loop runs, so its blur is asked for here
             if !BLUR_SENT.swap(true, Ordering::Relaxed) {
                 w.with_winit_window(|ww| crate::glass::set(ww, GLASS.load(Ordering::Relaxed)));
+                // (and only then are the screens known)
+                let sized = sized.clone();
+                slint::Timer::single_shot(Duration::ZERO, move || {
+                    if let Some(ui) = sized.upgrade() {
+                        crate::scale::fit(ui.window());
+                        show_sizes(&ui, AppSettings::load().interface_size);
+                    }
+                });
             }
             // notes clicks, so a token can say which click asked (see activation.rs)
             w.with_winit_window(crate::activation::track);
+            if let EventResult::PreventDefault = crate::scale::happened(w, ev) {
+                return EventResult::PreventDefault;
+            }
             match ev {
                 WindowEvent::MouseInput {
                     state: ElementState::Pressed,

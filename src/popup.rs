@@ -976,17 +976,28 @@ fn fit_panel(
         return (now * scale).round() as i32;
     }
     // never under the panel's smallest height
-    let target = room.max(PANEL_MIN_HEIGHT);
+    let ours = crate::scale::per_pixel(w.scale_factor());
+    let target = room.max(PANEL_MIN_HEIGHT / ours);
     debug(&format!(
         "too tall for the screen: {now:.0} -> {target:.0} (logical)"
     ));
-    ui.set_fit_height(target as f32);
-    let width = w.inner_size().width as f64 / w.scale_factor();
-    let _ = w.request_inner_size(LogicalSize::new(width, target));
+    ui.set_fit_height((target * ours) as f32);
+    if crate::scale::picked() {
+        // (asked through Slint, so that it knows, and doesn't resize it by itself: see `scale::right`)
+        let height = (target * w.scale_factor()).round() as u32;
+        let size = slint::PhysicalSize::new(w.inner_size().width, height);
+        ui.window().set_size(size);
+    } else {
+        let width = w.inner_size().width as f64 / w.scale_factor();
+        let _ = w.request_inner_size(LogicalSize::new(width, target));
+    }
     (target * scale).round() as i32
 }
 
-/// The panel's smallest height in logical pixels (the fitted height never goes below it)
+/// Its width, always (app.slint)
+const PANEL_WIDTH: f64 = 380.0;
+
+/// The panel's smallest height in the interface's own pixels (the fitted height never goes below it)
 const PANEL_MIN_HEIGHT: f64 = 300.0;
 
 /// Wayland without KWin: the desktop places the panel, but it can still be made to fit: to the screen it is on, or,
@@ -1383,6 +1394,19 @@ pub fn run(at: Option<(i32, i32)>) {
                 }
             }
             w.with_winit_window(crate::activation::track);
+            if let EventResult::PreventDefault = crate::scale::happened(w, ev) {
+                return EventResult::PreventDefault;
+            }
+            if let WindowEvent::Resized(size) = ev
+                && let Some(right) = crate::scale::right(w, (size.width, size.height), PANEL_WIDTH)
+            {
+                let ui = fit_ui.clone();
+                slint::Timer::single_shot(Duration::ZERO, move || {
+                    if let Some(ui) = ui.upgrade() {
+                        ui.window().set_size(right);
+                    }
+                });
+            }
             // each click or key press asks the desktop for a token to bring what it opens to
             // the front (see `launch`)
             use slint::winit_030::winit::event::ElementState;

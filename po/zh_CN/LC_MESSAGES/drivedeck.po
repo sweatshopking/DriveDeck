@@ -3593,10 +3593,10 @@ msgid "Also install DriveDeck Photos"
 msgstr "同时安装 DriveDeck Photos"
 
 msgid "A free app for the photos and videos in your OneDrive: look through them, search and edit them, all on this computer. You can also add it later in App settings."
-msgstr "一款免费应用，用于浏览、搜索和编辑您 OneDrive 中的照片和视频，全部在这台电脑上完成。您也可以稍后在“应用设置”中添加。"
+msgstr "一款免费应用，用于浏览、搜索和编辑你 OneDrive 中的照片和视频，全部在这台电脑上完成。你也可以稍后在“应用设置”中添加。"
 
 msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit."
-msgstr "您 OneDrive 中的所有照片和视频集中在一处，可浏览、搜索和编辑。"
+msgstr "你 OneDrive 中的所有照片和视频集中在一处，可浏览、搜索和编辑。"
 
 msgid "Install"
 msgstr "安装"
@@ -3610,8 +3610,8 @@ msgstr "下一个"
 msgid "Every photo and video in one place"
 msgstr "所有照片和视频集中在一处"
 
-msgid "The photos and videos in your OneDrive, by day, month, or year."
-msgstr "您 OneDrive 中的照片和视频，按日、月或年排列。"
+msgid "The photos and videos in your OneDrive and Nextcloud, by day, month, or year."
+msgstr "你 OneDrive 和 Nextcloud 中的照片和视频，按日、月或年排列。"
 
 msgid "Found by place, date, or name"
 msgstr "按地点、日期或名称查找"
@@ -3628,14 +3628,14 @@ msgstr "所有照片都显示在这台电脑上绘制的地图中。"
 msgid "Edited without losing the original"
 msgstr "编辑时不会丢失原件"
 
-msgid "Light, filters, crop, and drawing. The original is always kept."
-msgstr "光线、滤镜、裁剪和绘图。原件始终保留。"
+msgid "Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."
+msgstr "光线、裁剪和绘图。去除杂物，或换一片天空。原件始终保留。"
 
 msgid "New: DriveDeck Photos"
 msgstr "新品：DriveDeck Photos"
 
 msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit. To install it, open DriveDeck's App settings."
-msgstr "您 OneDrive 中的所有照片和视频集中在一处，可浏览、搜索和编辑。要安装，请打开 DriveDeck 的“应用设置”。"
+msgstr "你 OneDrive 中的所有照片和视频集中在一处，可浏览、搜索和编辑。要安装，请打开 DriveDeck 的“应用设置”。"
 
 msgid "Couldn't install DriveDeck Photos"
 msgstr "无法安装 DriveDeck Photos"
@@ -3647,7 +3647,7 @@ msgid "Open it from your applications menu, or from DriveDeck's tray icon."
 msgstr "可从应用程序菜单或 DriveDeck 的托盘图标打开。"
 
 msgid "Removed. Your photos stay where they are."
-msgstr "已移除。您的照片仍在原处。"
+msgstr "已移除。你的照片仍在原处。"
 
 msgid "Couldn't remove it: {}"
 msgstr "无法移除：{}"
@@ -3684,7 +3684,7 @@ msgid "Couldn't copy details to the clipboard."
 msgstr "无法将详细信息复制到剪贴板。"
 
 msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Your folder is here now: {}"
-msgstr "您的 OneDrive 文件夹所在驱动器的位置已更改，因此同步正在等待。您的文件夹现在位于：{}"
+msgstr "你的 OneDrive 文件夹所在驱动器的位置已更改，因此同步正在等待。你的文件夹现在位于：{}"
 
 msgid "Checking the folder at its new location…"
 msgstr "正在检查新位置的文件夹…"
@@ -3693,19 +3693,19 @@ msgid "The drive isn't there any more. Nothing was changed."
 msgstr "该驱动器已不在那里。未做任何更改。"
 
 msgid "Your OneDrive folder's new location is saved. The sync engine needs a full resync to carry on there — check the preview."
-msgstr "已保存您的 OneDrive 文件夹的新位置。要在那里继续，需要完全重新同步，请查看预览。"
+msgstr "已保存你的 OneDrive 文件夹的新位置。要在那里继续，需要完全重新同步，请查看预览。"
 
 msgid "Carry on at the new location"
 msgstr "在新位置继续"
 
 msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Open Settings to carry on there."
-msgstr "您的 OneDrive 文件夹所在驱动器的位置已更改，因此同步正在等待。请打开设置以在那里继续。"
+msgstr "你的 OneDrive 文件夹所在驱动器的位置已更改，因此同步正在等待。请打开设置以在那里继续。"
 
 msgid "Use the new location…"
 msgstr "使用新位置…"
 
 msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
-msgstr "不会移动或复制任何内容。OneDrive 需要在那里重新检查您的所有文件，文件很多时可能需要一段时间。您会先看到它将执行的操作。"
+msgstr "不会移动或复制任何内容。OneDrive 需要在那里重新检查你的所有文件，文件很多时可能需要一段时间。你会先看到它将执行的操作。"
 
 msgid "The file is empty."
 msgstr "文件是空的。"
@@ -3721,3 +3721,35 @@ msgstr "屏幕截图"
 
 msgid "The file changed meanwhile. Try again."
 msgstr "文件在此期间发生了变化。请重试。"
+
+msgid "A setting for the whole computer starts {} at login for everyone who uses it."
+msgstr "一项针对整台电脑的设置会在每个用户登录时启动 {}。"
+
+msgid "A system service, {}, starts syncing for you when the computer starts."
+msgstr "系统服务 {} 会在电脑启动时为你开始同步。"
+
+msgid "Whoever looks after this computer may have set this up on purpose, or an older onedrive package left it behind. While it's there, OneDrive keeps syncing even when the account is turned off here."
+msgstr "这可能是管理此电脑的人特意设置的，也可能是旧的 onedrive 软件包遗留的。只要它还在，即使在这里关闭了账户，OneDrive 也会继续同步。"
+
+msgid "Homebrew's own service for the client, {}, is switched on (brew services). It syncs your main account by itself. If this app syncs that account too, the same files are synced twice at once: let one of them do it."
+msgstr "Homebrew 自带的客户端服务 {} 已开启（brew services）。它会自行同步你的主账户。如果本应用也同步该账户，同样的文件会同时被同步两次：请只让其中一个来做。"
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl."
+msgstr "关闭时需要输入你的密码，不会更改其他内容。可以用 systemctl 重新开启。"
+
+msgid "Turning it off changes nothing else. It can be switched back on with brew services start."
+msgstr "关闭不会更改其他内容。可以用 brew services start 重新开启。"
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
+msgstr "关闭时需要输入你的密码，不会更改其他内容。可以用 systemctl 重新开启，Homebrew 的则用 brew services start。"
+
+msgid "Interface size"
+msgstr "界面大小"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "DriveDeck 自身的 Nextcloud 同步功能正在开发中。我们希望不久后能在 2.0 版本中推出。"
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "此内容只显示一次。"

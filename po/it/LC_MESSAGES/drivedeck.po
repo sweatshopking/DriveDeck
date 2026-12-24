@@ -3633,8 +3633,8 @@ msgstr "Avanti"
 msgid "Every photo and video in one place"
 msgstr "Tutte le foto e i video in un unico posto"
 
-msgid "The photos and videos in your OneDrive, by day, month, or year."
-msgstr "Le foto e i video del tuo OneDrive, per giorno, mese o anno."
+msgid "The photos and videos in your OneDrive and Nextcloud, by day, month, or year."
+msgstr "Le foto e i video del tuo OneDrive e Nextcloud, per giorno, mese o anno."
 
 msgid "Found by place, date, or name"
 msgstr "Ricerca per luogo, data o nome"
@@ -3651,8 +3651,8 @@ msgstr "Tutte le tue foto su una mappa disegnata su questo computer."
 msgid "Edited without losing the original"
 msgstr "Modifica senza perdere l’originale"
 
-msgid "Light, filters, crop, and drawing. The original is always kept."
-msgstr "Luce, filtri, ritaglio e disegno. L’originale viene sempre conservato."
+msgid "Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."
+msgstr "Luce, ritaglio e disegno. Togli oggetti o metti un altro cielo. L’originale viene sempre conservato."
 
 msgid "New: DriveDeck Photos"
 msgstr "Novità: DriveDeck Photos"
@@ -3744,3 +3744,35 @@ msgstr "Schermate"
 
 msgid "The file changed meanwhile. Try again."
 msgstr "Nel frattempo il file è cambiato. Riprova."
+
+msgid "A setting for the whole computer starts {} at login for everyone who uses it."
+msgstr "Un’impostazione di tutto il computer avvia {} all’accesso per chiunque lo usi."
+
+msgid "A system service, {}, starts syncing for you when the computer starts."
+msgstr "Un servizio di sistema, {}, inizia a sincronizzare per te all’avvio del computer."
+
+msgid "Whoever looks after this computer may have set this up on purpose, or an older onedrive package left it behind. While it's there, OneDrive keeps syncing even when the account is turned off here."
+msgstr "Forse chi gestisce questo computer l’ha impostato di proposito, o l’ha lasciato un vecchio pacchetto onedrive. Finché c’è, OneDrive continua a sincronizzare anche se l’account è disattivato qui."
+
+msgid "Homebrew's own service for the client, {}, is switched on (brew services). It syncs your main account by itself. If this app syncs that account too, the same files are synced twice at once: let one of them do it."
+msgstr "Il servizio di Homebrew per il client, {}, è attivo (brew services). Sincronizza da solo il tuo account principale. Se questa app sincronizza lo stesso account, gli stessi file vengono sincronizzati due volte insieme: lascialo fare a uno solo."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl."
+msgstr "Per disattivarlo serve la tua password e non cambia nient’altro. Si può riattivare con systemctl."
+
+msgid "Turning it off changes nothing else. It can be switched back on with brew services start."
+msgstr "Disattivandolo non cambia nient’altro. Si può riattivare con brew services start."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
+msgstr "Per disattivarlo serve la tua password e non cambia nient’altro. Si può riattivare con systemctl, e quello di Homebrew con brew services start."
+
+msgid "Interface size"
+msgstr "Dimensione dell’interfaccia"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "Stiamo preparando la sincronizzazione con Nextcloud per DriveDeck stesso. Speriamo di includerla nella versione 2.0, tra non molto."
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "Questo messaggio viene mostrato una sola volta."
