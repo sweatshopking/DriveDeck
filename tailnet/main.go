@@ -50,9 +50,16 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) != nil {
-		log.Print("already running")
-		return
+	// (one that's just ending still has it for a moment)
+	for n := 0; syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) != nil; n++ {
+		if c, err := net.Dial("unix", *sock); err == nil {
+			c.Close()
+			log.Print("already running")
+			return
+		} else if n > 100 {
+			log.Fatal("another one has the lock and doesn't answer")
+		}
+		time.Sleep(100 * time.Millisecond)
 	}
 	// (what's there now is of one that's gone: this one has the lock)
 	os.Remove(*sock)
@@ -76,6 +83,10 @@ func main() {
 			if h.unused(*idle) {
 				// (whoever comes now finds no socket and starts the next one, which waits for the lock)
 				ln.Close()
+				// (and whoever came in just before is served)
+				for h.busy.Load() > 0 {
+					time.Sleep(100 * time.Millisecond)
+				}
 				h.close()
 				return
 			}

@@ -27,8 +27,9 @@ import (
 // in STATUS; nothing that's there now may change its meaning.
 const protocol = 1
 
-// How long a connection may take to be made, start of Tailscale included.
-const patience = 20 * time.Second
+// How long a connection may take to be made, start of Tailscale included. (Less than the apps wait, so that
+// they hear why.)
+const patience = 12 * time.Second
 
 type helper struct {
 	ts    *tsnet.Server
@@ -38,8 +39,6 @@ type helper struct {
 
 	busy atomic.Int64 // connections that are open
 	last atomic.Int64 // when one was there last (Unix seconds)
-	// awake is set for as long as someone uses it
-	mu sync.Mutex
 }
 
 func newHelper(dir, name, control string, noisy bool) *helper {
