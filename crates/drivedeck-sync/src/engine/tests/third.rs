@@ -14,14 +14,12 @@ fn online(s: &Made0, p: &str) -> Option<Vec<u8>> {
     let on = s.on();
     on.find(p).and_then(|i| on.things[&i].text.clone())
 }
-#[allow(dead_code)]
 fn quiet_edit(p: &Path, text: &str) {
     let t = fs::metadata(p).unwrap().modified().unwrap();
     let mut f = fs::File::options().write(true).open(p).unwrap();
     f.write_all(text.as_bytes()).unwrap();
     f.set_modified(t).unwrap();
 }
-#[allow(dead_code)]
 fn heard(e: &mut Engine, f: &str) {
     e.heard(crate::watch::News {
         dirs: HashSet::from([PathBuf::new()]),
@@ -29,7 +27,6 @@ fn heard(e: &mut Engine, f: &str) {
         all: false,
     });
 }
-#[allow(dead_code)]
 fn unsteady(e: &mut Engine, root: &Path) {
     let mut d = Disk::new(root);
     d.steady = false;
@@ -52,6 +49,35 @@ fn a_name_that_cant_be_here_doesnt_fill_the_drive() {
         let l = local(root);
         assert!(l.len() <= 1, "after five tries: {}", show(l));
     });
+}
+
+/// The system told of an edit that can't be seen otherwise, and the connection broke in that very pass.
+#[test]
+fn a_heard_edit_survives_a_pass_that_failed() {
+    static OFF: AtomicBool = AtomicBool::new(false);
+    let dir = folder("third");
+    let root = dir.join("files");
+    fs::create_dir(&root).unwrap();
+    let s = made_up(|before, what| {
+        (before && what == "list" && OFF.load(Ordering::Relaxed)).then(|| No::Offline("cut".into()))
+    });
+    let stop = AtomicBool::new(false);
+    let say = |_: Event| {};
+    let mut e = engine(&dir, &s, &stop, &say);
+    unsteady(&mut e, &root);
+    fs::write(root.join("vault"), "secret 1").unwrap();
+    assert!(super::settle(&mut e));
+    quiet_edit(&root.join("vault"), "secret 2");
+    heard(&mut e, "vault");
+    s.on().add(TOP_ID, "x", Some(b"x".to_vec()), 5, true);
+    OFF.store(true, Ordering::Relaxed);
+    assert!(e.pass(false, false).is_err());
+    OFF.store(false, Ordering::Relaxed);
+    assert!(super::settle(&mut e));
+    e.dirty = None;
+    assert!(super::settle(&mut e));
+    let up = String::from_utf8(online(&s, "vault").unwrap()).unwrap();
+    assert_eq!(up, "secret 2", "the edit never goes up");
 }
 
 /// A program has a file open (a database, a container) while a newer version comes, and writes to it afterwards.

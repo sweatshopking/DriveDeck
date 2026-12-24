@@ -13,6 +13,7 @@ use crate::watch::Watch;
 use drivedeck_core::core::ClientConfig;
 use drivedeck_core::nextcloud::Account;
 use sha1::{Digest, Sha1};
+use std::collections::HashSet;
 use std::fs::File;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -191,6 +192,8 @@ fn go(a: &Args, cfg: &ClientConfig, replaced: &dyn Fn() -> bool) -> Result<i32, 
     let mut resync = a.resync;
     // 401 can pass (a server that's being updated, a database that's slow): it's asked again, less and less often, and with
     // the newest sign-in each time
+    // (files that were written to without a trace, see `Engine::heard`)
+    let mut touched = HashSet::new();
     let mut waited = 0;
     loop {
         let Some(who) = account(&a.confdir) else {
@@ -224,10 +227,12 @@ fn go(a: &Args, cfg: &ClientConfig, replaced: &dyn Fn() -> bool) -> Result<i32, 
         }
         e.fresh = a.resync && a.dry;
         notice(a, &mut e, &root);
+        e.touched = std::mem::take(&mut touched);
         let out = match a.monitor {
             true => stay(a, cfg, &mut e, &root, replaced, &mut waited),
             false => once(a, &mut e),
         };
+        touched = std::mem::take(&mut e.touched);
         match out {
             Out::Code(c) => return Ok(c),
             Out::SignIn if waited == 0 => drop(rest(None, 5)),

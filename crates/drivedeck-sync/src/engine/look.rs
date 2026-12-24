@@ -405,7 +405,7 @@ impl Engine<'_> {
                 continue;
             }
             let r = p.facts[kid].row.clone().expect("it was there before");
-            let touched = self.touched.remove(&rel.join(&f.name));
+            let touched = self.touched.contains(&rel.join(&f.name));
             if !touched && r.stat.like(&f.stat, self.disk.steady) {
                 continue;
             }
@@ -439,6 +439,8 @@ impl Engine<'_> {
                     changed: true,
                 };
             } else if let Some(s) = p.facts[kid].stat {
+                // (not before: this pass may fail yet, and nothing else tells of it)
+                self.touched.remove(&rel.join(&f.name));
                 let r = Row { stat: s, ..r };
                 if !p.dry {
                     let _ = self.keep(p, &r);
