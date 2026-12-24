@@ -165,9 +165,17 @@ pub fn main(all: &[String], replaced: &dyn Fn() -> bool) -> i32 {
         // SAFETY: the handler only sets a flag
         unsafe { libc::signal(s, stop as *const () as libc::sighandler_t) };
     }
-    let Ok(_lock) = lock(&a.confdir) else {
-        say("ERROR: This account is being synced already");
-        return FAILED;
+    let _lock = match lock(&a.confdir) {
+        Ok(l) => l,
+        Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+            say("ERROR: This account is being synced already");
+            return FAILED;
+        }
+        Err(e) => {
+            let at = a.confdir.join("sync.lock");
+            say(&format!("ERROR: {} can't be opened: {e}", at.display()));
+            return FAILED;
+        }
     };
     match go(&a, &cfg, replaced) {
         Ok(code) => code,
@@ -252,7 +260,13 @@ fn go(a: &Args, cfg: &ClientConfig, replaced: &dyn Fn() -> bool) -> Result<i32, 
 /// Waits, but not when it's told to stop.
 fn rest(watch: Option<&Watch>, secs: u64) -> crate::watch::News {
     let until = Instant::now() + Duration::from_secs(secs);
+    let begin = (Instant::now(), std::time::SystemTime::now());
     loop {
+        // (the computer slept meanwhile, which the first of the two doesn't count: there may be news)
+        let real = begin.1.elapsed().unwrap_or_default();
+        if real > begin.0.elapsed() + Duration::from_secs(10) {
+            return Default::default();
+        }
         let left = until.saturating_duration_since(Instant::now());
         // (a signal between the question and the wait would be missed: short ones)
         let step = left.min(Duration::from_millis(500));
@@ -445,6 +459,8 @@ fn stay(
                 told = None;
                 wait = match no {
                     No::Busy(Some(d), _) => d.as_secs().clamp(5, 900),
+                    // (one small question a minute: it goes on soon after the connection is back)
+                    No::Offline(_) => (5 << away.min(6)).min(60),
                     _ => (5 << away.min(6)).min(300),
                 };
             }

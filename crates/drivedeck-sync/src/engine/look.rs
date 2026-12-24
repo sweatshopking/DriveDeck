@@ -1129,6 +1129,13 @@ impl Engine<'_> {
         f.1 = Instant::now() + Duration::from_secs(60 << (f.0 - 1).min(6));
     }
 
+    /// Not longer than five minutes, however often it failed.
+    pub(super) fn soon(&mut self, there: bool, path: &str) {
+        if let Some(f) = self.failed.get_mut(&(there, path.to_string())) {
+            f.1 = f.1.min(Instant::now() + Duration::from_secs(300));
+        }
+    }
+
     pub(super) fn may_try(&self, there: bool, path: &str) -> bool {
         self.failed
             .get(&(there, path.to_string()))

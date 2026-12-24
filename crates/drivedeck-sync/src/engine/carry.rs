@@ -1045,6 +1045,10 @@ impl Engine<'_> {
                     // (cut off once may be anything)
                     let once = matches!(e, No::Refused(0, _)) && !self.failed_before(up, &was);
                     self.fail(up, &was);
+                    if e == No::Locked {
+                        // (it's let go of without a word, at the latest after an hour)
+                        self.soon(up, &was);
+                    }
                     if !once {
                         self.why_not(path, e);
                     }

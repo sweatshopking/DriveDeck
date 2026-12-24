@@ -128,9 +128,18 @@ pub fn remove_user_files(keep_setup: bool) -> Vec<String> {
     }
     if keep_setup {
         // the background units run the OneDrive Client for Linux directly, so they carry on
-        if accounts.iter().any(|a| a.unit.is_some()) {
+        if accounts
+            .iter()
+            .any(|a| a.unit.is_some() && !a.is_nextcloud())
+        {
             notes.push(crate::tr!(
                 "Your accounts keep syncing in the background with the OneDrive Client for Linux."
+            ));
+        }
+        // (those are synced by DriveDeck itself)
+        if accounts.iter().any(|a| a.is_nextcloud()) {
+            notes.push(crate::tr!(
+                "Nextcloud accounts stop syncing until DriveDeck is installed again. Their sign-in and settings are kept."
             ));
         }
     } else {
@@ -251,26 +260,27 @@ pub fn remove_user_files(keep_setup: bool) -> Vec<String> {
 
     // the app's own bits
     let data = core::data_home();
-    for f in [
-        core::app_dir(),
-        crate::webwindow::profile(),
-        core::config_home()
-            .join("autostart")
-            .join(format!("{}.desktop", core::APP_ID)),
-        data.join("applications")
-            .join(format!("{}.desktop", core::APP_ID)),
-        data.join("icons/hicolor/scalable/apps")
-            .join(format!("{}.svg", core::APP_ID)),
-        data.join("kio/servicemenus")
-            .join(format!("{}.desktop", core::APP_ID)),
-        data.join("kio/servicemenus")
-            .join(format!("{}-office.desktop", core::APP_ID)),
-    ]
-    .into_iter()
-    .chain(crate::share::user_icon_files())
-    .chain(crate::rename::old_user_files())
-    // file manager badges: the pictures and the Nemo / Caja extension
-    .chain(crate::badges::user_files().into_iter().map(|(p, _)| p))
+    let kept = keep_setup || !drivedeck_core::nextcloud::accounts().is_empty();
+    for f in own_things(&core::app_dir(), kept)
+        .into_iter()
+        .chain([
+            crate::webwindow::profile(),
+            core::config_home()
+                .join("autostart")
+                .join(format!("{}.desktop", core::APP_ID)),
+            data.join("applications")
+                .join(format!("{}.desktop", core::APP_ID)),
+            data.join("icons/hicolor/scalable/apps")
+                .join(format!("{}.svg", core::APP_ID)),
+            data.join("kio/servicemenus")
+                .join(format!("{}.desktop", core::APP_ID)),
+            data.join("kio/servicemenus")
+                .join(format!("{}-office.desktop", core::APP_ID)),
+        ])
+        .chain(crate::share::user_icon_files())
+        .chain(crate::rename::old_user_files())
+        // file manager badges: the pictures and the Nemo / Caja extension
+        .chain(crate::badges::user_files().into_iter().map(|(p, _)| p))
     {
         let result = if f.is_dir() {
             fs::remove_dir_all(&f)
@@ -284,6 +294,19 @@ pub fn remove_user_files(keep_setup: bool) -> Vec<String> {
         }
     }
     notes
+}
+
+/// The app's own folder, or what's in it but the sign-ins to Nextcloud (`kept`): DriveDeck Photos may use them, too, or
+/// they're part of the setup that stays.
+fn own_things(dir: &std::path::Path, kept: bool) -> Vec<PathBuf> {
+    if !kept || !dir.join("nextcloud").is_dir() {
+        return vec![dir.to_path_buf()];
+    }
+    let all = fs::read_dir(dir).into_iter().flatten().flatten();
+    all.map(|e| e.path())
+        // (and the way to a server on Tailscale)
+        .filter(|p| !p.ends_with("nextcloud") && !p.ends_with("tailscale"))
+        .collect()
 }
 
 /// Asks a running tray icon to go away, so it doesn't restart anything while we clean up.
@@ -368,5 +391,24 @@ pub fn remove_program(how: &Installed) -> Result<(), String> {
             core::APP_ID
         )),
         Installed::BuildDirectory => Ok(()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sign_ins_that_photos_uses_stay() {
+        let dir = std::env::temp_dir().join(format!("drivedeck-own-things-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("tailscale")).unwrap();
+        fs::write(dir.join("settings.json"), "").unwrap();
+        // (nobody signed in: all of it goes)
+        assert_eq!(own_things(&dir, true), std::slice::from_ref(&dir));
+        fs::create_dir_all(dir.join("nextcloud/anna")).unwrap();
+        assert_eq!(own_things(&dir, true), [dir.join("settings.json")]);
+        assert_eq!(own_things(&dir, false), std::slice::from_ref(&dir));
+        fs::remove_dir_all(&dir).unwrap();
     }
 }
