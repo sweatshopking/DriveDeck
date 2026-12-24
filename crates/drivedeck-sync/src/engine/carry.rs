@@ -1056,9 +1056,14 @@ impl Engine<'_> {
     // ---------------------------------------------------------------- deletes
 
     fn is_part(&self, name: &std::ffi::OsStr) -> bool {
+        self.is_half(name, ".part")
+    }
+
+    /// One of this account's own hidden files.
+    fn is_half(&self, name: &std::ffi::OsStr, kind: &str) -> bool {
         let n = name.to_string_lossy();
         let own = n.strip_prefix(crate::scope::PART);
-        own.is_some_and(|n| n.starts_with(&self.disk.own)) && n.ends_with(".part")
+        own.is_some_and(|n| n.starts_with(&self.disk.own)) && n.ends_with(kind)
     }
 
     /// All of `top` that's on that side now, itself first.
@@ -1160,6 +1165,8 @@ impl Engine<'_> {
                 match known.get(&at.join(&f.name)) {
                     Some(k) if (f.what == What::Dir) == p.f.nodes[*k].dir => todo.push(*k),
                     None if self.is_part(&f.name) => self.disk.remove_part(&at.join(&f.name))?,
+                    // (a replaced one that a program has open, or had)
+                    None if self.is_half(&f.name, ".open") => self.disk.trash(&at.join(&f.name))?,
                     // (a leftover that never syncs, or something new: it stays, and so does the folder)
                     _ => clean = false,
                 }

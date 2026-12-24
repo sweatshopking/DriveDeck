@@ -11,6 +11,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 pub type Hash = [u8; 20];
 
@@ -75,8 +76,18 @@ pub struct Disk {
     /// What this account's half-finished files start with, after `PART`
     pub own: String,
     host: String,
-    /// Replaced files that some program still has open, and the names they had
-    open: Mutex<Vec<(PathBuf, PathBuf)>>,
+    /// Replaced files that some program still has open
+    open: Mutex<Vec<Open>>,
+}
+
+/// A replaced file that some program has open.
+struct Open {
+    /// Where it is, hidden (".open")
+    at: PathBuf,
+    /// The name it had
+    name: PathBuf,
+    /// Its change time since then. None: found after a new start
+    ctime: Option<i64>,
 }
 
 /// What became of a file that was to be put in place.
@@ -177,7 +188,8 @@ impl Disk {
         let born = m.created().ok();
         let born = born.and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
         match born.filter(|_| self.steady && r.ctime > 0) {
-            Some(b) => b.as_nanos() as i64 <= r.ctime,
+            // (the clock was put back since: that tells nothing)
+            Some(b) => b.as_nanos() as i64 <= r.ctime || b.as_nanos() as i64 > is.ctime,
             None => true,
         }
     }
@@ -257,11 +269,16 @@ impl Disk {
             return Ok(());
         }
         // (tried with one that nobody syncs)
-        let name = format!("{PART}{}{odd}.part", self.own);
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let n = NEXT.fetch_add(1, Ordering::Relaxed);
+        let name = format!("{PART}{}{n}{odd}.part", self.own);
         let at = self.full(&rel.with_file_name(name));
         match File::create_new(&at) {
             Err(e) if e.kind() != io::ErrorKind::AlreadyExists => Err(e),
-            _ => fs::remove_file(&at),
+            _ => match fs::remove_file(&at) {
+                Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
+                _ => Ok(()),
+            },
         }
     }
 
@@ -368,30 +385,35 @@ impl Disk {
             return Ok(Put::Kept(now, copy));
         }
         // (whoever has it open goes on writing to it: `look_after` sees what comes of that)
-        if in_use(&out) {
+        let open = in_use(&out);
+        if open == Some(true) && self.steady {
             let was = Stat::of(&was);
             let stem = part.file_stem().unwrap_or_default().to_string_lossy();
             let name = format!("{stem}-{:x}-{:x}.open", was.mtime, was.size);
             if noreplace(&out, &out.with_file_name(&name)).is_ok() {
-                self.expect(rel.with_file_name(name), rel.to_path_buf());
+                let at = rel.with_file_name(name);
+                let ctime = self.stat(&at).ok().map(|s| s.ctime);
+                self.expect(at, rel.to_path_buf(), ctime);
                 return Ok(Put::Done(now));
             }
         }
-        if old {
-            return match trash(&out, to.file_name().unwrap_or_default(), &to) {
-                Ok(()) => Ok(Put::Done(now)),
-                Err(_) => Ok(Put::Kept(now, self.copy_name(rel, &out)?)),
-            };
+        let gone = trash_if(old || open != Some(false), &out, &to);
+        if old && gone.is_err() {
+            return Ok(Put::Kept(now, self.copy_name(rel, &out)?));
+        }
+        // (it's what was in sync before: there's nothing in it that's nowhere else)
+        if gone.is_ok_and(|done| done) {
+            return Ok(Put::Done(now));
         }
         fs::remove_file(&out)?;
         Ok(Put::Done(now))
     }
 
     /// A replaced file that a program may still write to (".open"), and the name it had.
-    pub fn expect(&self, at: PathBuf, name: PathBuf) {
+    pub fn expect(&self, at: PathBuf, name: PathBuf, ctime: Option<i64>) {
         let mut all = self.open.lock().unwrap_or_else(|e| e.into_inner());
-        if !all.iter().any(|o| o.0 == at) {
-            all.push((at, name));
+        if !all.iter().any(|o| o.at == at) {
+            all.push(Open { at, name, ctime });
         }
     }
 
@@ -400,19 +422,20 @@ impl Disk {
     pub fn look_after(&self) -> (Vec<(PathBuf, PathBuf)>, Vec<PathBuf>) {
         let (mut kept, mut done) = (Vec::new(), Vec::new());
         let mut all = self.open.lock().unwrap_or_else(|e| e.into_inner());
-        all.retain(|(at, name)| {
+        all.retain(|Open { at, name, ctime }| {
             // (gone, or its folder has another name by now: then it's found when that's looked at)
             let (Ok(()), Ok(is)) = (self.way(at), self.stat(at)) else {
                 return false;
             };
             let from = self.full(at);
             // (asked before the look at its date: nobody can open it again)
-            let open = in_use(&from);
+            let open = in_use(&from) == Some(true);
             let Ok(is) = (if open { Ok(is) } else { self.stat(at) }) else {
                 return false;
             };
             let end = format!("-{:x}-{:x}.open", is.mtime, is.size);
-            let same = at.to_string_lossy().ends_with(&end);
+            // (some programs put its date back)
+            let same = at.to_string_lossy().ends_with(&end) && ctime.is_none_or(|c| c == is.ctime);
             let went = match (same, open) {
                 (true, true) => return true,
                 (true, false) => trash(
@@ -637,20 +660,28 @@ pub(crate) fn noreplace(from: &Path, to: &Path) -> io::Result<()> {
 }
 
 /// So that the name survives a power cut too.
-/// Whether some program has it open. When that can't be told: yes.
-fn in_use(p: &Path) -> bool {
+/// Whether some program has it open. None: this drive can't tell, or the file is somebody else's.
+fn in_use(p: &Path) -> Option<bool> {
     use std::os::fd::AsRawFd;
     use std::os::unix::fs::OpenOptionsExt;
     let mut how = File::options();
-    let Ok(f) = how.read(true).custom_flags(libc::O_NONBLOCK).open(p) else {
-        return true;
-    };
+    let f = how.read(true).custom_flags(libc::O_NONBLOCK).open(p).ok()?;
     // (only given when nobody else has it open)
-    // SAFETY: f is open, and both calls take plain numbers
-    unsafe {
-        let fd = f.as_raw_fd();
-        libc::fcntl(fd, libc::F_SETLEASE, libc::F_WRLCK) != 0
-            || libc::fcntl(fd, libc::F_SETLEASE, libc::F_UNLCK) != 0
+    // SAFETY: f is open, and the call takes plain numbers. (What it gives goes with `f`)
+    match unsafe { libc::fcntl(f.as_raw_fd(), libc::F_SETLEASE, libc::F_WRLCK) } {
+        0 => Some(false),
+        _ => match io::Error::last_os_error().raw_os_error() {
+            Some(libc::EAGAIN) => Some(true),
+            _ => None,
+        },
+    }
+}
+
+/// Whether it was put there.
+fn trash_if(yes: bool, p: &Path, was: &Path) -> io::Result<bool> {
+    match yes {
+        true => trash(p, was.file_name().unwrap_or_default(), was).map(|_| true),
+        false => Ok(false),
     }
 }
 

@@ -18,8 +18,8 @@ struct New<T> {
     drive: bool,
 }
 
-/// Three days, in billionths of a second.
-const DAYS: i64 = 3 * 86_400 * 1_000_000_000;
+/// In billionths of a second.
+const DAY: i64 = 86_400 * 1_000_000_000;
 
 impl Engine<'_> {
     // ---------------------------------------------------------------- this computer
@@ -484,14 +484,19 @@ impl Engine<'_> {
             let at = rel.join(&f.name);
             let Some(name) = name.strip_prefix(&self.disk.own) else {
                 // (whoever it was hasn't come back for it in days: it may be the only one of an edit)
-                let half = [".swap", ".old", ".open"].iter().any(|e| name.ends_with(e));
+                let most = match name.rsplit_once('.').map_or("", |x| x.1) {
+                    "swap" | "old" => 3 * DAY,
+                    // (someone may have it open for long, and that account looks after it)
+                    "open" => 90 * DAY,
+                    _ => i64::MAX,
+                };
                 let age = std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
                     .map_or(0, |d| d.as_nanos() as i64)
                     .saturating_sub(f.stat.ctime);
-                if half && age > DAYS && !p.dry {
-                    self.disk.leftover(&at, None)?;
-                    any = true;
+                if age > most && !p.dry {
+                    // (it may not be this person's to rename)
+                    any |= self.disk.leftover(&at, None).is_ok();
                 }
                 continue;
             };
@@ -511,7 +516,7 @@ impl Engine<'_> {
             let was = was.filter(|w| w.0.parent() == Some(rel));
             if name.ends_with(".open") {
                 let name = was.map_or(rel.join("recovered"), |w| w.0);
-                self.disk.expect(at, name);
+                self.disk.expect(at, name, None);
                 continue;
             }
             self.disk

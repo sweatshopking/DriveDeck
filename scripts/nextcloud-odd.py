@@ -107,6 +107,11 @@ try:
     if name != "Only read":
         host = f"http://127.0.0.1:{PORT}/remote.php/dav/files/anna"
         assert ANNA.ask("MOVE", name, Destination=f"{host}/Only%20read")[0] == 201
+    # (a share made right after one was given back isn't always listed at once)
+    for _ in range(20):
+        if ANNA.online("Only read"):
+            break
+        time.sleep(0.5)
     b = computer("read", ANNA, "Only read")
     b.sync()
     assert b.here() == {"Only read/a.txt": b"ben's"}, b.tail()
