@@ -3756,3 +3756,11 @@ msgstr "끄려면 비밀번호가 필요하며 다른 것은 바뀌지 않습니
 
 msgid "Interface size"
 msgstr "인터페이스 크기"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "DriveDeck 자체의 Nextcloud 동기화를 개발하고 있습니다. 머지않아 2.0에서 선보일 수 있기를 바랍니다."
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "이 안내는 한 번만 표시됩니다."

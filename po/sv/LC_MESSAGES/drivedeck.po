@@ -3693,3 +3693,11 @@ msgstr "När du stänger av det behövs ditt lösenord, och inget annat ändras.
 
 msgid "Interface size"
 msgstr "Gränssnittets storlek"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "Vi arbetar på Nextcloud-synkronisering för själva DriveDeck. Vi hoppas kunna ha med den i 2.0 inom kort."
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "Det här visas bara en gång."

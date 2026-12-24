@@ -3705,3 +3705,11 @@ msgstr "Wyłączenie wymaga podania hasła i nic więcej nie zmienia. Można to 
 
 msgid "Interface size"
 msgstr "Rozmiar interfejsu"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "Pracujemy nad synchronizacją z Nextcloud w samym DriveDeck. Mamy nadzieję, że niedługo pojawi się w wersji 2.0."
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "To okno pojawia się tylko raz."

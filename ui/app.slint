@@ -652,6 +652,55 @@ component Overlay inherits Rectangle {
     TouchArea { }  // swallow clicks behind the dialog
 }
 
+component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label; // for screen readers
+    in property <bool> enabled: true;
+    callback clicked();
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: ta.pressed ? Theme.selected : ta.has-hover && enabled ? Theme.hover : transparent;
+    opacity: enabled ? 1 : 0.4;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => {
+        if (root.enabled) {
+            root.clicked();
+        }
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            fs.focus();
+            root.clicked();
+        }
+    }
+    fs := FocusScope {
+        x: 0;
+        width: 0;
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Space || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    if fs.has-focus: Rectangle {
+        border-radius: root.border-radius;
+        border-width: 2px;
+        border-color: Theme.accent;
+    }
+    Image {
+        width: 18px;
+        height: 18px;
+        source: root.icon;
+        colorize: Palette.foreground.with-alpha(0.8);
+    }
+}
+
 struct NewsPage {
     title: string,
     text: string,
@@ -664,6 +713,7 @@ component News inherits Card {
     in property <length> room-h;
     in property <bool> here;
     in property <bool> busy;
+    in property <bool> by-itself;
     callback close();
     callback install();
     callback open();
@@ -675,14 +725,15 @@ component News inherits Card {
         { title: @tr("Edited without losing the original"), text: @tr("Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."), picture: @image-url("../assets/photos/edit.jpg") },
     ];
     // (the pictures are 8 wide to 5 high; the words around them need the rest)
-    property <length> picture-w: min(root.room-w - 40px, (root.room-h - 220px) * 1.6, 640px);
-    width: max(root.picture-w + 40px, 460px);
+    property <length> picture-w: min(root.room-w - 40px, (root.room-h - 285px) * 1.6, 640px);
+    width: max(root.picture-w + 40px, 560px);
     height: layout.preferred-height;
     background: Theme.dialog;
     border-radius: 14px;
     drop-shadow-blur: 30px;
     drop-shadow-offset-y: 8px;
     drop-shadow-color: #00000059;
+    TouchArea { }  // (a click beside it closes it, one on it doesn't)
     keys := FocusScope {
         init => {
             self.focus();
@@ -707,16 +758,26 @@ component News inherits Card {
             spacing: 12px;
             HorizontalLayout {
                 spacing: 10px;
-                alignment: start;
-                Image {
-                    source: @image-url("../assets/drivedeck-photos.svg");
-                    width: 24px;
-                    height: 24px;
+                VerticalLayout {
+                    alignment: center;
+                    Image {
+                        source: @image-url("../assets/drivedeck-photos.svg");
+                        width: 24px;
+                        height: 24px;
+                    }
                 }
                 Heading {
                     text: root.here ? "DriveDeck Photos" : @tr("New: DriveDeck Photos");
                     font-size: 16px;
                     vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                IconButton {
+                    icon: @image-url("../assets/ui/close.svg");
+                    label: @tr("Close");
+                    clicked => {
+                        root.close();
+                    }
                 }
             }
             Rectangle {
@@ -805,6 +866,12 @@ component News inherits Card {
                         }
                     }
                 }
+            }
+            Text {
+                text: @tr("Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long.") + (root.by-itself ? " " + @tr("This is shown only once.") : "");
+                font-size: 12px;
+                wrap: word-wrap;
+                color: Theme.subtle-text;
             }
         }
     }
@@ -1107,6 +1174,7 @@ export component AppWindow inherits Window {
     callback photos-remove();
     // what's new: Photos in pictures (once by itself, and again from App settings)
     in-out property <bool> news-visible;
+    in-out property <bool> news-by-itself;  // nobody asked for it
     out property <bool> something-open: root.si-visible || root.p-visible || root.u-visible || root.mv-visible || root.bk-visible || root.cfg-visible || root.r-visible || root.ci-visible || root.o-dev-visible;
     callback app-get-update();
     callback app-add-to-menu();
@@ -3072,6 +3140,7 @@ export component AppWindow inherits Window {
                                 Button {
                                     text: @tr("See what it does");
                                     clicked => {
+                                        root.news-by-itself = false;
                                         root.news-visible = true;
                                     }
                                 }
@@ -3482,7 +3551,13 @@ export component AppWindow inherits Window {
     if root.news-visible: Overlay {
         width: root.width;
         height: root.height;
+        TouchArea {
+            clicked => {
+                root.news-visible = false;
+            }
+        }
         News {
+            by-itself: root.news-by-itself;
             room-w: root.width - 40px;
             room-h: root.height - 40px;
             here: root.photos-here;
@@ -3960,55 +4035,6 @@ export struct PanelFile {
     kind: int, // core::file_kind
     percent: int, // a transfer's progress; -1 for finished items
     can-open: bool, // still there to open (not deleted)
-}
-
-component IconButton inherits Rectangle {
-    in property <image> icon;
-    in property <string> label; // for screen readers
-    in property <bool> enabled: true;
-    callback clicked();
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    background: ta.pressed ? Theme.selected : ta.has-hover && enabled ? Theme.hover : transparent;
-    opacity: enabled ? 1 : 0.4;
-    accessible-role: button;
-    accessible-label: label;
-    accessible-action-default => {
-        if (root.enabled) {
-            root.clicked();
-        }
-    }
-    ta := TouchArea {
-        enabled: root.enabled;
-        clicked => {
-            fs.focus();
-            root.clicked();
-        }
-    }
-    fs := FocusScope {
-        x: 0;
-        width: 0;
-        enabled: root.enabled;
-        key-pressed(event) => {
-            if (event.text == Key.Space || event.text == Key.Return) {
-                root.clicked();
-                return accept;
-            }
-            return reject;
-        }
-    }
-    if fs.has-focus: Rectangle {
-        border-radius: root.border-radius;
-        border-width: 2px;
-        border-color: Theme.accent;
-    }
-    Image {
-        width: 18px;
-        height: 18px;
-        source: root.icon;
-        colorize: Palette.foreground.with-alpha(0.8);
-    }
 }
 
 // Arrow keys, Home/End and Enter for a list whose rows are all `row-height` tall; keeps the

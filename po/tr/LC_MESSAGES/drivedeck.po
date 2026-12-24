@@ -3755,3 +3755,11 @@ msgstr "Kapatmak parolanızı ister ve başka hiçbir şeyi değiştirmez. syste
 
 msgid "Interface size"
 msgstr "Arayüz boyutu"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "DriveDeck’in kendisi için Nextcloud eşitlemesi üzerinde çalışıyoruz. Çok geçmeden 2.0 sürümüyle sunmayı umuyoruz."
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "Bu yalnızca bir kez gösterilir."

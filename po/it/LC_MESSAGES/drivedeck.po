@@ -3768,3 +3768,11 @@ msgstr "Per disattivarlo serve la tua password e non cambia nient’altro. Si pu
 
 msgid "Interface size"
 msgstr "Dimensione dell’interfaccia"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "Stiamo preparando la sincronizzazione con Nextcloud per DriveDeck stesso. Speriamo di includerla nella versione 2.0, tra non molto."
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "Questo messaggio viene mostrato una sola volta."

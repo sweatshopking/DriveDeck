@@ -6824,6 +6824,7 @@ fn show_news_once(ctx: &Shared) {
             && asked.elapsed() < Duration::from_secs(6);
         if show && quiet && ui.get_current() >= 0 {
             crate::photos::shown();
+            ui.set_news_by_itself(true);
             ui.set_news_visible(true);
         }
     });

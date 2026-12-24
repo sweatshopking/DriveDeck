@@ -3780,3 +3780,11 @@ msgstr "При отключении потребуется ваш пароль, 
 
 msgid "Interface size"
 msgstr "Размер интерфейса"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "Мы работаем над синхронизацией с Nextcloud в самом DriveDeck. Надеемся, что она вскоре появится в версии 2.0."
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "Это окно показывается только один раз."

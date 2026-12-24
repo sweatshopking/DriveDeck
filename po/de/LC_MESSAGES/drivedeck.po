@@ -3772,3 +3772,11 @@ msgstr "Beim Ausschalten wird nach deinem Passwort gefragt, sonst ändert sich n
 
 msgid "Interface size"
 msgstr "Größe der Oberfläche"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "An der Nextcloud-Synchronisierung für DriveDeck selbst wird gearbeitet. Wir hoffen, sie bald mit 2.0 zu bringen."
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "Das wird nur einmal angezeigt."

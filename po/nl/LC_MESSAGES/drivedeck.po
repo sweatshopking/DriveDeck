@@ -3768,3 +3768,11 @@ msgstr "Uitzetten vraagt om je wachtwoord en verandert verder niets. Met systemc
 
 msgid "Interface size"
 msgstr "Grootte van de interface"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "Er wordt gewerkt aan Nextcloud-synchronisatie voor DriveDeck zelf. We hopen die binnenkort in 2.0 te brengen."
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "Dit wordt maar één keer getoond."

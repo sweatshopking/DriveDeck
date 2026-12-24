@@ -3745,3 +3745,11 @@ msgstr "关闭时需要输入你的密码，不会更改其他内容。可以用
 
 msgid "Interface size"
 msgstr "界面大小"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "DriveDeck 自身的 Nextcloud 同步功能正在开发中。我们希望不久后能在 2.0 版本中推出。"
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "此内容只显示一次。"

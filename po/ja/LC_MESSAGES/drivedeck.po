@@ -3754,3 +3754,11 @@ msgstr "オフにするときはパスワードが必要です。ほかには何
 
 msgid "Interface size"
 msgstr "インターフェースのサイズ"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "DriveDeck 本体での Nextcloud の同期を開発中です。近いうちにバージョン 2.0 でお届けしたいと考えています。"
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "この案内は一度だけ表示されます。"

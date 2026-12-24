@@ -3705,3 +3705,11 @@ msgstr "Vypnutí si vyžádá vaše heslo a nic dalšího nezmění. Znovu zapno
 
 msgid "Interface size"
 msgstr "Velikost rozhraní"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "Pracujeme na synchronizaci Nextcloudu přímo v DriveDecku. Doufáme, že ji zanedlouho přineseme ve verzi 2.0."
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "Toto se zobrazí jen jednou."

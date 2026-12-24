@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-24 07:31+0000\n"
+"POT-Creation-Date: 2026-12-24 10:01+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -23,7 +23,7 @@ msgstr ""
 msgid "Updating…"
 msgstr ""
 
-#: ui/app.slint:503 ui/app.slint:797 ui/app.slint:3065
+#: ui/app.slint:503 ui/app.slint:858 ui/app.slint:3133
 msgid "Installing…"
 msgstr ""
 
@@ -43,7 +43,7 @@ msgstr ""
 msgid "Check again"
 msgstr ""
 
-#: ui/app.slint:524 ui/app.slint:785
+#: ui/app.slint:524 ui/app.slint:846
 msgid "Not now"
 msgstr ""
 
@@ -51,7 +51,7 @@ msgstr ""
 msgid "Installed it another way (for example with Homebrew)?"
 msgstr ""
 
-#: ui/app.slint:544 ui/app.slint:3104 ui/app.slint:3277
+#: ui/app.slint:544 ui/app.slint:3173 ui/app.slint:3346
 msgid "Checking…"
 msgstr ""
 
@@ -87,563 +87,573 @@ msgstr ""
 msgid "Leave it as it is"
 msgstr ""
 
-#: ui/app.slint:672
+#: ui/app.slint:722
 msgid "Every photo and video in one place"
 msgstr ""
 
-#: ui/app.slint:672
+#: ui/app.slint:722
 msgid ""
 "The photos and videos in your OneDrive and Nextcloud, by day, month, or year."
 msgstr ""
 
-#: ui/app.slint:673
+#: ui/app.slint:723
 msgid "Found by place, date, or name"
 msgstr ""
 
-#: ui/app.slint:673
+#: ui/app.slint:723
 msgid ""
 "Type a town, a month, a camera, or a tag. If you turn it on, also what's in "
 "the picture, like a dog on a beach."
 msgstr ""
 
-#: ui/app.slint:674
+#: ui/app.slint:724
 msgid "On the map where they were taken"
 msgstr ""
 
-#: ui/app.slint:674
+#: ui/app.slint:724
 msgid "All your photos on a map that's drawn on this computer."
 msgstr ""
 
-#: ui/app.slint:675
+#: ui/app.slint:725
 msgid "Edited without losing the original"
 msgstr ""
 
-#: ui/app.slint:675
+#: ui/app.slint:725
 msgid ""
 "Light, crop, and drawing. Take things out, or put in another sky. The "
 "original is always kept."
 msgstr ""
 
-#: ui/app.slint:717
+#: ui/app.slint:770
 msgid "New: DriveDeck Photos"
 msgstr ""
 
-#: ui/app.slint:785 ui/app.slint:3401 ui/app.slint:3582 ui/app.slint:3748
-#: ui/app.slint:785 ui/app.slint:3401 ui/app.slint:3582 ui/app.slint:3748
+#: ui/app.slint:777 ui/app.slint:846 ui/app.slint:3470 ui/app.slint:3657
+#: ui/app.slint:777 ui/app.slint:846 ui/app.slint:3470 ui/app.slint:3657 ui/app.slint:5071
 msgid "Close"
 msgstr ""
 
-#: ui/app.slint:791
+#: ui/app.slint:852
 msgid "Next"
 msgstr ""
 
-#: ui/app.slint:797 ui/app.slint:3059 ui/app.slint:4566
+#: ui/app.slint:858 ui/app.slint:3127 ui/app.slint:4592
 msgid "Open Photos"
 msgstr ""
 
-#: ui/app.slint:797 ui/app.slint:3065
+#: ui/app.slint:858 ui/app.slint:3133
 msgid "Install"
 msgstr ""
 
-#: ui/app.slint:814
+#: ui/app.slint:871
+msgid ""
+"Nextcloud syncing for DriveDeck itself is being built. We hope to bring it "
+"in 2.0, before too long."
+msgstr ""
+
+#: ui/app.slint:871
+msgid "This is shown only once."
+msgstr ""
+
+#: ui/app.slint:881
 msgid "DriveDeck for OneDrive"
 msgstr ""
 
-#: ui/app.slint:1174 ui/app.slint:4426
+#: ui/app.slint:1242 ui/app.slint:4452
 msgid "Accounts"
 msgstr ""
 
-#: ui/app.slint:1249
+#: ui/app.slint:1317
 msgid "Add account"
 msgstr ""
 
-#: ui/app.slint:1261
+#: ui/app.slint:1329
 msgid "Photos"
 msgstr ""
 
-#: ui/app.slint:1268 ui/app.slint:2834
+#: ui/app.slint:1336 ui/app.slint:2902
 msgid "App settings"
 msgstr ""
 
-#: ui/app.slint:1307
+#: ui/app.slint:1375
 msgid "OK"
 msgstr ""
 
-#: ui/app.slint:1433
+#: ui/app.slint:1501
 msgid "Status"
 msgstr ""
 
-#: ui/app.slint:1433
+#: ui/app.slint:1501
 msgid "Folders"
 msgstr ""
 
-#: ui/app.slint:1433
+#: ui/app.slint:1501
 msgid "Options"
 msgstr ""
 
-#: ui/app.slint:1433
+#: ui/app.slint:1501
 msgid "Activity"
 msgstr ""
 
-#: ui/app.slint:1454
+#: ui/app.slint:1522
 msgid "This account isn't signed in"
 msgstr ""
 
-#: ui/app.slint:1457
+#: ui/app.slint:1525
 msgid ""
 "Sign in with your Microsoft account. Your browser will open so you can log "
 "in, then you'll come back here automatically."
 msgstr ""
 
-#: ui/app.slint:1462
+#: ui/app.slint:1530
 msgid "Sign in…"
 msgstr ""
 
-#: ui/app.slint:1479 ui/app.slint:2716
+#: ui/app.slint:1547 ui/app.slint:2784
 msgid "Name"
 msgstr ""
 
-#: ui/app.slint:1484 ui/app.slint:2721
+#: ui/app.slint:1552 ui/app.slint:2789
 msgid "Account name"
 msgstr ""
 
-#: ui/app.slint:1491
+#: ui/app.slint:1559
 msgid "Rename"
 msgstr ""
 
-#: ui/app.slint:1500
+#: ui/app.slint:1568
 msgid "Type"
 msgstr ""
 
-#: ui/app.slint:1512
+#: ui/app.slint:1580
 msgid "Folder"
 msgstr ""
 
-#: ui/app.slint:1523 ui/app.slint:4128 ui/app.slint:4863
+#: ui/app.slint:1591 ui/app.slint:4154 ui/app.slint:4889
 msgid "Open"
 msgstr ""
 
-#: ui/app.slint:1529 ui/app.slint:4134
+#: ui/app.slint:1597 ui/app.slint:4160
 msgid "Open in Photos"
 msgstr ""
 
-#: ui/app.slint:1535
+#: ui/app.slint:1603
 msgid "Move…"
 msgstr ""
 
-#: ui/app.slint:1542
+#: ui/app.slint:1610
 msgid "Online ▾"
 msgstr ""
 
-#: ui/app.slint:1552 ui/app.slint:4645 ui/app.slint:4663
+#: ui/app.slint:1620 ui/app.slint:4671 ui/app.slint:4689
 msgid "OneDrive website"
 msgstr ""
 
-#: ui/app.slint:1558 ui/app.slint:4651 ui/app.slint:4672
+#: ui/app.slint:1626 ui/app.slint:4677 ui/app.slint:4698
 msgid "Recycle bin"
 msgstr ""
 
-#: ui/app.slint:1564 ui/app.slint:4657 ui/app.slint:4681
+#: ui/app.slint:1632 ui/app.slint:4683 ui/app.slint:4707
 msgid "Restore your OneDrive"
 msgstr ""
 
-#: ui/app.slint:1575
+#: ui/app.slint:1643
 msgid "Last sync"
 msgstr ""
 
-#: ui/app.slint:1588
+#: ui/app.slint:1656
 msgid "Storage"
 msgstr ""
 
-#: ui/app.slint:1627
+#: ui/app.slint:1695
 msgid "Use the new location…"
 msgstr ""
 
-#: ui/app.slint:1635
+#: ui/app.slint:1703
 msgid ""
 "Nothing is moved or copied. OneDrive has to check all your files again "
 "there, which can take a while with a lot of files. You see first what it "
 "would do."
 msgstr ""
 
-#: ui/app.slint:1641
+#: ui/app.slint:1709
 msgid "Delete them online too…"
 msgstr ""
 
-#: ui/app.slint:1648
+#: ui/app.slint:1716
 msgid "Download them again…"
 msgstr ""
 
-#: ui/app.slint:1656
+#: ui/app.slint:1724
 msgid ""
 "Downloading them again needs a full resync, which is turned off for this "
 "account in Options."
 msgstr ""
 
-#: ui/app.slint:1670 ui/app.slint:1677
+#: ui/app.slint:1738 ui/app.slint:1745
 msgid "Background sync"
 msgstr ""
 
-#: ui/app.slint:1673
+#: ui/app.slint:1741
 msgid "Keeps this folder in sync all the time, including after you restart."
 msgstr ""
 
-#: ui/app.slint:1689 ui/app.slint:4370
+#: ui/app.slint:1757 ui/app.slint:4396
 msgid "Sync now"
 msgstr ""
 
-#: ui/app.slint:1696
+#: ui/app.slint:1764
 msgid "Sign out"
 msgstr ""
 
-#: ui/app.slint:1713
+#: ui/app.slint:1781
 msgid "Files changed in two places"
 msgstr ""
 
-#: ui/app.slint:1724
+#: ui/app.slint:1792
 msgid ""
 "These files were changed here and online before they could sync, so both "
 "versions were kept. Compare them, then choose which to keep."
 msgstr ""
 
-#: ui/app.slint:1771
+#: ui/app.slint:1839
 msgid "Compare"
 msgstr ""
 
-#: ui/app.slint:1777
+#: ui/app.slint:1845
 msgid "Keep… ▾"
 msgstr ""
 
-#: ui/app.slint:1790
+#: ui/app.slint:1858
 msgid "Keep this computer's version"
 msgstr ""
 
-#: ui/app.slint:1796
+#: ui/app.slint:1864
 msgid "Keep the OneDrive version"
 msgstr ""
 
-#: ui/app.slint:1802
+#: ui/app.slint:1870
 msgid "Keep both"
 msgstr ""
 
-#: ui/app.slint:1819
+#: ui/app.slint:1887
 msgid "Back up this computer's folders"
 msgstr ""
 
-#: ui/app.slint:1822
+#: ui/app.slint:1890
 msgid ""
 "Keep your important folders in OneDrive, so they're backed up and on your "
 "other devices. They stay where your apps expect them."
 msgstr ""
 
-#: ui/app.slint:1858
+#: ui/app.slint:1926
 msgid "✓ Backed up"
 msgstr ""
 
-#: ui/app.slint:1873
+#: ui/app.slint:1941
 msgid "Back up…"
 msgstr ""
 
-#: ui/app.slint:1880
+#: ui/app.slint:1948
 msgid "Stop…"
 msgstr ""
 
-#: ui/app.slint:1891
+#: ui/app.slint:1959
 msgid "Also list the other folders in my home folder"
 msgstr ""
 
-#: ui/app.slint:1899
+#: ui/app.slint:1967
 msgid "Choose a folder…"
 msgstr ""
 
-#: ui/app.slint:1913
+#: ui/app.slint:1981
 msgid "Remove account from this computer…"
 msgstr ""
 
-#: ui/app.slint:1937
+#: ui/app.slint:2005
 msgid "Sync everything"
 msgstr ""
 
-#: ui/app.slint:1944
+#: ui/app.slint:2012
 msgid ""
 "Every folder in this account is kept on this computer. Untick to choose "
 "specific folders."
 msgstr ""
 
-#: ui/app.slint:1944
+#: ui/app.slint:2012
 msgid ""
 "Only the ticked folders (and everything inside them) are kept on this "
 "computer."
 msgstr ""
 
-#: ui/app.slint:1947
+#: ui/app.slint:2015
 msgid "Also sync files that sit at the top level (outside any folder)"
 msgstr ""
 
-#: ui/app.slint:1965
+#: ui/app.slint:2033
 msgid "Loading subfolders for "
 msgstr ""
 
-#: ui/app.slint:1965
+#: ui/app.slint:2033
 msgid "Collapse "
 msgstr ""
 
-#: ui/app.slint:1965
+#: ui/app.slint:2033
 msgid "Expand "
 msgstr ""
 
 #. row.inherited: some folders inside are ticked differently from this one
-#: ui/app.slint:1998
+#: ui/app.slint:2066
 msgid "{} (partly)"
 msgstr ""
 
-#: ui/app.slint:2058
+#: ui/app.slint:2126
 msgid "Reload"
 msgstr ""
 
-#: ui/app.slint:2064
+#: ui/app.slint:2132
 msgid "Apply changes…"
 msgstr ""
 
-#: ui/app.slint:2087
+#: ui/app.slint:2155
 msgid "When to sync"
 msgstr ""
 
-#: ui/app.slint:2092
+#: ui/app.slint:2160
 msgid "Full check every"
 msgstr ""
 
-#: ui/app.slint:2097
+#: ui/app.slint:2165
 msgid "How often to check for changes"
 msgstr ""
 
-#: ui/app.slint:2098
+#: ui/app.slint:2166
 msgid "5 minutes"
 msgstr ""
 
-#: ui/app.slint:2098
+#: ui/app.slint:2166
 msgid "10 minutes"
 msgstr ""
 
-#: ui/app.slint:2098
+#: ui/app.slint:2166
 msgid "15 minutes"
 msgstr ""
 
-#: ui/app.slint:2098
+#: ui/app.slint:2166
 msgid "30 minutes"
 msgstr ""
 
-#: ui/app.slint:2098
+#: ui/app.slint:2166
 msgid "1 hour"
 msgstr ""
 
-#: ui/app.slint:2098
+#: ui/app.slint:2166
 msgid "2 hours"
 msgstr ""
 
-#: ui/app.slint:2106
+#: ui/app.slint:2174
 msgid ""
 "Changes on this computer are sent right away, and personal accounts also get "
 "online changes instantly. This sets how often a full check runs as well."
 msgstr ""
 
-#: ui/app.slint:2111
+#: ui/app.slint:2179
 msgid "Only sync between"
 msgstr ""
 
-#: ui/app.slint:2115
+#: ui/app.slint:2183
 msgid "Schedule start time"
 msgstr ""
 
-#: ui/app.slint:2122
+#: ui/app.slint:2190
 msgid "and"
 msgstr ""
 
-#: ui/app.slint:2126
+#: ui/app.slint:2194
 msgid "Schedule end time"
 msgstr ""
 
-#: ui/app.slint:2137
+#: ui/app.slint:2205
 msgid ""
 "Use 24-hour times. The window can cross midnight (for example 23:00 to 07:00 "
 "for overnight only). \"Sync now\" still works outside it for an hour. Needs "
 "the tray icon running."
 msgstr ""
 
-#: ui/app.slint:2142
+#: ui/app.slint:2210
 msgid "Speed limit"
 msgstr ""
 
-#: ui/app.slint:2147
+#: ui/app.slint:2215
 msgid "Sync speed limit"
 msgstr ""
 
-#: ui/app.slint:2148
+#: ui/app.slint:2216
 msgid "No limit"
 msgstr ""
 
-#: ui/app.slint:2148
+#: ui/app.slint:2216
 msgid "1 MB/s"
 msgstr ""
 
-#: ui/app.slint:2148
+#: ui/app.slint:2216
 msgid "2 MB/s"
 msgstr ""
 
-#: ui/app.slint:2148
+#: ui/app.slint:2216
 msgid "5 MB/s"
 msgstr ""
 
-#: ui/app.slint:2148
+#: ui/app.slint:2216
 msgid "10 MB/s"
 msgstr ""
 
-#: ui/app.slint:2148
+#: ui/app.slint:2216
 msgid "25 MB/s"
 msgstr ""
 
-#: ui/app.slint:2148
+#: ui/app.slint:2216
 msgid "50 MB/s"
 msgstr ""
 
-#: ui/app.slint:2156
+#: ui/app.slint:2224
 msgid "Applies to each file being transferred."
 msgstr ""
 
-#: ui/app.slint:2159
+#: ui/app.slint:2227
 msgid "Connect over IPv4 only"
 msgstr ""
 
-#: ui/app.slint:2163
+#: ui/app.slint:2231
 msgid ""
 "Can fix syncing that's slow to start or keeps timing out on some networks."
 msgstr ""
 
-#: ui/app.slint:2173
+#: ui/app.slint:2241
 msgid "Direction"
 msgstr ""
 
-#: ui/app.slint:2176
+#: ui/app.slint:2244
 msgid "Sync direction"
 msgstr ""
 
-#: ui/app.slint:2177
+#: ui/app.slint:2245
 msgid "Both ways (normal)"
 msgstr ""
 
-#: ui/app.slint:2177
+#: ui/app.slint:2245
 msgid "Download only"
 msgstr ""
 
-#: ui/app.slint:2177
+#: ui/app.slint:2245
 msgid "Upload only"
 msgstr ""
 
-#: ui/app.slint:2188
+#: ui/app.slint:2256
 msgid ""
 "Keeps this computer a copy of what's online. Changes you make here aren't "
 "sent to OneDrive."
 msgstr ""
 
-#: ui/app.slint:2188
+#: ui/app.slint:2256
 msgid ""
 "Sends what you change here to OneDrive, but doesn't download changes made "
 "online. Good for backing up this computer."
 msgstr ""
 
-#: ui/app.slint:2188
+#: ui/app.slint:2256
 msgid "Changes made here go to OneDrive, and changes made online come here."
 msgstr ""
 
-#: ui/app.slint:2191
+#: ui/app.slint:2259
 msgid "Also delete files here that aren't online"
 msgstr ""
 
-#: ui/app.slint:2195
+#: ui/app.slint:2263
 msgid ""
 "This deletes files you put in this folder yourself, since they aren't "
 "online. You'll see exactly what would be deleted before anything happens."
 msgstr ""
 
-#: ui/app.slint:2201
+#: ui/app.slint:2269
 msgid "Keep files online when I delete them here"
 msgstr ""
 
-#: ui/app.slint:2205
+#: ui/app.slint:2273
 msgid ""
 "Changing the direction is checked first with a dry run, so you can see what "
 "would happen."
 msgstr ""
 
-#: ui/app.slint:2215
+#: ui/app.slint:2283
 msgid "Files"
 msgstr ""
 
-#: ui/app.slint:2218
+#: ui/app.slint:2286
 msgid ""
 "When a file is deleted online, move it to this computer's Trash instead of "
 "deleting it"
 msgstr ""
 
-#: ui/app.slint:2222
+#: ui/app.slint:2290
 msgid "Show desktop notifications for synced files"
 msgstr ""
 
-#: ui/app.slint:2226
+#: ui/app.slint:2294
 msgid "Don't sync hidden files and folders (names starting with a dot) *"
 msgstr ""
 
-#: ui/app.slint:2232
+#: ui/app.slint:2300
 msgid "Never sync files named *"
 msgstr ""
 
-#: ui/app.slint:2236
+#: ui/app.slint:2304
 msgid "File name patterns to skip"
 msgstr ""
 
-#: ui/app.slint:2242
+#: ui/app.slint:2310
 msgid "Separate patterns with | — for example  *.tmp|~*|Thumbs.db"
 msgstr ""
 
-#: ui/app.slint:2247
+#: ui/app.slint:2315
 msgid "Never sync folders named *"
 msgstr ""
 
-#: ui/app.slint:2251
+#: ui/app.slint:2319
 msgid "Folder names or paths to skip"
 msgstr ""
 
-#: ui/app.slint:2256
+#: ui/app.slint:2324
 msgid "Add developer folders…"
 msgstr ""
 
-#: ui/app.slint:2263
+#: ui/app.slint:2331
 msgid ""
 "A name skips every folder called that; a path like Projects/Old skips that "
 "folder."
 msgstr ""
 
-#: ui/app.slint:2266
+#: ui/app.slint:2334
 msgid "Don't sync symbolic links *"
 msgstr ""
 
-#: ui/app.slint:2270
+#: ui/app.slint:2338
 msgid "Skip any folder that holds a file named .nosync *"
 msgstr ""
 
-#: ui/app.slint:2274
+#: ui/app.slint:2342
 msgid "Sync shared folders I've added to My files *"
 msgstr ""
 
-#: ui/app.slint:2285
+#: ui/app.slint:2353
 msgid "Safety"
 msgstr ""
 
-#: ui/app.slint:2288
+#: ui/app.slint:2356
 msgid "Allow full resyncs for this account"
 msgstr ""
 
-#: ui/app.slint:2292
+#: ui/app.slint:2360
 msgid ""
 "Changing which folders sync, or the settings marked *, makes the sync engine "
 "rebuild its view of everything (a full resync). You always get a preview of "
@@ -651,432 +661,432 @@ msgid ""
 "this off to lock those settings."
 msgstr ""
 
-#: ui/app.slint:2297
+#: ui/app.slint:2365
 msgid "Stop and ask when more than"
 msgstr ""
 
-#: ui/app.slint:2301
+#: ui/app.slint:2369
 msgid "Number of deleted items that stops syncing"
 msgstr ""
 
-#: ui/app.slint:2308
+#: ui/app.slint:2376
 msgid "items are deleted at once"
 msgstr ""
 
-#: ui/app.slint:2316
+#: ui/app.slint:2384
 msgid ""
 "Protects against deleting a lot online by accident, for example when a "
 "folder is moved out of OneDrive or a drive goes missing. Items inside "
 "deleted folders count too. The client's default is 1000."
 msgstr ""
 
-#: ui/app.slint:2331
+#: ui/app.slint:2399
 msgid "Advanced"
 msgstr ""
 
-#: ui/app.slint:2334
+#: ui/app.slint:2402
 msgid "Fine-tune the sync engine. Most people never need these."
 msgstr ""
 
-#: ui/app.slint:2338
+#: ui/app.slint:2406
 msgid "Shown"
 msgstr ""
 
-#: ui/app.slint:2338
+#: ui/app.slint:2406
 msgid "Hidden"
 msgstr ""
 
-#: ui/app.slint:2339
+#: ui/app.slint:2407
 msgid "Show advanced settings"
 msgstr ""
 
-#: ui/app.slint:2349
+#: ui/app.slint:2417
 msgid "Search advanced settings"
 msgstr ""
 
-#: ui/app.slint:2350
+#: ui/app.slint:2418
 msgid "Search settings (threads, timeout, log…)"
 msgstr ""
 
-#: ui/app.slint:2417
+#: ui/app.slint:2485
 msgid "⚠ Can lose data"
 msgstr ""
 
-#: ui/app.slint:2421
+#: ui/app.slint:2489
 msgid "Full resync"
 msgstr ""
 
-#: ui/app.slint:2425
+#: ui/app.slint:2493
 msgid "Sign in again"
 msgstr ""
 
-#: ui/app.slint:2434
+#: ui/app.slint:2502
 msgid "Reset "
 msgstr ""
 
-#: ui/app.slint:2434
+#: ui/app.slint:2502
 msgid " to the default"
 msgstr ""
 
-#: ui/app.slint:2439
+#: ui/app.slint:2507
 msgid "↺ Reset to default"
 msgstr ""
 
-#: ui/app.slint:2498
+#: ui/app.slint:2566
 msgid "No setting matches \""
 msgstr ""
 
-#: ui/app.slint:2505
+#: ui/app.slint:2573
 msgid "Show all settings in use"
 msgstr ""
 
-#: ui/app.slint:2511
+#: ui/app.slint:2579
 msgid "Open log folder"
 msgstr ""
 
-#: ui/app.slint:2531
+#: ui/app.slint:2599
 msgid "Save"
 msgstr ""
 
-#: ui/app.slint:2548
+#: ui/app.slint:2616
 msgid "When"
 msgstr ""
 
-#: ui/app.slint:2548
+#: ui/app.slint:2616
 msgid "What"
 msgstr ""
 
-#: ui/app.slint:2548
+#: ui/app.slint:2616
 msgid "File"
 msgstr ""
 
-#: ui/app.slint:2555
+#: ui/app.slint:2623
 msgid "Recent uploads, downloads and deletions from the sync log."
 msgstr ""
 
-#: ui/app.slint:2560 ui/app.slint:4140
+#: ui/app.slint:2628 ui/app.slint:4166
 msgid "Show in folder"
 msgstr ""
 
-#: ui/app.slint:2567
+#: ui/app.slint:2635
 msgid "Refresh"
 msgstr ""
 
-#: ui/app.slint:2584
+#: ui/app.slint:2652
 msgid "Welcome — let's add your OneDrive"
 msgstr ""
 
-#: ui/app.slint:2584
+#: ui/app.slint:2652
 msgid "Add an account"
 msgstr ""
 
-#: ui/app.slint:2589
+#: ui/app.slint:2657
 msgid "What would you like to sync?"
 msgstr ""
 
-#: ui/app.slint:2593 ui/app.slint:4224 ui/app.slint:4346
+#: ui/app.slint:2661 ui/app.slint:4250 ui/app.slint:4372
 msgid "OneDrive"
 msgstr ""
 
-#: ui/app.slint:2594
+#: ui/app.slint:2662
 msgid ""
 "A personal Microsoft account (Outlook, Hotmail, Live) or a work or school "
 "account."
 msgstr ""
 
-#: ui/app.slint:2601
+#: ui/app.slint:2669
 msgid "SharePoint library"
 msgstr ""
 
-#: ui/app.slint:2602
+#: ui/app.slint:2670
 msgid ""
 "A document library from a SharePoint or Teams site. You'll need a work or "
 "school account added first."
 msgstr ""
 
-#: ui/app.slint:2616
+#: ui/app.slint:2684
 msgid "1. Find the library"
 msgstr ""
 
-#: ui/app.slint:2621
+#: ui/app.slint:2689
 msgid "Using account"
 msgstr ""
 
-#: ui/app.slint:2626
+#: ui/app.slint:2694
 msgid "Work or school account for this library"
 msgstr ""
 
-#: ui/app.slint:2636
+#: ui/app.slint:2704
 msgid "Site"
 msgstr ""
 
-#: ui/app.slint:2641
+#: ui/app.slint:2709
 msgid "SharePoint site address or name"
 msgstr ""
 
-#: ui/app.slint:2644
+#: ui/app.slint:2712
 msgid "Paste the site's address, or type part of its name"
 msgstr ""
 
-#: ui/app.slint:2650
+#: ui/app.slint:2718
 msgid "Find"
 msgstr ""
 
-#: ui/app.slint:2658
+#: ui/app.slint:2726
 msgid ""
 "Copy the address from your browser while viewing the SharePoint site or "
 "library. Leave it empty to list the sites you belong to — only sites this "
 "account can already open appear."
 msgstr ""
 
-#: ui/app.slint:2711
+#: ui/app.slint:2779
 msgid "2. Where to keep it"
 msgstr ""
 
-#: ui/app.slint:2711
+#: ui/app.slint:2779
 msgid "Name and folder"
 msgstr ""
 
-#: ui/app.slint:2723
+#: ui/app.slint:2791
 msgid "e.g. Personal, Work"
 msgstr ""
 
-#: ui/app.slint:2729
+#: ui/app.slint:2797
 msgid "Local folder"
 msgstr ""
 
-#: ui/app.slint:2734
+#: ui/app.slint:2802
 msgid "Local folder for synced files"
 msgstr ""
 
-#: ui/app.slint:2738
+#: ui/app.slint:2806
 msgid "Browse…"
 msgstr ""
 
-#: ui/app.slint:2745
+#: ui/app.slint:2813
 msgid ""
 "Best to pick an empty or new folder. Anything already in it will be uploaded."
 msgstr ""
 
-#: ui/app.slint:2750 ui/app.slint:2755
+#: ui/app.slint:2818 ui/app.slint:2823
 msgid "Microsoft cloud"
 msgstr ""
 
-#: ui/app.slint:2756
+#: ui/app.slint:2824
 msgid "Worldwide (normal)"
 msgstr ""
 
-#: ui/app.slint:2756
+#: ui/app.slint:2824
 msgid "US Government (GCC High)"
 msgstr ""
 
-#: ui/app.slint:2756
+#: ui/app.slint:2824
 msgid "US Government (DoD)"
 msgstr ""
 
-#: ui/app.slint:2756
+#: ui/app.slint:2824
 msgid "Germany"
 msgstr ""
 
-#: ui/app.slint:2756
+#: ui/app.slint:2824
 msgid "China (21Vianet)"
 msgstr ""
 
-#: ui/app.slint:2766
+#: ui/app.slint:2834
 msgid "Tenant"
 msgstr ""
 
-#: ui/app.slint:2771
+#: ui/app.slint:2839
 msgid "Organization tenant"
 msgstr ""
 
-#: ui/app.slint:2777
+#: ui/app.slint:2845
 msgid ""
 "Only for government and national cloud accounts. Your IT team can tell you "
 "the tenant."
 msgstr ""
 
-#: ui/app.slint:2787
+#: ui/app.slint:2855
 msgid "Also install DriveDeck Photos"
 msgstr ""
 
-#: ui/app.slint:2792
+#: ui/app.slint:2860
 msgid ""
 "A free app for the photos and videos in your OneDrive: look through them, "
 "search and edit them, all on this computer. You can also add it later in App "
 "settings."
 msgstr ""
 
-#: ui/app.slint:2800
+#: ui/app.slint:2868
 msgid "Back"
 msgstr ""
 
-#: ui/app.slint:2806
+#: ui/app.slint:2874
 msgid "Add library"
 msgstr ""
 
-#: ui/app.slint:2806
+#: ui/app.slint:2874
 msgid "Continue and sign in…"
 msgstr ""
 
-#: ui/app.slint:2841
+#: ui/app.slint:2909
 msgid "Show the tray icon when I log in"
 msgstr ""
 
-#: ui/app.slint:2848
+#: ui/app.slint:2916
 msgid ""
 "Syncing itself keeps running in the background either way. The tray icon "
 "shows status and runs sync schedules."
 msgstr ""
 
-#: ui/app.slint:2851
+#: ui/app.slint:2919
 msgid "Stop syncing when I quit the tray icon"
 msgstr ""
 
-#: ui/app.slint:2858
+#: ui/app.slint:2926
 msgid ""
 "\"Quit\" in the tray icon's menu then stops syncing too. It starts again the "
 "next time the app opens or you log in."
 msgstr ""
 
-#: ui/app.slint:2861
+#: ui/app.slint:2929
 msgid "Pause syncing on a metered network"
 msgstr ""
 
-#: ui/app.slint:2868
+#: ui/app.slint:2936
 msgid ""
 "Saves your data allowance on a phone hotspot or a connection you've marked "
 "as metered in your network settings."
 msgstr ""
 
-#: ui/app.slint:2871
+#: ui/app.slint:2939
 msgid "Pause syncing while power saver is on"
 msgstr ""
 
-#: ui/app.slint:2878
+#: ui/app.slint:2946
 msgid ""
 "Syncing carries on by itself afterwards. \"Sync now\" still syncs for an "
 "hour if you need it to."
 msgstr ""
 
-#: ui/app.slint:2881
+#: ui/app.slint:2949
 msgid "Save screenshots to OneDrive"
 msgstr ""
 
-#: ui/app.slint:2890
+#: ui/app.slint:2958
 msgid "Save screenshots in"
 msgstr ""
 
-#: ui/app.slint:2895
+#: ui/app.slint:2963
 msgid "OneDrive account for screenshots"
 msgstr ""
 
-#: ui/app.slint:2904
+#: ui/app.slint:2972
 msgid "Show sync badges on files in Dolphin, Nemo and Caja"
 msgstr ""
 
-#: ui/app.slint:2911
+#: ui/app.slint:2979
 msgid ""
 "A small tick, arrows or warning sign on the files in your OneDrive folders. "
 "File manager windows that are already open show them once they're reopened."
 msgstr ""
 
-#: ui/app.slint:2916
+#: ui/app.slint:2984
 msgid "Adding…"
 msgstr ""
 
-#: ui/app.slint:2916
+#: ui/app.slint:2984
 msgid "Add badges to Dolphin…"
 msgstr ""
 
-#: ui/app.slint:2924
+#: ui/app.slint:2992
 msgid ""
 "Dolphin needs a small plugin installed for everyone on this computer, so it "
 "asks for your password once."
 msgstr ""
 
-#: ui/app.slint:2930
+#: ui/app.slint:2998
 msgid "Search OneDrive from KRunner (Alt+Space)"
 msgstr ""
 
-#: ui/app.slint:2937
+#: ui/app.slint:3005
 msgid ""
 "Finds files by name or content, including ones that aren't on this computer. "
 "While this is on, what you type in KRunner (three letters or more) is sent "
 "to Microsoft to look for matches."
 msgstr ""
 
-#: ui/app.slint:2940
+#: ui/app.slint:3008
 msgid "Search OneDrive from the GNOME overview"
 msgstr ""
 
-#: ui/app.slint:2947
+#: ui/app.slint:3015
 msgid ""
 "Typing in the overview searches your OneDrive. What you type is sent to "
 "Microsoft."
 msgstr ""
 
-#: ui/app.slint:2950
+#: ui/app.slint:3018
 msgid "Tell me when a new version is out"
 msgstr ""
 
-#: ui/app.slint:2957
+#: ui/app.slint:3025
 msgid ""
 "Looks at this app's page on GitHub once a day. Nothing is downloaded or "
 "installed until you press Update now."
 msgstr ""
 
-#: ui/app.slint:2963 ui/app.slint:4403
+#: ui/app.slint:3031 ui/app.slint:4429
 msgid "Version "
 msgstr ""
 
-#: ui/app.slint:2963
+#: ui/app.slint:3031
 msgid " is out."
 msgstr ""
 
-#: ui/app.slint:2968 ui/app.slint:4409
+#: ui/app.slint:3036 ui/app.slint:4435
 msgid "Update now"
 msgstr ""
 
-#: ui/app.slint:2984
+#: ui/app.slint:3052
 msgid "Details"
 msgstr ""
 
-#: ui/app.slint:3010
+#: ui/app.slint:3078
 msgid "Copy details"
 msgstr ""
 
-#: ui/app.slint:3020
+#: ui/app.slint:3088
 msgid "You can also download the new version from the releases page."
 msgstr ""
 
-#: ui/app.slint:3023
+#: ui/app.slint:3091
 msgid "Open releases page"
 msgstr ""
 
-#: ui/app.slint:3034
+#: ui/app.slint:3102
 msgid "Add to my applications menu"
 msgstr ""
 
-#: ui/app.slint:3053
+#: ui/app.slint:3121
 msgid ""
 "All the photos and videos in your OneDrive in one place, to look through, "
 "search and edit."
 msgstr ""
 
-#: ui/app.slint:3073
+#: ui/app.slint:3141
 msgid "See what it does"
 msgstr ""
 
-#: ui/app.slint:3079 ui/app.slint:3795
+#: ui/app.slint:3148 ui/app.slint:3870
 msgid "Remove"
 msgstr ""
 
-#: ui/app.slint:3095
+#: ui/app.slint:3164
 msgid "Something not right?"
 msgstr ""
 
-#: ui/app.slint:3098
+#: ui/app.slint:3167
 msgid ""
 "Checks the sync engine, the tray icon and every account in one go. The "
 "report is for a bug report: it leaves out your file names, email address, "
@@ -1084,222 +1094,222 @@ msgid ""
 "before sharing."
 msgstr ""
 
-#: ui/app.slint:3104
+#: ui/app.slint:3173
 msgid "Check for problems"
 msgstr ""
 
-#: ui/app.slint:3111
+#: ui/app.slint:3180
 msgid "Make a problem report"
 msgstr ""
 
-#: ui/app.slint:3118
+#: ui/app.slint:3187
 msgid "Report a bug…"
 msgstr ""
 
-#: ui/app.slint:3133
+#: ui/app.slint:3202
 msgid "Keep my file dates"
 msgstr ""
 
-#: ui/app.slint:3147
+#: ui/app.slint:3216
 msgid "Report a bug"
 msgstr ""
 
-#: ui/app.slint:3150
+#: ui/app.slint:3219
 msgid ""
 "This is what will be put in the bug report. Nothing has been sent. Read it, "
 "take out anything you don't want to share, then choose how to send it."
 msgstr ""
 
-#: ui/app.slint:3153
+#: ui/app.slint:3222
 msgid "What were you doing, and what went wrong?"
 msgstr ""
 
-#: ui/app.slint:3163
+#: ui/app.slint:3232
 msgid "The report (you can edit or delete anything here)"
 msgstr ""
 
-#: ui/app.slint:3179
+#: ui/app.slint:3248
 msgid "Open GitHub issue"
 msgstr ""
 
-#: ui/app.slint:3184
+#: ui/app.slint:3253
 msgid "Copy to clipboard"
 msgstr ""
 
-#: ui/app.slint:3189
+#: ui/app.slint:3258
 msgid "Save as a file"
 msgstr ""
 
-#: ui/app.slint:3194 ui/app.slint:3401 ui/app.slint:3463 ui/app.slint:3557
-#: ui/app.slint:3194 ui/app.slint:3401 ui/app.slint:3463 ui/app.slint:3557 ui/app.slint:3691 ui/app.slint:3789 ui/app.slint:3841
-#: ui/app.slint:3194 ui/app.slint:3401 ui/app.slint:3463 ui/app.slint:3557 ui/app.slint:3691 ui/app.slint:3789 ui/app.slint:3841 ui/app.slint:5080
+#: ui/app.slint:3263 ui/app.slint:3470 ui/app.slint:3532 ui/app.slint:3632
+#: ui/app.slint:3263 ui/app.slint:3470 ui/app.slint:3532 ui/app.slint:3632 ui/app.slint:3766 ui/app.slint:3864 ui/app.slint:3916
+#: ui/app.slint:3263 ui/app.slint:3470 ui/app.slint:3532 ui/app.slint:3632 ui/app.slint:3766 ui/app.slint:3864 ui/app.slint:3916 ui/app.slint:5106
 msgid "Cancel"
 msgstr ""
 
-#: ui/app.slint:3206
+#: ui/app.slint:3275
 msgid "Appearance"
 msgstr ""
 
-#: ui/app.slint:3209
+#: ui/app.slint:3278
 msgid ""
 "Colours, light or dark mode, text size and animations follow your desktop's "
 "settings."
 msgstr ""
 
-#: ui/app.slint:3214 ui/app.slint:3219
+#: ui/app.slint:3283 ui/app.slint:3288
 msgid "Interface size"
 msgstr ""
 
-#: ui/app.slint:3233 ui/app.slint:3238
+#: ui/app.slint:3302 ui/app.slint:3307
 msgid "Glass effect"
 msgstr ""
 
-#: ui/app.slint:3239
+#: ui/app.slint:3308
 msgid "Automatic"
 msgstr ""
 
-#: ui/app.slint:3239
+#: ui/app.slint:3308
 msgid "On"
 msgstr ""
 
-#: ui/app.slint:3239
+#: ui/app.slint:3308
 msgid "Off"
 msgstr ""
 
-#: ui/app.slint:3259
+#: ui/app.slint:3328
 msgid "About"
 msgstr ""
 
-#: ui/app.slint:3262
+#: ui/app.slint:3331
 msgid "DriveDeck for OneDrive "
 msgstr ""
 
-#: ui/app.slint:3266
+#: ui/app.slint:3335
 msgid "The easiest, most complete way to use OneDrive on Linux."
 msgstr ""
 
-#: ui/app.slint:3277
+#: ui/app.slint:3346
 msgid "Choose the client…"
 msgstr ""
 
-#: ui/app.slint:3284
+#: ui/app.slint:3353
 msgid "Find it automatically"
 msgstr ""
 
-#: ui/app.slint:3292
+#: ui/app.slint:3361
 msgid ""
 "For a client this app didn't find by itself, for example one installed with "
 "Homebrew. Sync services this app set up are switched to the one you choose; "
 "the client's own settings aren't changed."
 msgstr ""
 
-#: ui/app.slint:3298
+#: ui/app.slint:3367
 msgid ""
 "Free software under the GNU GPL v3. Syncing is done by the OneDrive Client "
 "for Linux by abraunegg (GPL v3). Not made by or affiliated with Microsoft. "
 "OneDrive is a trademark of Microsoft."
 msgstr ""
 
-#: ui/app.slint:3304
+#: ui/app.slint:3373
 msgid "Project page"
 msgstr ""
 
-#: ui/app.slint:3310
+#: ui/app.slint:3379
 msgid "Sync engine (abraunegg/onedrive)"
 msgstr ""
 
-#: ui/app.slint:3323 ui/app.slint:3518 ui/app.slint:3564
+#: ui/app.slint:3392 ui/app.slint:3593 ui/app.slint:3639
 msgid "Uninstall"
 msgstr ""
 
-#: ui/app.slint:3326
+#: ui/app.slint:3395
 msgid ""
 "Remove this app, and choose whether to keep your OneDrive setup for the "
 "command-line client or remove that too. Your synced files always stay on "
 "this computer."
 msgstr ""
 
-#: ui/app.slint:3331
+#: ui/app.slint:3400
 msgid "Uninstall…"
 msgstr ""
 
-#: ui/app.slint:3363
+#: ui/app.slint:3432
 msgid "Sign in to Microsoft"
 msgstr ""
 
-#: ui/app.slint:3371
+#: ui/app.slint:3440
 msgid "Address from the blank sign-in page"
 msgstr ""
 
-#: ui/app.slint:3382
+#: ui/app.slint:3451
 msgid "Copy link"
 msgstr ""
 
-#: ui/app.slint:3388
+#: ui/app.slint:3457
 msgid "Open sign-in page again"
 msgstr ""
 
-#: ui/app.slint:3394
+#: ui/app.slint:3463
 msgid "Finish sign-in"
 msgstr ""
 
-#: ui/app.slint:3455
+#: ui/app.slint:3524
 msgid ""
 "Cancel isn't available now: your files are being copied to safety and the "
 "sync is starting. This closes by itself when that's done."
 msgstr ""
 
-#: ui/app.slint:3470
+#: ui/app.slint:3539
 msgid "Apply"
 msgstr ""
 
-#: ui/app.slint:3524
+#: ui/app.slint:3599
 msgid ""
 "What should happen to your OneDrive setup (sign-ins, chosen folders and "
 "options)? Your synced files stay on this computer either way."
 msgstr ""
 
-#: ui/app.slint:3528
+#: ui/app.slint:3603
 msgid "Keep my OneDrive setup"
 msgstr ""
 
-#: ui/app.slint:3529
+#: ui/app.slint:3604
 msgid ""
 "Only this app is removed. Your accounts keep syncing in the background with "
 "the OneDrive Client for Linux, which you can keep using from the command "
 "line."
 msgstr ""
 
-#: ui/app.slint:3537
+#: ui/app.slint:3612
 msgid "Remove everything"
 msgstr ""
 
-#: ui/app.slint:3538
+#: ui/app.slint:3613
 msgid ""
 "Also stop all background syncing, sign out, and delete every OneDrive sync "
 "configuration on this computer, including ones made with the command-line "
 "client."
 msgstr ""
 
-#: ui/app.slint:3609
+#: ui/app.slint:3684
 msgid "Move your OneDrive folder"
 msgstr ""
 
-#: ui/app.slint:3613
+#: ui/app.slint:3688
 msgid "This moves the folder that holds this account's files, now "
 msgstr ""
 
-#: ui/app.slint:3613
+#: ui/app.slint:3688
 msgid ""
 ", to a new place — for example another hard drive with more space. Your "
 "files stay in OneDrive the whole time, and nothing is downloaded again."
 msgstr ""
 
-#: ui/app.slint:3617
+#: ui/app.slint:3692
 msgid "What happens after you choose the new place:"
 msgstr ""
 
-#: ui/app.slint:3622
+#: ui/app.slint:3697
 msgid ""
 "1. Syncing for this account pauses.\n2. The files go to the new place. On "
 "the same drive they're simply moved, which is instant. To another drive "
@@ -1308,7 +1318,7 @@ msgid ""
 "and syncing carries on from the new place."
 msgstr ""
 
-#: ui/app.slint:3626
+#: ui/app.slint:3701
 msgid ""
 "Moving to another drive leaves your old folder exactly as it was: nothing is "
 "ever deleted for you, so no files can be lost if the copy goes wrong. Once "
@@ -1317,7 +1327,7 @@ msgid ""
 "changes made in it won't reach OneDrive."
 msgstr ""
 
-#: ui/app.slint:3631
+#: ui/app.slint:3706
 msgid ""
 "Pick an empty folder to use it as the new OneDrive folder. Pick a folder "
 "that already has things in it (like the top of a drive) and a folder named "
@@ -1325,290 +1335,290 @@ msgid ""
 "free space and is always connected (mounted automatically)."
 msgstr ""
 
-#: ui/app.slint:3643
+#: ui/app.slint:3718
 msgid "Choose new location…"
 msgstr ""
 
-#: ui/app.slint:3725
+#: ui/app.slint:3800
 msgid "All settings in use"
 msgstr ""
 
-#: ui/app.slint:3729
+#: ui/app.slint:3804
 msgid ""
 "What the sync engine reads from this account's config file, including the "
 "defaults for anything not set."
 msgstr ""
 
-#: ui/app.slint:3774
+#: ui/app.slint:3849
 msgid "Remove account"
 msgstr ""
 
-#: ui/app.slint:3782
+#: ui/app.slint:3857
 msgid "Also sign out and delete this account's sync settings"
 msgstr ""
 
-#: ui/app.slint:3832
+#: ui/app.slint:3907
 msgid "I'll install it myself"
 msgstr ""
 
-#: ui/app.slint:3873
+#: ui/app.slint:3948
 msgid "Skip developer folders"
 msgstr ""
 
-#: ui/app.slint:3877
+#: ui/app.slint:3952
 msgid ".git"
 msgstr ""
 
-#: ui/app.slint:3881
+#: ui/app.slint:3956
 msgid "node_modules"
 msgstr ""
 
-#: ui/app.slint:3885
+#: ui/app.slint:3960
 msgid "target"
 msgstr ""
 
-#: ui/app.slint:3889
+#: ui/app.slint:3964
 msgid "__pycache__"
 msgstr ""
 
-#: ui/app.slint:3893
+#: ui/app.slint:3968
 msgid ".venv"
 msgstr ""
 
-#: ui/app.slint:3897
+#: ui/app.slint:3972
 msgid "venv"
 msgstr ""
 
-#: ui/app.slint:3901
+#: ui/app.slint:3976
 msgid ".gradle"
 msgstr ""
 
-#: ui/app.slint:3905
+#: ui/app.slint:3980
 msgid ".idea"
 msgstr ""
 
-#: ui/app.slint:3909
+#: ui/app.slint:3984
 msgid ".cache"
 msgstr ""
 
-#: ui/app.slint:3913
+#: ui/app.slint:3988
 msgid "build"
 msgstr ""
 
-#: ui/app.slint:3917
+#: ui/app.slint:3992
 msgid "dist"
 msgstr ""
 
-#: ui/app.slint:3921
+#: ui/app.slint:3996
 msgid ""
 "build and dist are common folder names too, so select them only if you mean "
 "to skip them."
 msgstr ""
 
-#: ui/app.slint:3933
+#: ui/app.slint:4008
 msgid "Add"
 msgstr ""
 
-#: ui/app.slint:4202
+#: ui/app.slint:4228
 msgid "Show "
 msgstr ""
 
-#: ui/app.slint:4202
+#: ui/app.slint:4228
 msgid " in its folder"
 msgstr ""
 
-#: ui/app.slint:4379
+#: ui/app.slint:4405
 msgid "Pause syncing"
 msgstr ""
 
-#: ui/app.slint:4387
+#: ui/app.slint:4413
 msgid "Settings and accounts"
 msgstr ""
 
-#: ui/app.slint:4403
+#: ui/app.slint:4429
 msgid " of this app is out."
 msgstr ""
 
-#: ui/app.slint:4488
+#: ui/app.slint:4514
 msgid "Not synced ("
 msgstr ""
 
-#: ui/app.slint:4506
+#: ui/app.slint:4532
 msgid "Syncing now"
 msgstr ""
 
-#: ui/app.slint:4506
+#: ui/app.slint:4532
 msgid "Syncing now ("
 msgstr ""
 
-#: ui/app.slint:4511
+#: ui/app.slint:4537
 msgid "No large files are transferring right now."
 msgstr ""
 
-#: ui/app.slint:4525
+#: ui/app.slint:4551
 msgid "Recent files"
 msgstr ""
 
-#: ui/app.slint:4530
+#: ui/app.slint:4556
 msgid "Show recent files for account"
 msgstr ""
 
-#: ui/app.slint:4544
+#: ui/app.slint:4570
 msgid "Nothing has synced recently."
 msgstr ""
 
-#: ui/app.slint:4572
+#: ui/app.slint:4598
 msgid "Open folder"
 msgstr ""
 
-#: ui/app.slint:4586
+#: ui/app.slint:4612
 msgid "View online"
 msgstr ""
 
-#: ui/app.slint:4603
+#: ui/app.slint:4629
 msgid "Pause for 1 hour"
 msgstr ""
 
-#: ui/app.slint:4609
+#: ui/app.slint:4635
 msgid "Pause for 4 hours"
 msgstr ""
 
-#: ui/app.slint:4615
+#: ui/app.slint:4641
 msgid "Pause until tomorrow morning"
 msgstr ""
 
-#: ui/app.slint:4622
+#: ui/app.slint:4648
 msgid "Resume syncing"
 msgstr ""
 
-#: ui/app.slint:4711
+#: ui/app.slint:4737
 msgid "Version history — "
 msgstr ""
 
-#: ui/app.slint:4711
+#: ui/app.slint:4737
 msgid "Who has access — "
 msgstr ""
 
-#: ui/app.slint:4711
+#: ui/app.slint:4737
 msgid "Share — "
 msgstr ""
 
-#: ui/app.slint:4771
+#: ui/app.slint:4797
 msgid "Version history"
 msgstr ""
 
-#: ui/app.slint:4771
+#: ui/app.slint:4797
 msgid "Who has access"
 msgstr ""
 
-#: ui/app.slint:4771
+#: ui/app.slint:4797
 msgid "Share with people"
 msgstr ""
 
-#: ui/app.slint:4797
+#: ui/app.slint:4823
 msgid "Getting the saved versions…"
 msgstr ""
 
-#: ui/app.slint:4846
+#: ui/app.slint:4872
 msgid "Current"
 msgstr ""
 
-#: ui/app.slint:4870 ui/app.slint:5086
+#: ui/app.slint:4896 ui/app.slint:5112
 msgid "Restore"
 msgstr ""
 
-#: ui/app.slint:4884
+#: ui/app.slint:4910
 msgid ""
 "\"Open\" saves a copy of that version and opens it, without changing "
 "anything. \"Restore\" makes it the current version everywhere; the version "
 "it replaces is kept here too, so nothing is lost."
 msgstr ""
 
-#: ui/app.slint:4893
+#: ui/app.slint:4919
 msgid "Invite people by email"
 msgstr ""
 
-#: ui/app.slint:4897
+#: ui/app.slint:4923
 msgid "Email addresses to invite"
 msgstr ""
 
-#: ui/app.slint:4899
+#: ui/app.slint:4925
 msgid "name@example.com, another@example.com"
 msgstr ""
 
-#: ui/app.slint:4904
+#: ui/app.slint:4930
 msgid ""
 "Separate addresses with commas. Each person gets an email and signs in to "
 "open it. People outside your organization can only be added if your IT team "
 "allows it."
 msgstr ""
 
-#: ui/app.slint:4904
+#: ui/app.slint:4930
 msgid ""
 "Separate addresses with commas. Each person gets an email and signs in with "
 "a Microsoft account to open it."
 msgstr ""
 
-#: ui/app.slint:4912 ui/app.slint:4922
+#: ui/app.slint:4938 ui/app.slint:4948
 msgid "Can edit"
 msgstr ""
 
-#: ui/app.slint:4916
+#: ui/app.slint:4942
 msgid "They can change it (and add or delete files in a folder)."
 msgstr ""
 
-#: ui/app.slint:4916
+#: ui/app.slint:4942
 msgid "They can view and download it, but not change it."
 msgstr ""
 
-#: ui/app.slint:4926
+#: ui/app.slint:4952
 msgid "Message (optional)"
 msgstr ""
 
-#: ui/app.slint:4930
+#: ui/app.slint:4956
 msgid "Invitation message"
 msgstr ""
 
-#: ui/app.slint:4951
+#: ui/app.slint:4977
 msgid "It isn't shared: only you can open it."
 msgstr ""
 
-#: ui/app.slint:4991
+#: ui/app.slint:5017
 msgid "Keep"
 msgstr ""
 
-#: ui/app.slint:4997
+#: ui/app.slint:5023
 msgid "Stop it"
 msgstr ""
 
-#: ui/app.slint:4997
+#: ui/app.slint:5023
 msgid "Stop sharing"
 msgstr ""
 
-#: ui/app.slint:5000
+#: ui/app.slint:5026
 msgid "Stop sharing with "
 msgstr ""
 
-#: ui/app.slint:5018
+#: ui/app.slint:5044
 msgid ""
 "Stopping a link makes it stop working for everyone who has it. Stopping a "
 "person's access takes the file away from their \"Shared\" list. Access that "
 "comes from a folder above can only be changed on that folder."
 msgstr ""
 
-#: ui/app.slint:5037
+#: ui/app.slint:5063
 msgid "Send invitation"
 msgstr ""
 
-#: ui/app.slint:5069
+#: ui/app.slint:5095
 msgid "Restore this version?"
 msgstr ""
 
-#: ui/app.slint:5073
+#: ui/app.slint:5099
 msgid "The version from "
 msgstr ""
 
-#: ui/app.slint:5073
+#: ui/app.slint:5099
 msgid ""
 " becomes the current one, online and on this computer. The current version "
 "is kept in the history, so you can switch back."
