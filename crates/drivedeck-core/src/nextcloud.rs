@@ -23,6 +23,7 @@ use crate::tr;
 pub use crate::trust::{Shown, Wrong};
 
 mod desk;
+pub mod timemachine;
 
 type Got<T> = Result<T, No>;
 

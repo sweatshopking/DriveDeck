@@ -33,10 +33,10 @@ pub fn rfc3339(t: i64) -> String {
     )
 }
 
-fn id_of(v: &Value) -> Option<String> {
+pub(super) fn id_of(v: &Value) -> Option<String> {
     let text = v.as_str().map(String::from);
     text.or(v.as_u64().map(|n| n.to_string()))
-        .filter(|i| !i.is_empty())
+        .filter(|i| !i.is_empty() && i != "0")
 }
 
 fn rooted(path: &str) -> String {
