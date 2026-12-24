@@ -8,7 +8,7 @@ use crate::local::Disk;
 use crate::plan::{Rules, Side};
 use crate::scope::Scope;
 use crate::server::No;
-use crate::store::{History, Store};
+use crate::store::{History, NEWER, Store};
 use crate::watch::Watch;
 use drivedeck_core::core::ClientConfig;
 use drivedeck_core::nextcloud::Account;
@@ -86,14 +86,15 @@ fn one_case(root: &Path) -> bool {
     there
 }
 
-pub fn settings(cfg: &ClientConfig, root: &Path) -> Settings {
+pub fn settings(cfg: &ClientConfig, root: &Path, dry: bool) -> Settings {
     let (up_only, down_only) = (cfg.get_bool("upload_only"), cfg.get_bool("download_only"));
     let mut s = Settings {
         rules: Rules {
             up: !down_only,
             down: !up_only,
             delete_there: !cfg.get_bool("no_remote_delete"),
-            one_case: one_case(root),
+            // (that's found out by making a file, which a dry run doesn't)
+            one_case: !dry && one_case(root),
             guest: false,
         },
         ..Settings::default()
@@ -183,7 +184,9 @@ enum Out {
 }
 
 fn go(a: &Args, cfg: &ClientConfig, replaced: &dyn Fn() -> bool) -> Result<i32, String> {
+    // (the folder may be a link itself: what's watched and compared is where it leads)
     let root = cfg.sync_dir();
+    let root = root.canonicalize().unwrap_or(root);
     let mut resync = a.resync;
     // 401 can pass (a server that's being updated, a database that's slow): it's asked again, less and less often, and with
     // the newest sign-in each time
@@ -193,8 +196,14 @@ fn go(a: &Args, cfg: &ClientConfig, replaced: &dyn Fn() -> bool) -> Result<i32, 
             say(lines::SIGN_IN);
             return Ok(WAITS);
         };
-        let (store, new) =
-            Store::open_or_new(&a.confdir.join("sync.sqlite3")).map_err(|e| e.to_string())?;
+        let (store, new) = match Store::open_or_new(&a.confdir.join("sync.sqlite3")) {
+            Ok(s) => s,
+            Err(e) if e.to_string().contains(NEWER) => {
+                say(&format!("ERROR: The record of what's in sync was {NEWER}"));
+                return Ok(WAITS);
+            }
+            Err(e) => return Err(e.to_string()),
+        };
         if new {
             say(
                 "The record of what's in sync was damaged. Both sides are joined anew, and nothing is deleted.",
@@ -204,7 +213,7 @@ fn go(a: &Args, cfg: &ClientConfig, replaced: &dyn Fn() -> bool) -> Result<i32, 
         let dav = server(&who, cfg);
         let hear = |e: Event| lines::line(&e).iter().for_each(|l| say(l));
         let mut e = Engine::new(Disk::new(&root), &dav, store, scope, &STOP, &hear);
-        e.set = settings(cfg, &root);
+        e.set = settings(cfg, &root, a.dry);
         e.history = History::open(&a.confdir.join("history.sqlite3")).ok();
         if std::mem::take(&mut resync) && !a.dry {
             e.resync().map_err(|e| format!("{e:?}"))?;
@@ -290,7 +299,8 @@ fn notice(a: &Args, e: &mut Engine, root: &Path) {
 fn once(a: &Args, e: &mut Engine) -> Out {
     say(lines::START);
     for n in 0.. {
-        match e.pass(a.force, a.dry) {
+        // (what was agreed to is what there was to delete then, not what comes after it)
+        match e.pass(a.force && !e.has_deleted(), a.dry) {
             // (only just written files, or something changed meanwhile)
             Ok(End::Done(true)) if n < 5 || e.more => {
                 rest(None, if e.more { 0 } else { 3 });
@@ -444,6 +454,9 @@ fn stay(
                 .as_deref()
                 .map(|w| w.wait(Duration::from_secs(1)))
                 .unwrap_or_default();
+        }
+        if news.all {
+            e.dirty = None;
         }
         if let Some(d) = e.dirty.as_mut() {
             d.extend(news.dirs);

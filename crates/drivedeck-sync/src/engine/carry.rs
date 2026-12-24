@@ -29,8 +29,9 @@ enum Job {
         rel: PathBuf,
         path: String,
         item: Item,
-        /// What may be replaced
+        /// What may be replaced, and what's in it
         known: Option<Stat>,
+        sum: Option<Hash>,
         /// Both sides have new content
         both: bool,
         /// The replaced one goes to the trash
@@ -294,6 +295,7 @@ impl Engine<'_> {
             let mut new = Row {
                 can: n.can,
                 extra: n.extra,
+                drive: p.facts[id].drive.unwrap_or(r.drive),
                 ..r.clone()
             };
             let changed = matches!(
@@ -306,6 +308,7 @@ impl Engine<'_> {
                 if !n.dir {
                     new.etag.clone_from(&i.etag);
                     new.mtime = i.mtime;
+                    new.sum = i.hash;
                 }
             }
             if new != *r {
@@ -344,6 +347,8 @@ impl Engine<'_> {
                 dir: n.dir,
                 stat,
                 hash: None,
+                sum: None,
+                drive: false,
                 id: i.id,
                 etag: String::new(),
                 mtime: 0,
@@ -358,10 +363,12 @@ impl Engine<'_> {
         (r.parent, r.name, r.stat) = (up, name.clone(), stat);
         r.disk = (disk.to_str() != Some(&name)).then_some(disk);
         (r.can, r.extra) = (n.can, n.extra);
+        r.drive = f.drive.unwrap_or(r.drive);
         if let Some(i) = &f.item {
             (r.id, r.mtime, r.mount) = (i.id, i.mtime, i.mount.clone());
             if !n.dir {
                 r.etag.clone_from(&i.etag);
+                r.sum = i.hash;
             }
         }
         if !n.dir {
@@ -397,10 +404,7 @@ impl Engine<'_> {
         }
         let stale = p.facts[folder].row.as_ref().is_none_or(|r| {
             let at = now.there[folder].as_ref();
-            at.is_none_or(|(up, name)| {
-                let up = p.facts[*up].row.as_ref().map_or(TOP, |r| r.key);
-                (r.parent, &r.name) != (up, name)
-            })
+            at.is_none_or(|(up, name)| (Some(r.parent), &r.name) != (p.row_key(*up), name))
         });
         if stale && now.same_place(folder) && !self.settle(p, now, folder)? {
             return Ok(false);
@@ -452,7 +456,9 @@ impl Engine<'_> {
                 rows.entry(r.parent).or_default().push((r.id, &r.name));
             }
             for (id, (_, inside)) in &p.listed {
-                let key = p.facts[*id].row.as_ref().map_or(TOP, |r| r.key);
+                let Some(key) = p.row_key(*id) else {
+                    continue;
+                };
                 let is: HashSet<(i64, &str)> = inside.iter().map(|x| (x.1, &x.0[..])).collect();
                 if rows
                     .get(&key)
@@ -468,7 +474,9 @@ impl Engine<'_> {
             let Some((etag, inside)) = p.listed.get(&id) else {
                 continue;
             };
-            let key = p.facts[id].row.as_ref().map_or(TOP, |r| r.key);
+            let Some(key) = p.row_key(id) else {
+                continue;
+            };
             let whole = !left.contains(&key)
                 && inside.iter().all(|(name, i, e)| {
                     let r = of.get(i).and_then(|k| p.facts[*k].row.as_ref());
@@ -485,6 +493,19 @@ impl Engine<'_> {
                 p.facts[id].row = Some(r);
             }
         }
+        // (one that's gone here and is still remembered has to be seen to be gone again, and one that nobody can say
+        // anything about would seem to be there)
+        let gone = (1..p.f.nodes.len()).filter_map(|id| {
+            let n = &p.f.nodes[id];
+            let up = n.base.as_ref()?.parent;
+            let waits = match n.here {
+                Seen::Gone => now.here[id].is_none(),
+                Seen::Unknown => p.f.nodes[up].here != Seen::Unknown,
+                _ => false,
+            };
+            now.here(up).filter(|_| waits && p.facts[id].row.is_some())
+        });
+        let gone: Vec<PathBuf> = gone.collect();
         self.unfinished = (1..p.f.nodes.len())
             .filter(|id| {
                 let Seen::At { .. } = p.f.nodes[*id].here else {
@@ -493,8 +514,7 @@ impl Engine<'_> {
                 let done = p.facts[*id].row.as_ref().is_some_and(|r| {
                     let at = now.here[*id].as_ref();
                     at.is_some_and(|(up, name)| {
-                        let up = p.facts[*up].row.as_ref().map_or(TOP, |r| r.key);
-                        up == r.parent
+                        p.row_key(*up) == Some(r.parent)
                             && name.to_str().is_some_and(|n| nfc(n) == r.name)
                             && (r.dir || Some(r.stat) == p.stat(*id))
                     })
@@ -505,6 +525,7 @@ impl Engine<'_> {
                 let is = now.here[id].as_ref().and_then(|h| now.here(h.0));
                 is.into_iter().chain(Self::left_from(p, now, id))
             })
+            .chain(gone)
             .collect();
         // (a folder that couldn't be listed at all has to be listed again, and so have those above it)
         Ok(())
@@ -589,7 +610,7 @@ impl Engine<'_> {
                 let at = up.join(&name);
                 let dir = p.f.nodes[id].dir;
                 if !dir {
-                    self.still(p, id, &self.disk.stat(&from)?)?;
+                    self.untouched(p, id, &self.disk.stat(&from)?)?;
                 }
                 let stat = self.disk.rename(&from, &at)?;
                 // (changed just now: it has moved, but what's known of it isn't what it is)
@@ -709,8 +730,10 @@ impl Engine<'_> {
         }
         let item = wanted(p, id)?;
         let known = now.here[id].as_ref().and_then(|_| p.stat(id));
-        // (an older one comes instead of a newer one: perhaps the server was put back to an old state)
-        let old = r.is_some_and(|r| item.mtime < r.mtime);
+        // (an older one comes instead of a newer one: perhaps the server was put back to an old state. Or nobody ever
+        // looked whether what's here was the same as there, for want of a sum)
+        let old = r.is_some_and(|r| item.mtime < r.mtime || r.hash.is_none());
+        let sum = p.facts[id].hash.or(r.and_then(|r| r.hash));
         let both = !matches!(step, Step::Download(_));
         Some(Job::Down {
             id,
@@ -718,6 +741,7 @@ impl Engine<'_> {
             path,
             item,
             known,
+            sum,
             both,
             old,
         })
@@ -843,7 +867,16 @@ impl Engine<'_> {
                     e,
                     No::Local(ErrorKind::ResourceBusy | ErrorKind::NotFound, _)
                 );
-                if !busy && !matches!(e, No::Changed | No::NotFound) {
+                // (nothing was to be seen there, and yet it's taken: by something that the settings leave out)
+                let taken = matches!((&job, &e), (Job::Up { over: None, .. }, No::Changed));
+                if taken {
+                    let at = |s| p.f.path(s, id);
+                    let was = at(Side::There).or(at(Side::Here)).unwrap_or_default();
+                    if self.failed_before(true, &was) {
+                        self.blocked(path, Block::SameName);
+                    }
+                    self.fail(true, &was);
+                } else if !busy && !matches!(e, No::Changed | No::NotFound) {
                     let was = p.f.path(if up { Side::There } else { Side::Here }, id);
                     let was =
                         was.or_else(|| p.f.path(if up { Side::Here } else { Side::There }, id));
@@ -963,6 +996,14 @@ impl Engine<'_> {
     }
 
     fn forget_all(&mut self, p: &mut Pass, now: &Now, side: Side, ids: &[Id]) -> Got<()> {
+        let old = |id: &&Id| {
+            let r = p.facts[**id].row.as_ref();
+            r.is_some_and(|r| r.key <= self.ages.0)
+        };
+        let count = ids.iter().filter(old).count();
+        if count > 0 {
+            self.deleted[(side == Side::There) as usize].push((Instant::now(), count));
+        }
         for id in ids {
             if let Some(r) = p.facts[*id].row.take() {
                 let path = match side {
@@ -1017,7 +1058,7 @@ impl Engine<'_> {
         while let Some(id) = todo.pop() {
             let at = now.here(id).ok_or(No::Changed)?;
             if !p.f.nodes[id].dir {
-                self.still(p, id, &self.disk.stat(&at)?)?;
+                self.untouched(p, id, &self.disk.stat(&at)?)?;
                 continue;
             }
             for f in self.disk.list(&at)? {
@@ -1053,7 +1094,7 @@ impl Engine<'_> {
                     d.insert(at.parent().map(Path::to_path_buf).unwrap_or_default());
                 }
             } else {
-                self.still(p, id, &self.disk.stat(&at)?)?;
+                self.untouched(p, id, &self.disk.stat(&at)?)?;
                 self.disk.trash(&at)?;
                 (self.say)(Event::Deleted(
                     Side::Here,
@@ -1063,6 +1104,34 @@ impl Engine<'_> {
             self.forget_all(p, now, Side::Here, &[id])?;
         }
         Ok(())
+    }
+
+    /// As `still`, and nobody did anything to it since. (Its change time is new after a rename, too: this is for before.)
+    fn untouched(&self, p: &Pass, id: Id, is: &Stat) -> Got<()> {
+        let was = p.stat(id).ok_or(No::Changed)?;
+        match was.like(is, self.disk.steady) {
+            true => Ok(()),
+            false => Err(No::Changed),
+        }
+    }
+
+    /// Whether something is where this one was here, that nobody has looked at. (Many programs rename the old file and
+    /// write a new one: in between, there's none.)
+    fn back_again(&self, p: &Pass, now: &Now, id: Id) -> bool {
+        let Some(at) = p.f.nodes[id].base.as_ref() else {
+            return false;
+        };
+        let own = p.facts[id].row.as_ref().and_then(|r| r.disk.clone());
+        let name = own.unwrap_or_else(|| at.name.clone().into());
+        let Some(up) = now.here(at.parent) else {
+            return false;
+        };
+        self.disk.stat(&up.join(&name)).is_ok()
+            && !now
+                .here
+                .iter()
+                .flatten()
+                .any(|h| h.0 == at.parent && h.1 == name)
     }
 
     /// Is it still the file that the plan was made for?
@@ -1087,6 +1156,9 @@ impl Engine<'_> {
         let Some(path) = now.there(top) else {
             return Ok(());
         };
+        if self.back_again(p, now, top) {
+            return Err(No::Changed);
+        }
         let etag = match p.f.nodes[top].dir {
             true => {
                 // (the server can't be told "only this version" of a folder: it's asked right before. With things in it
@@ -1247,10 +1319,11 @@ impl Worker<'_> {
                 path,
                 item,
                 known,
+                sum,
                 both,
                 old,
                 ..
-            } => self.down(rel, path, item, *known, *both, *old),
+            } => self.down(rel, path, item, (*known, *sum), *both, *old),
         }
     }
 
@@ -1295,6 +1368,8 @@ impl Worker<'_> {
         if Stat::of(&file.metadata()?) != stat {
             return Err(changing().into());
         }
+        // (after a power cut it must not be an empty one here that's taken for the newer one)
+        let _ = file.sync_all();
         let far = self.far(true, path, stat.size);
         let made = self.server.put(Upload {
             path,
@@ -1313,7 +1388,7 @@ impl Worker<'_> {
         rel: &Path,
         path: &str,
         item: &Item,
-        known: Option<Stat>,
+        (mut known, sum): (Option<Stat>, Option<Hash>),
         both: bool,
         old: bool,
     ) -> Got<Done> {
@@ -1378,6 +1453,18 @@ impl Worker<'_> {
                 let _ = std::fs::remove_file(&full);
                 return Ok(Done::Down(mine?.1, hash, None));
             }
+        }
+        // (touched since the look, perhaps written to with its date kept: only what's in it tells whether it's still known.
+        // `put` sees whether anything happens to it from here on)
+        if let (Some(k), Some(s), false) = (known, is, both)
+            && s != k
+            && (k.size, k.mtime) == (s.size, s.mtime)
+        {
+            known = match self.disk.hash(rel, &|| self.stopped()) {
+                Ok((h, s)) if Some(h) == sum => Some(s),
+                Err(e) if e.kind() == ErrorKind::Interrupted => return Err(No::Stopped),
+                _ => None,
+            };
         }
         // (nothing known may be replaced when both changed: what's there gets another name)
         let known = known.filter(|_| !both);

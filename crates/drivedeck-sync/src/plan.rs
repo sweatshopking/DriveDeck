@@ -87,6 +87,8 @@ pub struct Node {
     pub extra: bool,
     /// Another drive, storage, or person's folder is mounted here: when it's empty all at once, it's more likely away
     pub mount: bool,
+    /// Another folder is here where it was, by its number: when it's empty all at once, a drive may be away
+    pub other: bool,
 }
 
 impl Node {
@@ -142,6 +144,7 @@ impl Forest {
                 can: Can::ALL,
                 extra: false,
                 mount: false,
+                other: false,
             }],
         }
     }
@@ -518,12 +521,19 @@ impl Work<'_> {
                 out.push(Step::Forget(id));
             }
         }
+        // (what can't get there, by side, and so nothing in it either)
+        let mut cut: HashSet<Id> = HashSet::new();
         for side in [Side::Here, Side::There] {
             if self.rules.may(side) {
-                self.arrange(side, &order, &mut out);
+                cut.extend(self.arrange(side, &order, &mut out));
             }
         }
         for id in &order {
+            let up = self.place[*id].as_ref().map_or(ROOT, |p| p.parent);
+            if cut.contains(id) || cut.contains(&up) {
+                cut.insert(*id);
+                continue;
+            }
             if let Some(s) = self.content(*id) {
                 out.push(s);
             }
@@ -544,7 +554,9 @@ impl Work<'_> {
     }
 
     /// Folders made and things moved on one side, so that everything there is where it belongs.
-    fn arrange(&self, side: Side, order: &[Id], out: &mut Vec<Step>) {
+    /// Answers which can't be made there.
+    fn arrange(&self, side: Side, order: &[Id], out: &mut Vec<Step>) -> Vec<Id> {
+        let mut cut = Vec::new();
         let f = self.f;
         let mut now: HashMap<(Id, String), Id> = HashMap::new();
         let mut at: HashMap<Id, Place> = HashMap::new();
@@ -559,7 +571,13 @@ impl Work<'_> {
             }
         }
         let mut aside: HashSet<Id> = HashSet::new();
+        // (nothing goes into a folder that nobody can say anything about there: it may be away, or have another name)
+        let mut dark: HashSet<Id> = HashSet::new();
         for &id in order {
+            let up = self.place[id].as_ref().map_or(ROOT, |p| p.parent);
+            if dark.contains(&up) || f.nodes[id].seen(side) == &Seen::Unknown {
+                dark.insert(id);
+            }
             if self.stays_away(id) {
                 continue;
             }
@@ -569,8 +587,17 @@ impl Work<'_> {
             if is.as_ref() == Some(want) && !aside.contains(&id) {
                 continue;
             }
+            if dark.contains(&id) {
+                if is.is_none() {
+                    cut.push(id);
+                }
+                continue;
+            }
             if side == Side::There && !self.allowed_there(id, want) {
                 out.push(Step::Blocked(id, Why::ReadOnly));
+                if is.is_none() {
+                    cut.push(id);
+                }
                 continue;
             }
             // (who's there now goes first; where it goes is seen to when it's its turn, or it's deleted)
@@ -579,6 +606,14 @@ impl Work<'_> {
                 && !aside.contains(&who)
             {
                 if f.nodes[who].unknown() {
+                    continue;
+                }
+                // (else it would stay there under a name that was only meant for a moment)
+                if !self.can_go(side, who, &now, &key) {
+                    out.push(Step::Blocked(id, Why::SameName));
+                    if is.is_none() {
+                        cut.push(id);
+                    }
                     continue;
                 }
                 out.push(Step::Aside(side, who));
@@ -600,6 +635,35 @@ impl Work<'_> {
             now.insert(key(want), id);
             at.insert(id, want.clone());
         }
+        cut
+    }
+
+    /// Whether the one that's in the way gets to where it belongs, or is deleted.
+    fn can_go(
+        &self,
+        side: Side,
+        who: Id,
+        now: &HashMap<(Id, String), Id>,
+        key: &dyn Fn(&Place) -> (Id, String),
+    ) -> bool {
+        let (mut at, mut seen) = (who, HashSet::new());
+        // (round in a circle is fine: one of them steps aside)
+        while seen.insert(at) {
+            if !self.alive[at] {
+                return side == Side::Here || self.rules.delete_there;
+            }
+            let Some(want) = &self.place[at] else {
+                return false;
+            };
+            if self.stays_away(at) || side == Side::There && !self.allowed_there(at, want) {
+                return false;
+            }
+            match now.get(&key(want)) {
+                Some(next) if *next != at => at = *next,
+                _ => return true,
+            }
+        }
+        true
     }
 
     fn allowed_there(&self, id: Id, want: &Place) -> bool {
@@ -696,8 +760,15 @@ fn numbered(name: &str, k: usize, dir: bool) -> String {
 }
 
 /// Whether the plan deletes more than looks right: `limit` things or more, half of all there is, or all that was in
-/// the synced folder or in something mounted in it.
-pub fn too_many(f: &Forest, plan: &Plan, limit: usize) -> Option<TooMany> {
+/// the synced folder or in something mounted in it. `lately`: how many went on each side within the hour. `other`: the
+/// synced folder isn't the one it was.
+pub fn too_many(
+    f: &Forest,
+    plan: &Plan,
+    limit: usize,
+    lately: [usize; 2],
+    other: bool,
+) -> Option<TooMany> {
     for side in [Side::Here, Side::There] {
         let tops: HashSet<Id> = plan
             .steps
@@ -735,11 +806,21 @@ pub fn too_many(f: &Forest, plan: &Plan, limit: usize) -> Option<TooMany> {
         }
         let count = goes.iter().filter(|g| **g == Some(true)).count();
         let all = f.nodes.iter().filter(|n| n.base.is_some()).count();
+        let (lately, there) = (lately[(side == Side::There) as usize], side == Side::There);
+        let (sum, all) = (count + lately, all + lately);
+        if other && there {
+            return Some(TooMany {
+                side,
+                count,
+                first,
+                emptied: Some(ROOT),
+            });
+        }
         let emptied = emptied(f, side.other()).filter(|e| {
             // (only when it's why something is deleted)
             tops.iter().any(|t| under(f, side, *t, *e))
         });
-        if count >= limit || count >= 50 && count * 2 >= all || emptied.is_some() {
+        if sum >= limit || sum >= 50 && sum * 2 >= all || emptied.is_some() {
             return Some(TooMany {
                 side,
                 count,
@@ -767,12 +848,12 @@ fn under(f: &Forest, side: Side, id: Id, top: Id) -> bool {
 
 /// The synced folder, or something mounted in it, that had files and now shows nothing at all on that side.
 fn emptied(f: &Forest, side: Side) -> Option<Id> {
-    let mut had: HashSet<Id> = HashSet::new();
+    let mut had: HashMap<Id, usize> = HashMap::new();
     let mut has: HashSet<Id> = HashSet::new();
     for id in 1..f.nodes.len() {
         let n = &f.nodes[id];
         if let Some(b) = &n.base {
-            had.insert(b.parent);
+            *had.entry(b.parent).or_default() += 1;
         }
         if let Some(p) = n.at(side) {
             has.insert(p.parent);
@@ -780,8 +861,9 @@ fn emptied(f: &Forest, side: Side) -> Option<Id> {
     }
     (0..f.nodes.len()).find(|id| {
         let n = &f.nodes[*id];
-        (*id == ROOT || n.mount && *n.seen(side) != Seen::Gone)
-            && had.contains(id)
+        let drive = n.other && side == Side::Here && had.get(id).is_some_and(|n| *n >= 50);
+        (*id == ROOT || (n.mount || drive) && *n.seen(side) != Seen::Gone)
+            && had.contains_key(id)
             && !has.contains(id)
     })
 }

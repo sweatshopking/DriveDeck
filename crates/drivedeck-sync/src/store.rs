@@ -24,6 +24,10 @@ pub struct Row {
     pub dir: bool,
     pub stat: Stat,
     pub hash: Option<Hash>,
+    /// What the server says it is. (Some programs tell it a wrong one.)
+    pub sum: Option<Hash>,
+    /// Here it's on another drive than the folder it's in
+    pub drive: bool,
     /// The server's number for it
     pub id: i64,
     /// A folder's: "" as long as not all in it is the same on both sides
@@ -40,6 +44,8 @@ pub struct Store {
 
 const FORMAT: i64 = 1;
 
+pub const NEWER: &str = "made by a newer DriveDeck";
+
 fn open(path: &Path, format: i64, make: &str) -> Got<Connection> {
     let db = Connection::open(path)?;
     db.busy_timeout(std::time::Duration::from_secs(10))?;
@@ -48,7 +54,7 @@ fn open(path: &Path, format: i64, make: &str) -> Got<Connection> {
     db.pragma_update(None, "synchronous", "NORMAL")?;
     let is: i64 = db.pragma_query_value(None, "user_version", |r| r.get(0))?;
     if is > format {
-        let why = "made by a newer DriveDeck".to_string();
+        let why = NEWER.to_string();
         return Err(rusqlite::Error::SqliteFailure(
             rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_CANTOPEN),
             Some(why),
@@ -83,7 +89,7 @@ impl Store {
             "CREATE TABLE items(key INTEGER PRIMARY KEY, parent INTEGER NOT NULL, name TEXT NOT NULL, disk BLOB,
                 dir INTEGER NOT NULL, ino INTEGER NOT NULL, size INTEGER NOT NULL, htime INTEGER NOT NULL, ctime INTEGER NOT NULL,
                 hash BLOB, id INTEGER NOT NULL, etag TEXT NOT NULL, mtime INTEGER NOT NULL, can INTEGER NOT NULL,
-                extra INTEGER NOT NULL, mount TEXT NOT NULL);
+                extra INTEGER NOT NULL, mount TEXT NOT NULL, sum BLOB, drive INTEGER NOT NULL);
              CREATE UNIQUE INDEX places ON items(parent, name);
              CREATE TABLE about(name TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;",
         )?;
@@ -123,7 +129,7 @@ impl Store {
     /// All rows, those of folders before what's in them.
     pub fn all(&self) -> Got<Vec<Row>> {
         let mut q = self.db.prepare(
-            "SELECT key, parent, name, disk, dir, ino, size, htime, ctime, hash, id, etag, mtime, can, extra, mount FROM items ORDER BY key",
+            "SELECT key, parent, name, disk, dir, ino, size, htime, ctime, hash, id, etag, mtime, can, extra, mount, sum, drive FROM items ORDER BY key",
         )?;
         let rows = q.query_map([], |r| {
             Ok(Row {
@@ -147,6 +153,10 @@ impl Store {
                 can: can(r.get(13)?),
                 extra: r.get(14)?,
                 mount: r.get(15)?,
+                sum: r
+                    .get::<_, Option<Vec<u8>>>(16)?
+                    .and_then(|h| h.try_into().ok()),
+                drive: r.get(17)?,
             })
         })?;
         let mut of: std::collections::HashMap<i64, Vec<Row>> = Default::default();
@@ -196,7 +206,7 @@ impl Store {
         }
         self.db
             .prepare_cached(
-                "INSERT OR REPLACE INTO items VALUES(nullif(?1, 0), ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+                "INSERT OR REPLACE INTO items VALUES(nullif(?1, 0), ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
             )?
             .execute(params![
                 r.key,
@@ -215,6 +225,8 @@ impl Store {
                 bits(r.can),
                 r.extra,
                 r.mount,
+                r.sum.as_ref().map(|h| &h[..]),
+                r.drive,
             ])?;
         Ok((self.db.last_insert_rowid(), other))
     }
@@ -231,6 +243,12 @@ impl Store {
         let t = self.db.unchecked_transaction()?;
         what()?;
         t.commit()
+    }
+
+    /// The number of the last one that was remembered
+    pub fn newest(&self) -> Got<i64> {
+        let sql = "SELECT ifnull(max(key), 0) FROM items";
+        self.db.query_row(sql, [], |r| r.get(0))
     }
 
     pub fn clear(&self) -> Got<()> {
@@ -391,6 +409,8 @@ mod tests {
                 ctime: 7,
             },
             hash: Some([9; 20]),
+            sum: Some([8; 20]),
+            drive: true,
             id: 12,
             etag: "x".into(),
             mtime: 1,

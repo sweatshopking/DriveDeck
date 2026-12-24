@@ -282,7 +282,7 @@ fn parse(xml: &str) -> Option<Vec<Read1>> {
 struct Watched<'a> {
     from: std::io::Take<&'a mut std::fs::File>,
     seen: &'a mut Sha1,
-    /// The whole file ends with this piece: what it must have been
+    /// What it must have been by its end
     whole: Option<Hash>,
     left: u64,
     sent: u64,
@@ -392,17 +392,31 @@ impl Dav {
         }
     }
 
-    fn made(&self, r: &Response<Body>, path: &str) -> Got<Made> {
+    fn made(&self, r: &Response<Body>, path: &str, up: Option<&Upload>) -> Got<Made> {
         let etag = header(r, "oc-etag")
             .or(header(r, "etag"))
             .map(|e| e.trim_matches('"').to_string());
         let id = header(r, "oc-fileid").and_then(number);
         match (id, etag) {
             (Some(id), Some(etag)) => Ok(Made { id, etag }),
-            _ => self.look(path).map(|i| Made {
-                id: i.id,
-                etag: i.etag,
-            }),
+            _ => {
+                let i = self.look(path)?;
+                // (it may be another device's by now)
+                let ours = up.is_none_or(|u| {
+                    let same = match i.hash {
+                        Some(h) => h == u.hash,
+                        None => u.mtime <= 0 || i.mtime == u.mtime,
+                    };
+                    same && i.size == u.size
+                });
+                match ours {
+                    true => Ok(Made {
+                        id: i.id,
+                        etag: i.etag,
+                    }),
+                    false => Err(No::Changed),
+                }
+            }
         }
     }
 
@@ -438,11 +452,39 @@ impl Dav {
             &headers,
             SendBody::from_reader(&mut from),
         )?;
-        self.made(&r, up.path)
+        self.made(&r, up.path, Some(up))
     }
 
-    /// Big files go in pieces, into a folder named after the content: what arrived before a connection was lost is
-    /// found there again.
+    /// What's in each piece, if the whole is still what it was.
+    fn sums(&self, up: &mut Upload, piece: u64) -> Got<Vec<Hash>> {
+        let (mut whole, mut out, mut buf) = (Sha1::new(), Vec::new(), vec![0; 256 << 10]);
+        up.file.seek(SeekFrom::Start(0))?;
+        for at in (0..up.size).step_by(piece as usize) {
+            let (mut one, mut left) = (Sha1::new(), piece.min(up.size - at));
+            while left > 0 {
+                let most = buf.len().min(left as usize);
+                let n = up.file.read(&mut buf[..most])?;
+                if n == 0 {
+                    return Err(crate::local::changing().into());
+                }
+                whole.update(&buf[..n]);
+                one.update(&buf[..n]);
+                left -= n as u64;
+                if !(up.far)(0) {
+                    return Err(No::Stopped);
+                }
+            }
+            out.push(one.finalize().into());
+        }
+        match whole.finalize()[..] == up.hash[..] {
+            true => Ok(out),
+            false => Err(crate::local::changing().into()),
+        }
+    }
+
+    /// Big files go in pieces, into a folder named after what's in each of them: what arrived before a connection was lost
+    /// is found there again. (After the whole content alone wouldn't do: a file that's changed for a moment, while a program
+    /// has it open, would leave a piece of that behind.)
     fn pieces(&self, up: &mut Upload, piece: u64) -> Got<Made> {
         let dest = self.files(up.path);
         let mut id = Sha1::new();
@@ -455,6 +497,8 @@ impl Dav {
             id.update(s.as_bytes());
             id.update([0]);
         }
+        let sums = self.sums(up, piece)?;
+        sums.iter().for_each(|s| id.update(s));
         let dir = format!(
             "{}/remote.php/dav/uploads/{}/dd-{}",
             self.base,
@@ -473,33 +517,25 @@ impl Dav {
             }
             Err(e) => return Err(e),
         };
-        let (total, free) = (up.size.to_string(), Speed::default());
-        let mut seen = Sha1::new();
-        up.file.seek(SeekFrom::Start(0))?;
+        let total = up.size.to_string();
         for (n, at) in (0..up.size).step_by(piece as usize).enumerate() {
             let (name, long) = (format!("{:05}", n + 1), piece.min(up.size - at));
             let has = there
                 .iter()
                 .any(|t| !t.item.dir && t.item.name == name && t.item.size == long);
+            if has {
+                continue;
+            }
+            up.file.seek(SeekFrom::Start(at))?;
             let mut from = Watched {
                 from: (&mut up.file).take(long),
-                seen: &mut seen,
-                whole: (at + long == up.size).then_some(up.hash),
+                seen: &mut Sha1::new(),
+                whole: Some(sums[n]),
                 left: long,
                 sent: at,
                 far: up.far,
                 speed: &self.speed,
             };
-            if has {
-                from.speed = &free;
-                let mut gone = vec![0; 64 << 10];
-                while from
-                    .read(&mut gone)
-                    .map_err(|e| offline(ureq::Error::Io(e)))?
-                    > 0
-                {}
-                continue;
-            }
             let long = long.to_string();
             let headers = [
                 ("Content-Length", long.as_str()),
@@ -526,7 +562,7 @@ impl Dav {
             headers.push(("X-OC-MTime", &mtime));
         }
         match self.simple("MOVE", &format!("{dir}/.file"), &headers) {
-            Ok(r) => self.made(&r, up.path),
+            Ok(r) => self.made(&r, up.path, Some(up)),
             Err(e) => {
                 // (not when it may go on later)
                 if !e.passing() || e == No::Changed {
@@ -687,7 +723,7 @@ impl Server for Dav {
 
     fn make_dir(&self, path: &str) -> Got<Made> {
         match self.simple("MKCOL", &self.files(path), &[]) {
-            Ok(r) => self.made(&r, path),
+            Ok(r) => self.made(&r, path, None),
             // (there's something by that name)
             Err(No::Refused(405, _)) => Err(No::Changed),
             Err(e) => Err(e),

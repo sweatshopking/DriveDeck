@@ -80,6 +80,8 @@ fn why(b: &Block) -> String {
         Block::ServerFull => "server-full".into(),
         Block::DiskFull => "disk-full".into(),
         Block::TooBig => "too-big".into(),
+        Block::Away => "away".into(),
+        Block::LeftOut => "left-out".into(),
         Block::Refused(w) => format!("refused: {}", one_line(w).replace("): ", ") ")),
     }
 }

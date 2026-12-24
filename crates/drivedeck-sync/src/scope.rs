@@ -79,6 +79,21 @@ impl Scope {
         Ok(s)
     }
 
+    #[cfg(test)]
+    pub fn set_size(&mut self, n: u64) {
+        self.max_size = n;
+    }
+
+    /// Everything that decides what syncs, as one text: when that's another one, what's remembered isn't the whole truth.
+    pub fn text(&self) -> String {
+        // (another service in the folder comes and goes: `Engine::load` sees to the few names that's about)
+        let of = Scope {
+            guest: false,
+            ..self.clone()
+        };
+        format!("{of:?}")
+    }
+
     /// Takes over a sync_list.
     pub fn set_list(&mut self, rules: &[String]) {
         (self.picks, self.out) = (None, Vec::new());

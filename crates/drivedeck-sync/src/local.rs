@@ -124,6 +124,14 @@ impl Disk {
         Ok(out)
     }
 
+    /// What tells this folder from another one at the same place: the drive that's meant to be there may be away.
+    pub fn number(&self) -> io::Result<String> {
+        Ok(match self.steady {
+            true => self.stat(Path::new(""))?.ino.to_string(),
+            false => "-".into(),
+        })
+    }
+
     pub fn stat(&self, rel: &Path) -> io::Result<Stat> {
         fs::symlink_metadata(self.full(rel)).map(|m| Stat::of(&m))
     }
@@ -206,7 +214,7 @@ impl Disk {
         self.way(rel)?;
         let (from, to) = (self.full(part), self.full(rel));
         let f = File::options().write(true).open(&from)?;
-        let there = fs::symlink_metadata(&to).ok();
+        let mut there = fs::symlink_metadata(&to).ok();
         if let Some(m) = there.as_ref().filter(|m| m.is_file()) {
             let _ = f.set_permissions(fs::Permissions::from_mode(m.permissions().mode() & 0o7777));
         }
@@ -240,6 +248,8 @@ impl Disk {
             }
         }
         let mut out = from.clone();
+        // (making sure of the new one may have taken a while)
+        there = fs::symlink_metadata(&to).ok();
         match exchange(&from, &to) {
             Ok(()) => {}
             Err(e) if unsupported(&e) => {
@@ -256,10 +266,15 @@ impl Disk {
         sync_dir(&to);
         let now = is()?;
         let was = fs::symlink_metadata(&out)?;
-        // (its change time is new since the swap)
+        // (its change time is new since the swap, so that was looked at right before)
+        let written = known.is_some_and(|k| {
+            let was = there.as_ref().map(Stat::of);
+            self.steady && was.is_none_or(|w| w.ctime != k.ctime)
+        });
         let same = known.is_some_and(|k| {
             let w = Stat::of(&was);
             was.is_file()
+                && !written
                 && k.size == w.size
                 && k.mtime == w.mtime
                 && (!self.steady || k.ino == w.ino)
@@ -269,8 +284,11 @@ impl Disk {
             return Ok(Put::Kept(now, copy));
         }
         // (whoever has it open can go on writing to what's in the trash, and nowhere else)
-        if old && trash(&out, to.file_name().unwrap_or_default(), &to).is_ok() {
-            return Ok(Put::Done(now));
+        if old {
+            return match trash(&out, to.file_name().unwrap_or_default(), &to) {
+                Ok(()) => Ok(Put::Done(now)),
+                Err(_) => Ok(Put::Kept(now, self.copy_name(rel, &out)?)),
+            };
         }
         fs::remove_file(&out)?;
         Ok(Put::Done(now))

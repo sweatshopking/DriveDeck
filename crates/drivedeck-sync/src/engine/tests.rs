@@ -316,6 +316,7 @@ impl Server for Made0 {
     }
 }
 
+mod safety;
 mod two;
 
 // ---------------------------------------------------------------- people on both sides
@@ -742,7 +743,8 @@ fn story(seed: u64, quiet: bool) {
     let here: BTreeMap<String, _> = here.into_iter().map(|(p, t)| (nfc(&p), t)).collect();
     // (what doesn't sync here has the name of something that's there)
     let taken = |e: &Event| matches!(e, Event::Blocked(_, Block::SameName));
-    if twins.is_empty() && said.lock().unwrap()[before..].iter().any(taken) {
+    // (and one that was renamed to such a name stays online as it was, or nothing goes into it)
+    if !twins.is_empty() || said.lock().unwrap()[before..].iter().any(taken) {
         fs::remove_dir_all(dir).unwrap();
         return;
     }

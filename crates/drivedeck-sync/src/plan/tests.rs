@@ -494,17 +494,20 @@ fn an_empty_place_or_a_heap_of_deletes_stops_it() {
     nodes.push(node(false, Some((0, "own")), Seen::Same, Seen::Same));
     let mut f = with(nodes);
     let p = plan(&f, Rules::default());
-    let t = too_many(&f, &p, 1000).unwrap();
+    let t = too_many(&f, &p, 1000, [0, 0], false).unwrap();
     assert_eq!((t.side, t.count, t.emptied), (Side::Here, 5, Some(1)));
     // one of them is still there: somebody cleaned up
     f.nodes[2].there = Seen::Same;
     let p = plan(&f, Rules::default());
-    assert_eq!(too_many(&f, &p, 1000), None);
-    assert_eq!(too_many(&f, &p, 4).unwrap().count, 4);
+    assert_eq!(too_many(&f, &p, 1000, [0, 0], false), None);
+    assert_eq!(too_many(&f, &p, 4, [0, 0], false).unwrap().count, 4);
     // the whole folder is empty here
     let mut f = with(vec![node(false, Some((0, "a")), Seen::Gone, Seen::Same)]);
     let p = plan(&f, Rules::default());
-    assert_eq!(too_many(&f, &p, 1000).unwrap().emptied, Some(ROOT));
+    assert_eq!(
+        too_many(&f, &p, 1000, [0, 0], false).unwrap().emptied,
+        Some(ROOT)
+    );
     f.nodes[0].mount = false;
     // half of everything
     let f = with(
@@ -520,7 +523,7 @@ fn an_empty_place_or_a_heap_of_deletes_stops_it() {
             .collect(),
     );
     let p = plan(&f, Rules::default());
-    assert_eq!(too_many(&f, &p, 1000).unwrap().count, 70);
+    assert_eq!(too_many(&f, &p, 1000, [0, 0], false).unwrap().count, 70);
 }
 
 #[test]

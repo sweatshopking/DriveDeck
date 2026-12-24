@@ -59,6 +59,10 @@ pub enum Block {
     ServerFull,
     DiskFull,
     TooBig,
+    /// A drive that belongs at this place isn't connected
+    Away,
+    /// It did sync, and the settings leave it out as it is now
+    LeftOut,
     Refused(String),
 }
 
@@ -107,6 +111,8 @@ struct Facts {
     /// Only when it isn't as in the row
     stat: Option<Stat>,
     hash: Option<Hash>,
+    /// On another drive than its folder, as far as it was looked at
+    drive: Option<bool>,
     disk: Option<OsString>,
     item: Option<Item>,
 }
@@ -148,6 +154,10 @@ pub struct Engine<'a> {
     went: HashMap<(String, Option<Hash>), (u32, Instant)>,
     /// Two versions of a file against each other: which, and since when (only with a `guest`)
     clash: HashMap<String, ((String, u64, i64), Instant)>,
+    /// What was deleted in the last hour, by side: when, and how many that had been there for longer than that
+    deleted: [Vec<(Instant, usize)>; 2],
+    /// The highest number that anything had an hour ago or more, and now, and since when
+    ages: (i64, i64, Instant),
     /// Things here that can't sync under the name they have now, by file number. What they were before isn't gone.
     stuck: HashMap<u64, PathBuf>,
     /// Folders with something in them that's known to be new, moved, or changed, but couldn't be carried over yet. Only a
@@ -221,6 +231,7 @@ impl<'a> Engine<'a> {
         stop: &'a AtomicBool,
         say: &'a (dyn Fn(Event) + Sync),
     ) -> Self {
+        let newest = store.newest().unwrap_or(0);
         Engine {
             disk: Arc::new(disk),
             server,
@@ -242,6 +253,8 @@ impl<'a> Engine<'a> {
             said: HashSet::new(),
             went: HashMap::new(),
             clash: HashMap::new(),
+            deleted: Default::default(),
+            ages: (newest, newest, Instant::now()),
             stuck: HashMap::new(),
             unfinished: HashSet::new(),
         }
@@ -295,8 +308,51 @@ impl<'a> Engine<'a> {
         Ok(())
     }
 
+    /// Other rules for what syncs, or another folder: then "it isn't there" doesn't mean that somebody deleted it.
+    fn same_rules(&mut self, dry: bool) -> Got<()> {
+        let is = format!("{}\n{}", self.disk.root.display(), self.scope.text());
+        let was = self.store.about("rules").map_err(broken)?;
+        if was == is {
+            return Ok(());
+        }
+        if dry {
+            self.fresh |= !was.is_empty();
+            return Ok(());
+        }
+        if !was.is_empty() {
+            self.store.clear().map_err(broken)?;
+            self.dirty = None;
+            self.about = None;
+        }
+        self.store.set_about("rules", &is).map_err(broken)
+    }
+
+    /// Whether this pass deleted something
+    pub fn has_deleted(&self) -> bool {
+        self.deleted.iter().any(|d| !d.is_empty())
+    }
+
+    /// The person has seen how many it is: counting starts anew.
+    pub fn count_anew(&mut self) {
+        self.deleted = Default::default();
+    }
+
+    /// How many were deleted on each side within the last hour. A slow delete is one, too.
+    fn lately(&mut self) -> [usize; 2] {
+        let hour = Duration::from_secs(3600);
+        if self.ages.2.elapsed() >= hour {
+            let top = self.store.newest().unwrap_or(i64::MAX);
+            self.ages = (self.ages.1, top, Instant::now());
+        }
+        self.deleted.each_mut().map(|d| {
+            d.retain(|(t, _)| t.elapsed() < hour);
+            d.iter().map(|(_, n)| n).sum()
+        })
+    }
+
     /// `force`: deletes any number. `dry`: only says what it would do.
     pub fn pass(&mut self, force: bool, dry: bool) -> Got<End> {
+        self.same_rules(dry)?;
         // (nothing new anywhere: one small question is all it takes)
         let top = self.store.about("top").map_err(broken)?;
         let idle = self.dirty.as_ref().is_some_and(HashSet::is_empty);
@@ -318,6 +374,8 @@ impl<'a> Engine<'a> {
         let r = self.inner(&mut p, dirty, force, dry);
         if !dry && self.joining && r == Ok(End::Done(false)) {
             self.store.set_about("joined", "1").map_err(broken)?;
+            let top = self.store.newest().map_err(broken)?;
+            self.ages = (top, top, Instant::now());
         }
         if dry || !matches!(r, Ok(End::Done(_))) {
             self.dirty = None;
@@ -378,7 +436,12 @@ impl<'a> Engine<'a> {
             self.calm(p);
         }
         let plan = plan::plan(&p.f, self.set.rules);
-        if let Some(t) = plan::too_many(&p.f, &plan, self.set.many)
+        let number = self.disk.number().unwrap_or_default();
+        let was = self.store.about("root").map_err(broken)?;
+        // (a folder that isn't the one it was, with something missing in it: its drive may be away)
+        let other = !was.is_empty() && was != number && !number.is_empty();
+        let lately = self.lately();
+        if let Some(t) = plan::too_many(&p.f, &plan, self.set.many, lately, other)
             && !force
         {
             let path = p.f.path(t.side, t.first).unwrap_or_default();
@@ -391,6 +454,9 @@ impl<'a> Engine<'a> {
                 self.would(p, &plan, s);
             }
             return Ok(End::Done(false));
+        }
+        if was != number && !number.is_empty() {
+            self.store.set_about("root", &number).map_err(broken)?;
         }
         #[cfg(test)]
         if !plan.steps.is_empty() {
@@ -581,7 +647,16 @@ impl<'a> Engine<'a> {
                         }
                         _ => false,
                     };
-                    if back {
+                    // (only what has been here before. Anything else may be nowhere else)
+                    let new = match here {
+                        true => {
+                            let rel = p.disk_path(id);
+                            self.disk.hash(&rel, &|| self.stopped()).ok().map(|h| h.0)
+                        }
+                        false => p.facts[id].item.as_ref().and_then(|i| i.hash),
+                    };
+                    let seen = new.is_some() && self.went.contains_key(&(a.clone(), new));
+                    if back && seen {
                         let n = &mut p.f.nodes[id];
                         for (seen, changed) in [(&mut n.here, there), (&mut n.there, here)] {
                             let place = match &seen {
@@ -694,15 +769,30 @@ impl<'a> Engine<'a> {
                 };
                 (path, own)
             });
+            let up_id = up.as_ref().map(|u| u.0);
             let (Some((parent, _)), Some((path, how))) = (up, inside.filter(|i| i.1 != In::No))
             else {
-                // (left out by now: it stays on both sides, and isn't looked after any more)
+                // (left out by now: it stays on both sides, and isn't looked after any more. The folder it's in has to be
+                // looked into, as that can't just be deleted online then)
                 if !dry {
                     self.store.forget(r.key).map_err(broken)?;
+                }
+                match up_id {
+                    Some(ROOT) if !dry => self.store.set_about("top", "").map_err(broken)?,
+                    Some(up) if up != ROOT => {
+                        p.f.nodes[up].extra = true;
+                        if let Some(r) = p.facts[up].row.as_mut() {
+                            r.etag.clear();
+                        }
+                    }
+                    _ => {}
                 }
                 continue;
             };
             let id = p.f.nodes.len();
+            // (everything in a shared folder says so, not only the folder itself)
+            let around = p.facts[parent].row.as_ref().map_or("", |r| &r.mount);
+            let mount = !r.mount.is_empty() && r.mount != around;
             p.key.insert(r.key, id);
             if r.dir {
                 paths.insert(id, (path, how));
@@ -718,7 +808,8 @@ impl<'a> Engine<'a> {
                 alike: None,
                 can: r.can,
                 extra: r.extra,
-                mount: !r.mount.is_empty(),
+                mount,
+                other: false,
             });
             p.facts.push(Facts {
                 row: Some(r),
@@ -793,6 +884,14 @@ impl Pass {
             }
         }
         kids
+    }
+
+    /// The number that a folder is remembered by; None: it isn't yet. (That's not the same as the synced folder itself.)
+    fn row_key(&self, id: Id) -> Option<i64> {
+        match id {
+            ROOT => Some(TOP),
+            id => self.facts[id].row.as_ref().map(|r| r.key),
+        }
     }
 
     /// All below it, as it last was; itself too.

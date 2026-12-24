@@ -2618,6 +2618,10 @@ pub enum BlockReason {
     InUse,
     /// A link where a file or folder was
     Link,
+    /// The drive that belongs there isn't connected
+    Away,
+    /// Left out by the settings by now, as it has grown too big
+    LeftOut,
 }
 
 /// "Left alone (why): path"
@@ -2635,6 +2639,8 @@ fn left_alone(msg: &str) -> Option<LogEvent> {
             "disk-full" => BlockReason::DiskFull,
             "too-big" => BlockReason::TooBig,
             "link" => BlockReason::Link,
+            "away" => BlockReason::Away,
+            "left-out" => BlockReason::LeftOut,
             _ => BlockReason::NotNow,
         },
     })
@@ -2706,6 +2712,8 @@ impl BlockReason {
             BlockReason::TooBig => "Didn't upload: too big for the server",
             BlockReason::InUse => "Didn't upload: in use on the server",
             BlockReason::Link => "Doesn't sync: it's a link to somewhere else now",
+            BlockReason::Away => "Doesn't sync: its drive isn't connected",
+            BlockReason::LeftOut => "Doesn't sync: too big for your settings",
         }
     }
 
@@ -2784,6 +2792,14 @@ pub fn blocked_text(list: &[Blocked]) -> String {
             ),
             BlockReason::Link => crate::tr!(
                 "“{}” is a link to another place now, and links don't sync. What was in it is still online.",
+                name
+            ),
+            BlockReason::Away => crate::tr!(
+                "“{}” is on a drive that isn't connected. Nothing in it is changed online until it's back.",
+                name
+            ),
+            BlockReason::LeftOut => crate::tr!(
+                "“{}” is bigger now than your settings let sync. It stays as it is, here and online.",
                 name
             ),
         });

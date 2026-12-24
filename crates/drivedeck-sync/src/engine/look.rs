@@ -14,6 +14,8 @@ struct New<T> {
     name: String,
     dir: bool,
     what: T,
+    /// On another drive than the folder it's in
+    drive: bool,
 }
 
 impl Engine<'_> {
@@ -27,6 +29,9 @@ impl Engine<'_> {
                     std::io::ErrorKind::NotFound,
                     format!("{} isn't there", self.disk.root.display()),
                 ));
+            }
+            if p.dry {
+                return Ok(());
             }
             std::fs::create_dir_all(&self.disk.root)?;
         }
@@ -81,6 +86,29 @@ impl Engine<'_> {
                     news.push(n);
                     continue;
                 };
+                let mut changed = false;
+                if !n.dir {
+                    // (its times say nothing: a rename is a change too, and another file may have the number of one that's
+                    // gone. Only the content tells.)
+                    let r = p.facts[id].row.as_ref().expect("missing ones have a row");
+                    let (row, rel) = (r.hash, p.disk_path(n.parent).join(disk));
+                    match self.disk.hash(&rel, &|| self.stopped()) {
+                        Ok((h, s)) if s == *stat => {
+                            changed = row != Some(h);
+                            p.facts[id].hash = Some(h);
+                        }
+                        Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {
+                            return Err(No::Stopped);
+                        }
+                        _ => {
+                            (p.unsure[0], p.again) = (true, true);
+                            if let Some(d) = &mut self.dirty {
+                                d.insert(p.disk_path(n.parent));
+                            }
+                            continue;
+                        }
+                    }
+                }
                 found = true;
                 missing.remove(&id);
                 if n.dir {
@@ -91,12 +119,13 @@ impl Engine<'_> {
                 }
                 p.facts[id].disk = Some(disk.clone());
                 p.facts[id].stat = Some(*stat);
+                p.facts[id].drive = Some(n.drive);
                 p.f.nodes[id].here = Seen::At {
                     place: Place {
                         parent: n.parent,
                         name: n.name,
                     },
-                    changed: false,
+                    changed,
                 };
             }
             if found || !todo.is_empty() {
@@ -110,6 +139,7 @@ impl Engine<'_> {
                 let id = p.add(n.dir);
                 p.facts[id].disk = Some(disk);
                 p.facts[id].stat = Some(stat);
+                p.facts[id].drive = Some(n.drive);
                 p.f.nodes[id].here = Seen::At {
                     place: Place {
                         parent: n.parent,
@@ -206,7 +236,10 @@ impl Engine<'_> {
                     if let (Some(d), Some(up)) = (&mut self.dirty, rel.parent()) {
                         d.insert(up.to_path_buf());
                     }
-                } else {
+                } else if self
+                    .said
+                    .insert((path.clone(), Block::Refused(e.to_string())))
+                {
                     (self.say)(Event::Trouble(format!(
                         "Unable to read the folder {path}: {e}"
                     )));
@@ -217,12 +250,22 @@ impl Engine<'_> {
         if id != ROOT && self.scope.nosync && list.iter().any(|f| f.name == ".nosync") {
             return leave(p, missing, id);
         }
+        let drive = std::fs::metadata(self.disk.full(&rel)).ok();
+        let drive = drive.map(|m| std::os::unix::fs::MetadataExt::dev(&m));
         let none = HashMap::new();
         let was = kids.get(&id).unwrap_or(&none);
         let (mut here, mut left_out) = (HashSet::new(), false);
-        for f in &list {
+        // (the one that's known comes before another one with its name in the other spelling)
+        let mut list: Vec<&Found> = list.iter().collect();
+        list.sort_by_key(|f| {
+            let known = f.name.to_str().and_then(|n| was.get(&nfc(n)));
+            let r = known.and_then(|k| p.facts[*k].row.as_ref());
+            r.is_none_or(|r| r.disk.as_deref().unwrap_or(r.name.as_ref()) != f.name)
+        });
+        for f in list {
             let Some(raw) = f.name.to_str() else {
                 self.blocked(&join(&path, &f.name.to_string_lossy()), Block::BadName);
+                self.stuck.insert(f.stat.ino, rel.join(&f.name));
                 left_out = true;
                 continue;
             };
@@ -247,12 +290,19 @@ impl Engine<'_> {
                 What::File => In::No,
             };
             if inside == In::No {
+                // (it did sync, and has grown too big, say: it isn't gone)
+                if let Some(kid) = was.get(&name).filter(|k| p.f.nodes[**k].dir == dir) {
+                    self.blocked(&full, Block::LeftOut);
+                    here.insert(name);
+                    leave(p, missing, *kid);
+                }
                 left_out = true;
                 continue;
             }
             if !here.insert(name.clone()) {
                 // (é written as one letter and as two: on the server they're one name)
                 self.blocked(&full, Block::SameName);
+                self.stuck.insert(f.stat.ino, rel.join(&f.name));
                 left_out = true;
                 continue;
             }
@@ -281,6 +331,7 @@ impl Engine<'_> {
                     name,
                     dir,
                     what: (f.name.clone(), f.stat),
+                    drive: drive.is_some_and(|d| d != f.dev),
                 });
                 continue;
             };
@@ -295,6 +346,16 @@ impl Engine<'_> {
             }
             if dir {
                 p.facts[kid].stat = Some(f.stat);
+                p.facts[kid].drive = drive.map(|d| d != f.dev);
+                let was = p.facts[kid].row.as_ref().map(|r| r.stat.ino);
+                p.f.nodes[kid].other = self.disk.steady && was != Some(f.stat.ino);
+                if drive == Some(f.dev) && p.facts[kid].row.as_ref().is_some_and(|r| r.drive) {
+                    // (what's there is only the empty place where the drive goes)
+                    self.blocked(&full, Block::Away);
+                    leave(p, missing, kid);
+                    p.facts[kid].drive = Some(true);
+                    continue;
+                }
                 if deep {
                     todo.push_back((kid, true));
                 }
@@ -314,7 +375,8 @@ impl Engine<'_> {
                 // (only touched, or written over with the same)
                 match self.disk.hash(&rel.join(&f.name), &|| self.stopped()) {
                     Ok((h, s)) => {
-                        changed = Some(h) != r.hash;
+                        // (its last upload never got an answer: the server may have that one by now, not what it was before)
+                        changed = Some(h) != r.hash || r.stat.mtime == -1;
                         p.facts[kid].hash = Some(h);
                         p.facts[kid].stat = Some(s);
                     }
@@ -649,6 +711,15 @@ impl Engine<'_> {
                 false => In::No,
             };
             if inside == In::No {
+                // (as above: it isn't gone)
+                let known = was.get(&i.name).filter(|k| p.f.nodes[**k].dir == i.dir);
+                if let Some(kid) = known.filter(|k| p.f.nodes[**k].there == Seen::Same) {
+                    self.blocked(&full, Block::LeftOut);
+                    there.insert(i.name.clone());
+                    for x in Pass::below(kids, *kid) {
+                        p.f.nodes[x].there = Seen::Unknown;
+                    }
+                }
                 extra = true;
                 continue;
             }
@@ -679,6 +750,7 @@ impl Engine<'_> {
                     name: i.name.clone(),
                     dir: i.dir,
                     what: i,
+                    drive: false,
                 });
                 continue;
             };
@@ -760,7 +832,7 @@ impl Engine<'_> {
         Ok(())
     }
 
-    fn failed_before(&self, there: bool, path: &str) -> bool {
+    pub(super) fn failed_before(&self, there: bool, path: &str) -> bool {
         self.failed.contains_key(&(there, path.to_string()))
     }
 
@@ -801,6 +873,8 @@ fn came_along(
 }
 
 /// Another ETag with the same content: only something about the file changed, not the file.
+/// (And the other way round, with the same size and date: there the sum tells.)
 fn same_content(r: &Row, i: &Item) -> bool {
-    r.etag == i.etag || r.stat.size == i.size && r.hash.is_some() && r.hash == i.hash
+    let other = r.sum.is_some() && i.hash.is_some() && r.sum != i.hash;
+    r.etag == i.etag && !other || r.stat.size == i.size && r.hash.is_some() && r.hash == i.hash
 }
