@@ -164,6 +164,15 @@ impl Store {
                 out.push(r);
             }
         }
+        // (and so that it is, every folder on the server has to be looked into)
+        if !of.is_empty() {
+            self.db
+                .execute("UPDATE items SET etag = '' WHERE dir", [])?;
+            self.set_about("top", "")?;
+            out.iter_mut()
+                .filter(|r| r.dir)
+                .for_each(|r: &mut Row| r.etag.clear());
+        }
         for r in of.into_values().flatten() {
             self.forget(r.key)?;
         }

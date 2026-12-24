@@ -204,9 +204,16 @@ impl Engine<'_> {
                 leave(p, missing, id);
                 // (it may be gone or away by now: the next look tells. One that may not be read stays as it is)
                 p.unsure[0] |= e.kind() != std::io::ErrorKind::PermissionDenied;
-                (self.say)(Event::Trouble(format!(
-                    "Unable to read the folder {path}: {e}"
-                )));
+                if e.kind() == std::io::ErrorKind::NotFound {
+                    // (the one above it knows where it went)
+                    if let (Some(d), Some(up)) = (&mut self.dirty, rel.parent()) {
+                        d.insert(up.to_path_buf());
+                    }
+                } else {
+                    (self.say)(Event::Trouble(format!(
+                        "Unable to read the folder {path}: {e}"
+                    )));
+                }
                 return;
             }
         };

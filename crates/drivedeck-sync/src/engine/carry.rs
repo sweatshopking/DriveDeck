@@ -213,10 +213,19 @@ impl Engine<'_> {
     }
 
     fn look_again(&mut self, p: &Pass, now: &Now, id: Id) {
-        let up = now.here(id).or_else(|| Some(p.disk_path(id)));
-        let up = up
-            .and_then(|h| h.parent().map(Path::to_path_buf))
-            .unwrap_or_default();
+        // (where it is, or else what's left of the way to where it was)
+        let mut at = id;
+        let up = loop {
+            let base = p.f.nodes[at].base.as_ref().map(|b| b.parent);
+            let there = now.there[at].as_ref().map(|t| t.0);
+            at = match now.here[at].as_ref().map(|h| h.0).or(base).or(there) {
+                Some(up) => up,
+                None => ROOT,
+            };
+            if let Some(h) = now.here(at) {
+                break h;
+            }
+        };
         if let Some(d) = &mut self.dirty {
             d.insert(up);
         }
@@ -278,7 +287,7 @@ impl Engine<'_> {
             return Ok(false);
         }
         let (parent, name) = now.there[id].clone().expect("it's there");
-        if p.facts[parent].row.is_none() && !self.settle(p, now, parent)? {
+        if !self.may_be_in(p, now, id, parent)? {
             return Ok(false);
         }
         let up = p.facts[parent].row.as_ref().map_or(TOP, |r| r.key);
@@ -341,6 +350,35 @@ impl Engine<'_> {
         }
         p.facts[id].row = Some(r);
         Ok(true)
+    }
+
+    /// Whether `id` can be remembered in that folder: it has to be remembered itself, and not (still) inside `id`.
+    fn may_be_in(&mut self, p: &mut Pass, now: &Now, id: Id, folder: Id) -> Got<bool> {
+        if folder == ROOT {
+            return Ok(true);
+        }
+        let stale = p.facts[folder].row.as_ref().is_none_or(|r| {
+            let at = now.there[folder].as_ref();
+            at.is_none_or(|(up, name)| {
+                let up = p.facts[*up].row.as_ref().map_or(TOP, |r| r.key);
+                (r.parent, &r.name) != (up, name)
+            })
+        });
+        if stale && now.same_place(folder) && !self.settle(p, now, folder)? {
+            return Ok(false);
+        }
+        let mut at = folder;
+        for _ in 0..p.facts.len() {
+            let Some(r) = p.facts[at].row.as_ref() else {
+                break;
+            };
+            match p.key.get(&r.parent) {
+                Some(up) if *up == id => return Ok(false),
+                Some(up) if *up != ROOT => at = *up,
+                _ => return Ok(true),
+            }
+        }
+        Ok(false)
     }
 
     /// Folders in which everything is the same on both sides needn't be listed again until their ETag changes.
@@ -496,6 +534,13 @@ impl Engine<'_> {
                 }
                 now.here[id] = Some((to.parent, name));
                 if let Some(d) = &mut self.dirty {
+                    // (what was to be looked at in it moved along)
+                    let old: Vec<PathBuf> =
+                        d.iter().filter(|p| p.starts_with(&from)).cloned().collect();
+                    for p in old {
+                        d.remove(&p);
+                        d.insert(at.join(p.strip_prefix(&from).unwrap_or(Path::new(""))));
+                    }
                     // (where it was, another one of the same name may have waited)
                     d.insert(from.parent().map(Path::to_path_buf).unwrap_or_default());
                     if p.f.nodes[id].dir {
@@ -524,10 +569,8 @@ impl Engine<'_> {
             && let Some(mut r) = p.facts[id].row.clone()
         {
             let was = p.f.nodes[id].base.clone();
-            if to.parent != ROOT && p.facts[to.parent].row.is_none() {
-                self.settle(p, now, to.parent)?;
-            }
             let up = match to.parent {
+                _ if !self.may_be_in(p, now, id, to.parent)? => None,
                 ROOT => Some(TOP),
                 x => p.facts[x].row.as_ref().map(|r| r.key),
             };

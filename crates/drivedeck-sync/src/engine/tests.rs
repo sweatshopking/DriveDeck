@@ -677,6 +677,12 @@ fn story(seed: u64, quiet: bool) {
         .flatten()
         .cloned()
         .collect();
+    // (after an accident, what one step had already deleted may be known by its other name: then it's in the trash)
+    let binned: HashSet<Vec<u8>> = match quiet {
+        true => HashSet::new(),
+        false => server.on().trash.iter().cloned().collect(),
+    };
+    let seen: HashSet<Vec<u8>> = seen.union(&binned).cloned().collect();
     for t in &people.lock().unwrap_or_else(|e| e.into_inner()).dear {
         assert!(
             seen.contains(t),
@@ -698,13 +704,17 @@ fn story(seed: u64, quiet: bool) {
         }
     }
     // (é as one letter and as two: only one of them can be there, and it was said)
-    let mut twins = Vec::new();
-    for e in said.lock().unwrap().iter() {
-        if let Event::Blocked(p, Block::SameName) = e
-            && here.keys().filter(|h| nfc(h) == *p).count() > 1
-        {
-            twins.push(p.clone());
-        }
+    let mut names: BTreeMap<String, usize> = BTreeMap::new();
+    here.keys()
+        .for_each(|h| *names.entry(nfc(h)).or_default() += 1);
+    let twins: Vec<String> = names.into_iter().filter(|n| n.1 > 1).map(|n| n.0).collect();
+    if !twins.is_empty() {
+        let same = |e: &Event| matches!(e, Event::Blocked(_, Block::SameName));
+        assert!(
+            said.lock().unwrap().iter().any(same),
+            "{}",
+            tell("not said")
+        );
     }
     let mut there = there;
     let twin = |p: &str| {

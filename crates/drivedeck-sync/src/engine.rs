@@ -340,6 +340,31 @@ impl<'a> Engine<'a> {
             }
             return Ok(End::Done(false));
         }
+        #[cfg(test)]
+        if !plan.steps.is_empty() {
+            let all: Vec<String> = (1..p.f.nodes.len())
+                .filter(|i| {
+                    let n = &p.f.nodes[*i];
+                    n.here != Seen::Same || n.there != Seen::Same
+                })
+                .map(|i| {
+                    let n = &p.f.nodes[i];
+                    let path = |s| p.f.path(s, i);
+                    format!(
+                        "{i}: {:?} {:?} / {:?} {:?}",
+                        path(Side::Here),
+                        n.here,
+                        path(Side::There),
+                        n.there
+                    )
+                })
+                .collect();
+            (self.say)(Event::Trouble(format!(
+                "{:?}\n    {}",
+                plan.steps,
+                all.join("\n    ")
+            )));
+        }
         let quiet = |s: &Step| matches!(s, Step::Same(_) | Step::Forget(_) | Step::Blocked(..));
         if !plan.steps.iter().all(quiet) {
             self.began = true;
