@@ -4,7 +4,6 @@ use crate::plan::Can;
 use crate::plan::tests::Dice;
 use crate::server::{Far, Listing, Made, Upload};
 use std::collections::BTreeMap;
-use std::fs;
 use std::io::{Read, Write};
 use std::path::Path;
 use std::sync::Mutex;
@@ -322,6 +321,7 @@ mod known;
 mod running;
 mod safety;
 mod second;
+mod sixth;
 mod third;
 mod two;
 
@@ -347,6 +347,15 @@ struct People {
     names: &'static [&'static str],
 }
 
+mod fs {
+    pub use std::fs::*;
+    /// (some drives keep hidden files for a while, and that's no matter of these tests)
+    pub fn remove_dir_all(p: impl AsRef<std::path::Path>) -> std::io::Result<()> {
+        let r = std::fs::remove_dir_all(p);
+        r.or_else(|e| std::env::var("DD_ON").map(drop).map_err(|_| e))
+    }
+}
+
 type Texts = HashMap<Vec<u8>, usize>;
 type Log = std::sync::Arc<Mutex<Vec<String>>>;
 
@@ -360,6 +369,14 @@ fn show(m: BTreeMap<String, Option<Vec<u8>>>) -> String {
         .map(|(p, t)| format!("{}={}", p.replace('\u{301}', "_"), one(t)))
         .collect::<Vec<_>>()
         .join("  ")
+}
+
+/// (with DD_CASE: some that are one name on a drive which ignores capital letters)
+fn names(n: usize) -> &'static [&'static str] {
+    match std::env::var("DD_CASE") {
+        Ok(_) => &["a", "A", "b.txt", "B.txt", "é", "É"],
+        _ => &NAMES[..n],
+    }
 }
 
 const NAMES: [&str; 7] = ["a", "b", "c", "d.txt", "e.txt", "é.txt", "e\u{301}t\u{e9}"];
@@ -623,7 +640,13 @@ fn engine<'a>(
     say: &'a (dyn Fn(Event) + Sync),
 ) -> Engine<'a> {
     own_trash();
-    let store = Store::open(&dir.join("store")).unwrap();
+    // (an odd drive's folder can't be cleared away with that still open in it)
+    let at = match std::env::var("DD_ON") {
+        Ok(_) => PathBuf::from("/dev/shm")
+            .join(format!("dd-store-{}", dir.file_name().unwrap().display())),
+        _ => dir.join("store"),
+    };
+    let store = Store::open(&at).unwrap();
     let mut e = Engine::new(
         Disk::new(&dir.join("files")),
         server,
@@ -634,6 +657,11 @@ fn engine<'a>(
     );
     e.history = Some(History::open(&dir.join("history")).unwrap());
     e.set.settle = Duration::ZERO;
+    let root = dir.join("files");
+    e.set.rules.one_case = std::env::var("DD_CASE").is_ok()
+        && fs::write(root.join(".x"), "").is_ok()
+        && root.join(".X").exists();
+    let _ = fs::remove_file(root.join(".x"));
     e.set.threads = 2;
     e.set.reserve = 0;
     e
@@ -674,7 +702,7 @@ fn story(seed: u64, quiet: bool) {
         was: HashMap::new(),
         n: 0,
         log: log.clone(),
-        names: &NAMES,
+        names: names(7),
     };
     let people = std::sync::Arc::new(Mutex::new(people));
     // (0: all works; else one in so many requests goes wrong)
@@ -758,7 +786,7 @@ fn story(seed: u64, quiet: bool) {
         .roll(4);
     if seed.is_multiple_of(3) {
         // (who wrote é how is hard enough to follow without a guest)
-        people.lock().unwrap_or_else(|e| e.into_inner()).names = &NAMES[..6];
+        people.lock().unwrap_or_else(|e| e.into_inner()).names = names(6);
     }
     let places = |root: &Path| {
         let of = |m: BTreeMap<String, Option<Vec<u8>>>| -> HashMap<Vec<u8>, String> {
@@ -789,11 +817,15 @@ fn story(seed: u64, quiet: bool) {
             for (there, texts) in std::mem::take(&mut p.moved) {
                 // (there and back again is no move)
                 let side = &sides[there as usize];
-                // (and another file where it was is an edit of it)
+                // (and another file where it was is an edit of it, though its folder may have another name by then)
                 let other = &sides[!there as usize].1;
+                let last = |p: &String| p.rsplit('/').next().map(String::from);
                 let went = |t: &&Vec<u8>| {
                     let from = side.0.get(*t);
-                    from != side.1.get(*t) && !other.values().any(|p| Some(p) == from)
+                    from != side.1.get(*t)
+                        && !other
+                            .values()
+                            .any(|p| last(p) == from.and_then(|f| last(f)))
                 };
                 for t in texts.keys().filter(|t| !p.old.contains(*t)).filter(went) {
                     let text = String::from_utf8_lossy(t);

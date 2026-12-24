@@ -16,6 +16,9 @@ use std::sync::mpsc;
 /// From this size on, a transfer says how far it is.
 const BIG: u64 = 8 << 20;
 
+/// After a path in what failed: it's its name that it can't have.
+pub(super) const NAME: &str = "\0";
+
 enum Job {
     Up {
         /// The folder it goes to, and how big it is
@@ -26,6 +29,8 @@ enum Job {
         path: String,
         over: Option<String>,
         known: Option<Hash>,
+        /// As it was looked at
+        was: Option<Stat>,
     },
     Down {
         id: Id,
@@ -190,7 +195,7 @@ impl Engine<'_> {
     }
 
     /// Parts of versions that nobody wants any more, or not there.
-    fn sweep(&self, p: &mut Pass, now: &Now, jobs: &VecDeque<Job>) {
+    fn sweep(&mut self, p: &mut Pass, now: &Now, jobs: &VecDeque<Job>) {
         let wanted: HashSet<PathBuf> = jobs
             .iter()
             .filter_map(|j| match j {
@@ -205,6 +210,9 @@ impl Engine<'_> {
             let waits = |k: &String| self.disk.part(&at, k) == at;
             if !wanted.contains(&at) && !p.keep.iter().any(waits) {
                 let _ = self.disk.drop_half(&at);
+            } else if let (Some(d), Some(up)) = (&mut self.dirty, at.parent()) {
+                // (nobody may want it any more by the next time)
+                d.insert(up.to_path_buf());
             }
         }
     }
@@ -257,15 +265,21 @@ impl Engine<'_> {
             Step::Download(i) | Step::Compare(i) | Step::KeepBoth(i) => (Side::Here, *i),
             _ => return None,
         };
-        let path = p.f.path(side, id).or_else(|| p.f.path(side.other(), id))?;
+        let mut path = p.f.path(side, id).or_else(|| p.f.path(side.other(), id))?;
+        // (that it can't have its new name doesn't hold back what's in it)
+        if matches!(step, Step::Move(..)) {
+            path.push_str(NAME);
+        }
         Some((side == Side::There, path))
     }
 
     /// Whether a plan has anything that may be tried now.
     pub(super) fn has_work(&self, p: &Pass, plan: &Plan) -> bool {
         plan.steps.iter().any(|s| {
+            // (one that's still to arrive elsewhere isn't deleted yet)
+            let waits = matches!(s, Step::Delete(_, id) if !Self::brought_over(p, &[*id]));
             self.waits_for(p, s)
-                .is_some_and(|w| self.may_try(w.0, &w.1))
+                .is_some_and(|w| !waits && self.may_try(w.0, &w.1))
         })
     }
 
@@ -669,7 +683,23 @@ impl Engine<'_> {
                 if !dir {
                     self.untouched(p, id, &self.disk.stat(&from)?)?;
                 }
-                let stat = self.disk.rename(&from, &at)?;
+                let stat = match self.disk.rename(&from, &at) {
+                    // (only its capital letters change, which this drive takes for the same name: by way of another one)
+                    Err(e)
+                        if e.kind() == ErrorKind::AlreadyExists
+                            && self.disk.one_thing(&from, &at) =>
+                    {
+                        let right = nfc(&old.to_string_lossy());
+                        let odd = aside(&right, dir);
+                        self.store.set_odd(&odd, &right).map_err(broken)?;
+                        let mid = from.with_file_name(&odd);
+                        self.disk.rename(&from, &mid)?;
+                        self.disk.rename(&mid, &at).inspect_err(|_| {
+                            let _ = self.disk.rename(&mid, &from);
+                        })?
+                    }
+                    r => r?,
+                };
                 // (changed just now: it has moved, but what's known of it isn't what it is)
                 if dir || self.still(p, id, &stat).is_ok() {
                     p.facts[id].stat = Some(stat);
@@ -680,6 +710,13 @@ impl Engine<'_> {
                     }
                 }
                 now.here[id] = Some((to.parent, name));
+                // (into a folder that isn't watched yet, perhaps: that would look as if it had gone away)
+                if let (true, Some(w)) = (dir, &self.watch) {
+                    let all = Self::all_in(p, now, Side::Here, id).into_iter();
+                    all.filter(|x| p.f.nodes[*x].dir)
+                        .filter_map(|x| now.here(x))
+                        .for_each(|x| w.add(&x));
+                }
                 if let Some(d) = &mut self.dirty {
                     // (what was to be looked at in it moved along)
                     let old: Vec<PathBuf> =
@@ -786,6 +823,7 @@ impl Engine<'_> {
                 path,
                 over,
                 known,
+                was: p.stat(id),
             });
         }
         let item = wanted(p, id)?;
@@ -959,6 +997,10 @@ impl Engine<'_> {
             Err(e) => {
                 p.again |= !matches!(e, No::Local(ErrorKind::AlreadyExists, _));
                 self.look_again(p, now, id);
+                // (what's left of it there may not be wanted any more by then)
+                if let (false, Some(up), Some(d)) = (up, rel.parent(), &mut self.dirty) {
+                    d.insert(up.to_path_buf());
+                }
                 let busy = matches!(
                     e,
                     No::Local(ErrorKind::ResourceBusy | ErrorKind::NotFound, _)
@@ -1055,7 +1097,23 @@ impl Engine<'_> {
         };
         let was = p.facts[id].row.as_ref().map(|r| r.hash);
         let had = was.is_some();
-        self.settle(p, now, id)?;
+        if !self.settle(p, now, id)? {
+            // (one side has another name for it that the other can't have yet: what's in it is the same all the same)
+            let f = &p.facts[id];
+            if let (Some(r), Some(stat), Some(i)) = (&f.row, f.stat, &f.item) {
+                let r = Row {
+                    stat,
+                    hash: f.hash,
+                    id: i.id,
+                    etag: i.etag.clone(),
+                    mtime: i.mtime,
+                    sum: i.hash,
+                    ..r.clone()
+                };
+                self.keep(p, &r)?;
+                p.facts[id].row = Some(r);
+            }
+        }
         if let Some(h) = was {
             self.left(now.there(id).as_deref(), h);
         }
@@ -1289,12 +1347,11 @@ impl Engine<'_> {
         let Some(up) = now.here(at.parent) else {
             return false;
         };
-        self.disk.stat(&up.join(&name)).is_ok()
-            && !now
-                .here
-                .iter()
-                .flatten()
-                .any(|h| h.0 == at.parent && h.1 == name)
+        let full = up.join(&name);
+        self.disk.stat(&full).is_ok()
+            && !now.here.iter().flatten().any(|h| {
+                h.0 == at.parent && (h.1 == name || self.disk.one_thing(&up.join(&h.1), &full))
+            })
     }
 
     /// Is it still the file that the plan was made for?
@@ -1470,8 +1527,9 @@ impl Worker<'_> {
                 path,
                 over,
                 known,
+                was,
                 ..
-            } => self.up(rel, path, over.as_deref(), *known),
+            } => self.up(rel, path, over.as_deref(), *known, *was),
             Job::Down {
                 rel,
                 path,
@@ -1504,9 +1562,24 @@ impl Worker<'_> {
         }
     }
 
-    fn up(&self, rel: &Path, path: &str, over: Option<&str>, known: Option<Hash>) -> Got<Done> {
+    fn up(
+        &self,
+        rel: &Path,
+        path: &str,
+        over: Option<&str>,
+        known: Option<Hash>,
+        was: Option<Stat>,
+    ) -> Got<Done> {
         self.disk.way(rel)?;
+        // (written to since the look, and perhaps right now: the next look tells whether it's whole)
+        let same = |s: &Stat| was.is_none_or(|w| (w.size, w.mtime) == (s.size, s.mtime));
+        if !same(&self.disk.stat(rel)?) {
+            return Err(No::Changed);
+        }
         let (hash, stat) = self.disk.hash(rel, &|| self.stopped())?;
+        if !same(&stat) {
+            return Err(No::Changed);
+        }
         if let Some(over) = over.filter(|_| known == Some(hash)) {
             // (written over with the very same: the server has that already)
             let i = self.server.look(path)?;

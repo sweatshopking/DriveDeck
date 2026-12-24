@@ -97,12 +97,13 @@ impl Disk {
         }
         // (whoever has it open goes on writing to it: `look_after` sees what comes of that)
         let open = in_use(out);
-        if open == Some(true) && self.steady {
+        if open == Some(true) {
             let stem = out.file_stem().unwrap_or_default().to_string_lossy();
             let name = format!("{stem}-{:x}-{:x}.open", was.mtime, was.size);
             if noreplace(out, &out.with_file_name(&name)).is_ok() {
                 let at = rel.with_file_name(name);
-                let ctime = self.stat(&at).ok().map(|s| s.ctime);
+                let ctime = self.stat(&at).ok().filter(|_| self.steady);
+                let ctime = ctime.map(|s| s.ctime);
                 self.expect(at, rel.to_path_buf(), ctime);
                 return Ok(Fate::Open);
             }
@@ -186,21 +187,46 @@ fn open() -> io::Error {
     io::Error::new(io::ErrorKind::ExecutableFileBusy, "a program has it open")
 }
 
+/// (Linux's own number, which the library doesn't have)
+const F_SETSIG: libc::c_int = 10;
+
 /// Whether some program has it open. None: this drive can't tell, or the file is somebody else's.
 pub fn in_use(p: &Path) -> Option<bool> {
     use std::os::fd::AsRawFd;
     use std::os::unix::fs::OpenOptionsExt;
     let mut how = File::options();
     let f = how.read(true).custom_flags(libc::O_NONBLOCK).open(p).ok()?;
+    // (should anybody open it meanwhile, a signal tells: one that's ignored, as the usual one would end the program)
+    // SAFETY: f is open, and the call takes plain numbers
+    unsafe { libc::fcntl(f.as_raw_fd(), F_SETSIG, libc::SIGURG) };
     // (only given when nobody else has it open)
     // SAFETY: f is open, and the call takes plain numbers. (What it gives goes with `f`)
     match unsafe { libc::fcntl(f.as_raw_fd(), libc::F_SETLEASE, libc::F_WRLCK) } {
         0 => Some(false),
         _ => match io::Error::last_os_error().raw_os_error() {
             Some(libc::EAGAIN) => Some(true),
-            _ => None,
+            // (this drive doesn't know of that: then what the person's own programs have open tells, if only one way)
+            _ => {
+                drop(f);
+                is_open(p).then_some(true)
+            }
         },
     }
+}
+
+/// Whether one of the person's own programs has it open, by the system's list of what each of them has.
+fn is_open(p: &Path) -> bool {
+    let (Some(up), Some(name)) = (p.parent(), p.file_name()) else {
+        return false;
+    };
+    let Ok(at) = fs::canonicalize(up).map(|d| d.join(name)) else {
+        return false;
+    };
+    let all = |d: PathBuf| fs::read_dir(d).into_iter().flatten().flatten();
+    all("/proc".into())
+        .filter(|e| e.file_name().to_string_lossy().parse::<u32>().is_ok())
+        .flat_map(|e| all(e.path().join("fd")))
+        .any(|fd| fs::read_link(fd.path()).is_ok_and(|x| x == at))
 }
 
 /// Whether a name could be another one on this drive: FAT leaves dots and spaces off the end.

@@ -153,7 +153,12 @@ impl Disk {
 
     /// What tells this folder from another one at the same place: the drive that's meant to be there may be away.
     pub fn number(&self) -> io::Result<String> {
-        let c = CString::new(self.root.as_os_str().as_bytes())?;
+        self.number_of(Path::new(""))
+    }
+
+    /// The same for a drive that's mounted inside.
+    pub fn number_of(&self, rel: &Path) -> io::Result<String> {
+        let c = CString::new(self.full(rel).as_os_str().as_bytes())?;
         // SAFETY: c is a valid C string and st a writable statfs for the call
         let mut st: libc::statfs = unsafe { std::mem::zeroed() };
         if unsafe { libc::statfs(c.as_ptr(), &mut st) } != 0 {
@@ -170,8 +175,8 @@ impl Disk {
             _ => [0, 0],
         };
         let of = format!("{:x}{:08x}", of[0], of[1]);
-        Ok(match self.steady {
-            true => format!("{kind:x} {of} {}", self.stat(Path::new(""))?.ino),
+        Ok(match steady(kind) {
+            true => format!("{kind:x} {of} {}", self.stat(rel)?.ino),
             false => format!("{kind:x}"),
         })
     }
@@ -245,6 +250,13 @@ impl Disk {
         self.stat(to)
     }
 
+    /// Whether two names are the same thing, as they only differ in capital letters and this drive ignores that.
+    pub fn one_thing(&self, a: &Path, b: &Path) -> bool {
+        let low = |p: &Path| p.to_string_lossy().to_lowercase();
+        let ino = |p: &Path| self.stat(p).ok().map(|s| s.ino);
+        a != b && low(a) == low(b) && ino(a).is_some() && ino(a) == ino(b)
+    }
+
     /// Whether something can have that name on this drive: known before it's downloaded for nothing.
     pub fn can_be(&self, rel: &Path) -> io::Result<()> {
         match fs::symlink_metadata(self.full(rel)) {
@@ -309,8 +321,15 @@ impl Disk {
             f.set_modified(t)?;
         }
         f.sync_all()?;
-        // (asked by its open file, not by its name: somebody may put another one there right away)
-        let is = || f.metadata().map(|m| Stat::of(&m));
+        // (asked by its open file, not by its name: somebody may put another one there right away. And as soon as it has
+        // its name, some program may write to it: then it's not what came)
+        let came = Stat::of(&f.metadata()?);
+        let is = || {
+            f.metadata().map(|m| match Stat::of(&m) {
+                s if (s.size, s.mtime) == (came.size, came.mtime) => s,
+                _ => came,
+            })
+        };
         // (a folder by now, or one that doesn't sync)
         if there.as_ref().is_some_and(|m| m.is_dir()) {
             return Err(io::ErrorKind::AlreadyExists.into());
@@ -330,8 +349,9 @@ impl Disk {
         if there.is_none() {
             match noreplace(&from, &to) {
                 Ok(()) => {
+                    let now = is()?;
                     sync_dir(&to);
-                    return Ok(Put::Done(is()?));
+                    return Ok(Put::Done(now));
                 }
                 // (somebody was quicker)
                 Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
@@ -356,8 +376,8 @@ impl Disk {
             }
             Err(e) => return undone(e),
         }
-        sync_dir(&to);
         let now = is()?;
+        sync_dir(&to);
         // (its change time is new since the swap, so that was looked at right before)
         let written = known.is_some_and(|k| {
             let was = there.as_ref().map(Stat::of);
@@ -767,11 +787,12 @@ pub mod tests {
     pub fn folder(name: &str) -> PathBuf {
         static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let base = ["/dev/shm", "/tmp"]
-            .iter()
-            .find(|p| Path::new(p).is_dir())
-            .unwrap();
-        let d = PathBuf::from(base).join(format!("dd-sync-{name}-{}-{n}", std::process::id()));
+        // (DD_ON: a drive of some other kind to try it all on)
+        let on = std::env::var("DD_ON").ok();
+        let some = ["/dev/shm", "/tmp"].map(String::from);
+        let base = on.into_iter().chain(some).find(|p| Path::new(p).is_dir());
+        let d =
+            PathBuf::from(base.unwrap()).join(format!("dd-sync-{name}-{}-{n}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
         fs::create_dir_all(&d).unwrap();
         d

@@ -70,6 +70,17 @@ impl Watch {
         std::mem::take(&mut self.full.lock().unwrap_or_else(|e| e.into_inner()))
     }
 
+    fn ask(&self, full: &std::ffi::CStr) -> i32 {
+        // SAFETY: a valid C string for the call
+        unsafe { libc::inotify_add_watch(self.fd.as_raw_fd(), full.as_ptr(), MASK) }
+    }
+
+    /// Whether it's (still) that folder which is at that place.
+    fn is_at(&self, wd: i32, rel: &Path) -> bool {
+        let c = CString::new(self.root.join(rel).as_os_str().as_bytes());
+        c.is_ok_and(|c| self.ask(&c) == wd)
+    }
+
     /// To be called before looking into the folder: then nothing falls in between.
     pub fn add(&self, rel: &Path) {
         let full = match rel.as_os_str().is_empty() {
@@ -79,8 +90,7 @@ impl Watch {
         let Ok(c) = CString::new(full.as_os_str().as_bytes()) else {
             return;
         };
-        // SAFETY: a valid C string for the call
-        let wd = unsafe { libc::inotify_add_watch(self.fd.as_raw_fd(), c.as_ptr(), MASK) };
+        let wd = self.ask(&c);
         if wd < 0 {
             if io::Error::last_os_error().raw_os_error() == Some(libc::ENOSPC) {
                 *self.full.lock().unwrap_or_else(|e| e.into_inner()) = true;
@@ -207,6 +217,10 @@ impl Watch {
                     .map(|(p, w)| (p.clone(), *w))
                     .collect();
                 for (p, w) in moved {
+                    // (a new one with the old name, known since before this was heard of)
+                    if self.is_at(w, &p) {
+                        continue;
+                    }
                     let rest = p.strip_prefix(&was).unwrap_or(Path::new(""));
                     let new = match rest.as_os_str().is_empty() {
                         true => to.clone(),

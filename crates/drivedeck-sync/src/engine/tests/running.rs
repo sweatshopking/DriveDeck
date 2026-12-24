@@ -131,7 +131,7 @@ fn long_story(seed: u64, k: Kind) {
         was: HashMap::new(),
         n: 0,
         log: Log::default(),
-        names: &NAMES[..6],
+        names: names(6),
     };
     let s = Front {
         real: made_up(|_, _| None),
