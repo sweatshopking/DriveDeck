@@ -85,10 +85,8 @@ impl Engine<'_> {
                 found = true;
                 missing.remove(&id);
                 if n.dir {
-                    for x in Pass::below(&kids, id) {
-                        if missing.remove(&x) {
-                            p.f.nodes[x].here = Seen::Same;
-                        }
+                    for x in came_along(&kids, id, |x| missing.remove(&x)) {
+                        p.f.nodes[x].here = Seen::Same;
                     }
                     todo.push_back((id, true));
                 }
@@ -537,11 +535,9 @@ impl Engine<'_> {
         missing.remove(&id);
         p.lost.remove(&id);
         if n.dir {
-            for x in Pass::below(kids, id) {
-                let lost = p.lost.remove(&x);
-                if missing.remove(&x) || lost {
-                    p.f.nodes[x].there = Seen::Same;
-                }
+            let lost = &mut p.lost;
+            for x in came_along(kids, id, |x| missing.remove(&x) | lost.remove(&x)) {
+                p.f.nodes[x].there = Seen::Same;
             }
             if r.etag.is_empty() || r.etag != n.what.etag {
                 todo.push_back(id);
@@ -758,6 +754,25 @@ impl Engine<'_> {
             .get(&(there, path.to_string()))
             .is_none_or(|f| Instant::now() >= f.1)
     }
+}
+
+/// What was missing in a folder that turned up somewhere else is in there with it. But not what turned up in a third place
+/// itself, nor what's missing from that.
+fn came_along(
+    kids: &HashMap<Id, HashMap<String, Id>>,
+    id: Id,
+    mut missing: impl FnMut(Id) -> bool,
+) -> Vec<Id> {
+    let (mut out, mut todo) = (Vec::new(), vec![id]);
+    while let Some(at) = todo.pop() {
+        for kid in kids.get(&at).into_iter().flat_map(HashMap::values) {
+            if missing(*kid) {
+                out.push(*kid);
+                todo.push(*kid);
+            }
+        }
+    }
+    out
 }
 
 /// Another ETag with the same content: only something about the file changed, not the file.

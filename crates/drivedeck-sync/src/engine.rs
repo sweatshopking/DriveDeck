@@ -134,6 +134,9 @@ pub struct Engine<'a> {
     said: HashSet<(String, Block)>,
     /// Things here that can't sync under the name they have now, by file number. What they were before isn't gone.
     stuck: HashMap<u64, PathBuf>,
+    /// Folders with something in them that's known to be new, moved, or changed, but couldn't be carried over yet. Only a
+    /// look tells: they belong to every pass.
+    unfinished: HashSet<PathBuf>,
 }
 
 /// What a pass works with.
@@ -214,6 +217,7 @@ impl<'a> Engine<'a> {
             failed: HashMap::new(),
             said: HashSet::new(),
             stuck: HashMap::new(),
+            unfinished: HashSet::new(),
         }
     }
 
@@ -274,7 +278,8 @@ impl<'a> Engine<'a> {
         let mut p = self.load(about, dry)?;
         // (what's done from here on is found by the next look)
         let dirty = std::mem::replace(&mut self.dirty, Some(HashSet::new()));
-        let r = self.inner(&mut p, dirty.clone(), force, dry);
+        let dirty = dirty.map(|d| &d | &self.unfinished);
+        let r = self.inner(&mut p, dirty, force, dry);
         if dry || !matches!(r, Ok(End::Done(_))) {
             self.dirty = None;
         }

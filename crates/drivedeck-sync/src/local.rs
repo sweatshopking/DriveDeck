@@ -214,9 +214,9 @@ impl Disk {
         f.sync_all()?;
         // (asked by its open file, not by its name: somebody may put another one there right away)
         let is = || f.metadata().map(|m| Stat::of(&m));
-        // (a folder by now: the next look knows what to do)
+        // (a folder by now, or one that doesn't sync)
         if there.as_ref().is_some_and(|m| m.is_dir()) {
-            return Err(changing());
+            return Err(io::ErrorKind::AlreadyExists.into());
         }
         // (from here on it may be the old one that has this name: should the power go, `leftover` finds it)
         let part = from;

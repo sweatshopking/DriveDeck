@@ -156,7 +156,7 @@ impl Engine<'_> {
         }
         self.sweep(p, &now, &jobs);
         self.transfer(p, &mut now, jobs)?;
-        self.finish(p)?;
+        self.finish(p, &now)?;
         Ok(End::Done(p.again))
     }
 
@@ -185,7 +185,9 @@ impl Engine<'_> {
         {
             return Err(e);
         }
-        p.again = true;
+        // (something here that doesn't sync has the name: it's tried again when something changes there)
+        let taken = matches!(e, No::Local(ErrorKind::AlreadyExists, _));
+        p.again |= !taken;
         let id = match step {
             Step::MakeDir(_, i) | Step::Move(_, i, _) | Step::Aside(_, i) | Step::Delete(_, i) => {
                 *i
@@ -197,10 +199,7 @@ impl Engine<'_> {
         let nothing = matches!(e, No::Changed | No::NotFound)
             || matches!(
                 e,
-                No::Local(
-                    ErrorKind::NotFound | ErrorKind::AlreadyExists | ErrorKind::ResourceBusy,
-                    _
-                )
+                No::Local(ErrorKind::NotFound | ErrorKind::ResourceBusy, _)
             );
         if !nothing {
             let path = now
@@ -239,6 +238,7 @@ impl Engine<'_> {
             No::TooBig => Block::TooBig,
             No::Refused(_, w) | No::Busy(_, w) => Block::Refused(w),
             No::Local(ErrorKind::StorageFull | ErrorKind::QuotaExceeded, _) => Block::DiskFull,
+            No::Local(ErrorKind::AlreadyExists, _) => Block::SameName,
             No::Local(ErrorKind::InvalidFilename | ErrorKind::InvalidInput, _) => Block::BadName,
             No::Local(_, w) => Block::Refused(w),
             _ => return,
@@ -382,7 +382,7 @@ impl Engine<'_> {
     }
 
     /// Folders in which everything is the same on both sides needn't be listed again until their ETag changes.
-    fn finish(&mut self, p: &mut Pass) -> Got<()> {
+    fn finish(&mut self, p: &mut Pass, now: &Now) -> Got<()> {
         let of: HashMap<i64, Id> = (1..p.f.nodes.len())
             .filter_map(|id| Some((p.facts[id].row.as_ref()?.id, id)))
             .collect();
@@ -437,6 +437,24 @@ impl Engine<'_> {
                 p.facts[id].row = Some(r);
             }
         }
+        self.unfinished = (1..p.f.nodes.len())
+            .filter(|id| {
+                let Seen::At { .. } = p.f.nodes[*id].here else {
+                    return false;
+                };
+                let done = p.facts[*id].row.as_ref().is_some_and(|r| {
+                    let at = now.here[*id].as_ref();
+                    at.is_some_and(|(up, name)| {
+                        let up = p.facts[*up].row.as_ref().map_or(TOP, |r| r.key);
+                        up == r.parent
+                            && name.to_str().is_some_and(|n| nfc(n) == r.name)
+                            && (r.dir || Some(r.stat) == p.stat(*id))
+                    })
+                });
+                !done && now.here[*id].is_some()
+            })
+            .filter_map(|id| now.here(now.here[id].as_ref()?.0))
+            .collect();
         // (a folder that couldn't be listed at all has to be listed again, and so have those above it)
         Ok(())
     }
@@ -734,7 +752,7 @@ impl Engine<'_> {
             Ok(d) => d,
             Err(e) if e.everything() => return Err(e),
             Err(e) => {
-                p.again = true;
+                p.again |= !matches!(e, No::Local(ErrorKind::AlreadyExists, _));
                 self.look_again(p, now, id);
                 let busy = matches!(
                     e,

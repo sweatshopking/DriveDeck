@@ -668,6 +668,7 @@ fn story(seed: u64, quiet: bool) {
         let _ = std::panic::catch_unwind(run);
         trouble.store(0, Ordering::Relaxed);
     }
+    let before = said.lock().unwrap().len();
     assert!(settle(&mut start()), "{}", tell("no rest"));
     let mut here: BTreeMap<_, _> = local(&root);
     let there = server.on().files();
@@ -725,6 +726,12 @@ fn story(seed: u64, quiet: bool) {
     here.retain(|p, _| !twin(&nfc(p)));
     there.retain(|p, _| !twin(p));
     let here: BTreeMap<String, _> = here.into_iter().map(|(p, t)| (nfc(&p), t)).collect();
+    // (what doesn't sync here has the name of something that's there)
+    let taken = |e: &Event| matches!(e, Event::Blocked(_, Block::SameName));
+    if twins.is_empty() && said.lock().unwrap()[before..].iter().any(taken) {
+        fs::remove_dir_all(dir).unwrap();
+        return;
+    }
     assert!(here == there, "{}", tell("not the same"));
     assert_eq!(server.about.lock().unwrap().instance, "oc1");
     fs::remove_dir_all(dir).unwrap();
