@@ -3705,3 +3705,63 @@ msgstr "Вимкнення потребує вашого пароля й біл�
 
 msgid "Interface size"
 msgstr "Розмір інтерфейсу"
+
+msgid "Couldn't reach your Nextcloud server. Check that it's on and that you're connected, and try again."
+msgstr "Не вдалося з’єднатися з вашим сервером Nextcloud. Перевірте, чи він увімкнений і чи є з’єднання, і спробуйте ще раз."
+
+msgid "The Nextcloud server sent an unexpected reply. Try again later."
+msgstr "Сервер Nextcloud надіслав неочікувану відповідь. Спробуйте ще раз пізніше."
+
+msgid "The Nextcloud server has another address now. Connect it again with that one."
+msgstr "Сервер Nextcloud тепер має іншу адресу. Підключіть його знову з нею."
+
+msgid "The Nextcloud server no longer accepts this sign-in. Connect it again."
+msgstr "Сервер Nextcloud більше не приймає цей вхід. Підключіть його знову."
+
+msgid "The Nextcloud server doesn't allow that here."
+msgstr "Сервер Nextcloud не дозволяє цього тут."
+
+msgid "It isn't on the Nextcloud server any more. It may have been moved or deleted."
+msgstr "Цього вже немає на сервері Nextcloud. Можливо, його переміщено або видалено."
+
+msgid "The folder isn't on the Nextcloud server any more."
+msgstr "Цієї теки вже немає на сервері Nextcloud."
+
+msgid "It was changed on the Nextcloud server meanwhile."
+msgstr "Тим часом це змінили на сервері Nextcloud."
+
+msgid "The Nextcloud server doesn't take files that big."
+msgstr "Сервер Nextcloud не приймає таких великих файлів."
+
+msgid "Someone is using it on the Nextcloud server just now. Try again later."
+msgstr "Зараз це хтось використовує на сервері Nextcloud. Спробуйте ще раз пізніше."
+
+msgid "The Nextcloud server is busy. Try again in a minute."
+msgstr "Сервер Nextcloud зайнятий. Спробуйте ще раз за хвилину."
+
+msgid "The Nextcloud server is being looked after, or is too busy. Try again later."
+msgstr "Сервер Nextcloud на обслуговуванні або надто зайнятий. Спробуйте ще раз пізніше."
+
+msgid "There's no room left on the Nextcloud server."
+msgstr "На сервері Nextcloud не залишилося місця."
+
+msgid "The Nextcloud server couldn't do that ({})."
+msgstr "Сервер Nextcloud не зміг цього зробити ({})."
+
+msgid "Couldn't reach that address. Check that it's right and that the server is on."
+msgstr "Не вдалося з’єднатися з цією адресою. Перевірте, чи вона правильна і чи сервер увімкнено."
+
+msgid "That server is an ownCloud or a very old Nextcloud, which isn't supported."
+msgstr "Цей сервер є ownCloud або дуже старим Nextcloud, а вони не підтримуються."
+
+msgid "There's no Nextcloud at that address. Copy it from your browser while your files are open there."
+msgstr "За цією адресою немає Nextcloud. Скопіюйте її з браузера, коли там відкрито ваші файли."
+
+msgid "{} (The server says: {})"
+msgstr "{} (Сервер повідомляє: {})"
+
+msgid "A file has that name already."
+msgstr "Файл із такою назвою вже є."
+
+msgid "The server would have let people change it, so no link was made."
+msgstr "Сервер дозволив би іншим це змінювати, тому посилання не створено."

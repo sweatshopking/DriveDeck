@@ -3755,3 +3755,63 @@ msgstr "Kapatmak parolanızı ister ve başka hiçbir şeyi değiştirmez. syste
 
 msgid "Interface size"
 msgstr "Arayüz boyutu"
+
+msgid "Couldn't reach your Nextcloud server. Check that it's on and that you're connected, and try again."
+msgstr "Nextcloud sunucunuza ulaşılamadı. Açık olduğunu ve bağlı olduğunuzu denetleyip yeniden deneyin."
+
+msgid "The Nextcloud server sent an unexpected reply. Try again later."
+msgstr "Nextcloud sunucusu beklenmeyen bir yanıt gönderdi. Daha sonra yeniden deneyin."
+
+msgid "The Nextcloud server has another address now. Connect it again with that one."
+msgstr "Nextcloud sunucusunun adresi değişmiş. Yeni adresle yeniden bağlayın."
+
+msgid "The Nextcloud server no longer accepts this sign-in. Connect it again."
+msgstr "Nextcloud sunucusu bu oturum açma bilgisini artık kabul etmiyor. Yeniden bağlayın."
+
+msgid "The Nextcloud server doesn't allow that here."
+msgstr "Nextcloud sunucusu burada buna izin vermiyor."
+
+msgid "It isn't on the Nextcloud server any more. It may have been moved or deleted."
+msgstr "Artık Nextcloud sunucusunda değil. Taşınmış veya silinmiş olabilir."
+
+msgid "The folder isn't on the Nextcloud server any more."
+msgstr "Klasör artık Nextcloud sunucusunda değil."
+
+msgid "It was changed on the Nextcloud server meanwhile."
+msgstr "Bu arada Nextcloud sunucusunda değiştirildi."
+
+msgid "The Nextcloud server doesn't take files that big."
+msgstr "Nextcloud sunucusu bu kadar büyük dosyaları kabul etmiyor."
+
+msgid "Someone is using it on the Nextcloud server just now. Try again later."
+msgstr "Şu anda Nextcloud sunucusunda biri bunu kullanıyor. Daha sonra yeniden deneyin."
+
+msgid "The Nextcloud server is busy. Try again in a minute."
+msgstr "Nextcloud sunucusu meşgul. Bir dakika sonra yeniden deneyin."
+
+msgid "The Nextcloud server is being looked after, or is too busy. Try again later."
+msgstr "Nextcloud sunucusu bakımda veya çok meşgul. Daha sonra yeniden deneyin."
+
+msgid "There's no room left on the Nextcloud server."
+msgstr "Nextcloud sunucusunda yer kalmadı."
+
+msgid "The Nextcloud server couldn't do that ({})."
+msgstr "Nextcloud sunucusu bunu yapamadı ({})."
+
+msgid "Couldn't reach that address. Check that it's right and that the server is on."
+msgstr "Bu adrese ulaşılamadı. Adresin doğru ve sunucunun açık olduğunu denetleyin."
+
+msgid "That server is an ownCloud or a very old Nextcloud, which isn't supported."
+msgstr "Bu sunucu bir ownCloud veya çok eski bir Nextcloud; desteklenmiyor."
+
+msgid "There's no Nextcloud at that address. Copy it from your browser while your files are open there."
+msgstr "Bu adreste Nextcloud yok. Dosyalarınız tarayıcıda açıkken adresi oradan kopyalayın."
+
+msgid "{} (The server says: {})"
+msgstr "{} (Sunucunun iletisi: {})"
+
+msgid "A file has that name already."
+msgstr "Bu adda bir dosya zaten var."
+
+msgid "The server would have let people change it, so no link was made."
+msgstr "Sunucu başkalarının bunu değiştirmesine izin verecekti, bu yüzden bağlantı oluşturulmadı."

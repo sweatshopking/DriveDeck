@@ -3745,3 +3745,63 @@ msgstr "关闭时需要输入你的密码，不会更改其他内容。可以用
 
 msgid "Interface size"
 msgstr "界面大小"
+
+msgid "Couldn't reach your Nextcloud server. Check that it's on and that you're connected, and try again."
+msgstr "无法连接到你的 Nextcloud 服务器。请检查服务器是否已开启以及网络是否已连接，然后重试。"
+
+msgid "The Nextcloud server sent an unexpected reply. Try again later."
+msgstr "Nextcloud 服务器返回了意外的响应。请稍后再试。"
+
+msgid "The Nextcloud server has another address now. Connect it again with that one."
+msgstr "Nextcloud 服务器的地址已更改。请用新地址重新连接。"
+
+msgid "The Nextcloud server no longer accepts this sign-in. Connect it again."
+msgstr "Nextcloud 服务器不再接受此登录信息。请重新连接。"
+
+msgid "The Nextcloud server doesn't allow that here."
+msgstr "Nextcloud 服务器不允许在此处执行该操作。"
+
+msgid "It isn't on the Nextcloud server any more. It may have been moved or deleted."
+msgstr "它已不在 Nextcloud 服务器上，可能已被移动或删除。"
+
+msgid "The folder isn't on the Nextcloud server any more."
+msgstr "该文件夹已不在 Nextcloud 服务器上。"
+
+msgid "It was changed on the Nextcloud server meanwhile."
+msgstr "在此期间，它在 Nextcloud 服务器上被更改了。"
+
+msgid "The Nextcloud server doesn't take files that big."
+msgstr "Nextcloud 服务器不接受这么大的文件。"
+
+msgid "Someone is using it on the Nextcloud server just now. Try again later."
+msgstr "有人正在 Nextcloud 服务器上使用它。请稍后再试。"
+
+msgid "The Nextcloud server is busy. Try again in a minute."
+msgstr "Nextcloud 服务器当前繁忙。请一分钟后再试。"
+
+msgid "The Nextcloud server is being looked after, or is too busy. Try again later."
+msgstr "Nextcloud 服务器正在维护或过于繁忙。请稍后再试。"
+
+msgid "There's no room left on the Nextcloud server."
+msgstr "Nextcloud 服务器上没有剩余空间了。"
+
+msgid "The Nextcloud server couldn't do that ({})."
+msgstr "Nextcloud 服务器无法完成此操作（{}）。"
+
+msgid "Couldn't reach that address. Check that it's right and that the server is on."
+msgstr "无法连接到该地址。请检查地址是否正确以及服务器是否已开启。"
+
+msgid "That server is an ownCloud or a very old Nextcloud, which isn't supported."
+msgstr "该服务器是 ownCloud 或非常旧的 Nextcloud，不受支持。"
+
+msgid "There's no Nextcloud at that address. Copy it from your browser while your files are open there."
+msgstr "该地址没有 Nextcloud。请在浏览器中打开你的文件，然后从地址栏复制地址。"
+
+msgid "{} (The server says: {})"
+msgstr "{}（服务器提示：{}）"
+
+msgid "A file has that name already."
+msgstr "已有同名文件。"
+
+msgid "The server would have let people change it, so no link was made."
+msgstr "服务器会允许他人更改它，因此未创建链接。"

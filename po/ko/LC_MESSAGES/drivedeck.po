@@ -3756,3 +3756,63 @@ msgstr "끄려면 비밀번호가 필요하며 다른 것은 바뀌지 않습니
 
 msgid "Interface size"
 msgstr "인터페이스 크기"
+
+msgid "Couldn't reach your Nextcloud server. Check that it's on and that you're connected, and try again."
+msgstr "Nextcloud 서버에 연결할 수 없습니다. 서버가 켜져 있고 인터넷에 연결되어 있는지 확인한 후 다시 시도하세요."
+
+msgid "The Nextcloud server sent an unexpected reply. Try again later."
+msgstr "Nextcloud 서버에서 예상치 못한 응답을 보냈습니다. 나중에 다시 시도하세요."
+
+msgid "The Nextcloud server has another address now. Connect it again with that one."
+msgstr "Nextcloud 서버의 주소가 바뀌었습니다. 새 주소로 다시 연결하세요."
+
+msgid "The Nextcloud server no longer accepts this sign-in. Connect it again."
+msgstr "Nextcloud 서버에서 이 로그인을 더 이상 허용하지 않습니다. 다시 연결하세요."
+
+msgid "The Nextcloud server doesn't allow that here."
+msgstr "Nextcloud 서버에서 여기서는 그 작업을 허용하지 않습니다."
+
+msgid "It isn't on the Nextcloud server any more. It may have been moved or deleted."
+msgstr "Nextcloud 서버에 더 이상 없습니다. 이동되었거나 삭제되었을 수 있습니다."
+
+msgid "The folder isn't on the Nextcloud server any more."
+msgstr "폴더가 Nextcloud 서버에 더 이상 없습니다."
+
+msgid "It was changed on the Nextcloud server meanwhile."
+msgstr "그사이 Nextcloud 서버에서 변경되었습니다."
+
+msgid "The Nextcloud server doesn't take files that big."
+msgstr "Nextcloud 서버에서 이렇게 큰 파일을 받지 않습니다."
+
+msgid "Someone is using it on the Nextcloud server just now. Try again later."
+msgstr "지금 다른 사람이 Nextcloud 서버에서 사용 중입니다. 나중에 다시 시도하세요."
+
+msgid "The Nextcloud server is busy. Try again in a minute."
+msgstr "Nextcloud 서버가 바쁩니다. 1분 후 다시 시도하세요."
+
+msgid "The Nextcloud server is being looked after, or is too busy. Try again later."
+msgstr "Nextcloud 서버가 점검 중이거나 너무 바쁩니다. 나중에 다시 시도하세요."
+
+msgid "There's no room left on the Nextcloud server."
+msgstr "Nextcloud 서버에 남은 공간이 없습니다."
+
+msgid "The Nextcloud server couldn't do that ({})."
+msgstr "Nextcloud 서버에서 처리하지 못했습니다({})."
+
+msgid "Couldn't reach that address. Check that it's right and that the server is on."
+msgstr "해당 주소에 연결할 수 없습니다. 주소가 맞는지, 서버가 켜져 있는지 확인하세요."
+
+msgid "That server is an ownCloud or a very old Nextcloud, which isn't supported."
+msgstr "해당 서버는 ownCloud이거나 아주 오래된 Nextcloud여서 지원되지 않습니다."
+
+msgid "There's no Nextcloud at that address. Copy it from your browser while your files are open there."
+msgstr "해당 주소에 Nextcloud가 없습니다. 브라우저에서 파일을 연 상태로 주소를 복사하세요."
+
+msgid "{} (The server says: {})"
+msgstr "{} (서버 메시지: {})"
+
+msgid "A file has that name already."
+msgstr "같은 이름의 파일이 이미 있습니다."
+
+msgid "The server would have let people change it, so no link was made."
+msgstr "서버 설정상 다른 사람이 변경할 수 있게 되므로 링크를 만들지 않았습니다."

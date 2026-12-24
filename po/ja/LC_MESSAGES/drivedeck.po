@@ -3754,3 +3754,63 @@ msgstr "オフにするときはパスワードが必要です。ほかには何
 
 msgid "Interface size"
 msgstr "インターフェースのサイズ"
+
+msgid "Couldn't reach your Nextcloud server. Check that it's on and that you're connected, and try again."
+msgstr "Nextcloudサーバーに接続できません。サーバーの電源とネットワーク接続を確認して、もう一度お試しください。"
+
+msgid "The Nextcloud server sent an unexpected reply. Try again later."
+msgstr "Nextcloudサーバーから予期しない応答がありました。しばらくしてからもう一度お試しください。"
+
+msgid "The Nextcloud server has another address now. Connect it again with that one."
+msgstr "Nextcloudサーバーのアドレスが変わりました。新しいアドレスで接続し直してください。"
+
+msgid "The Nextcloud server no longer accepts this sign-in. Connect it again."
+msgstr "Nextcloudサーバーがこのサインインを受け付けなくなりました。もう一度接続してください。"
+
+msgid "The Nextcloud server doesn't allow that here."
+msgstr "Nextcloudサーバーでは、ここでその操作は許可されていません。"
+
+msgid "It isn't on the Nextcloud server any more. It may have been moved or deleted."
+msgstr "Nextcloudサーバーにはもうありません。移動または削除された可能性があります。"
+
+msgid "The folder isn't on the Nextcloud server any more."
+msgstr "そのフォルダーはNextcloudサーバーにはもうありません。"
+
+msgid "It was changed on the Nextcloud server meanwhile."
+msgstr "その間にNextcloudサーバー上で変更されました。"
+
+msgid "The Nextcloud server doesn't take files that big."
+msgstr "Nextcloudサーバーはこれほど大きなファイルを受け付けません。"
+
+msgid "Someone is using it on the Nextcloud server just now. Try again later."
+msgstr "現在、Nextcloudサーバー上でほかの人が使用しています。しばらくしてからもう一度お試しください。"
+
+msgid "The Nextcloud server is busy. Try again in a minute."
+msgstr "Nextcloudサーバーが混み合っています。1分ほど待ってからもう一度お試しください。"
+
+msgid "The Nextcloud server is being looked after, or is too busy. Try again later."
+msgstr "Nextcloudサーバーはメンテナンス中か、混み合っています。しばらくしてからもう一度お試しください。"
+
+msgid "There's no room left on the Nextcloud server."
+msgstr "Nextcloudサーバーに空き容量がありません。"
+
+msgid "The Nextcloud server couldn't do that ({})."
+msgstr "Nextcloudサーバーで処理できませんでした ({})。"
+
+msgid "Couldn't reach that address. Check that it's right and that the server is on."
+msgstr "そのアドレスに接続できません。アドレスが正しいか、サーバーの電源が入っているかを確認してください。"
+
+msgid "That server is an ownCloud or a very old Nextcloud, which isn't supported."
+msgstr "そのサーバーはownCloudか、とても古いNextcloudのため、対応していません。"
+
+msgid "There's no Nextcloud at that address. Copy it from your browser while your files are open there."
+msgstr "そのアドレスにNextcloudが見つかりません。ブラウザーでファイルを開いた状態で、アドレスをコピーしてください。"
+
+msgid "{} (The server says: {})"
+msgstr "{} (サーバーからのメッセージ: {})"
+
+msgid "A file has that name already."
+msgstr "その名前のファイルがすでにあります。"
+
+msgid "The server would have let people change it, so no link was made."
+msgstr "サーバーの設定ではほかの人が変更できてしまうため、リンクは作成されませんでした。"

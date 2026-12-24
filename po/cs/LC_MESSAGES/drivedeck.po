@@ -3705,3 +3705,63 @@ msgstr "Vypnutí si vyžádá vaše heslo a nic dalšího nezmění. Znovu zapno
 
 msgid "Interface size"
 msgstr "Velikost rozhraní"
+
+msgid "Couldn't reach your Nextcloud server. Check that it's on and that you're connected, and try again."
+msgstr "Váš server Nextcloud není dostupný. Zkontrolujte, že je zapnutý a že jste připojeni, a zkuste to znovu."
+
+msgid "The Nextcloud server sent an unexpected reply. Try again later."
+msgstr "Server Nextcloud poslal neočekávanou odpověď. Zkuste to znovu později."
+
+msgid "The Nextcloud server has another address now. Connect it again with that one."
+msgstr "Server Nextcloud má teď jinou adresu. Připojte ho znovu s ní."
+
+msgid "The Nextcloud server no longer accepts this sign-in. Connect it again."
+msgstr "Server Nextcloud už toto přihlášení nepřijímá. Připojte ho znovu."
+
+msgid "The Nextcloud server doesn't allow that here."
+msgstr "Server Nextcloud to tady nedovoluje."
+
+msgid "It isn't on the Nextcloud server any more. It may have been moved or deleted."
+msgstr "Na serveru Nextcloud už to není. Možná to někdo přesunul nebo smazal."
+
+msgid "The folder isn't on the Nextcloud server any more."
+msgstr "Složka už na serveru Nextcloud není."
+
+msgid "It was changed on the Nextcloud server meanwhile."
+msgstr "Na serveru Nextcloud se to mezitím změnilo."
+
+msgid "The Nextcloud server doesn't take files that big."
+msgstr "Server Nextcloud nepřijímá tak velké soubory."
+
+msgid "Someone is using it on the Nextcloud server just now. Try again later."
+msgstr "Na serveru Nextcloud to právě někdo používá. Zkuste to znovu později."
+
+msgid "The Nextcloud server is busy. Try again in a minute."
+msgstr "Server Nextcloud je zaneprázdněný. Zkuste to znovu za minutu."
+
+msgid "The Nextcloud server is being looked after, or is too busy. Try again later."
+msgstr "Na serveru Nextcloud probíhá údržba nebo je příliš vytížený. Zkuste to znovu později."
+
+msgid "There's no room left on the Nextcloud server."
+msgstr "Na serveru Nextcloud už není místo."
+
+msgid "The Nextcloud server couldn't do that ({})."
+msgstr "Server Nextcloud to nedokázal udělat ({})."
+
+msgid "Couldn't reach that address. Check that it's right and that the server is on."
+msgstr "Tato adresa není dostupná. Zkontrolujte, že je správná a že je server zapnutý."
+
+msgid "That server is an ownCloud or a very old Nextcloud, which isn't supported."
+msgstr "Tento server je ownCloud nebo velmi starý Nextcloud a ty nejsou podporované."
+
+msgid "There's no Nextcloud at that address. Copy it from your browser while your files are open there."
+msgstr "Na této adrese žádný Nextcloud není. Zkopírujte ji z prohlížeče, když v něm máte otevřené své soubory."
+
+msgid "{} (The server says: {})"
+msgstr "{} (Server hlásí: {})"
+
+msgid "A file has that name already."
+msgstr "Soubor s tímto názvem už existuje."
+
+msgid "The server would have let people change it, so no link was made."
+msgstr "Server by ostatním dovolil to měnit, takže se odkaz nevytvořil."
