@@ -495,7 +495,14 @@ impl Account {
     /// Whether it's done.
     fn step(&self, s: &Step, round: usize) -> Got<bool> {
         match &s.what {
-            Do::SetAside(from) => self.put_at(from, &s.path, true),
+            // (where a file and a folder had the same name one after the other, one goes a level deeper)
+            Do::SetAside(from) => match self.put_at(from, &s.path, true) {
+                Err(e) if e.status == 409 => {
+                    let top = s.path.strip_suffix(from.as_str()).unwrap_or_default();
+                    self.put_at(from, &format!("{top}2/{from}"), true)
+                }
+                r => r,
+            },
             Do::MoveBack(from) => match self.put_at(from, &s.path, false)? {
                 true => Ok(true),
                 // (it wasn't there then, whatever it is: it goes on from its new name)

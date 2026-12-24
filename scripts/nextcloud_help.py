@@ -65,7 +65,7 @@ class Computer:
 
     def sync(self, *args, code=0):
         r = self.start("--sync", *args).wait(300)
-        assert r == code, f"it ended with {r}:\n" + self.tail()
+        assert code is None or r == code, f"it ended with {r}:\n" + self.tail()
 
     def tail(self, n=40):
         return "\n".join(self.out.read_text().splitlines()[-n:])
