@@ -109,6 +109,16 @@ impl Engine<'_> {
                 ran = true;
                 self.sweep(p, &now, &jobs);
                 self.transfer(p, &mut now, std::mem::take(&mut jobs))?;
+                if self.more {
+                    break;
+                }
+            }
+            if let Some(w) = self.waits_for(p, step)
+                && !self.may_try(w.0, &w.1)
+            {
+                p.again = true;
+                self.look_again(p, &now, id_of(step));
+                continue;
             }
             let r = match step {
                 Step::Upload(_) | Step::Download(_) | Step::Compare(_) | Step::KeepBoth(_) => {
@@ -188,12 +198,7 @@ impl Engine<'_> {
         // (something here that doesn't sync has the name: it's tried again when something changes there)
         let taken = matches!(e, No::Local(ErrorKind::AlreadyExists, _));
         p.again |= !taken;
-        let id = match step {
-            Step::MakeDir(_, i) | Step::Move(_, i, _) | Step::Aside(_, i) | Step::Delete(_, i) => {
-                *i
-            }
-            _ => ROOT,
-        };
+        let id = id_of(step);
         self.look_again(p, now, id);
         // (it was another one by the time its turn came: the next pass sees it as it is)
         let nothing = matches!(e, No::Changed | No::NotFound)
@@ -206,9 +211,32 @@ impl Engine<'_> {
                 .there(id)
                 .or(now.here(id).map(|h| h.to_string_lossy().into_owned()))
                 .unwrap_or_default();
+            if let Some(what) = self.waits_for(p, step) {
+                self.fail(what.0, &what.1);
+            }
             self.why_not(&path, e);
         }
         Ok(())
+    }
+
+    /// By what it's known when it fails: the side, and the path there before anything is carried out.
+    fn waits_for(&self, p: &Pass, step: &Step) -> Option<(bool, String)> {
+        let (side, id) = match step {
+            Step::MakeDir(s, i) | Step::Move(s, i, _) | Step::Delete(s, i) => (*s, *i),
+            Step::Upload(i) => (Side::There, *i),
+            Step::Download(i) | Step::Compare(i) | Step::KeepBoth(i) => (Side::Here, *i),
+            _ => return None,
+        };
+        let path = p.f.path(side, id).or_else(|| p.f.path(side.other(), id))?;
+        Some((side == Side::There, path))
+    }
+
+    /// Whether a plan has anything that may be tried now.
+    pub(super) fn has_work(&self, p: &Pass, plan: &Plan) -> bool {
+        plan.steps.iter().any(|s| {
+            self.waits_for(p, s)
+                .is_some_and(|w| self.may_try(w.0, &w.1))
+        })
     }
 
     fn look_again(&mut self, p: &Pass, now: &Now, id: Id) {
@@ -628,11 +656,6 @@ impl Engine<'_> {
             self.look_again(p, now, id);
             return None;
         };
-        if !self.may_try(!up, &path) {
-            p.again = true;
-            self.look_again(p, now, id);
-            return None;
-        }
         let r = p.facts[id].row.as_ref();
         if up {
             let over = now.there[id].as_ref().and_then(|_| there_etag(p, id));
@@ -684,6 +707,9 @@ impl Engine<'_> {
             self.say,
             self.set.reserve,
         );
+        // (a first sync can take days: what changes meanwhile shouldn't have to wait for its end)
+        let (begin, slice) = (Instant::now(), self.set.slice.max(self.looked * 10));
+        let late = AtomicBool::new(false);
         let over = AtomicBool::new(false);
         let full = [AtomicBool::new(false), AtomicBool::new(false)];
         let mut end = Ok(());
@@ -691,10 +717,15 @@ impl Engine<'_> {
             let (tx, rx) = mpsc::channel();
             for _ in 0..threads {
                 let (tx, disk, queue, over, full) = (tx.clone(), &disk, &queue, &over, &full);
+                let late = &late;
                 s.spawn(move || {
                     loop {
                         let job = queue.lock().unwrap_or_else(|e| e.into_inner()).pop_front();
                         let Some(job) = job else { return };
+                        if begin.elapsed() > slice {
+                            late.store(true, Ordering::Relaxed);
+                            return;
+                        }
                         let there = matches!(job, Job::Up { .. });
                         let r = if over.load(Ordering::Relaxed) || stop.load(Ordering::Relaxed) {
                             Err(No::Stopped)
@@ -740,6 +771,10 @@ impl Engine<'_> {
                 }
             }
         });
+        if late.into_inner() {
+            self.more = true;
+            p.again = true;
+        }
         end
     }
 
@@ -759,13 +794,15 @@ impl Engine<'_> {
                     No::Local(ErrorKind::ResourceBusy | ErrorKind::NotFound, _)
                 );
                 if !busy && !matches!(e, No::Changed | No::NotFound) {
-                    self.fail(!up, path);
+                    let was = p.f.path(if up { Side::There } else { Side::Here }, id);
+                    let was =
+                        was.or_else(|| p.f.path(if up { Side::Here } else { Side::There }, id));
+                    self.fail(up, &was.unwrap_or_default());
                     self.why_not(path, e);
                 }
                 return Ok(());
             }
         };
-        self.failed.remove(&(!up, path.clone()));
         self.said.retain(|s| s.0 != *path);
         let name = path.rsplit('/').next().unwrap_or(path).to_string();
         let (new, side) = match done {
@@ -917,12 +954,18 @@ impl Engine<'_> {
             }
         }
         if clean {
-            self.disk.trash(&rel)?;
-            (self.say)(Event::Deleted(
-                Side::Here,
-                rel.to_string_lossy().into_owned(),
-            ));
-            return self.forget_all(p, now, Side::Here, &all);
+            match self.disk.trash(&rel) {
+                Ok(()) => {
+                    (self.say)(Event::Deleted(
+                        Side::Here,
+                        rel.to_string_lossy().into_owned(),
+                    ));
+                    return self.forget_all(p, now, Side::Here, &all);
+                }
+                // (only single files can go to a trash on another drive)
+                Err(e) if e.kind() == ErrorKind::CrossesDevices => {}
+                Err(e) => return Err(e.into()),
+            }
         }
         for id in all.into_iter().rev() {
             let Some(at) = now.here(id) else { continue };
@@ -1021,6 +1064,14 @@ impl Engine<'_> {
             }
         }
         Err(No::Changed)
+    }
+}
+
+fn id_of(step: &Step) -> Id {
+    match step {
+        Step::MakeDir(_, i) | Step::Move(_, i, _) | Step::Aside(_, i) | Step::Delete(_, i) => *i,
+        Step::Upload(i) | Step::Download(i) | Step::Compare(i) | Step::KeepBoth(i) => *i,
+        Step::Same(i) | Step::Forget(i) | Step::Blocked(i, _) => *i,
     }
 }
 

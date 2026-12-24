@@ -409,6 +409,8 @@ mod tests {
             .unwrap()
             .0;
         assert_ne!(lost, inner.key);
+        // (one that hangs in the air is forgotten, and all folders have to be looked into)
+        r.etag.clear();
         assert_eq!(s.all().unwrap(), [r.clone(), inner]);
         assert!(
             s.together(|| {

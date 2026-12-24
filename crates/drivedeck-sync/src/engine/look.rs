@@ -4,6 +4,7 @@ use super::*;
 use crate::local::{Found, What, is_changing};
 use crate::plan::Place;
 use crate::scope::PART;
+use crate::server::Listing;
 use std::collections::VecDeque;
 use std::path::Path;
 
@@ -11,9 +12,7 @@ use std::path::Path;
 struct New<T> {
     parent: Id,
     name: String,
-    path: String,
     dir: bool,
-    how: In,
     what: T,
 }
 
@@ -280,9 +279,7 @@ impl Engine<'_> {
                 news.push(New {
                     parent: id,
                     name,
-                    path: full,
                     dir,
-                    how: inside,
                     what: (f.name.clone(), f.stat),
                 });
                 continue;
@@ -427,21 +424,48 @@ impl Engine<'_> {
             todo.push_back(ROOT);
         }
         loop {
-            while let Some(id) = todo.pop_front() {
+            while !todo.is_empty() {
                 if self.stopped() {
                     return Err(No::Stopped);
                 }
-                self.list_there(p, &kids, id, &mut todo, &mut missing, &mut news)?;
+                // (several at a time: most of it is waiting for answers)
+                let some: Vec<Id> = todo
+                    .drain(..todo.len().min(self.set.threads.max(1)))
+                    .collect();
+                let paths: Vec<String> = some
+                    .iter()
+                    .map(|id| p.f.path(Side::There, *id).unwrap_or_default())
+                    .collect();
+                let server = self.server;
+                let lists: Vec<Got<Listing>> = match &paths[..] {
+                    [one] => vec![server.list(one)],
+                    all => std::thread::scope(|s| {
+                        let all: Vec<_> = all.iter().map(|p| s.spawn(|| server.list(p))).collect();
+                        all.into_iter()
+                            .map(|t| t.join().unwrap_or_else(|e| std::panic::resume_unwind(e)))
+                            .collect()
+                    }),
+                };
+                for (id, (path, list)) in some.into_iter().zip(paths.into_iter().zip(lists)) {
+                    self.list_there(p, &kids, id, path, list, &mut todo, &mut missing, &mut news)?;
+                }
             }
             let mut found = false;
-            let by_id: HashMap<i64, Id> = missing
-                .iter()
-                .chain(&p.lost)
-                .filter_map(|i| Some((p.facts[*i].row.as_ref()?.id, *i)))
-                .collect();
+            let by_id: HashMap<i64, Id> = match news.is_empty() {
+                true => HashMap::new(),
+                false => (1..p.f.nodes.len())
+                    .filter_map(|i| Some((p.facts[i].row.as_ref()?.id, i)))
+                    .collect(),
+            };
             for n in std::mem::take(&mut news) {
                 let was = by_id.get(&n.what.id).copied();
-                let open = |i: &Id| missing.contains(i) || p.lost.contains(i);
+                // (each number is there once: what turns up here isn't in a folder that looked unchanged, either)
+                let open = |i: &Id| {
+                    let n = &p.f.nodes[*i];
+                    let up = n.base.as_ref().map(|b| b.parent);
+                    let unseen = up.is_some_and(|u| !p.listed.contains_key(&u));
+                    missing.contains(i) || p.lost.contains(i) || n.there == Seen::Same && unseen
+                };
                 match was.filter(|i| open(i) && p.f.nodes[*i].dir == n.dir) {
                     Some(id) => {
                         found = true;
@@ -556,18 +580,20 @@ impl Engine<'_> {
         p.facts[id].item = Some(n.what);
     }
 
+    #[allow(clippy::too_many_arguments)] // (as above)
     fn list_there(
         &mut self,
         p: &mut Pass,
         kids: &HashMap<Id, HashMap<String, Id>>,
         id: Id,
+        path: String,
+        list: Got<Listing>,
         todo: &mut VecDeque<Id>,
         missing: &mut HashSet<Id>,
         news: &mut Vec<New<Item>>,
     ) -> Got<()> {
-        let path = p.f.path(Side::There, id).unwrap_or_default();
         let how = self.how(&path);
-        let list = match self.server.list(&path) {
+        let list = match list {
             Ok(l) if !l.me.away => l,
             Err(e) if id == ROOT || e.everything() => return Err(e),
             r => {
@@ -650,9 +676,7 @@ impl Engine<'_> {
                 news.push(New {
                     parent: id,
                     name: i.name.clone(),
-                    path: full,
                     dir: i.dir,
-                    how: inside,
                     what: i,
                 });
                 continue;

@@ -260,6 +260,9 @@ fn trouble(e: &No) -> String {
             "{}the server is busy or in maintenance ({w})",
             lines::NO_WAY
         ),
+        No::NotFound | No::Changed => {
+            format!("{}its files can't be found", lines::NO_WAY)
+        }
         No::Local(_, w) => format!("ERROR: {w}"),
         No::Refused(n, w) => format!("ERROR: The server answered with error {n}: {w}"),
         e => format!("ERROR: {e:?}"),
@@ -272,8 +275,8 @@ fn once(a: &Args, e: &mut Engine) -> Out {
     for n in 0.. {
         match e.pass(a.force, a.dry) {
             // (only just written files, or something changed meanwhile)
-            Ok(End::Done(true)) if n < 5 => {
-                rest(None, 3);
+            Ok(End::Done(true)) if n < 5 || e.more => {
+                rest(None, if e.more { 0 } else { 3 });
             }
             Ok(End::Done(_)) => {
                 say(lines::DONE);
@@ -324,7 +327,7 @@ fn stay(
     let mut told: Option<Instant> = None;
     let mut looked = Instant::now();
     let mut trimmed: Option<Instant> = None;
-    let mut away = 0u32;
+    let (mut away, mut odd) = (0u32, 0);
     loop {
         // everything is looked at once an hour, whatever was heard
         let full = if blind.get() {
@@ -346,12 +349,12 @@ fn stay(
         {
             say("The user limit on the total number of inotify watches has been reached");
         }
-        let mut wait = ask.as_secs();
+        let mut wait = if e.more { 0 } else { ask.as_secs() };
         if r.is_ok() {
             if away > 0 {
                 say(lines::BACK);
             }
-            (away, *waited) = (0, 0);
+            (away, odd, *waited) = (0, 0, 0);
         }
         match r {
             Ok(End::Done(_)) => {
@@ -369,7 +372,10 @@ fn stay(
             Err(No::Stopped) => return Out::Code(0),
             Err(No::SignIn) => return Out::SignIn,
             // (something moved while it was looked at)
-            Err(No::Changed | No::NotFound) => wait = 5,
+            Err(No::Changed | No::NotFound) if odd < 3 => {
+                odd += 1;
+                wait = 5;
+            }
             Err(no) => {
                 // (said once, and then only if it's something else)
                 if away == 0 || !no.passing() {

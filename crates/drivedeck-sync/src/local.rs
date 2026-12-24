@@ -130,6 +130,9 @@ impl Disk {
 
     /// Every folder on the way must be a real one: through a link, things would end up somewhere else.
     pub fn way(&self, rel: &Path) -> io::Result<()> {
+        if !matches!(rel.components().next_back(), Some(Component::Normal(_))) {
+            return Err(io::ErrorKind::InvalidInput.into());
+        }
         let mut at = self.root.clone();
         for c in rel.parent().into_iter().flat_map(Path::components) {
             let Component::Normal(n) = c else {

@@ -589,7 +589,7 @@ impl Server for Dav {
         if all.iter().any(|i| {
             i.path
                 .strip_prefix(&inside)
-                .is_none_or(|n| n.is_empty() || n.contains('/'))
+                .is_none_or(|n| matches!(n, "" | "." | "..") || n.contains(['/', '\0']))
         }) {
             return Err(No::Offline("the list of a folder makes no sense".into()));
         }

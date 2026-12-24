@@ -71,6 +71,8 @@ pub struct Settings {
     pub reserve: u64,
     /// A file changed less long ago than this may still be written to
     pub settle: Duration,
+    /// After this long the rest of the transfers wait for the next pass
+    pub slice: Duration,
 }
 
 impl Default for Settings {
@@ -81,6 +83,7 @@ impl Default for Settings {
             threads: 4,
             reserve: 50 << 20,
             settle: Duration::from_secs(3),
+            slice: Duration::from_secs(600),
         }
     }
 }
@@ -126,6 +129,12 @@ pub struct Engine<'a> {
     pub watch: Option<Arc<crate::watch::Watch>>,
     /// Whether the last pass had something to do
     pub began: bool,
+    /// It stopped for time, not because it was done: the next pass should follow at once
+    pub more: bool,
+    /// How long looking at both sides took
+    looked: Duration,
+    /// Both sides were never the same yet: what's found isn't news
+    joining: bool,
     /// For a dry run of a resync: what's remembered counts for nothing
     pub fresh: bool,
     about: Option<(Instant, About)>,
@@ -212,6 +221,9 @@ impl<'a> Engine<'a> {
             dirty: None,
             watch: None,
             began: false,
+            more: false,
+            looked: Duration::ZERO,
+            joining: false,
             fresh: false,
             about: None,
             failed: HashMap::new(),
@@ -271,6 +283,7 @@ impl<'a> Engine<'a> {
             .as_ref()
             .is_some_and(|(t, _)| t.elapsed() < Duration::from_secs(3600));
         self.began = false;
+        self.more = false;
         if idle && fresh && !top.is_empty() && !dry && self.server.look("")?.etag == top {
             return Ok(End::Done(false));
         }
@@ -279,7 +292,11 @@ impl<'a> Engine<'a> {
         // (what's done from here on is found by the next look)
         let dirty = std::mem::replace(&mut self.dirty, Some(HashSet::new()));
         let dirty = dirty.map(|d| &d | &self.unfinished);
+        self.joining = self.store.about("joined").map_err(broken)?.is_empty();
         let r = self.inner(&mut p, dirty, force, dry);
+        if !dry && self.joining && r == Ok(End::Done(false)) {
+            self.store.set_about("joined", "1").map_err(broken)?;
+        }
         if dry || !matches!(r, Ok(End::Done(_))) {
             self.dirty = None;
         }
@@ -293,9 +310,11 @@ impl<'a> Engine<'a> {
         force: bool,
         dry: bool,
     ) -> Got<End> {
+        let begin = Instant::now();
         self.look_here(p, dirty)?;
         self.look_there(p)?;
         self.compare(p)?;
+        self.looked = begin.elapsed();
         // (gone from where it was, while some other place couldn't be looked at: it may have moved there)
         if p.unsure != [false; 2] {
             for id in 1..p.f.nodes.len() {
@@ -370,8 +389,7 @@ impl<'a> Engine<'a> {
                 all.join("\n    ")
             )));
         }
-        let quiet = |s: &Step| matches!(s, Step::Same(_) | Step::Forget(_) | Step::Blocked(..));
-        if !plan.steps.iter().all(quiet) {
+        if self.has_work(p, &plan) {
             self.began = true;
             (self.say)(Event::Starting);
         }
@@ -511,7 +529,7 @@ impl<'a> Engine<'a> {
     }
 
     fn note(&self, kind: Kind, side: Side, r: &Row, path: &str, from: Option<String>) {
-        if let Some(h) = &self.history {
+        if let Some(h) = self.history.as_ref().filter(|_| !self.joining) {
             // (going back in time is worth less without a line, but syncing goes on)
             let _ = h.add(&Change {
                 when: now(),
