@@ -1,0 +1,762 @@
+//! Decides what syncing does: from what was last the same on both sides and what's there now, a list of steps.
+//! Nothing here touches a disk or a network, or knows the time, so all of it can be tried with made-up trees.
+//!
+//! Files and folders are nodes, not paths: a renamed folder is the same node in another place, and what's in it
+//! hasn't moved at all.
+
+use std::collections::{HashMap, HashSet};
+
+/// A node's number in a `Forest`.
+pub type Id = usize;
+/// The synced folder itself.
+pub const ROOT: Id = 0;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Side {
+    /// This computer
+    Here,
+    /// The server
+    There,
+}
+
+impl Side {
+    pub fn other(self) -> Side {
+        match self {
+            Side::Here => Side::There,
+            Side::There => Side::Here,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Place {
+    pub parent: Id,
+    pub name: String,
+}
+
+/// What one side shows of a node now.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub enum Seen {
+    /// Where it last was, and with the same content
+    #[default]
+    Same,
+    /// Not there (any more)
+    Gone,
+    /// Couldn't be looked at: nothing may be done about it
+    Unknown,
+    At {
+        place: Place,
+        /// Its content isn't what it last was (always false for a folder)
+        changed: bool,
+    },
+}
+
+/// What the server allows.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Can {
+    pub delete: bool,
+    /// Rename or move
+    pub rename: bool,
+    /// Write over a file
+    pub write: bool,
+    /// Put new things into a folder
+    pub add: bool,
+}
+
+impl Can {
+    pub const ALL: Can = Can {
+        delete: true,
+        rename: true,
+        write: true,
+        add: true,
+    };
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Node {
+    pub dir: bool,
+    /// Where it was when both sides were last the same; None: never yet
+    pub base: Option<Place>,
+    pub here: Seen,
+    pub there: Seen,
+    /// Both sides have new content: is it the same? None: only comparing the files can tell.
+    pub alike: Option<bool>,
+    pub can: Can,
+    /// A folder with things online that don't sync (left out by a rule, encrypted): it isn't deleted there
+    pub extra: bool,
+    /// Another drive, storage, or person's folder is mounted here: when it's empty all at once, it's more likely away
+    pub mount: bool,
+}
+
+impl Node {
+    pub fn seen(&self, side: Side) -> &Seen {
+        match side {
+            Side::Here => &self.here,
+            Side::There => &self.there,
+        }
+    }
+
+    /// Where a side has it now.
+    pub fn at(&self, side: Side) -> Option<&Place> {
+        match self.seen(side) {
+            Seen::Same => self.base.as_ref(),
+            Seen::At { place, .. } => Some(place),
+            // (where it was: that's where it still is, if it is)
+            Seen::Unknown => self.base.as_ref(),
+            Seen::Gone => None,
+        }
+    }
+
+    fn moved(&self, side: Side) -> bool {
+        match (self.seen(side), &self.base) {
+            (Seen::At { place, .. }, Some(b)) => place != b,
+            _ => false,
+        }
+    }
+
+    fn changed(&self, side: Side) -> bool {
+        matches!(self.seen(side), Seen::At { changed: true, .. })
+    }
+
+    fn unknown(&self) -> bool {
+        self.here == Seen::Unknown || self.there == Seen::Unknown
+    }
+}
+
+/// All nodes; the first is the synced folder.
+#[derive(Clone, Debug, Default)]
+pub struct Forest {
+    pub nodes: Vec<Node>,
+}
+
+impl Forest {
+    pub fn new() -> Self {
+        Forest {
+            nodes: vec![Node {
+                dir: true,
+                base: None,
+                here: Seen::Same,
+                there: Seen::Same,
+                alike: None,
+                can: Can::ALL,
+                extra: false,
+                mount: false,
+            }],
+        }
+    }
+
+    /// The path a side has it at now, "" for the synced folder itself.
+    pub fn path(&self, side: Side, id: Id) -> Option<String> {
+        let mut names = Vec::new();
+        let mut at = id;
+        while at != ROOT {
+            let p = self.nodes[at].at(side)?;
+            names.push(p.name.as_str());
+            at = p.parent;
+            if names.len() > self.nodes.len() {
+                return None;
+            }
+        }
+        names.reverse();
+        Some(names.join("/"))
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Why {
+    /// The server doesn't let this account change it
+    ReadOnly,
+    /// Two names that are one and the same on this drive
+    SameName,
+    /// Changed on both sides, and the settings don't let this computer's copy be put aside
+    BothChanged,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Step {
+    MakeDir(Side, Id),
+    Move(Side, Id, Place),
+    /// Out of the way for now, under a passing name: another one takes its place first
+    Aside(Side, Id),
+    /// The file goes to the server, new or over the known version
+    Upload(Id),
+    /// The file comes here, new or over the known version
+    Download(Id),
+    /// New content on both sides: compare, then as `Same` or `KeepBoth`
+    Compare(Id),
+    /// Changed on both sides: this computer's version gets another name, and the server's comes here
+    KeepBoth(Id),
+    /// Both sides have it, and it's the same: only to be remembered
+    Same(Id),
+    /// With all that's in it
+    Delete(Side, Id),
+    /// Gone from both sides: only to be forgotten
+    Forget(Id),
+    Blocked(Id, Why),
+}
+
+/// What the settings allow.
+#[derive(Clone, Copy, Debug)]
+pub struct Rules {
+    /// Changes here go to the server
+    pub up: bool,
+    /// Changes there come here
+    pub down: bool,
+    pub delete_there: bool,
+    /// The drive here takes "A" and "a" for one name
+    pub one_case: bool,
+}
+
+impl Default for Rules {
+    fn default() -> Self {
+        Rules {
+            up: true,
+            down: true,
+            delete_there: true,
+            one_case: false,
+        }
+    }
+}
+
+impl Rules {
+    fn may(&self, side: Side) -> bool {
+        match side {
+            Side::Here => self.down,
+            Side::There => self.up,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Plan {
+    /// To be done in this order
+    pub steps: Vec<Step>,
+    /// Where each node belongs in the end; None: it goes
+    pub place: Vec<Option<Place>>,
+}
+
+/// More would be deleted than looks right.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TooMany {
+    /// Where it would be deleted
+    pub side: Side,
+    pub count: usize,
+    /// The first of them
+    pub first: Id,
+    /// Everything of this folder vanished from the other side at once
+    pub emptied: Option<Id>,
+}
+
+struct Work<'a> {
+    f: &'a Forest,
+    rules: Rules,
+    alive: Vec<bool>,
+    place: Vec<Option<Place>>,
+    blocked: Vec<Option<Why>>,
+}
+
+pub fn plan(f: &Forest, rules: Rules) -> Plan {
+    let n = f.nodes.len();
+    let mut w = Work {
+        f,
+        rules,
+        alive: vec![false; n],
+        place: vec![None; n],
+        blocked: vec![None; n],
+    };
+    w.choose();
+    w.unring();
+    w.revive();
+    w.unclash();
+    w.steps()
+}
+
+impl Work<'_> {
+    /// Which files live on, and where everything would be.
+    fn choose(&mut self) {
+        self.alive[ROOT] = true;
+        let cut = self.cut_off();
+        for id in 1..self.f.nodes.len() {
+            let n = &self.f.nodes[id];
+            self.place[id] = self.wanted(id);
+            self.alive[id] = if n.unknown() || n.base.is_none() || cut[id] {
+                true
+            } else {
+                match (&n.here, &n.there) {
+                    (Seen::Gone, Seen::Gone) => false,
+                    // (what's in a folder decides about it: see `revive`)
+                    (Seen::Gone, _) if n.dir => !self.may_delete(Side::There, id),
+                    (_, Seen::Gone) if n.dir => !self.may_delete(Side::Here, id),
+                    (Seen::Gone, s) => s != &Seen::Same || !self.may_delete(Side::There, id),
+                    (s, Seen::Gone) => s != &Seen::Same || !self.may_delete(Side::Here, id),
+                    _ => true,
+                }
+            };
+        }
+    }
+
+    /// What was in a mounted folder that's gone here as a whole. Deleting such a folder means "not on this computer",
+    /// never "delete what's in there for everybody".
+    fn cut_off(&self) -> Vec<bool> {
+        let f = self.f;
+        (0..f.nodes.len())
+            .map(|id| {
+                let mut at = id;
+                for _ in 0..f.nodes.len() {
+                    let n = &f.nodes[at];
+                    if n.mount && n.here == Seen::Gone && n.there != Seen::Gone {
+                        return n.base.is_some();
+                    }
+                    match &n.base {
+                        Some(p) => at = p.parent,
+                        None => return false,
+                    }
+                }
+                false
+            })
+            .collect()
+    }
+
+    /// Whether the settings and the server let it be deleted there. (What may not be deleted lives on, and comes
+    /// back where it's missing.)
+    fn may_delete(&self, side: Side, id: Id) -> bool {
+        let n = &self.f.nodes[id];
+        match side {
+            Side::Here => true,
+            // (a folder someone shared, or a storage: deleting it would only cut this account off from it)
+            Side::There => n.can.delete && !n.mount,
+        }
+    }
+
+    fn wanted(&self, id: Id) -> Option<Place> {
+        let n = &self.f.nodes[id];
+        if n.there == Seen::Unknown || n.here == Seen::Unknown {
+            return n.base.clone();
+        }
+        if n.base.is_none() {
+            return n.at(Side::There).or(n.at(Side::Here)).cloned();
+        }
+        if n.moved(Side::There) {
+            return n.at(Side::There).cloned();
+        }
+        if n.moved(Side::Here) && (n.can.rename || n.there == Seen::Gone) {
+            return n.at(Side::Here).cloned();
+        }
+        n.base.clone()
+    }
+
+    /// "A into B" here and "B into A" there: each is fine, both together are a ring. The server's places have none.
+    fn unring(&mut self) {
+        loop {
+            let mut ring = None;
+            let mut fine = vec![false; self.f.nodes.len()];
+            fine[ROOT] = true;
+            for id in 1..self.f.nodes.len() {
+                let (mut at, mut way) = (id, Vec::new());
+                let mut on = HashSet::new();
+                while !fine[at] {
+                    if !on.insert(at) {
+                        let from = way.iter().position(|x| *x == at).unwrap_or(0);
+                        ring = Some(way[from..].to_vec());
+                        break;
+                    }
+                    way.push(at);
+                    match &self.place[at] {
+                        Some(p) => at = p.parent,
+                        None => break,
+                    }
+                }
+                if ring.is_some() {
+                    break;
+                }
+                for x in way {
+                    fine[x] = true;
+                }
+            }
+            let Some(ring) = ring else { return };
+            for id in ring {
+                // (one that isn't there stays where it is: what's there never leads into it)
+                if let Some(p) = self.f.nodes[id].at(Side::There) {
+                    self.place[id] = Some(p.clone());
+                }
+            }
+        }
+    }
+
+    /// A folder lives on when anything in it does.
+    fn revive(&mut self) {
+        for id in 1..self.f.nodes.len() {
+            let n = &self.f.nodes[id];
+            let kept = n.extra && n.there != Seen::Gone;
+            if self.alive[id] || kept {
+                let mut at = id;
+                self.alive[at] = true;
+                while let Some(p) = &self.place[at] {
+                    at = p.parent;
+                    if at == ROOT || self.alive[at] && at != id {
+                        break;
+                    }
+                    self.alive[at] = true;
+                }
+            }
+        }
+    }
+
+    fn key(&self, p: &Place) -> (Id, String) {
+        let name = match self.rules.one_case {
+            true => p.name.to_lowercase(),
+            false => p.name.clone(),
+        };
+        (p.parent, name)
+    }
+
+    /// Two nodes that would get one and the same name.
+    fn unclash(&mut self) {
+        let mut taken: HashMap<(Id, String), Id> = HashMap::new();
+        // the server's keep their names, then those already here
+        let rank = |n: &Node, want: &Place| {
+            if n.at(Side::There) == Some(want) {
+                0
+            } else if n.at(Side::Here) == Some(want) {
+                1
+            } else {
+                2
+            }
+        };
+        let mut order: Vec<(u8, Id)> = (1..self.f.nodes.len())
+            .filter(|id| self.alive[*id])
+            .filter_map(|id| {
+                let want = self.place[id].as_ref()?;
+                Some((rank(&self.f.nodes[id], want), id))
+            })
+            .collect();
+        order.sort_unstable();
+        for (_, id) in order {
+            let want = self.place[id].clone().expect("alive ones have a place");
+            let key = self.key(&want);
+            if !taken.contains_key(&key) {
+                taken.insert(key, id);
+                continue;
+            }
+            let n = &self.f.nodes[id];
+            if n.at(Side::There) == Some(&want) {
+                // (the server has both "A" and "a": only one of them can be on this drive)
+                self.blocked[id] = Some(Why::SameName);
+                continue;
+            }
+            for k in 2.. {
+                let place = Place {
+                    parent: want.parent,
+                    name: numbered(&want.name, k, n.dir),
+                };
+                let key = self.key(&place);
+                if !taken.contains_key(&key) {
+                    taken.insert(key, id);
+                    self.place[id] = Some(place);
+                    break;
+                }
+            }
+        }
+        // (nothing goes into a folder that can't be here)
+        for id in 1..self.f.nodes.len() {
+            let mut at = id;
+            while at != ROOT && self.alive[at] {
+                if self.blocked[at].is_some() {
+                    self.blocked[id] = self.blocked[at];
+                    break;
+                }
+                match &self.place[at] {
+                    Some(p) => at = p.parent,
+                    None => break,
+                }
+            }
+        }
+    }
+
+    fn steps(&self) -> Plan {
+        let f = self.f;
+        let mut children: HashMap<Id, Vec<Id>> = HashMap::new();
+        for id in 1..f.nodes.len() {
+            if self.alive[id]
+                && let Some(p) = &self.place[id]
+            {
+                children.entry(p.parent).or_default().push(id);
+            }
+        }
+        // from the top down
+        let mut order = Vec::new();
+        let mut todo = vec![ROOT];
+        while let Some(at) = todo.pop() {
+            if at != ROOT {
+                order.push(at);
+            }
+            if let Some(c) = children.get(&at) {
+                todo.extend(c.iter().rev());
+            }
+        }
+        let mut out = Vec::new();
+        for id in 1..f.nodes.len() {
+            if !self.alive[id] && f.nodes[id].here == Seen::Gone && f.nodes[id].there == Seen::Gone
+            {
+                out.push(Step::Forget(id));
+            }
+        }
+        for side in [Side::Here, Side::There] {
+            if self.rules.may(side) {
+                self.arrange(side, &order, &mut out);
+            }
+        }
+        for id in &order {
+            if let Some(s) = self.content(*id) {
+                out.push(s);
+            }
+        }
+        for side in [Side::Here, Side::There] {
+            if self.rules.may(side) && (side == Side::Here || self.rules.delete_there) {
+                self.deletes(side, &mut out);
+            }
+        }
+        let place = (0..f.nodes.len())
+            .map(|id| self.place[id].clone().filter(|_| self.alive[id]))
+            .collect();
+        Plan { steps: out, place }
+    }
+
+    fn stays_away(&self, id: Id) -> bool {
+        self.blocked[id].is_some() || self.f.nodes[id].unknown()
+    }
+
+    /// Folders made and things moved on one side, so that everything there is where it belongs.
+    fn arrange(&self, side: Side, order: &[Id], out: &mut Vec<Step>) {
+        let f = self.f;
+        let mut now: HashMap<(Id, String), Id> = HashMap::new();
+        let mut at: HashMap<Id, Place> = HashMap::new();
+        let key = |p: &Place| match side {
+            Side::Here => self.key(p),
+            Side::There => (p.parent, p.name.clone()),
+        };
+        for id in 1..f.nodes.len() {
+            if let Some(p) = f.nodes[id].at(side) {
+                now.insert(key(p), id);
+                at.insert(id, p.clone());
+            }
+        }
+        let mut aside: HashSet<Id> = HashSet::new();
+        for &id in order {
+            if self.stays_away(id) {
+                continue;
+            }
+            let n = &f.nodes[id];
+            let want = self.place[id].as_ref().expect("alive ones have a place");
+            let is = at.get(&id).cloned();
+            if is.as_ref() == Some(want) && !aside.contains(&id) {
+                continue;
+            }
+            if side == Side::There && !self.allowed_there(id, want) {
+                out.push(Step::Blocked(id, Why::ReadOnly));
+                continue;
+            }
+            // (who's there now goes first; where it goes is seen to when it's its turn, or it's deleted)
+            if let Some(&who) = now.get(&key(want))
+                && who != id
+                && !aside.contains(&who)
+            {
+                if f.nodes[who].unknown() {
+                    continue;
+                }
+                out.push(Step::Aside(side, who));
+                aside.insert(who);
+                now.remove(&key(want));
+            }
+            match is {
+                Some(old) => {
+                    out.push(Step::Move(side, id, want.clone()));
+                    if now.get(&key(&old)) == Some(&id) {
+                        now.remove(&key(&old));
+                    }
+                    aside.remove(&id);
+                }
+                None if n.dir => out.push(Step::MakeDir(side, id)),
+                // (a file comes with its content)
+                None => {}
+            }
+            now.insert(key(want), id);
+            at.insert(id, want.clone());
+        }
+    }
+
+    fn allowed_there(&self, id: Id, want: &Place) -> bool {
+        let n = &self.f.nodes[id];
+        let known = |p: Id| p == ROOT || self.f.nodes[p].there != Seen::Gone;
+        let into = !known(want.parent) || self.f.nodes[want.parent].can.add;
+        match n.at(Side::There) {
+            Some(old) => n.can.rename && (old.parent == want.parent || into),
+            None => into,
+        }
+    }
+
+    fn content(&self, id: Id) -> Option<Step> {
+        let n = &self.f.nodes[id];
+        if let Some(why) = self.blocked[id] {
+            return Some(Step::Blocked(id, why));
+        }
+        if n.unknown() {
+            return None;
+        }
+        let (here, there) = (n.here != Seen::Gone, n.there != Seen::Gone);
+        if n.dir {
+            // (both have it and it's new to us, or was made just now)
+            let known = n.base.as_ref() == self.place[id].as_ref() && here && there;
+            let both = (here || self.rules.down) && (there || self.rules.up);
+            return (!known && both).then_some(Step::Same(id));
+        }
+        let want = self.place[id].as_ref().expect("alive ones have a place");
+        let up = |s: Step| {
+            if !self.rules.up {
+                None
+            } else if there && !n.can.write || !there && !self.allowed_there(id, want) {
+                Some(Step::Blocked(id, Why::ReadOnly))
+            } else {
+                Some(s)
+            }
+        };
+        let down = |s: Step| self.rules.down.then_some(s);
+        match (here, there) {
+            (true, false) => up(Step::Upload(id)),
+            (false, true) => down(Step::Download(id)),
+            (false, false) => None,
+            (true, true) => {
+                let new = n.base.is_none();
+                match (new || n.changed(Side::Here), new || n.changed(Side::There)) {
+                    (true, false) => up(Step::Upload(id)),
+                    (false, true) => down(Step::Download(id)),
+                    (false, false) => (n.base.as_ref() != Some(want)).then_some(Step::Same(id)),
+                    (true, true) => match n.alike {
+                        Some(true) => Some(Step::Same(id)),
+                        _ if !self.rules.down => Some(Step::Blocked(id, Why::BothChanged)),
+                        Some(false) => Some(Step::KeepBoth(id)),
+                        None => Some(Step::Compare(id)),
+                    },
+                }
+            }
+        }
+    }
+
+    /// The topmost of what goes: a folder goes with all that's in it.
+    fn deletes(&self, side: Side, out: &mut Vec<Step>) {
+        for id in 1..self.f.nodes.len() {
+            if self.goes(side, id) {
+                let p = self.f.nodes[id].at(side).expect("it's there").parent;
+                if p == ROOT || !self.goes(side, p) {
+                    out.push(Step::Delete(side, id));
+                }
+            }
+        }
+    }
+
+    fn goes(&self, side: Side, id: Id) -> bool {
+        !self.alive[id] && self.f.nodes[id].at(side).is_some()
+    }
+}
+
+/// "a.txt" -> "a (2).txt"
+fn numbered(name: &str, k: usize, dir: bool) -> String {
+    match name.rsplit_once('.') {
+        Some((stem, ext)) if !dir && !stem.is_empty() => format!("{stem} ({k}).{ext}"),
+        _ => format!("{name} ({k})"),
+    }
+}
+
+/// Whether the plan deletes more than looks right: `limit` things or more, half of all there is, or all that was in
+/// the synced folder or in something mounted in it.
+pub fn too_many(f: &Forest, plan: &Plan, limit: usize) -> Option<TooMany> {
+    for side in [Side::Here, Side::There] {
+        let tops: HashSet<Id> = plan
+            .steps
+            .iter()
+            .filter_map(|s| match s {
+                Step::Delete(on, id) if *on == side => Some(*id),
+                _ => None,
+            })
+            .collect();
+        let Some(&first) = tops.iter().min() else {
+            continue;
+        };
+        // (all that's in the folders that go, too)
+        let mut goes: Vec<Option<bool>> = vec![None; f.nodes.len()];
+        goes[ROOT] = Some(false);
+        for id in 1..f.nodes.len() {
+            let (mut at, mut way) = (id, Vec::new());
+            let is = loop {
+                if tops.contains(&at) {
+                    break true;
+                }
+                if let Some(is) = goes[at] {
+                    break is;
+                }
+                way.push(at);
+                match f.nodes[at].at(side) {
+                    Some(p) => at = p.parent,
+                    None => break false,
+                }
+            };
+            for x in way {
+                goes[x] = Some(is);
+            }
+            goes[id] = Some(is);
+        }
+        let count = goes.iter().filter(|g| **g == Some(true)).count();
+        let all = f.nodes.iter().filter(|n| n.base.is_some()).count();
+        let emptied = emptied(f, side.other()).filter(|e| {
+            // (only when it's why something is deleted)
+            tops.iter().any(|t| under(f, side, *t, *e))
+        });
+        if count >= limit || count >= 50 && count * 2 >= all || emptied.is_some() {
+            return Some(TooMany {
+                side,
+                count,
+                first,
+                emptied,
+            });
+        }
+    }
+    None
+}
+
+fn under(f: &Forest, side: Side, id: Id, top: Id) -> bool {
+    let mut at = id;
+    for _ in 0..=f.nodes.len() {
+        if at == top {
+            return true;
+        }
+        match f.nodes[at].at(side) {
+            Some(p) if at != ROOT => at = p.parent,
+            _ => return false,
+        }
+    }
+    false
+}
+
+/// The synced folder, or something mounted in it, that had files and now shows nothing at all on that side.
+fn emptied(f: &Forest, side: Side) -> Option<Id> {
+    let mut had: HashSet<Id> = HashSet::new();
+    let mut has: HashSet<Id> = HashSet::new();
+    for id in 1..f.nodes.len() {
+        let n = &f.nodes[id];
+        if let Some(b) = &n.base {
+            had.insert(b.parent);
+        }
+        if let Some(p) = n.at(side) {
+            has.insert(p.parent);
+        }
+    }
+    (0..f.nodes.len()).find(|id| {
+        let n = &f.nodes[*id];
+        (*id == ROOT || n.mount && *n.seen(side) != Seen::Gone)
+            && had.contains(id)
+            && !has.contains(id)
+    })
+}
+
+#[cfg(test)]
+mod tests;

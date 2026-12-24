@@ -1,0 +1,11 @@
+//! DriveDeck's sync program for Nextcloud. It runs without any window, as a service of its own, and speaks
+//! as the OneDrive client does (options, settings, what it prints), so the app treats both alike.
+//!
+//! `plan` decides and touches nothing; `local`, `dav`, and `store` know this computer, the server, and what was
+//! last the same on both; `engine` puts them together.
+
+pub mod dav;
+pub mod local;
+pub mod plan;
+pub mod scope;
+pub mod server;

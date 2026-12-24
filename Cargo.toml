@@ -12,10 +12,11 @@ keywords = ["onedrive", "sharepoint", "sync", "tray", "linux"]
 categories = ["gui"]
 
 [workspace]
-members = ["crates/drivedeck-core"]
+members = ["crates/drivedeck-core", "crates/drivedeck-sync"]
 
 [dependencies]
 drivedeck-core = { path = "crates/drivedeck-core" }
+drivedeck-sync = { path = "crates/drivedeck-sync" }
 chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 ksni = { version = "0.3.6", features = ["blocking"] }
 serde = { version = "1.0.229", features = ["derive"] }

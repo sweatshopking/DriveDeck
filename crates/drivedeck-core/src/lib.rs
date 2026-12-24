@@ -7,3 +7,4 @@ pub mod core;
 pub mod graph;
 pub mod i18n;
 pub mod package;
+pub mod rules;
