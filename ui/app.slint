@@ -1968,6 +1968,9 @@ export component AppWindow inherits Window {
                             Hint {
                                 text: root.f-sync-all ? @tr("Every folder in this account is kept on this computer. Untick to choose specific folders.") : @tr("Only the ticked folders (and everything inside them) are kept on this computer.");
                             }
+                            if root.f-sync-all && Words.nextcloud: Hint {
+                                text: @tr("Storages that your server only connects to, like a network drive, stay out until you tick them.");
+                            }
                             if !root.f-sync-all: CheckBox {
                                 text: @tr("Also sync files that sit at the top level (outside any folder)");
                                 checked <=> root.f-root-files;

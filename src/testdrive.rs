@@ -109,6 +109,7 @@ impl Driven for FileWindow {
         Some(match k {
             "msg" => self.get_msg().to_string(),
             "mode" => self.get_mode().to_string(),
+            "busy" => self.get_busy().to_string(),
             _ => return None,
         })
     }
@@ -123,8 +124,15 @@ impl Driven for FileWindow {
         }
         true
     }
-    fn call(&self, _name: &str, _n: Option<i32>) -> bool {
-        false
+    fn call(&self, name: &str, n: Option<i32>) -> bool {
+        match name {
+            "send" => self.invoke_send(),
+            "restore" => self.invoke_restore_version(n.unwrap_or(1)),
+            "remove" => self.invoke_remove_access(n.unwrap_or(0)),
+            "pick_account" => self.invoke_pick_account(n.unwrap_or(0)),
+            _ => return false,
+        }
+        true
     }
     /// A made-up file's history, for README screenshots.
     fn demo(&self) {

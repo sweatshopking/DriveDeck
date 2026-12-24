@@ -41,6 +41,8 @@ struct Was {
     changed: bool,
     /// The date it had, if that's known.
     date: Option<i64>,
+    /// It wasn't there because it was in the recycle bin.
+    binned: bool,
     /// Where it was last heard of.
     last: String,
 }
@@ -57,6 +59,8 @@ pub enum Do {
     SetAside(String),
     /// A folder that's newer, once it's empty.
     Clear,
+    /// It was in the recycle bin then, with all that's in it.
+    BinAgain,
     /// It isn't in the recycle bin any more.
     Gone,
     /// The server didn't keep a version from before then.
@@ -86,7 +90,8 @@ impl Step {
             Do::MoveBack(_) => (2, deep),
             Do::Older(_) => (3, deep),
             Do::Clear => (4, -deep),
-            Do::Gone | Do::NoVersion => (5, deep),
+            Do::BinAgain => (5, -deep),
+            Do::Gone | Do::NoVersion => (6, deep),
         }
     }
 }
@@ -118,6 +123,8 @@ fn before(events: &[Event]) -> Vec<Was> {
     let mut at: HashMap<&str, usize> = HashMap::new();
     // (what moved since then, as a way from a path of now to one of then)
     let mut moves: Vec<(&str, &str)> = Vec::new();
+    // (what came since then, wherever it is by now: nothing is told of what came in it)
+    let mut came: Vec<String> = Vec::new();
     for e in events {
         if let Some(i) = at.get(&e.id[..]) {
             let w = &mut out[*i];
@@ -136,17 +143,29 @@ fn before(events: &[Event]) -> Vec<Was> {
                     path = format!("{from}{}", &path[to.len()..]);
                 }
             }
+            let new = matches!(e.what, What::New | What::Restored)
+                || came.iter().any(|c| within(from, c));
             at.insert(&e.id, out.len());
             out.push(Was {
                 id: e.id.clone(),
-                path: (!matches!(e.what, What::New | What::Restored)).then_some(path),
+                path: (!new).then_some(path),
+                binned: e.what == What::Restored,
                 changed: e.what == What::Changed,
                 date: e.before,
                 last: e.path.clone(),
             });
         }
-        if let What::Moved(from) = &e.what {
-            moves.push((from, &e.path));
+        match &e.what {
+            What::Moved(from) => {
+                moves.push((from, &e.path));
+                for c in &mut came {
+                    if within(c, from) {
+                        *c = format!("{}{}", e.path, &c[from.len()..]);
+                    }
+                }
+            }
+            What::New | What::Restored => came.push(e.path.clone()),
+            _ => {}
         }
     }
     out
@@ -350,6 +369,7 @@ impl Account {
             let Some(then) = &w.path else {
                 if let Some(is) = is.filter(|p| ours(p)) {
                     match self.one(is) {
+                        Ok(_) if w.binned => add(is, Do::BinAgain),
                         Ok(e) if e.folder => add(is, Do::Clear),
                         Ok(_) => add(&format!("{}/{is}", b.aside), Do::SetAside(is.clone())),
                         Err(e) if e.status == 404 => {}
@@ -424,7 +444,7 @@ impl Account {
         let mut told: std::collections::HashSet<Step> = Default::default();
         // (what comes back can hold more to do, and one thing can be in another's way: a few rounds)
         for round in 0..8 {
-            let mut left = 0;
+            let (mut left, mut waits): (usize, Vec<String>) = Default::default();
             for s in patient(b.go, || self.way_back(events, b))? {
                 if !(b.go)() {
                     return Ok(());
@@ -433,7 +453,17 @@ impl Account {
                     left += usize::from(!told.contains(&s));
                     continue;
                 }
-                match patient(b.go, || self.step(&s, round)) {
+                // (the folder it belongs in has yet to come back itself)
+                let up = s.path.rsplit_once('/').map_or("", |x| x.0);
+                let back = matches!(s.what, Do::MoveBack(_));
+                let did = match back && round < 7 && waits.iter().any(|w| within(up, w)) {
+                    true => Ok(false),
+                    false => patient(b.go, || self.step(&s, round)),
+                };
+                if back && !matches!(did, Ok(true)) {
+                    waits.push(s.path.clone());
+                }
+                match did {
                     // (in the way of each other, or changed meanwhile: once more)
                     Ok(false) if round < 7 => left += 1,
                     Err(e) if [404, 409, 412].contains(&e.status) && round < 7 => left += 1,
@@ -460,10 +490,10 @@ impl Account {
             Do::SetAside(from) => self.put_at(from, &s.path, true),
             Do::MoveBack(from) => match self.put_at(from, &s.path, false)? {
                 true => Ok(true),
-                // (two that changed places: one has to let go first)
-                false if round > 0 && !from.ends_with(LET_GO) => {
-                    self.put_at(from, &format!("{from}{LET_GO}"), true)?;
-                    Ok(false)
+                // (it wasn't there then, whatever it is: it goes on from its new name)
+                false if round > 0 => {
+                    self.put_at(&s.path, &format!("{}{LET_GO}", s.path), true)?;
+                    self.put_at(from, &s.path, false)
                 }
                 false => Ok(false),
             },
@@ -482,6 +512,7 @@ impl Account {
                 }
                 Ok(true)
             }
+            Do::BinAgain => self.delete(&s.path, "").map(|_| true),
             Do::Gone | Do::NoVersion => Ok(true),
         }
     }
@@ -536,7 +567,7 @@ fn patient<T>(go: &dyn Fn() -> bool, work: impl Fn() -> Got<T>) -> Got<T> {
 /// In the account's folder.
 const WENT_BACK: &str = "went-back.jsonl";
 
-/// At the end of a name for a moment, when two change places.
+/// At the end of a name for a moment, for what's in the place of another one.
 const LET_GO: &str = " (going back)";
 
 #[cfg(test)]
@@ -583,5 +614,15 @@ mod tests {
         assert_eq!(of("2").last, "x.txt");
         assert_eq!(of("3").path, None);
         assert_eq!(of("4").path.as_deref(), Some("d/deep/y.txt"));
+        // what came out of the recycle bin in a folder wasn't there either, wherever that folder went
+        let was = before(&[
+            event("1", What::Restored, "a"),
+            event("1", moved("a"), "b"),
+            event("2", moved("b/x"), "x"),
+            event("3", moved("bb"), "c"),
+        ]);
+        let paths: Vec<_> = was.iter().map(|w| w.path.as_deref()).collect();
+        assert_eq!(paths, [None, None, Some("bb")]);
+        assert!(was[0].binned && !was[1].binned);
     }
 }

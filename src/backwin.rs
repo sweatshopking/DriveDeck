@@ -51,6 +51,7 @@ fn row(s: &Step) -> BackRow {
         Do::Older(_) => crate::tr!("Older version"),
         Do::SetAside(_) => crate::tr!("Newer, set aside"),
         Do::Clear => crate::tr!("Newer folder"),
+        Do::BinAgain => crate::tr!("Back to the recycle bin"),
         Do::Gone => crate::tr!("Gone for good"),
         Do::NoVersion => crate::tr!("No version from then"),
     };
