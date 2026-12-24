@@ -2,7 +2,7 @@
 
 ### OneDrive on Linux that just works, in your language.
 
-**The easiest install. The lightest app. And the first OneDrive app for Linux that speaks 15 languages.**
+**The easiest install. The lightest app. And the first OneDrive app for Linux that speaks 16 languages.**
 
 [**⬇ Download the latest version**](https://github.com/sweatshopking/DriveDeck/releases/latest)
 · one file, double-click, done · `.deb` · `.rpm` · AppImage · x86-64 and ARM
@@ -10,6 +10,14 @@
 **Entirely unofficial, and not endorsed by Microsoft at all.**
 
 ![Status page](docs/screenshots/status-light.png)
+
+## New: DriveDeck Photos
+
+All the photos and videos in your cloud and on your computer in one timeline, to look through, search, and edit. It's a free
+app of its own, and optional: DriveDeck can install it for you, in its App settings.
+[**See what it does**](https://github.com/sweatshopking/DriveDeck-Photos)
+
+[![All your photos by month in DriveDeck Photos](https://raw.githubusercontent.com/sweatshopking/DriveDeck-Photos/main/docs/screenshots/months.jpg)](https://github.com/sweatshopking/DriveDeck-Photos)
 
 ## OneDrive shouldn't need English, a terminal or a config file
 
@@ -108,9 +116,10 @@ sync client, syncing issues should go to the original app, which is linked above
 - **Updates say what went wrong,** in *Details*, ready to copy into a bug report. They also finish when you
   close the window halfway.
 - **"Waiting for the network" ends sooner:** as soon as OneDrive answers again.
-- **Four more languages:** Polish, Czech, Ukrainian, and Swedish. That makes 15 besides English.
+- **Four more languages:** Polish, Czech, Ukrainian, and Swedish. That makes 16, with English.
 - **Ready for DriveDeck Photos,** a new app to see, find, and edit the photos and videos in your cloud. It's
-  optional: once it's out, DriveDeck shows you what it does and can install it for you.
+  optional: DriveDeck shows you what it does, once, and can install it for you.
+- **Next:** Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long.
 - **For scripts:** `--add-folder` adds one more online folder to what syncs to this computer.
 
 ## New in 1.7.7
