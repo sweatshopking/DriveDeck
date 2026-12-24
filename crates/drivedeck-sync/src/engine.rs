@@ -73,6 +73,8 @@ pub struct Settings {
     pub settle: Duration,
     /// After this long the rest of the transfers wait for the next pass
     pub slice: Duration,
+    /// With a `guest`: how long two versions of a file have to stand against each other before both are kept
+    pub patience: Duration,
 }
 
 impl Default for Settings {
@@ -84,6 +86,7 @@ impl Default for Settings {
             reserve: 50 << 20,
             settle: Duration::from_secs(3),
             slice: Duration::from_secs(600),
+            patience: Duration::from_secs(180),
         }
     }
 }
@@ -141,6 +144,10 @@ pub struct Engine<'a> {
     /// What failed, how often, and when it may be tried again
     failed: HashMap<(bool, String), (u32, Instant)>,
     said: HashSet<(String, Block)>,
+    /// What was deleted, how often, and when last (only with a `guest`)
+    went: HashMap<(String, Option<Hash>), (u32, Instant)>,
+    /// Two versions of a file against each other: which, and since when (only with a `guest`)
+    clash: HashMap<String, ((String, u64, i64), Instant)>,
     /// Things here that can't sync under the name they have now, by file number. What they were before isn't gone.
     stuck: HashMap<u64, PathBuf>,
     /// Folders with something in them that's known to be new, moved, or changed, but couldn't be carried over yet. Only a
@@ -162,6 +169,8 @@ struct Pass {
     lost: HashSet<Id>,
     /// Folders on the server that hold one that couldn't be looked into: they aren't deleted for now
     murky: HashSet<Id>,
+    /// What was taken for new where it had moved to, by what it was: only once the new one is settled may the old one go
+    twins: HashMap<Id, Id>,
     /// Something has to be looked at again soon
     again: bool,
     about: About,
@@ -228,6 +237,8 @@ impl<'a> Engine<'a> {
             about: None,
             failed: HashMap::new(),
             said: HashSet::new(),
+            went: HashMap::new(),
+            clash: HashMap::new(),
             stuck: HashMap::new(),
             unfinished: HashSet::new(),
         }
@@ -313,6 +324,9 @@ impl<'a> Engine<'a> {
         let begin = Instant::now();
         self.look_here(p, dirty)?;
         self.look_there(p)?;
+        if self.set.rules.guest {
+            Self::apart(p);
+        }
         self.compare(p)?;
         self.looked = begin.elapsed();
         // (gone from where it was, while some other place couldn't be looked at: it may have moved there)
@@ -348,6 +362,9 @@ impl<'a> Engine<'a> {
             if n.here == Seen::Gone {
                 n.there = Seen::Unknown;
             }
+        }
+        if self.set.rules.guest {
+            self.calm(p);
         }
         let plan = plan::plan(&p.f, self.set.rules);
         if let Some(t) = plan::too_many(&p.f, &plan, self.set.many)
@@ -394,6 +411,201 @@ impl<'a> Engine<'a> {
             (self.say)(Event::Starting);
         }
         self.carry(p, &plan)
+    }
+
+    /// Something was moved on one side, while the other side has a new one right there: with a `guest` that's no
+    /// coincidence, but the same move, brought by the other service as something new. So it's taken for that: gone from
+    /// where it was, and new in both places alike. (Else the two would get in each other's way, and one of them another
+    /// name, which the other service brings to the next computer, and so on without end.)
+    fn apart(p: &mut Pass) {
+        // (a folder's own folders may be such pairs once it's one itself)
+        while Self::apart_once(p) {}
+    }
+
+    fn apart_once(p: &mut Pass) -> bool {
+        let mut new: HashMap<(plan::Place, bool), [Option<Id>; 2]> = HashMap::new();
+        for (id, n) in p.f.nodes.iter().enumerate().skip(1) {
+            let side = match (&n.base, &n.here, &n.there) {
+                (None, Seen::At { .. }, Seen::Gone) => Side::Here,
+                (None, Seen::Gone, Seen::At { .. }) => Side::There,
+                _ => continue,
+            };
+            let place = n.at(side).expect("it's there").clone();
+            new.entry((place, n.dir)).or_default()[(side == Side::There) as usize] = Some(id);
+        }
+        let mut again = false;
+        for id in 1..p.f.nodes.len() {
+            if new.is_empty() {
+                return false;
+            }
+            for side in [Side::There, Side::Here] {
+                let n = &p.f.nodes[id];
+                if !n.moved(side) {
+                    continue;
+                }
+                let (place, dir) = (n.at(side).expect("it's there").clone(), n.dir);
+                let twin = new
+                    .get_mut(&(place.clone(), dir))
+                    .and_then(|t| t[(side == Side::Here) as usize].take());
+                let Some(twin) = twin else {
+                    continue;
+                };
+                let (can, mount, extra) = (n.can, n.mount, n.extra);
+                p.twins.insert(id, twin);
+                let seen = Seen::At {
+                    place,
+                    changed: !dir,
+                };
+                if side == Side::There {
+                    let Some(item) = carry::wanted(p, id) else {
+                        continue;
+                    };
+                    p.facts[id].item = None;
+                    p.facts[twin].item = Some(Item { dir, ..item });
+                    if let Some(l) = p.listed.remove(&id) {
+                        p.listed.insert(twin, l);
+                    }
+                    p.f.nodes[id].there = Seen::Gone;
+                    let t = &mut p.f.nodes[twin];
+                    (t.there, t.can, t.mount, t.extra) = (seen, can, mount, extra);
+                } else {
+                    let Some(stat) = p.stat(id) else {
+                        continue;
+                    };
+                    let disk = p.facts[id].disk.take();
+                    p.facts[id].stat = None;
+                    (p.facts[twin].stat, p.facts[twin].disk) = (Some(stat), disk);
+                    p.f.nodes[id].here = Seen::Gone;
+                    p.f.nodes[twin].here = seen;
+                }
+                if !dir {
+                    continue;
+                }
+                // (what's in it moved out of the old one into the new one)
+                for n in &mut p.f.nodes[1..] {
+                    let inside = n.at(side).filter(|at| at.parent == id);
+                    let Some(name) = inside.map(|at| at.name.clone()) else {
+                        continue;
+                    };
+                    let changed = n.changed(side);
+                    let seen = match side {
+                        Side::Here => &mut n.here,
+                        Side::There => &mut n.there,
+                    };
+                    if *seen != Seen::Unknown {
+                        *seen = Seen::At {
+                            place: plan::Place { parent: twin, name },
+                            changed,
+                        };
+                        again = true;
+                    }
+                }
+            }
+        }
+        again
+    }
+
+    /// Two services in one folder, each a step behind the other on some computer, can chase one another forever: what one
+    /// deletes comes back from the other, which hears of the delete just as it's back in the first. What left a place twice
+    /// within the hour and is there again, the same as before, isn't followed a third time: it stays, on both sides. What
+    /// goes back and forth between two places ends in the one that all computers pick alike.
+    fn calm(&mut self, p: &mut Pass) {
+        self.went
+            .retain(|_, (_, t)| t.elapsed() < Duration::from_secs(3600));
+        if self.went.values().all(|(n, _)| *n < 2) {
+            return;
+        }
+        for id in 1..p.f.nodes.len() {
+            let n = &p.f.nodes[id];
+            if n.base.is_none() || n.here == Seen::Unknown || n.there == Seen::Unknown {
+                continue;
+            }
+            let hash = p.facts[id].row.as_ref().and_then(|r| r.hash);
+            let often = |path: &str| {
+                let w = self.went.get(&(path.to_string(), hash));
+                w.is_some_and(|(n, _)| *n >= 2)
+            };
+            let (here, there) = (p.f.path(Side::Here, id), p.f.path(Side::There, id));
+            match (here, there) {
+                (Some(path), None) | (None, Some(path)) if often(&path) => {
+                    let n = &mut p.f.nodes[id];
+                    let place = n.base.take().expect("checked");
+                    for seen in [&mut n.here, &mut n.there] {
+                        if *seen == Seen::Same {
+                            *seen = Seen::At {
+                                place: place.clone(),
+                                changed: true,
+                            };
+                        }
+                    }
+                }
+                (Some(a), Some(b)) if a == b && !n.dir && often(&a) => {
+                    let (here, there) = (n.changed(Side::Here), n.changed(Side::There));
+                    let Some((was, r)) = hash.zip(p.facts[id].row.as_ref()) else {
+                        continue;
+                    };
+                    if here == there {
+                        continue;
+                    }
+                    // (the newer one stays; of the same second, whichever: only all have to pick the same)
+                    let is = match here {
+                        true => p.stat(id).map(|s| s.seconds()),
+                        false => p.facts[id].item.as_ref().map(|i| i.mtime),
+                    };
+                    let old = match here {
+                        true => r.mtime,
+                        false => r.stat.seconds(),
+                    };
+                    let back = match is.map(|is| is.cmp(&old)) {
+                        Some(std::cmp::Ordering::Less) => true,
+                        Some(std::cmp::Ordering::Equal) => {
+                            let new = match here {
+                                true => {
+                                    let rel = p.disk_path(id);
+                                    self.disk.hash(&rel, &|| self.stopped()).ok().map(|h| h.0)
+                                }
+                                false => p.facts[id].item.as_ref().and_then(|i| i.hash),
+                            };
+                            new.is_some_and(|new| new < was)
+                        }
+                        _ => false,
+                    };
+                    if back {
+                        let n = &mut p.f.nodes[id];
+                        for (seen, changed) in [(&mut n.here, there), (&mut n.there, here)] {
+                            let place = match &seen {
+                                Seen::At { place, .. } => place.clone(),
+                                _ => n.base.clone().expect("checked"),
+                            };
+                            *seen = Seen::At { place, changed };
+                        }
+                    }
+                }
+                (Some(a), Some(b)) if a != b => {
+                    let (here, there) = (n.moved(Side::Here), n.moved(Side::There));
+                    let (to, from) = if here { (a, b) } else { (b, a) };
+                    if here == there || !often(&from) || to < from {
+                        continue;
+                    }
+                    // (as if the other side had moved it back)
+                    let n = &mut p.f.nodes[id];
+                    let was = n.base.take().expect("checked");
+                    let (moved, still) = match here {
+                        true => (&mut n.here, &mut n.there),
+                        false => (&mut n.there, &mut n.here),
+                    };
+                    if let Seen::At { place, .. } = &moved {
+                        n.base = Some(place.clone());
+                    }
+                    let changed = matches!(still, Seen::At { changed: true, .. });
+                    *still = Seen::At {
+                        place: was,
+                        changed,
+                    };
+                }
+                _ => {}
+            }
+        }
     }
 
     fn would(&self, p: &Pass, plan: &plan::Plan, s: &Step) {
@@ -445,6 +657,7 @@ impl<'a> Engine<'a> {
             left: HashMap::new(),
             lost: HashSet::new(),
             murky: HashSet::new(),
+            twins: HashMap::new(),
             stuck: Vec::new(),
             parts: Vec::new(),
         };

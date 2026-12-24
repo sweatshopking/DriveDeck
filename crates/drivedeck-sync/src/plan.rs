@@ -107,14 +107,14 @@ impl Node {
         }
     }
 
-    fn moved(&self, side: Side) -> bool {
+    pub fn moved(&self, side: Side) -> bool {
         match (self.seen(side), &self.base) {
             (Seen::At { place, .. }, Some(b)) => place != b,
             _ => false,
         }
     }
 
-    fn changed(&self, side: Side) -> bool {
+    pub fn changed(&self, side: Side) -> bool {
         matches!(self.seen(side), Seen::At { changed: true, .. })
     }
 
@@ -205,6 +205,8 @@ pub struct Rules {
     pub delete_there: bool,
     /// The drive here takes "A" and "a" for one name
     pub one_case: bool,
+    /// Another program syncs this folder with another service: a change here may be one that only came here sooner
+    pub guest: bool,
 }
 
 impl Default for Rules {
@@ -214,6 +216,7 @@ impl Default for Rules {
             down: true,
             delete_there: true,
             one_case: false,
+            guest: false,
         }
     }
 }
@@ -444,6 +447,19 @@ impl Work<'_> {
                 self.blocked[id] = Some(Why::SameName);
                 continue;
             }
+            if self.rules.guest {
+                // (another name would be news to the other service, and what it makes of it news to this one: that need
+                // not end. So both wait for the person.)
+                let other = taken[&key];
+                let o = &self.f.nodes[other];
+                let settled = o.at(Side::Here) == Some(&want) && o.at(Side::There) == Some(&want);
+                for (x, wait) in [(id, true), (other, !settled)] {
+                    if wait {
+                        self.blocked[x] = Some(Why::SameName);
+                    }
+                }
+                continue;
+            }
             for k in 2.. {
                 let place = Place {
                     parent: want.parent,
@@ -644,10 +660,21 @@ impl Work<'_> {
 
     /// The topmost of what goes: a folder goes with all that's in it.
     fn deletes(&self, side: Side, out: &mut Vec<Step>) {
+        // (not one with something in it that can't leave it for now)
+        let mut held = HashSet::new();
+        for id in (1..self.f.nodes.len()).filter(|id| self.blocked[*id].is_some()) {
+            let mut at = id;
+            while let Some(up) = self.f.nodes[at].at(side).map(|p| p.parent) {
+                if up == ROOT || !held.insert(up) {
+                    break;
+                }
+                at = up;
+            }
+        }
         for id in 1..self.f.nodes.len() {
-            if self.goes(side, id) {
+            if self.goes(side, id) && !held.contains(&id) {
                 let p = self.f.nodes[id].at(side).expect("it's there").parent;
-                if p == ROOT || !self.goes(side, p) {
+                if p == ROOT || !self.goes(side, p) || held.contains(&p) {
                     out.push(Step::Delete(side, id));
                 }
             }

@@ -94,6 +94,7 @@ pub fn settings(cfg: &ClientConfig, root: &Path) -> Settings {
             down: !up_only,
             delete_there: !cfg.get_bool("no_remote_delete"),
             one_case: one_case(root),
+            guest: false,
         },
         ..Settings::default()
     };

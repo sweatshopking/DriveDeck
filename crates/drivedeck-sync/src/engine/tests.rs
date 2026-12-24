@@ -313,6 +313,8 @@ impl Server for Made0 {
     }
 }
 
+mod two;
+
 // ---------------------------------------------------------------- people on both sides
 
 /// What people did on both sides, and what of it nobody took back.
@@ -323,6 +325,7 @@ struct People {
     dear: HashSet<Vec<u8>>,
     n: usize,
     log: Log,
+    names: &'static [&'static str],
 }
 
 type Log = std::sync::Arc<Mutex<Vec<String>>>;
@@ -387,7 +390,7 @@ impl People {
         let to = self
             .root
             .join(&dir)
-            .join(NAMES[self.dice.roll(NAMES.len())]);
+            .join(self.names[self.dice.roll(self.names.len())]);
         // (what's taken away goes here first: only then is it certain what it was)
         let away = self.root.with_file_name(format!("away{}", self.n));
         let pick = |me: &mut Self, of: &[String]| me.root.join(&of[me.dice.roll(of.len())]);
@@ -457,7 +460,7 @@ impl People {
         };
         let (dirs, files) = (of(true), of(false));
         let dir = dirs[self.dice.roll(dirs.len())];
-        let name = nfc(NAMES[self.dice.roll(NAMES.len())]);
+        let name = nfc(self.names[self.dice.roll(self.names.len())]);
         let free = s.kid(dir, &name).is_none();
         let (mtime, hashed) = (1_600_000_000 + self.n as i64, self.dice.roll(2) == 0);
         match self.dice.roll(12) {
@@ -560,6 +563,7 @@ fn story(seed: u64, quiet: bool) {
         dear: HashSet::new(),
         n: 0,
         log: log.clone(),
+        names: &NAMES,
     };
     let people = std::sync::Arc::new(Mutex::new(people));
     // (0: all works; else one in so many requests goes wrong)
@@ -631,6 +635,9 @@ fn story(seed: u64, quiet: bool) {
     let start = || {
         let mut e = engine(&dir, &*server, &stop, &say);
         e.set.settle = Duration::from_millis(3 * (seed % 2));
+        // (what's careful about a second service in the folder does no harm without one)
+        e.set.rules.guest = seed % 3 == 0;
+        e.set.patience = Duration::ZERO;
         e
     };
     let rounds = 2 + people
@@ -638,6 +645,10 @@ fn story(seed: u64, quiet: bool) {
         .unwrap_or_else(|e| e.into_inner())
         .dice
         .roll(4);
+    if seed % 3 == 0 {
+        // (who wrote é how is hard enough to follow without a guest)
+        people.lock().unwrap_or_else(|e| e.into_inner()).names = &NAMES[..6];
+    }
     for _ in 0..rounds {
         {
             let mut p = people.lock().unwrap_or_else(|e| e.into_inner());

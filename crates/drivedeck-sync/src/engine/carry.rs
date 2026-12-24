@@ -253,9 +253,19 @@ impl Engine<'_> {
                 break h;
             }
         };
+        let was = Self::left_from(p, now, id);
         if let Some(d) = &mut self.dirty {
             d.insert(up);
+            d.extend(was);
         }
+    }
+
+    /// The folder it was in, if it's elsewhere now. (Without a look there, too, it wouldn't be seen that it moved: it would
+    /// seem to be in both places.)
+    fn left_from(p: &Pass, now: &Now, id: Id) -> Option<PathBuf> {
+        let up = p.f.nodes[id].base.as_ref()?.parent;
+        let is = now.here[id].as_ref().map(|h| h.0);
+        (is != Some(up)).then(|| now.here(up)).flatten()
     }
 
     fn why_not(&mut self, path: &str, e: No) {
@@ -481,7 +491,10 @@ impl Engine<'_> {
                 });
                 !done && now.here[*id].is_some()
             })
-            .filter_map(|id| now.here(now.here[id].as_ref()?.0))
+            .flat_map(|id| {
+                let is = now.here[id].as_ref().and_then(|h| now.here(h.0));
+                is.into_iter().chain(Self::left_from(p, now, id))
+            })
             .collect();
         // (a folder that couldn't be listed at all has to be listed again, and so have those above it)
         Ok(())
@@ -626,6 +639,7 @@ impl Engine<'_> {
                 (r.parent, r.name) = (up, to.name.clone());
                 self.keep(p, &r)?;
                 if was.as_ref() != Some(to) {
+                    self.left(Some(&from), r.hash);
                     self.note(Kind::Move, side.other(), &r, &at, Some(from));
                 }
                 p.facts[id].row = Some(r);
@@ -644,6 +658,11 @@ impl Engine<'_> {
         };
         let up = matches!(step, Step::Upload(_));
         let place = plan.place[id].as_ref()?;
+        if matches!(step, Step::Compare(_) | Step::KeepBoth(_)) && self.still_coming(p, id) {
+            p.again = true;
+            self.look_again(p, now, id);
+            return None;
+        }
         // (a folder above it couldn't be made: the next pass tries again)
         let rel = now
             .here(id)
@@ -692,6 +711,27 @@ impl Engine<'_> {
             both,
             old,
         })
+    }
+
+    /// Changed on both sides, which with a `guest` may only mean that the other service was faster: a copy waits until
+    /// neither side has changed for a while.
+    fn still_coming(&mut self, p: &Pass, id: Id) -> bool {
+        if !self.set.rules.guest {
+            return false;
+        }
+        let (Some(etag), Some(stat)) = (there_etag(p, id), p.stat(id)) else {
+            return false;
+        };
+        let now = Instant::now();
+        self.clash
+            .retain(|_, (_, t)| now - *t < self.set.patience * 4 + Duration::from_secs(3600));
+        let path = p.f.path(Side::Here, id).unwrap_or_default();
+        let is = (etag, stat.size, stat.mtime);
+        let c = self.clash.entry(path).or_insert((is.clone(), now));
+        if c.0 != is {
+            *c = (is, now);
+        }
+        now - c.1 < self.set.patience
     }
 
     fn transfer(&mut self, p: &mut Pass, now: &mut Now, jobs: VecDeque<Job>) -> Got<()> {
@@ -868,8 +908,12 @@ impl Engine<'_> {
                 (new, Side::There)
             }
         };
-        let had = p.facts[id].row.is_some();
+        let was = p.facts[id].row.as_ref().map(|r| r.hash);
+        let had = was.is_some();
         self.settle(p, now, id)?;
+        if let Some(h) = was {
+            self.left(now.there(id).as_deref(), h);
+        }
         if had && let Some(r) = p.facts[id].row.clone() {
             let kind = if new { Kind::Add } else { Kind::Edit };
             self.note(kind, side, &r, &now.there(id).unwrap_or_default(), None);
@@ -899,6 +943,15 @@ impl Engine<'_> {
         out
     }
 
+    /// Something isn't at that place any more (see `calm`).
+    fn left(&mut self, path: Option<&str>, hash: Option<Hash>) {
+        if let Some(at) = path.filter(|_| self.set.rules.guest) {
+            let w = self.went.entry((at.to_string(), hash));
+            let w = w.or_insert((0, Instant::now()));
+            *w = (w.0 + 1, Instant::now());
+        }
+    }
+
     fn forget_all(&mut self, p: &mut Pass, now: &Now, side: Side, ids: &[Id]) -> Got<()> {
         for id in ids {
             if let Some(r) = p.facts[*id].row.take() {
@@ -906,6 +959,9 @@ impl Engine<'_> {
                     Side::Here => now.here(*id).map(|h| h.to_string_lossy().into_owned()),
                     Side::There => now.there(*id),
                 };
+                // (not the name it may have had for the last moment)
+                let was = p.f.path(Side::Here, *id).or(p.f.path(Side::There, *id));
+                self.left(was.as_deref(), r.hash);
                 self.note(
                     Kind::Delete,
                     side.other(),
@@ -919,8 +975,18 @@ impl Engine<'_> {
         Ok(())
     }
 
+    /// Whether all of these that were taken for something new elsewhere have arrived there.
+    fn brought_over(p: &Pass, ids: &[Id]) -> Got<()> {
+        let waits = |id| p.twins.get(id).is_some_and(|t| p.facts[*t].row.is_none());
+        match ids.iter().any(waits) {
+            true => Err(No::Changed),
+            false => Ok(()),
+        }
+    }
+
     fn delete_here(&mut self, p: &mut Pass, now: &Now, plan: &Plan, top: Id) -> Got<()> {
         let all = Self::all_in(p, now, Side::Here, top);
+        Self::brought_over(p, &all)?;
         // (something that lives on couldn't be moved out of it)
         if all.iter().any(|id| plan.place[*id].is_some()) {
             return Err(No::Changed);
@@ -1001,6 +1067,7 @@ impl Engine<'_> {
 
     fn delete_there(&mut self, p: &mut Pass, now: &Now, plan: &Plan, top: Id) -> Got<()> {
         let all = Self::all_in(p, now, Side::There, top);
+        Self::brought_over(p, &all)?;
         if all.iter().any(|id| plan.place[*id].is_some()) {
             return Err(No::Changed);
         }
@@ -1076,7 +1143,7 @@ fn id_of(step: &Step) -> Id {
 }
 
 /// The version there that's to be fetched.
-fn wanted(p: &Pass, id: Id) -> Option<Item> {
+pub(super) fn wanted(p: &Pass, id: Id) -> Option<Item> {
     p.facts[id].item.clone().or_else(|| {
         let r = p.facts[id].row.as_ref()?;
         Some(Item {
