@@ -156,6 +156,7 @@ fn everything_is_as_it_was() {
                 .expect("the Activity app is on");
             let back = Back {
                 to,
+                ahead: 0,
                 inside: &top,
                 aside,
                 date: &|_| None,

@@ -17,10 +17,12 @@ use crate::ui::{BackRow, BackWindow, Theme, Words};
 
 const SHOWN: usize = 1000;
 const TIME: &str = "%Y-%m-%d %H:%M";
+const EXACT: &str = "%Y-%m-%d %H:%M:%S";
 
 /// What was found for one time and folder.
 struct Found {
     to: i64,
+    ahead: i64,
     inside: String,
     aside: String,
     events: Vec<Event>,
@@ -73,6 +75,7 @@ fn rows(all: Vec<BackRow>) -> ModelRc<BackRow> {
 /// What was typed, as a time that has passed.
 fn time(typed: &str) -> Result<i64, String> {
     let t = NaiveDateTime::parse_from_str(typed.trim(), TIME)
+        .or(NaiveDateTime::parse_from_str(typed.trim(), EXACT))
         .ok()
         .and_then(|t| Local.from_local_datetime(&t).earliest())
         .ok_or_else(|| crate::tr!("Type the date and time like this: {}", "2026-12-23 18:00"))?;
@@ -174,12 +177,15 @@ fn search(
     let (acc, found, stop, weak) = (acc.clone(), found.clone(), stop.clone(), ui.as_weak());
     std::thread::spawn(move || {
         let go = || !stop.load(Ordering::Relaxed);
-        let r = acc.events(to, &go).and_then(|events| {
+        let r = acc.ahead().and_then(|ahead| {
+            let to = to + ahead;
+            let events = acc.events(to, &go)?;
             let Some(events) = events else {
                 return Ok(None);
             };
             let f = Found {
                 to,
+                ahead,
                 inside,
                 aside: crate::tr!("Newer than {}", when),
                 events,
@@ -204,7 +210,7 @@ fn search(
             ui.set_works(works as i32);
             ui.set_rows(rows(steps.iter().take(SHOWN).map(row).collect()));
             ui.set_ask_text(ss(crate::tr!(
-                "{} changes in your Nextcloud, and so on all your devices. Newer files move into the folder \"{}\". It can take a while, and you can stop it.",
+                "{} changes in your Nextcloud, and so on all your devices and for people you share with. Newer files move into the folder \"{}\". It can take a while, and you can stop it.",
                 works,
                 f.aside
             )));
@@ -219,10 +225,16 @@ fn search(
 }
 
 /// With all that's known of the time to go back to.
-fn with<T>(acc: &Account, f: &Found, go: &dyn Fn() -> bool, then: impl FnOnce(&Back) -> T) -> T {
+fn with<T>(
+    acc: &Account,
+    f: &Found,
+    go: &(dyn Fn() -> bool + Sync),
+    then: impl FnOnce(&Back) -> T,
+) -> T {
     let history = History::open(&acc.folder().join("history.sqlite3")).ok();
     then(&Back {
         to: f.to,
+        ahead: f.ahead,
         inside: &f.inside,
         aside: &f.aside,
         date: &|id| history.as_ref()?.date_at(id.parse().ok()?, f.to),
@@ -239,7 +251,7 @@ fn go(ui: &BackWindow, acc: &Account, found: &Arc<Mutex<Option<Found>>>, stop: &
     ui.set_works(0);
     say(ui, 3, crate::tr!("Going back…"));
     stop.store(false, Ordering::Relaxed);
-    let begin = Local::now().format(TIME).to_string();
+    let begin = Local::now().format(EXACT).to_string();
     let (acc, stop, weak) = (acc.clone(), stop.clone(), ui.as_weak());
     std::thread::spawn(move || {
         let go = || !stop.load(Ordering::Relaxed);

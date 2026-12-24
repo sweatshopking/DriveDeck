@@ -106,8 +106,10 @@ impl Step {
 
 /// What to go back to.
 pub struct Back<'a> {
-    /// Unix seconds.
+    /// Unix seconds, by the server's clock.
     pub to: i64,
+    /// How far that clock is ahead of this computer's (see `ahead`).
+    pub ahead: i64,
     /// Only this folder; "": all of it.
     pub inside: &'a str,
     /// The folder at the top for what's newer.
@@ -115,7 +117,7 @@ pub struct Back<'a> {
     /// The date that a file had at that time, by its id, if that's known: versions are filed under it.
     pub date: &'a dyn Fn(&str) -> Option<i64>,
     /// Whether to go on.
-    pub go: &'a dyn Fn() -> bool,
+    pub go: &'a (dyn Fn() -> bool + Sync),
 }
 
 fn within(path: &str, folder: &str) -> bool {
@@ -256,6 +258,12 @@ fn told(a: &Value) -> Vec<Event> {
         .collect()
 }
 
+fn now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64)
+}
+
 fn after(a: &Value, since: i64) -> bool {
     let when = a["datetime"].as_str().and_then(seconds);
     when.is_some_and(|w| w > since)
@@ -318,12 +326,45 @@ impl Account {
         text.lines().filter_map(one).collect()
     }
 
-    fn older(&self, s: &Step, version: &str) -> Got<()> {
+    /// By how many seconds the server's clock is ahead of this computer's.
+    pub fn ahead(&self) -> Got<i64> {
+        let ask = self.ask(Method::GET, &format!("{}/status.php", self.server))?;
+        let resp = send(ask, &[])?;
+        let date = resp.headers().get("date").and_then(|d| d.to_str().ok());
+        let ahead = date.and_then(http_date).map_or(0, |t| t - now());
+        // (the answer takes a moment, too)
+        Ok(if ahead.abs() <= 2 { 0 } else { ahead })
+    }
+
+    /// Folders and files of somebody else's: shared with this person, a team's, or connected to the server. They aren't
+    /// this person's to take back, unless it's asked for one of them.
+    fn others(&self) -> Got<Vec<String>> {
+        let top = self.list("")?.1.into_iter();
+        let mut out: Vec<String> = top
+            .filter(|e| e.kind != Kind::Own)
+            .map(|e| e.path)
+            .collect();
+        // (they can be moved into one's own folders. Without the app for sharing there are none)
+        let what = "apps/files_sharing/api/v1/shares?shared_with_me=true";
+        match self.ocs(Method::GET, what, &[]) {
+            Ok(v) => out.extend(
+                v.as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|s| s["path"].as_str().or(s["file_target"].as_str()))
+                    .map(|p| p.trim_matches('/').to_string()),
+            ),
+            Err(e) if [403, 404, 998].contains(&e.status) => {}
+            Err(e) => return Err(e),
+        }
+        out.retain(|p| !p.is_empty());
+        Ok(out)
+    }
+
+    fn older(&self, s: &Step, version: &str, ahead: i64) -> Got<()> {
         let is = self.one(&s.path)?;
         self.restore_version(&s.id, version)?;
-        let when = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_secs());
+        let when = now() + ahead;
         let line =
             serde_json::json!({"when": when, "id": s.id, "path": s.path, "before": is.modified});
         let dir = self.folder();
@@ -353,25 +394,34 @@ impl Account {
     pub fn way_back(&self, events: &[Event], b: &Back) -> Got<Vec<Step>> {
         let since = events.iter().position(|e| e.when > b.to);
         let mut was = before(&events[since.unwrap_or(events.len())..]);
-        let ours = |p: &str| within(p, b.inside) && !within(p, b.aside);
-        was.retain(|w| w.path.as_deref().is_some_and(ours) || ours(&w.last));
+        let others = self.others()?;
+        let theirs = |p: &str| {
+            let mut all = others.iter();
+            all.any(|o| within(p, o) && (b.inside.is_empty() || !within(b.inside, o)))
+        };
+        let ours = |p: &str| within(p, b.inside) && !within(p, b.aside) && !theirs(p);
+        was.retain(|w| {
+            let mine = w.path.as_deref().is_some_and(ours) || ours(&w.last);
+            mine && !theirs(&w.last) && !w.path.as_deref().is_some_and(theirs)
+        });
+        for w in was.iter_mut().filter(|w| w.changed && w.date.is_none()) {
+            w.date = (b.date)(&w.id);
+        }
         let ids: Vec<String> = was.iter().map(|w| w.id.clone()).collect();
         let now = self.find(&ids)?;
         let bin = match was.iter().any(|w| !now.contains_key(&w.id)) {
             true => self.in_bin()?,
             false => Vec::new(),
         };
-        let (mut out, mut back): (Vec<Step>, Vec<Step>) = Default::default();
         // (where those are now that were somewhere then)
         let old: Vec<&String> = was
             .iter()
             .filter(|w| w.path.is_some())
             .filter_map(|w| now.get(&w.id))
             .collect();
-        for w in &was {
-            if !(b.go)() {
-                break;
-            }
+        let (to, aside, go) = (b.to, b.aside, b.go);
+        let look = |w: &Was| -> Got<Vec<Step>> {
+            let mut out = Vec::new();
             let mut add = |path: &str, what: Do| {
                 out.push(Step {
                     id: w.id.clone(),
@@ -388,17 +438,17 @@ impl Account {
                             false => add(is, Do::BinAgain),
                         },
                         Ok(e) if e.folder => add(is, Do::Clear),
-                        Ok(_) => add(&format!("{}/{is}", b.aside), Do::SetAside(is.clone())),
+                        Ok(_) => add(&format!("{}/{is}", aside), Do::SetAside(is.clone())),
                         Err(e) if e.status == 404 => {}
                         Err(e) => return Err(e),
                     }
                 }
-                continue;
+                return Ok(out);
             };
             let Some(is) = is else {
                 // (or in a folder that was deleted: once that's back it's looked at again)
                 let with = |x: &&Binned| {
-                    x.folder && x.gone >= b.to && within(&w.last, x.from.trim_matches('/'))
+                    x.folder && x.gone >= to && within(&w.last, x.from.trim_matches('/'))
                 };
                 let mine = bin.iter().find(|x| x.id == w.id);
                 match mine.or(bin.iter().find(with)) {
@@ -406,47 +456,66 @@ impl Account {
                     Some(x) if x.id == w.id => add(then, Do::BringBack),
                     Some(x) => {
                         let (id, path) = (x.id.clone(), x.from.trim_matches('/').to_string());
-                        back.push(Step {
+                        out.push(Step {
                             id,
                             path,
                             what: Do::BringBack,
                         });
                     }
                 }
-                continue;
+                return Ok(out);
             };
             if is != then {
                 add(then, Do::MoveBack(is.clone()));
             }
             if !w.changed {
-                continue;
+                return Ok(out);
             }
             let present = match self.one(is) {
                 Ok(e) => e,
-                Err(e) if e.status == 404 => continue,
+                Err(e) if e.status == 404 => return Ok(out),
                 Err(e) => return Err(e),
             };
-            let date = w.date.or_else(|| (b.date)(&w.id));
+            let date = w.date;
             let same = match date {
                 Some(d) => present.modified == d,
-                None => present.modified <= b.to,
+                None => present.modified <= to,
             };
             if present.folder || same {
-                continue;
+                return Ok(out);
             }
             let all = self.versions_of(&w.id)?;
             let known = all.iter().find(|(t, _)| Some(*t) == date);
             // (the newest from before then)
-            match known.or(all.iter().find(|(t, _)| *t <= b.to)) {
+            match known.or(all.iter().find(|(t, _)| *t <= to)) {
                 Some((_, v)) => add(then, Do::Older(v.id.clone())),
                 None => add(then, Do::NoVersion),
             }
-        }
-        for s in back {
-            if !out.iter().any(|o| o.id == s.id && o.what == s.what) {
-                out.push(s);
+            Ok(out)
+        };
+        // (several at a time: most of it is waiting for answers)
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let work = || -> Got<Vec<Step>> {
+            let mut out = Vec::new();
+            while let Some(w) = was.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+                if !go() {
+                    break;
+                }
+                out.extend(look(w)?);
             }
-        }
+            Ok(out)
+        };
+        let mut out: Vec<Step> = Vec::new();
+        std::thread::scope(|s| {
+            let all: Vec<_> = (0..was.len().min(6)).map(|_| s.spawn(work)).collect();
+            for t in all {
+                out.extend(t.join().unwrap_or_else(|e| std::panic::resume_unwind(e))?);
+            }
+            Ok(())
+        })?;
+        // (one folder may be needed for several things in it)
+        let mut seen = std::collections::HashSet::new();
+        out.retain(|s| seen.insert((s.id.clone(), s.what.clone())));
         out.sort_by_key(Step::order);
         Ok(out)
     }
@@ -483,7 +552,7 @@ impl Account {
                     || s.what == Do::BinAgain && stays.iter().any(|w| within(w, &s.path));
                 let did = match more && wait {
                     true => Ok(false),
-                    false => patient(b.go, || self.step(&s, round)),
+                    false => patient(b.go, || self.step(&s, round, b.ahead)),
                 };
                 if !matches!(did, Ok(true)) {
                     match &s.what {
@@ -518,7 +587,7 @@ impl Account {
     }
 
     /// Whether it's done.
-    fn step(&self, s: &Step, round: usize) -> Got<bool> {
+    fn step(&self, s: &Step, round: usize, ahead: i64) -> Got<bool> {
         match &s.what {
             // (where a file and a folder had the same name one after the other, one goes a level deeper)
             Do::SetAside(from) => match self.put_at(from, &s.path, true) {
@@ -544,7 +613,7 @@ impl Account {
                     None => Ok(false),
                 }
             }
-            Do::Older(v) => self.older(s, v).map(|_| true),
+            Do::Older(v) => self.older(s, v, ahead).map(|_| true),
             Do::Clear => {
                 // (the server can't be told "only if it's still empty", but what's deleted goes into the recycle bin)
                 match self.list(&s.path)?.1.is_empty() {
