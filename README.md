@@ -39,9 +39,9 @@ language from your system by itself. Nothing to download, nothing to switch on.
 - **Built in, nothing extra to install.** Translations travel inside the `.deb`, `.rpm` and AppImage.
   They work the moment you open the app, offline, on every distribution.
 - **Even the menu entry is translated**, so the app is called something you can read in your launcher.
-- **We looked: as far as we can find, no other OneDrive GUI for Linux comes close.** The few that
+- **I looked: as far as I can find, no other OneDrive GUI for Linux comes close.** The few that
   translate anything cover one or two languages; most are English-only. If you know of one that does
-  more, tell us and we'll fix this sentence.
+  more, tell me and I'll fix this sentence.
 - **Honest about quality.** The translations were drafted by machine and checked by script (every
   placeholder and plural form is tested), not yet by a native speaker for every language. If a phrase
   reads oddly in your language, a fix is one small text-file edit, and corrections are very welcome.
@@ -119,7 +119,7 @@ sync client, syncing issues should go to the original app, which is linked above
 - **Four more languages:** Polish, Czech, Ukrainian, and Swedish. That makes 16, with English.
 - **Ready for DriveDeck Photos,** a new app to see, find, and edit the photos and videos in your cloud. It's
   optional: DriveDeck shows you what it does, once, and can install it for you.
-- **Next:** Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long.
+- **Next:** Nextcloud syncing for DriveDeck itself is being built. I hope to bring it in 2.0, before too long.
 - **For scripts:** `--add-folder` adds one more online folder to what syncs to this computer.
 
 ## New in 1.7.7
