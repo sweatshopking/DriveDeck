@@ -198,7 +198,9 @@ pub fn remove_user_files(keep_setup: bool) -> Vec<String> {
                     ));
                 }
             }
-            if core::client_binary().is_some() {
+            if acc.is_nextcloud() {
+                acc.forget_sign_in();
+            } else if core::client_binary().is_some() {
                 let _ = core::client_command()
                     .arg("--confdir")
                     .arg(&acc.confdir)

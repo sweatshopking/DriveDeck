@@ -22,7 +22,7 @@ const DELETED: &str = "Successfully deleted item from Nextcloud: ";
 pub const LEFT: &str = "Left alone (";
 
 /// Ours, and what the OneDrive client says. Always at the start of a line: a name in a path is never touched.
-const SAME: [(&str, &str); 6] = [
+const SAME: [(&str, &str); 8] = [
     (START, "Starting a sync with Microsoft OneDrive"),
     (DONE, "Sync with Microsoft OneDrive is complete"),
     (
@@ -34,6 +34,14 @@ const SAME: [(&str, &str); 6] = [
     (
         DELETED,
         "Successfully deleted item from Microsoft OneDrive: ",
+    ),
+    (
+        "New items to upload to Nextcloud:",
+        "New items to upload to Microsoft OneDrive:",
+    ),
+    (
+        "Number of items to download from Nextcloud:",
+        "Number of items to download from Microsoft OneDrive:",
     ),
 ];
 

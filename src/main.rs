@@ -287,7 +287,7 @@ fn pick_accounts<'a>(
 }
 
 fn run_status(json: bool, files: usize) -> i32 {
-    if core::client_binary().is_none() {
+    if core::check_client() == core::ClientCheck::Missing {
         eprintln!(
             "The OneDrive Client for Linux isn't installed. See {}",
             core::CLIENT_INSTALL_URL
@@ -456,7 +456,7 @@ fn run_update() -> i32 {
 }
 
 fn run_sync_now(account: Option<&str>) -> i32 {
-    if core::client_binary().is_none() {
+    if core::check_client() == core::ClientCheck::Missing {
         eprintln!(
             "The OneDrive Client for Linux isn't installed. See {}",
             core::CLIENT_INSTALL_URL
@@ -526,7 +526,7 @@ fn run_add_folder(
         return 2;
     };
     rename::migrate();
-    if core::client_binary().is_none() {
+    if core::check_client() == core::ClientCheck::Missing {
         println!("not-now");
         return 1;
     }

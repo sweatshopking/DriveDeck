@@ -1315,7 +1315,7 @@ pub fn run(at: Option<(i32, i32)>) {
     READING.store(true, Ordering::Relaxed);
     let weak = ui.as_weak();
     std::thread::spawn(move || {
-        let client_ok = matches!(core::check_client(), core::ClientCheck::Ok { .. });
+        let client_ok = core::check_client().is_ok();
         let data = read_data();
         if slint::invoke_from_event_loop(move || {
             READING.store(false, Ordering::Relaxed);

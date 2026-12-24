@@ -1474,7 +1474,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
         let mut client_repaired = false;
         if round.is_multiple_of(20) {
             let problem = match core::check_client() {
-                core::ClientCheck::Ok { .. } => None,
+                core::ClientCheck::Ok { .. } | core::ClientCheck::NotNeeded => None,
                 core::ClientCheck::Missing => {
                     Some(crate::tr!("The OneDrive Client for Linux isn't installed").to_string())
                 }

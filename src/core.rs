@@ -304,20 +304,44 @@ pub fn client_command() -> Command {
 #[derive(Clone, Debug, PartialEq)]
 pub enum ClientCheck {
     Missing,
-    TooOld { path: PathBuf, version: String },
-    Ok { path: PathBuf, version: String },
+    /// It isn't there, and nothing here is on OneDrive: Nextcloud accounts sync without it
+    NotNeeded,
+    TooOld {
+        path: PathBuf,
+        version: String,
+    },
+    Ok {
+        path: PathBuf,
+        version: String,
+    },
 }
 
 impl ClientCheck {
     pub fn is_ok(&self) -> bool {
-        matches!(self, ClientCheck::Ok { .. })
+        matches!(self, ClientCheck::Ok { .. } | ClientCheck::NotNeeded)
     }
+}
+
+/// There are accounts, and none of them is on OneDrive.
+fn only_nextcloud() -> bool {
+    let onedrive = |e: fs::DirEntry| {
+        e.file_name().to_string_lossy().starts_with("onedrive") && e.path().join("config").exists()
+    };
+    !nextcloud_confdirs().is_empty()
+        && !fs::read_dir(config_home())
+            .into_iter()
+            .flatten()
+            .flatten()
+            .any(onedrive)
 }
 
 /// Looks for the client and checks its version (`onedrive --version`, which may not hang this).
 pub fn check_client() -> ClientCheck {
     let Some(path) = client_binary() else {
-        return ClientCheck::Missing;
+        return match only_nextcloud() {
+            true => ClientCheck::NotNeeded,
+            false => ClientCheck::Missing,
+        };
     };
     match client_version_of(&path, CLIENT_VERSION_LIMIT)
         .ok()

@@ -56,7 +56,9 @@ fn dates_off_with(infos: &[core::AccountInfo], libreoffice: bool) -> Vec<core::A
     infos
         .iter()
         .filter(|a| {
-            a.signed_in && !core::ClientConfig::load(&a.confdir).get_bool("force_session_upload")
+            a.signed_in
+                && !a.is_nextcloud()
+                && !core::ClientConfig::load(&a.confdir).get_bool("force_session_upload")
         })
         .cloned()
         .collect()
@@ -102,7 +104,7 @@ fn checks_named(names: bool) -> (Vec<Check>, bool) {
         core::ClientCheck::Ok { version, .. } | core::ClientCheck::TooOld { version, .. } => {
             core::parse_client_version(version).map(|(numbers, _)| numbers)
         }
-        core::ClientCheck::Missing => None,
+        core::ClientCheck::Missing | core::ClientCheck::NotNeeded => None,
     });
     match client_check {
         core::ClientCheck::Ok { version, .. } => match crate::update::client_news() {
@@ -119,6 +121,9 @@ fn checks_named(names: bool) -> (Vec<Check>, bool) {
         core::ClientCheck::TooOld { version, .. } => out.push(Check::warn(crate::tr!(
             "OneDrive Client for Linux {} is too old for this app.",
             version
+        ))),
+        core::ClientCheck::NotNeeded => out.push(Check::ok(crate::tr!(
+            "DriveDeck itself syncs Nextcloud; the OneDrive Client for Linux isn't needed."
         ))),
         core::ClientCheck::Missing => out.push(Check::warn(crate::tr!(
             "The OneDrive Client for Linux isn't installed."
@@ -611,7 +616,7 @@ fn client_version() -> Option<String> {
         core::ClientCheck::Ok { version, .. } | core::ClientCheck::TooOld { version, .. } => {
             Some(version)
         }
-        core::ClientCheck::Missing => None,
+        core::ClientCheck::Missing | core::ClientCheck::NotNeeded => None,
     }
 }
 

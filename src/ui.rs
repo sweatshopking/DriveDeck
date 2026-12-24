@@ -1489,10 +1489,10 @@ fn show_client_config(ctx: &Shared) {
     ui.set_cfg_visible(true);
     bg(
         move || {
-            let Some(bin) = core::client_binary() else {
+            if core::sync_program(&acc.confdir).is_none() {
                 return crate::tr!("The OneDrive Client for Linux isn't installed.").to_string();
-            };
-            match Command::new(bin)
+            }
+            match core::sync_command(&acc.confdir)
                 .arg("--confdir")
                 .arg(&acc.confdir)
                 .arg("--display-config")
@@ -3316,7 +3316,8 @@ struct PreviewLog {
 
 impl PreviewLog {
     fn observe(&mut self, line: &str) {
-        let line = line.trim();
+        let line = drivedeck_sync::lines::as_onedrive(line.trim());
+        let line = line.as_ref();
         if !line.is_empty() {
             self.last_line = line.chars().take(110).collect();
             if self.tail.len() == 6 {
@@ -3326,7 +3327,8 @@ impl PreviewLog {
         }
         let number = |prefix: &str| {
             line.strip_prefix(prefix)
-                .and_then(|n| n.trim().parse::<u64>().ok())
+                // (ours says which one after it: "1 (Trips/a.jpg)")
+                .and_then(|n| n.split_whitespace().next()?.parse::<u64>().ok())
         };
         if let Some(n) = number("Number of items to download from Microsoft OneDrive:") {
             self.downloads = self.downloads.saturating_add(n);
@@ -4418,10 +4420,12 @@ fn apply_preview_in_background(p: Preview, account: Option<AccountInfo>) -> Prev
     } else {
         None
     };
-    let client = core::client_binary().unwrap_or_else(|| PathBuf::from("onedrive"));
+    let (client, first) =
+        core::sync_program(&acc.confdir).unwrap_or_else(|| (PathBuf::from("onedrive"), &[]));
     let mut script = format!(
-        "{} --confdir {} {}",
+        "{}{} --confdir {} {}",
         sh_quote(&client.to_string_lossy()),
+        first.iter().map(|f| format!(" {f}")).collect::<String>(),
         sh_quote(&acc.confdir.to_string_lossy()),
         p.mode.client_args().join(" ")
     );
@@ -6539,11 +6543,15 @@ fn add_create(ctx: &Shared) {
     ui.set_add_busy(true);
     ui.set_add_msg(ss(crate::tr!("Checking the OneDrive client…")));
     bg(core::check_client, |ctx, check| {
-        if let Some(why) = client_blocker_for(check) {
+        if let Some(why) = client_blocker_for(check.clone()) {
             let ui = ctx.borrow().ui();
             ui.set_add_busy(false);
             ui.set_add_msg(ss(why));
-            check_client();
+            // (it wasn't needed till now)
+            match check {
+                core::ClientCheck::NotNeeded => show_client_check(ctx, &core::ClientCheck::Missing),
+                _ => check_client(),
+            }
             return;
         }
         add_create_ready(ctx);
@@ -6915,7 +6923,7 @@ fn show_app_client(ctx: &Shared) {
                 core::ClientCheck::Ok { path, .. } | core::ClientCheck::TooOld { path, .. } => {
                     Some(path.clone())
                 }
-                core::ClientCheck::Missing => None,
+                core::ClientCheck::Missing | core::ClientCheck::NotNeeded => None,
             };
             // chosen by hand, or chosen but gone (deleted, moved): then the one found is used
             let how = match &chosen {
@@ -6942,6 +6950,9 @@ fn show_app_client(ctx: &Shared) {
                 ),
                 core::ClientCheck::Missing => {
                     crate::tr!("Sync engine: the OneDrive Client for Linux isn't installed.")
+                }
+                core::ClientCheck::NotNeeded => {
+                    crate::tr!("Sync engine: DriveDeck itself, for Nextcloud.")
                 }
             };
             ctx.borrow().ui().set_app_client(ss(client + &how));
@@ -7351,7 +7362,7 @@ done"#;
 fn show_client_check(ctx: &Shared, check: &core::ClientCheck) {
     let ui = ctx.borrow().ui();
     let problem = match check {
-        core::ClientCheck::Ok { .. } => String::new(),
+        core::ClientCheck::Ok { .. } | core::ClientCheck::NotNeeded => String::new(),
         core::ClientCheck::Missing => {
             crate::tr!("The OneDrive Client for Linux isn't installed")
         }
@@ -7454,7 +7465,7 @@ fn client_blocker() -> Option<String> {
 fn client_blocker_for(check: core::ClientCheck) -> Option<String> {
     match check {
         core::ClientCheck::Ok { .. } => None,
-        core::ClientCheck::Missing => Some(
+        core::ClientCheck::Missing | core::ClientCheck::NotNeeded => Some(
             "Install the OneDrive Client for Linux first — see the note at the top of the window."
                 .into(),
         ),
@@ -8016,7 +8027,9 @@ pub fn run(account: Option<String>) {
         c.borrow().ui().set_s_busy(true);
         bg(
             move || {
-                if let Some(why) = client_blocker() {
+                if !acc.is_nextcloud()
+                    && let Some(why) = client_blocker()
+                {
                     (Err(why), true)
                 } else {
                     (core::sync_now(&acc).map(|_| ()), false)
