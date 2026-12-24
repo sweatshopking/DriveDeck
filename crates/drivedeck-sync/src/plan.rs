@@ -571,7 +571,8 @@ impl Work<'_> {
             }
         }
         let mut aside: HashSet<Id> = HashSet::new();
-        // (nothing goes into a folder that nobody can say anything about there: it may be away, or have another name)
+        // (nothing goes into a folder that nobody can say anything about there: it may be away, or have another name. Nor
+        // into one that can't be made)
         let mut dark: HashSet<Id> = HashSet::new();
         for &id in order {
             let up = self.place[id].as_ref().map_or(ROOT, |p| p.parent);
@@ -590,6 +591,7 @@ impl Work<'_> {
             if dark.contains(&id) {
                 if is.is_none() {
                     cut.push(id);
+                    dark.insert(id);
                 }
                 continue;
             }
@@ -597,6 +599,7 @@ impl Work<'_> {
                 out.push(Step::Blocked(id, Why::ReadOnly));
                 if is.is_none() {
                     cut.push(id);
+                    dark.insert(id);
                 }
                 continue;
             }
@@ -613,6 +616,7 @@ impl Work<'_> {
                     out.push(Step::Blocked(id, Why::SameName));
                     if is.is_none() {
                         cut.push(id);
+                        dark.insert(id);
                     }
                     continue;
                 }

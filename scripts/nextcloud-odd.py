@@ -96,6 +96,8 @@ try:
 
     step("a shared folder that may only be read")
     BEN.ask("DELETE", "Only read")
+    # (the server remembers the name for a moment, and calls the next one "Only read (2)")
+    time.sleep(3)
     assert BEN.ask("MKCOL", "Only read")[0] == 201 and BEN.ask("PUT", "Only read/a.txt", b"ben's")[0] == 201
     c = http.client.HTTPConnection("127.0.0.1", PORT)
     c.request("POST", "/ocs/v2.php/apps/files_sharing/api/v1/shares", "path=/Only read&shareType=0&shareWith=anna&permissions=1",
