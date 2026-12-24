@@ -57,7 +57,7 @@ fn side_by_side(seed: u64) -> bool {
             was: HashMap::new(),
             n: 0,
             log: Log::default(),
-            names: &NAMES[..6],
+            names: names(6),
         })
         .collect();
     let tell = |why: &str| {

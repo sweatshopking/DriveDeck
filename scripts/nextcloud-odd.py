@@ -9,7 +9,7 @@ changes the throwaway server's settings, and puts them back.
 import http.client, http.server, os, shutil, subprocess, sys, tempfile, threading, time
 from pathlib import Path
 
-from nextcloud_help import Computer, Server, step
+from nextcloud_help import until,  Computer, Server, step
 
 VERSION = sys.argv[1]
 ENGINE = sys.argv[2] if len(sys.argv) > 2 else "target/debug/examples/engine"
@@ -96,20 +96,17 @@ try:
 
     step("a shared folder that may only be read")
     BEN.ask("DELETE", "Only read")
+    # (else the new one is called "Only read (2)" there)
+    until(lambda: ANNA.ask("PROPFIND", "Only read")[0] == 404, lambda: "still shared", 60)
     assert BEN.ask("MKCOL", "Only read")[0] == 201 and BEN.ask("PUT", "Only read/a.txt", b"ben's")[0] == 201
     c = http.client.HTTPConnection("127.0.0.1", PORT)
     c.request("POST", "/ocs/v2.php/apps/files_sharing/api/v1/shares", "path=/Only read&shareType=0&shareWith=anna&permissions=1",
         {"Authorization": BEN.key, "OCS-APIRequest": "true", "Content-Type": "application/x-www-form-urlencoded"})
     r = c.getresponse()
     assert r.status == 200
-    # (the server may remember an earlier one, and call it "Only read (2)")
-    name = r.read().decode().split("<file_target>/")[1].split("<")[0]
-    if name != "Only read":
-        host = f"http://127.0.0.1:{PORT}/remote.php/dav/files/anna"
-        assert ANNA.ask("MOVE", name, Destination=f"{host}/Only%20read")[0] == 201
     # (a share made right after one was given back isn't always listed at once)
     for _ in range(20):
-        if ANNA.online("Only read"):
+        if ANNA.ask("PROPFIND", "Only read")[0] == 207:
             break
         time.sleep(0.5)
     b = computer("read", ANNA, "Only read")

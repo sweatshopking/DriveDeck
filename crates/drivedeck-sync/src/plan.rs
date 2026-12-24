@@ -89,6 +89,10 @@ pub struct Node {
     pub mount: bool,
     /// Another folder is here where it was, by its number: when it's empty all at once, a drive may be away
     pub other: bool,
+    /// Here a drive of its own is mounted at it
+    pub drive: bool,
+    /// And it's another drive than the one that was there
+    pub swapped: bool,
     /// Here, and there: it only has the name it has for a moment, as this program was interrupted, and belongs there
     pub meant: [Option<Place>; 2],
 }
@@ -162,6 +166,8 @@ impl Forest {
                 extra: false,
                 mount: false,
                 other: false,
+                drive: false,
+                swapped: false,
                 meant: [None, None],
             }],
         }
@@ -885,7 +891,7 @@ pub fn too_many(
                 emptied: Some(ROOT),
             });
         }
-        let emptied = emptied(f, side.other()).filter(|e| {
+        let emptied = emptied(f, side.other()).into_iter().find(|e| {
             // (only when it's why something is deleted)
             tops.iter().any(|t| under(f, side, *t, *e))
         });
@@ -916,7 +922,7 @@ fn under(f: &Forest, side: Side, id: Id, top: Id) -> bool {
 }
 
 /// The synced folder, or something mounted in it, that had files and now shows nothing at all on that side.
-fn emptied(f: &Forest, side: Side) -> Option<Id> {
+fn emptied(f: &Forest, side: Side) -> Vec<Id> {
     let mut had: HashMap<Id, usize> = HashMap::new();
     let mut has: HashSet<Id> = HashSet::new();
     for id in 1..f.nodes.len() {
@@ -928,13 +934,16 @@ fn emptied(f: &Forest, side: Side) -> Option<Id> {
             has.insert(p.parent);
         }
     }
-    (0..f.nodes.len()).find(|id| {
+    let gone = |id: &Id| {
         let n = &f.nodes[*id];
-        let drive = n.other && side == Side::Here && had.get(id).is_some_and(|n| *n >= 50);
-        (*id == ROOT || n.mount || drive && *n.seen(side) != Seen::Gone)
-            && had.contains_key(id)
-            && !has.contains(id)
-    })
+        let there = !matches!(n.seen(side), Seen::Gone | Seen::Unknown);
+        let drive = n.other && had.get(id).is_some_and(|n| *n >= 50) || n.drive;
+        let drive = drive && side == Side::Here && there;
+        (*id == ROOT || n.mount || drive) && had.contains_key(id) && !has.contains(id)
+            // (or another drive altogether)
+            || n.swapped && side == Side::Here && there && had.contains_key(id)
+    };
+    (0..f.nodes.len()).filter(gone).collect()
 }
 
 #[cfg(test)]

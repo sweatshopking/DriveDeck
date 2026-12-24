@@ -96,6 +96,19 @@ impl Engine<'_> {
                             false => r.stat.size == stat.size && r.stat.mtime == stat.mtime,
                         }
                 });
+                // (on a drive that takes a and A for the same there can't be another one with that name)
+                let one = |i: &&Id| {
+                    let (was, base) = (&p.f.nodes[**i], &p.f.nodes[**i].base);
+                    let low = n.name.to_lowercase();
+                    was.dir == n.dir
+                        && base
+                            .as_ref()
+                            .is_some_and(|b| b.parent == n.parent && b.name.to_lowercase() == low)
+                };
+                let was = was.or_else(|| {
+                    let all = missing.iter().filter(|_| self.set.rules.one_case);
+                    all.copied().find(|i| one(&i))
+                });
                 let Some(id) = was else {
                     news.push(n);
                     continue;
@@ -263,6 +276,9 @@ impl Engine<'_> {
         if let Some(w) = &self.watch {
             w.add(&rel);
         }
+        // (before the look: see `stirred_here`)
+        let time = self.disk.stat(&rel).ok();
+        p.times.extend(time.map(|t| (rel.clone(), t)));
         let leave = |p: &mut Pass, missing: &mut HashSet<Id>, id: Id| {
             for x in Pass::below(kids, id) {
                 missing.remove(&x);
@@ -436,8 +452,20 @@ impl Engine<'_> {
                     p.facts[kid].drive = Some(true);
                     continue;
                 }
+                let own = drive.is_some_and(|d| d != f.dev);
+                p.f.nodes[kid].drive = own;
+                if own && let Ok(number) = self.disk.number_of(&rel.join(&f.name)) {
+                    let was = self
+                        .store
+                        .about(&format!("drive:{full}"))
+                        .unwrap_or_default();
+                    p.f.nodes[kid].swapped = !was.is_empty() && was != number;
+                    if was != number {
+                        p.drives.push((full.clone(), number));
+                    }
+                }
                 // (another folder in its place: nothing of what's in it was heard of)
-                if deep || p.f.nodes[kid].other {
+                if deep || p.f.nodes[kid].other || p.f.nodes[kid].swapped {
                     todo.push_back((kid, true));
                 }
                 continue;
@@ -466,6 +494,9 @@ impl Engine<'_> {
                     Err(e) => {
                         p.f.nodes[kid].here = Seen::Unknown;
                         p.again |= is_changing(&e);
+                        if !is_changing(&e) && e.kind() != std::io::ErrorKind::Interrupted {
+                            self.blocked(&full, Block::Refused(e.to_string()));
+                        }
                         continue;
                     }
                 }
@@ -751,6 +782,18 @@ impl Engine<'_> {
                 }
             }
         }
+        // (moved to the name of a folder here that has nothing in it that syncs: the same)
+        for id in 1..p.f.nodes.len() {
+            let n = &p.f.nodes[id];
+            let (Some(at), true) = (n.at(Side::There), n.moved(Side::There)) else {
+                continue;
+            };
+            let place = at.clone();
+            if let Some(left) = p.left.remove(&(place.parent, place.name.clone())) {
+                let changed = false;
+                p.f.nodes[left].here = Seen::At { place, changed };
+            }
+        }
         Ok(())
     }
 
@@ -989,9 +1032,13 @@ impl Engine<'_> {
                     Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {
                         return Err(No::Stopped);
                     }
-                    Err(_) => {
+                    Err(e) => {
                         p.f.nodes[id].here = Seen::Unknown;
                         p.again = true;
+                        if !is_changing(&e) {
+                            let path = p.f.path(Side::There, id).unwrap_or_default();
+                            self.blocked(&path, Block::Refused(e.to_string()));
+                        }
                         continue;
                     }
                 }
@@ -1091,7 +1138,8 @@ fn same_content(r: &Row, i: &Item) -> bool {
     }
     // (without a sum, size and date: a lock, a comment, or a look at a storage outside gives a file a new ETag, too)
     let same = match i.hash {
-        None => r.mtime == i.mtime && i.mtime > 0,
+        // (it had one, which goes away only when some other program writes to it)
+        None => r.sum.is_none() && r.mtime == i.mtime && i.mtime > 0,
         h => r.hash.is_some() && r.hash == h,
     };
     r.stat.size == i.size && same

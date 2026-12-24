@@ -138,6 +138,8 @@ pub struct Engine<'a> {
     pub say: &'a (dyn Fn(Event) + Sync),
     /// Folders in which something changed here; None: all have to be looked at
     pub dirty: Option<HashSet<PathBuf>>,
+    /// What the last look didn't find, here and there
+    gone: [HashSet<i64>; 2],
     /// Called with each folder that syncs, as it's looked at
     pub watch: Option<Arc<crate::watch::Watch>>,
     /// Whether the last pass had something to do
@@ -203,6 +205,10 @@ struct Pass {
     all: bool,
     /// Downloads that wait for another try: what's there of them stays
     keep: HashSet<String>,
+    /// The folders that were looked at here, as they were right before
+    times: Vec<(PathBuf, Stat)>,
+    /// Drives mounted in the folder that aren't what they were, or new, and what tells them from others
+    drives: Vec<(String, String)>,
     /// Names that were only meant for a moment, and the right ones
     odd: HashMap<String, String>,
     /// Folders here with something in them that's just being written
@@ -272,6 +278,7 @@ impl<'a> Engine<'a> {
             stop,
             say,
             dirty: None,
+            gone: Default::default(),
             watch: None,
             began: false,
             more: false,
@@ -454,9 +461,16 @@ impl<'a> Engine<'a> {
     pub fn tell_waiting(&mut self) {
         let all: Vec<String> = self.failed.keys().map(|k| k.1.clone()).collect();
         for path in all {
+            let path = path.trim_end_matches(carry::NAME);
             if !self.said.iter().any(|s| s.0 == path) {
-                self.blocked(&path, Block::Refused("it didn't get through".into()));
+                self.blocked(path, Block::Refused("it didn't get through".into()));
             }
+        }
+        let now = self.passes;
+        let all = self.writing.iter().filter(|(_, w)| w.2 == now);
+        let all: Vec<PathBuf> = all.map(|(p, _)| p.clone()).collect();
+        for path in all {
+            self.blocked(&nfc(&path.to_string_lossy()), Block::Writing);
         }
     }
 
@@ -555,6 +569,51 @@ impl<'a> Engine<'a> {
         }
         self.compare(p)?;
         self.looked = begin.elapsed();
+        // (something moved while everything was looked at may have been missed in both places. So when anything happened
+        // meanwhile, only what the look before didn't find, either, is gone)
+        let gone = |p: &Pass, s: usize| -> HashSet<i64> {
+            let all = (1..p.f.nodes.len()).filter(|id| {
+                let n = &p.f.nodes[*id];
+                let is = [&n.here, &n.there];
+                *is[s] == Seen::Gone && *is[1 - s] != Seen::Gone
+            });
+            all.filter_map(|id| Some(p.facts[id].row.as_ref()?.key))
+                .collect()
+        };
+        let all = [gone(p, 0), gone(p, 1)];
+        let stirred = match dry {
+            true => [false; 2],
+            false => [
+                self.stirred_here(p) && !all[0].is_empty(),
+                !all[1].is_empty() && self.stirred_there(p)?,
+            ],
+        };
+        let before = match dry {
+            true => all,
+            false => std::mem::replace(&mut self.gone, all),
+        };
+        for (s, before) in before.iter().enumerate() {
+            for id in 1..p.f.nodes.len() {
+                let far = s == 1 && self.far_away(p, id);
+                let Some(key) = p.facts[id].row.as_ref().map(|r| r.key) else {
+                    continue;
+                };
+                let n = &mut p.f.nodes[id];
+                let up = n.base.as_ref().map(|b| b.parent);
+                let seen = if s == 0 { &mut n.here } else { &mut n.there };
+                // (gone on both sides: nothing is deleted for that)
+                let new = self.gone[s].contains(&key) && !before.contains(&key);
+                if *seen != Seen::Gone || !new || !(stirred[s] || far && !dry) {
+                    continue;
+                }
+                *seen = Seen::Unknown;
+                p.again = true;
+                let up = up.map(|up| p.disk_path(up));
+                if let (0, Some(up), Some(d)) = (s, up, &mut self.dirty) {
+                    d.insert(up);
+                }
+            }
+        }
         // (gone from where it was, while some other place couldn't be looked at: it may have moved there)
         if p.unsure != [false; 2] {
             for id in 1..p.f.nodes.len() {
@@ -648,14 +707,25 @@ impl<'a> Engine<'a> {
             }
             return Ok(End::Done(false));
         }
-        // (an older copy of the folder is in its place, from a backup perhaps: that's not somebody's newest work)
-        let over = |s: &Step| matches!(s, Step::Upload(id) if p.f.nodes[*id].there != Seen::Gone);
-        if other && !dry && plan.steps.iter().any(over) {
+        // (an older copy of the folder is in its place, from a backup perhaps: that's not somebody's newest work. Or of a
+        // drive that's mounted in it)
+        let another = |mut id: Id| {
+            while id != ROOT && !p.f.nodes[id].swapped {
+                id = p.f.nodes[id].at(Side::Here).map_or(ROOT, |b| b.parent);
+            }
+            other || id != ROOT
+        };
+        let over = |s: &Step| matches!(s, Step::Upload(id) if p.f.nodes[*id].there != Seen::Gone && another(*id));
+        if !dry && plan.steps.iter().any(over) {
             self.join(false)?;
             return Ok(End::Done(true));
         }
         if was != number && !number.is_empty() && !dry {
             self.store.set_about("root", &number).map_err(broken)?;
+        }
+        for (path, number) in &p.drives {
+            let name = format!("drive:{path}");
+            self.store.set_about(&name, number).map_err(broken)?;
         }
         #[cfg(test)]
         if !plan.steps.is_empty() {
@@ -687,6 +757,44 @@ impl<'a> Engine<'a> {
             (self.say)(Event::Starting);
         }
         self.carry(p, &plan)
+    }
+
+    /// Whether anything happened in the folders here since the look began.
+    fn stirred_here(&mut self, p: &Pass) -> bool {
+        let mut any = false;
+        for (dir, was) in &p.times {
+            let is = self.disk.stat(dir).ok();
+            // (on some drives a time is only good to two seconds)
+            let rough = !self.disk.steady && now() - was.seconds() < 3;
+            if rough || is.is_none_or(|i| (i.ctime, i.mtime) != (was.ctime, was.mtime)) {
+                any = true;
+                if let Some(d) = &mut self.dirty {
+                    d.insert(dir.clone());
+                    d.extend(dir.parent().map(Path::to_path_buf));
+                }
+            }
+        }
+        if let Some(w) = self.watch.clone() {
+            let news = w.wait(Duration::ZERO);
+            any |= news != crate::watch::News::default();
+            self.heard(news);
+        }
+        any
+    }
+
+    fn stirred_there(&self, p: &Pass) -> Got<bool> {
+        let Some((etag, _)) = p.listed.get(&ROOT) else {
+            return Ok(true);
+        };
+        Ok(self.server.look("")?.etag != *etag)
+    }
+
+    /// In a storage outside, of which the server doesn't always notice when something changes.
+    fn far_away(&self, p: &Pass, id: Id) -> bool {
+        p.facts[id]
+            .row
+            .as_ref()
+            .is_some_and(|r| r.mount == "external")
     }
 
     /// Something was moved on one side, while the other side has a new one right there: with a `guest` that's no
@@ -952,6 +1060,8 @@ impl<'a> Engine<'a> {
             stuck: Vec::new(),
             parts: Vec::new(),
             keep: HashSet::new(),
+            times: Vec::new(),
+            drives: Vec::new(),
             odd: self.store.odd().map_err(broken)?,
         };
         let mut paths: HashMap<Id, (String, In)> =
@@ -1005,6 +1115,7 @@ impl<'a> Engine<'a> {
             if r.dir {
                 paths.insert(id, (path, how));
             }
+            let drive = r.drive;
             p.f.nodes.push(Node {
                 dir: r.dir,
                 base: Some(plan::Place {
@@ -1018,6 +1129,8 @@ impl<'a> Engine<'a> {
                 extra: r.extra,
                 mount,
                 other: false,
+                drive,
+                swapped: false,
                 meant: [None, None],
             });
             p.facts.push(Facts {
