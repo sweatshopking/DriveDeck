@@ -50,7 +50,7 @@ def entries(text):
 
 def strip_code(s):
     # placeholders, quoted UI names, options, paths and file names aren't prose
-    return re.sub(r'\{[^}]*\}|“[^”]*”|„[^“”]*[“”]|«[^»]*»|\\"[^\\]*\\"|--\S+|\S+[./]\S+', "", s)
+    return re.sub(r'\{[^}]*\}|“[^”]*”|„[^“”]*[“”]|«[^»]*»|”[^”]*”|\\"[^\\]*\\"|--\S+|\S+[./]\S+', "", s)
 
 
 def check(lang):

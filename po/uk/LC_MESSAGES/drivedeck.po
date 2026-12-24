@@ -483,7 +483,7 @@ msgstr "Залишати файли онлайн, коли я видаляю ї�
 
 #: ui/app.slint:2041
 msgid "Changing the direction is checked first with a dry run, so you can see what would happen."
-msgstr "Перед зміною напрямку виконується пробна перевірка, щоб ви побачили наслідки."
+msgstr "Перед зміною напрямку виконується пробний запуск, щоб ви побачили, що станеться."
 
 #: ui/app.slint:2051
 msgid "Files"
@@ -951,7 +951,7 @@ msgstr "Одразу перевіряє рушій синхронізації, �
 
 #: ui/app.slint:2932
 msgid "Check for problems"
-msgstr "Перевірити проблеми"
+msgstr "Знайти проблеми"
 
 #: ui/app.slint:2939
 msgid "Make a problem report"
@@ -1508,7 +1508,7 @@ msgid "{} is inside, or holds, {}, which is already backed up."
 msgstr "{} міститься в {} або містить цю теку, а для неї вже створюється резервна копія."
 
 msgid "The OneDrive folder {} isn't available. Connect its drive and try again."
-msgstr "Тека OneDrive {} недоступна. Підключіть її диск й спробуйте ще раз."
+msgstr "Тека OneDrive {} недоступна. Підключіть її диск і спробуйте ще раз."
 
 msgid "The drive with this account's OneDrive folder ({}) isn't connected. Connect it and try again."
 msgstr "Диск із текою OneDrive цього облікового запису ({}) не підключено. Підключіть його й спробуйте ще раз."
@@ -1817,16 +1817,16 @@ msgid "{} isn't a folder"
 msgstr "{} — не тека"
 
 msgid "“{}” didn't upload: it's open for editing in SharePoint or Office (by someone else, or by you on another device), which locks it. Your changes are still on this PC. Once it's closed there, press “Sync now” to upload them."
-msgstr "«{}» не надіслано: його відкрито для редагування у SharePoint або Office (кимось іншим або вами на іншому пристрої), тому його заблоковано. Зміни залишилися на цьому ПК. Коли файл буде закрито, натисніть «Синхронізувати зараз», щоб надіслати його."
+msgstr "«{}» не надіслано: його відкрито для редагування у SharePoint або Office (кимось іншим або вами на іншому пристрої), тому його заблоковано. Зміни залишилися на цьому комп’ютері. Коли файл буде закрито, натисніть «Синхронізувати зараз», щоб надіслати їх."
 
 msgid "“{}” didn't upload: it's shared with you as read-only, so your changes stay only on this PC."
-msgstr "«{}» не надіслано: вам надали до нього доступ лише для читання, тому зміни залишилися лише на цьому ПК."
+msgstr "«{}» не надіслано: вам надали до нього доступ лише для читання, тому зміни залишилися тільки на цьому комп’ютері."
 
 msgid "“{}” isn't on this PC: it's shared as view-only, without permission to download. Open it on the OneDrive website instead."
-msgstr "«{}» немає на цьому ПК: його відкрито лише для перегляду без права завантаження. Відкрийте його на вебсайті OneDrive."
+msgstr "«{}» немає на цьому комп’ютері: вам надали доступ лише для перегляду, без права завантаження. Відкрийте його на вебсайті OneDrive."
 
 msgid "“{}” didn't upload: OneDrive turned it away for now. Your changes are still on this PC. Press “Sync now” to try again."
-msgstr "«{}» не надіслано: OneDrive поки що відхилив його. Зміни залишилися на цьому ПК. Натисніть «Синхронізувати зараз», щоб спробувати ще раз."
+msgstr "«{}» не надіслано: OneDrive поки що відхилив його. Зміни залишилися на цьому комп’ютері. Натисніть «Синхронізувати зараз», щоб спробувати ще раз."
 
 msgid "…and 1 more file."
 msgid_plural "…and {n} more files."
@@ -1976,7 +1976,7 @@ msgid "No accounts are set up yet."
 msgstr "Облікові записи ще не налаштовано."
 
 msgid "LibreOffice is installed, and \"Keep my file dates\" is off for {}: after a document uploads, LibreOffice may warn that someone else changed it. Turn it on in each account's Advanced > Transfers, or with \"Keep my file dates\" under Check for problems."
-msgstr "Встановлено LibreOffice, а параметр «Зберігати дати моїх файлів» вимкнено для: {}. Після надсилання документа LibreOffice може попередити, що його змінив хтось інший. Увімкніть цей параметр для кожного облікового запису в розділі «Додатково» > «Передавання» або кнопкою «Зберігати дати моїх файлів» біля «Перевірити проблеми»."
+msgstr "Встановлено LibreOffice, а параметр «Зберігати дати моїх файлів» вимкнено для: {}. Після надсилання документа LibreOffice може попередити, що його змінив хтось інший. Увімкніть цей параметр для кожного облікового запису в розділі «Додатково» > «Передавання» або кнопкою «Зберігати дати моїх файлів» біля «Знайти проблеми»."
 
 msgid "{}: {}"
 msgstr "{}: {}"
@@ -2003,7 +2003,7 @@ msgid "{} (Homebrew's brew services) also syncs your main account. If this app s
 msgstr "{} (brew services з Homebrew) також синхронізує ваш основний обліковий запис. Якщо ця програма теж його синхронізує, ті самі файли синхронізуються двічі; вимкніть щось одне."
 
 msgid "{} is started outside this app."
-msgstr "{} запущено поза цією програмою."
+msgstr "{} запускається поза цією програмою."
 
 msgid "Today"
 msgstr "Сьогодні"
@@ -2171,25 +2171,25 @@ msgid "Couldn't ask GitHub about the new version."
 msgstr "Не вдалося дізнатися на GitHub про нову версію."
 
 msgid "less than a minute left"
-msgstr "менше хвилини"
+msgstr "ще менше хвилини"
 
 msgid "1 min left"
 msgid_plural "{n} min left"
-msgstr[0] "Залишилася {n} хвилина"
-msgstr[1] "Залишилося {n} хвилини"
-msgstr[2] "Залишилося {n} хвилин"
+msgstr[0] "ще {n} хв"
+msgstr[1] "ще {n} хв"
+msgstr[2] "ще {n} хв"
 
 msgid "1 h left"
 msgid_plural "{n} h left"
-msgstr[0] "Залишилася {n} година"
-msgstr[1] "Залишилося {n} години"
-msgstr[2] "Залишилося {n} годин"
+msgstr[0] "ще {n} год"
+msgstr[1] "ще {n} год"
+msgstr[2] "ще {n} год"
 
 msgid "1 h {0} min left"
 msgid_plural "{n} h {0} min left"
-msgstr[0] "Залишилася {n} година {0} хв"
-msgstr[1] "Залишилося {n} години {0} хв"
-msgstr[2] "Залишилося {n} годин {0} хв"
+msgstr[0] "ще {n} год {0} хв"
+msgstr[1] "ще {n} год {0} хв"
+msgstr[2] "ще {n} год {0} хв"
 
 msgid "No accounts yet"
 msgstr "Облікових записів ще немає"
@@ -2870,7 +2870,7 @@ msgid "OneDrive is on the same drive, so the move is instant."
 msgstr "OneDrive на тому самому диску, тому переміщення буде миттєвим."
 
 msgid "The desktop shows the new place after you next log in."
-msgstr "Нове місце теки з’явиться на робочому столі після наступного входу."
+msgstr "Нове місце теки з’явиться на стільниці після наступного входу."
 
 msgid "To undo it later, press Stop: your files stay in OneDrive and the folder here starts empty again, as on Windows."
 msgstr "Щоб скасувати це пізніше, натисніть «Зупинити»: файли залишаться в OneDrive, а тека тут знову стане порожньою, як у Windows."
@@ -2966,7 +2966,7 @@ msgid "{} is a symbolic link. Move the actual sync folder or choose a new folder
 msgstr "{} — символічне посилання. Перемістіть справжню теку синхронізації або спершу виберіть нову в розділі «Параметри»."
 
 msgid "{} isn't there (is its drive connected?), so there's nothing to move."
-msgstr "{} не знайдено (чи підключено диск?), тож переміщати нічого."
+msgstr "{} не знайдено (чи підключено диск?), тож немає чого переміщувати."
 
 msgid "{} already exists and isn't empty. Pick an empty folder."
 msgstr "{} уже існує й не порожня. Виберіть порожню теку."

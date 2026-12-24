@@ -14,7 +14,7 @@ msgstr ""
 
 #: ui/app.slint:492
 msgid "This app needs one more free program, the OneDrive Client for Linux (version 2.5 or newer). It does the actual syncing in the background; this app is the window and tray icon for it."
-msgstr "Ta aplikacja potrzebuje jeszcze jednego bezpłatnego programu — klienta OneDrive dla systemu Linux (wersja 2.5 lub nowsza). Wykonuje synchronizację w tle; ta aplikacja udostępnia okno i ikonę w zasobniku."
+msgstr "Ta aplikacja potrzebuje jeszcze jednego bezpłatnego programu: OneDrive Client for Linux (wersja 2.5 lub nowsza). To on synchronizuje pliki w tle, a ta aplikacja udostępnia okno i ikonę w zasobniku."
 
 #: ui/app.slint:503
 msgid "Updating…"
@@ -499,7 +499,7 @@ msgstr "Pokazuj powiadomienia o synchronizowanych plikach"
 
 #: ui/app.slint:2062
 msgid "Don't sync hidden files and folders (names starting with a dot) *"
-msgstr "Nie synchronizuj ukrytych plików i folderów (nazw zaczynających się od kropki) *"
+msgstr "Nie synchronizuj ukrytych plików i folderów (o nazwach zaczynających się od kropki) *"
 
 #: ui/app.slint:2068
 msgid "Never sync files named *"
@@ -951,7 +951,7 @@ msgstr "Sprawdza mechanizm synchronizacji, ikonę w zasobniku i wszystkie konta.
 
 #: ui/app.slint:2932
 msgid "Check for problems"
-msgstr "Sprawdź problemy"
+msgstr "Znajdź problemy"
 
 #: ui/app.slint:2939
 msgid "Make a problem report"
@@ -1724,7 +1724,7 @@ msgid "The OneDrive version changed since this list was loaded. Refresh the list
 msgstr "Wersja OneDrive zmieniła się od wczytania listy. Odśwież listę i wybierz ponownie."
 
 msgid "Couldn't replace it: {}"
-msgstr "Nie można jej zastąpić: {}"
+msgstr "Nie można zastąpić pliku: {}"
 
 msgid "\"{}\" is now this computer's version. OneDrive's version stays in its version history."
 msgstr "„{}” jest teraz wersją z tego komputera. Wersja w OneDrive pozostaje w historii wersji."
@@ -1733,7 +1733,7 @@ msgid "Kept OneDrive's version of \"{}\". This computer's copy is in the Trash."
 msgstr "Zachowano wersję „{}” z OneDrive. Kopia z tego komputera jest w Koszu."
 
 msgid "Couldn't rename it: {}"
-msgstr "Nie można zmienić jej nazwy: {}"
+msgstr "Nie można zmienić nazwy pliku: {}"
 
 msgid "Couldn't find an unused name for the local copy after 10,000 attempts."
 msgstr "Nie można znaleźć wolnej nazwy dla kopii lokalnej po 10 000 próbach."
@@ -1763,7 +1763,7 @@ msgid "{} is damaged ({}) and no copy could be kept ({}), so it isn't replaced"
 msgstr "{} jest uszkodzony ({}) i nie udało się zachować żadnej kopii ({}), więc nie został zastąpiony"
 
 msgid "the OneDrive Client for Linux isn't installed"
-msgstr "klient OneDrive dla systemu Linux nie jest zainstalowany"
+msgstr "OneDrive Client for Linux nie jest zainstalowany"
 
 msgid "{} isn't a regular managed unit file"
 msgstr "{} nie jest zwykłym plikiem jednostki zarządzanym przez aplikację"
@@ -1976,7 +1976,7 @@ msgid "No accounts are set up yet."
 msgstr "Nie skonfigurowano jeszcze żadnych kont."
 
 msgid "LibreOffice is installed, and \"Keep my file dates\" is off for {}: after a document uploads, LibreOffice may warn that someone else changed it. Turn it on in each account's Advanced > Transfers, or with \"Keep my file dates\" under Check for problems."
-msgstr "LibreOffice jest zainstalowany, a opcja „Zachowaj daty moich plików” jest wyłączona dla: {}. Po wysłaniu dokumentu LibreOffice może ostrzegać, że zmienił go ktoś inny. Włącz tę opcję dla każdego konta w sekcji Zaawansowane > Przesyłanie lub przyciskiem „Zachowaj daty moich plików” pod „Sprawdź problemy”."
+msgstr "LibreOffice jest zainstalowany, a opcja „Zachowaj daty moich plików” jest wyłączona dla: {}. Po wysłaniu dokumentu LibreOffice może ostrzegać, że zmienił go ktoś inny. Włącz tę opcję dla każdego konta w sekcji Zaawansowane > Przesyłanie lub przyciskiem „Zachowaj daty moich plików” pod „Znajdź problemy”."
 
 msgid "{}: {}"
 msgstr "{}: {}"
@@ -2024,7 +2024,7 @@ msgid "This file name is too long to save a version copy safely."
 msgstr "Nazwa tego pliku jest zbyt długa, aby bezpiecznie zapisać kopię wersji."
 
 msgid "No version history for folders"
-msgstr "Brak historii wersji folderów"
+msgstr "Foldery nie mają historii wersji"
 
 msgid "\"{}\" is a folder. Open a file inside it to see its versions, or the recycle bin online for deleted items."
 msgstr "„{}” jest folderem. Otwórz znajdujący się w nim plik, aby zobaczyć jego wersje, albo przejdź do kosza online, aby wyświetlić usunięte elementy."
@@ -2087,7 +2087,7 @@ msgid "This folder is on a Windows drive, and Windows' OneDrive app uses it too.
 msgstr "Ten folder znajduje się na dysku Windows, którego używa też aplikacja OneDrive dla Windows. Plików dostępnych tylko online w Windows nie można otworzyć w systemie Linux, a obie aplikacje mogą cofać wzajemne zmiany. Bezpieczniej użyć osobnego folderu dla systemu Linux."
 
 msgid "This folder is on a Windows (NTFS) drive. If Windows' OneDrive app also syncs it, files that Windows keeps online-only can't be opened from Linux, and the two apps can undo each other's changes. A separate folder for Linux is safer."
-msgstr "Ten folder znajduje się na dysku Windows (NTFS). Jeśli korzysta z niego też aplikacja OneDrive dla Windows, plików dostępnych tylko online w Windows nie można otworzyć w systemie Linux, a obie aplikacje mogą cofać wzajemne zmiany. Bezpieczniej użyć osobnego folderu dla systemu Linux."
+msgstr "Ten folder znajduje się na dysku Windows (NTFS). Jeśli synchronizuje go też aplikacja OneDrive dla Windows, plików dostępnych tylko online w Windows nie można otworzyć w systemie Linux, a obie aplikacje mogą cofać wzajemne zmiany. Bezpieczniej użyć osobnego folderu dla systemu Linux."
 
 msgid "Couldn't make {}: {}"
 msgstr "Nie można utworzyć {}: {}"
@@ -2171,7 +2171,7 @@ msgid "Couldn't ask GitHub about the new version."
 msgstr "Nie można sprawdzić nowej wersji w GitHub."
 
 msgid "less than a minute left"
-msgstr "została mniej niż minuta"
+msgstr "pozostała mniej niż minuta"
 
 msgid "1 min left"
 msgid_plural "{n} min left"

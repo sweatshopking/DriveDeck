@@ -947,11 +947,11 @@ msgstr "Něco nefunguje?"
 
 #: ui/app.slint:2926
 msgid "Checks the sync engine, the tray icon and every account in one go. The report is for a bug report: it leaves out your file names, email address, user and computer names and sign-in details, and opens so you can read it before sharing."
-msgstr "Najednou zkontroluje synchronizační program, ikonu v oznamovací oblasti a všechny účty. Protokol je určen k nahlášení chyby: neobsahuje názvy souborů, e-mailovou adresu, jména uživatele ani počítače nebo údaje k přihlášení. Otevře se, abyste si ho před sdílením mohli přečíst."
+msgstr "Najednou zkontroluje synchronizační program, ikonu v oznamovací oblasti a všechny účty. Hlášení je určené k nahlášení chyby: neobsahuje názvy souborů, e-mailovou adresu, jména uživatele ani počítače ani přihlašovací údaje. Otevře se, abyste si je před sdílením mohli přečíst."
 
 #: ui/app.slint:2932
 msgid "Check for problems"
-msgstr "Zkontrolovat problémy"
+msgstr "Vyhledat problémy"
 
 #: ui/app.slint:2939
 msgid "Make a problem report"
@@ -963,7 +963,7 @@ msgstr "Nahlásit chybu…"
 
 #: ui/app.slint:2961
 msgid "Keep my file dates"
-msgstr "Zachovat data mých souborů"
+msgstr "Zachovat datum mých souborů"
 
 #: ui/app.slint:2975
 msgid "Report a bug"
@@ -1357,11 +1357,11 @@ msgstr "name@example.com, another@example.com"
 
 #: ui/app.slint:4691
 msgid "Separate addresses with commas. Each person gets an email and signs in to open it. People outside your organization can only be added if your IT team allows it."
-msgstr "Adresy oddělte čárkami. Každý člověk dostane e-mail a přihlásí se, aby pozvánku otevřel. Lidi mimo vaši organizaci lze přidat jen tehdy, pokud to správce IT povolí."
+msgstr "Adresy oddělte čárkami. Každý dostane e-mail a soubor otevře po přihlášení. Lidi mimo vaši organizaci lze přidat jen tehdy, pokud to správce IT povolí."
 
 #: ui/app.slint:4691
 msgid "Separate addresses with commas. Each person gets an email and signs in with a Microsoft account to open it."
-msgstr "Adresy oddělte čárkami. Každý člověk dostane e-mail a přihlásí se pomocí účtu Microsoft, aby pozvánku otevřel."
+msgstr "Adresy oddělte čárkami. Každý dostane e-mail a soubor otevře po přihlášení účtem Microsoft."
 
 #: ui/app.slint:4699 ui/app.slint:4709
 msgid "Can edit"
@@ -1976,7 +1976,7 @@ msgid "No accounts are set up yet."
 msgstr "Zatím nejsou nastavené žádné účty."
 
 msgid "LibreOffice is installed, and \"Keep my file dates\" is off for {}: after a document uploads, LibreOffice may warn that someone else changed it. Turn it on in each account's Advanced > Transfers, or with \"Keep my file dates\" under Check for problems."
-msgstr "Je nainstalován LibreOffice a volba „Zachovat data mých souborů“ je vypnutá pro: {}. Po nahrání dokumentu může LibreOffice upozornit, že ho změnil někdo jiný. Zapněte ji u každého účtu v části Pokročilé > Přenosy nebo tlačítkem „Zachovat data mých souborů“ u volby Zkontrolovat problémy."
+msgstr "Je nainstalován LibreOffice a volba „Zachovat datum mých souborů“ je vypnutá pro: {}. Po nahrání dokumentu může LibreOffice upozornit, že ho změnil někdo jiný. Zapněte ji u každého účtu v části Pokročilé > Přenosy nebo tlačítkem „Zachovat datum mých souborů“ u volby Vyhledat problémy."
 
 msgid "{}: {}"
 msgstr "{}: {}"
@@ -2366,10 +2366,10 @@ msgid "Microsoft needs you to sign in again. Open the tray menu to fix it."
 msgstr "Microsoft vyžaduje nové přihlášení. Otevřete nabídku ikony v oznamovací oblasti a vyřešte to."
 
 msgid "The sync engine needs a full resync. Open Settings to review and apply it."
-msgstr "Synchronizační program potřebuje úplnou novou synchronizaci. Otevřete Nastavení a zkontrolujte ji a použijte."
+msgstr "Synchronizační program potřebuje úplnou novou synchronizaci. Otevřete Nastavení, zkontrolujte ji a použijte."
 
 msgid "Syncing has stopped making progress, though it is still running. Click the OneDrive icon and choose Sync now to restart it."
-msgstr "Synchronizace přestala pokračovat, přestože stále běží. Kliknutím na ikonu OneDrive a volbou Synchronizovat ji znovu spustíte."
+msgstr "Synchronizace stále běží, ale nepostupuje. Kliknutím na ikonu OneDrive a volbou Synchronizovat ji znovu spustíte."
 
 msgid "Syncing hit an error. Open the tray menu for details."
 msgstr "Při synchronizaci došlo k chybě. Podrobnosti najdete v nabídce ikony."
@@ -2432,7 +2432,7 @@ msgid "Microsoft no longer accepts the saved sign-in (this happens after a passw
 msgstr "Microsoft už uložené přihlášení nepřijímá (může se to stát po změně hesla nebo odebrání přístupu). Pro pokračování se znovu přihlaste."
 
 msgid "The sync engine is running but has stopped making progress, so changes aren't syncing. Press \"Sync now\" to restart it. If this keeps happening, check your network connection."
-msgstr "Synchronizační program běží, ale přestal pracovat, takže se změny nesynchronizují. Kliknutím na „Synchronizovat“ ho znovu spustíte. Pokud se to opakuje, zkontrolujte připojení k síti."
+msgstr "Synchronizační program běží, ale nepostupuje, takže se změny nesynchronizují. Kliknutím na „Synchronizovat“ ho znovu spustíte. Pokud se to opakuje, zkontrolujte připojení k síti."
 
 msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Your folder is here now: {}"
 msgstr "Disk se složkou OneDrive má nové umístění, takže synchronizace čeká. Vaše složka je teď tady: {}"
@@ -2918,7 +2918,7 @@ msgid "Couldn't inspect the selected folder {}: {}"
 msgstr "Nepodařilo se zkontrolovat vybranou složku {}: {}"
 
 msgid "Couldn't clear the empty destination {}: {}"
-msgstr "Nepodařilo se vyprázdnit cílovou složku {}: {}"
+msgstr "Nepodařilo se odstranit prázdnou cílovou složku {}: {}"
 
 msgid "The destination {} changed after review."
 msgstr "Cíl {} se po kontrole změnil."
@@ -2990,7 +2990,7 @@ msgid "Couldn't move the folder: {}"
 msgstr "Nepodařilo se přesunout složku: {}"
 
 msgid "Couldn't save the new folder in the settings: {}; rollback also failed: {}"
-msgstr "Nepodařilo se uložit novou složku v nastavení: {}; nepodařilo se ani vrátit původní změny: {}"
+msgstr "Nepodařilo se uložit novou složku v nastavení: {}; nepodařilo se ani obnovit původní stav: {}"
 
 msgid "The folder operation finished, but the sync engine couldn't be restarted: {}"
 msgstr "Operace se složkou skončila, ale synchronizační program se nepodařilo znovu spustit: {}"
@@ -3137,7 +3137,7 @@ msgid "Syncing now…"
 msgstr "Probíhá synchronizace…"
 
 msgid "\"Keep my file dates\" is on for {}. Syncs that are running restart to pick it up."
-msgstr "Volba „Zachovat data mých souborů“ je zapnutá pro: {}. Probíhající synchronizace se restartují, aby ji převzaly."
+msgstr "Volba „Zachovat datum mých souborů“ je zapnutá pro: {}. Probíhající synchronizace se restartují, aby ji převzaly."
 
 msgid "Couldn't change {}"
 msgstr "Nepodařilo se změnit {}"
@@ -3152,7 +3152,7 @@ msgid "No clipboard tool found. The report was saved as {}. Attach it to the Git
 msgstr "Nebyl nalezen žádný nástroj schránky. Hlášení je uložené jako {}. Přiložte ho k hlášení na GitHubu."
 
 msgid "Nothing is sent until you submit the issue in your browser."
-msgstr "Nic se neodešle, dokud hlášení neodešlete v prohlížeči."
+msgstr "Nic se neodešle, dokud hlášení nepotvrdíte v prohlížeči."
 
 msgid "Copied to clipboard."
 msgstr "Zkopírováno do schránky."

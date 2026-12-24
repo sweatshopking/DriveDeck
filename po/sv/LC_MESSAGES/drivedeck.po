@@ -14,7 +14,7 @@ msgstr ""
 
 #: ui/app.slint:492
 msgid "This app needs one more free program, the OneDrive Client for Linux (version 2.5 or newer). It does the actual syncing in the background; this app is the window and tray icon for it."
-msgstr "Den här appen behöver ytterligare ett fritt program, OneDrive-klienten för Linux (version 2.5 eller senare). Den sköter synkroniseringen i bakgrunden. Den här appen är fönstret och ikonen i systemfältet."
+msgstr "Den här appen behöver ytterligare ett kostnadsfritt program, OneDrive Client for Linux (version 2.5 eller senare). Det sköter synkroniseringen i bakgrunden. Den här appen är fönstret och ikonen i systemfältet."
 
 #: ui/app.slint:503
 msgid "Updating…"
@@ -210,7 +210,7 @@ msgstr "Ladda ned dem igen…"
 
 #: ui/app.slint:1492
 msgid "Downloading them again needs a full resync, which is turned off for this account in Options."
-msgstr "Att ladda ned dem igen kräver att allt synkas om, vilket är avstängt för det här kontot under Alternativ."
+msgstr "Att ladda ned dem igen kräver en fullständig omsynkronisering, som är avstängd för det här kontot under Alternativ."
 
 #: ui/app.slint:1506 ui/app.slint:1513
 msgid "Background sync"
@@ -551,7 +551,7 @@ msgstr "Tillåt fullständiga omsynkroniseringar för det här kontot"
 
 #: ui/app.slint:2128
 msgid "Changing which folders sync, or the settings marked *, makes the sync engine rebuild its view of everything (a full resync). You always get a preview of what would be downloaded, uploaded or deleted before anything happens. Turn this off to lock those settings."
-msgstr "Om du ändrar vilka mappar som synkas eller inställningar märkta med * skapar synkmotorn en ny översikt av allt (en fullständig omsynkronisering). Du får alltid se vad som skulle hämtas, laddas upp eller tas bort innan något händer. Stäng av detta för att låsa de inställningarna."
+msgstr "Om du ändrar vilka mappar som synkas eller inställningar märkta med * kontrollerar synkmotorn allt på nytt (en fullständig omsynkronisering). Du får alltid se vad som skulle hämtas, laddas upp eller tas bort innan något händer. Stäng av detta för att låsa de inställningarna."
 
 #: ui/app.slint:2133
 msgid "Stop and ask when more than"
@@ -623,7 +623,7 @@ msgstr "↺ Återställ till standardvärdet"
 
 #: ui/app.slint:2332
 msgid "No setting matches \""
-msgstr "Ingen inställning matchar ”"
+msgstr "Ingen inställning matchar \""
 
 #: ui/app.slint:2339
 msgid "Show all settings in use"
@@ -1253,7 +1253,7 @@ msgstr " finns nu."
 
 #: ui/app.slint:4275
 msgid "Not synced ("
-msgstr "Inte synkroniserad ("
+msgstr "Inte synkade ("
 
 #: ui/app.slint:4293
 msgid "Syncing now"
