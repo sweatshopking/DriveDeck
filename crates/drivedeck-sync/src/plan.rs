@@ -89,6 +89,8 @@ pub struct Node {
     pub mount: bool,
     /// Another folder is here where it was, by its number: when it's empty all at once, a drive may be away
     pub other: bool,
+    /// Here, and there: it only has the name it has for a moment, as this program was interrupted, and belongs there
+    pub meant: [Option<Place>; 2],
 }
 
 impl Node {
@@ -110,11 +112,26 @@ impl Node {
         }
     }
 
+    /// The same, but where somebody wanted it: not the name this program gave it for a moment.
+    pub fn wanted_at(&self, side: Side) -> Option<&Place> {
+        let is = self.at(side)?;
+        Some(
+            self.meant[(side == Side::There) as usize]
+                .as_ref()
+                .unwrap_or(is),
+        )
+    }
+
     pub fn moved(&self, side: Side) -> bool {
         match (self.seen(side), &self.base) {
-            (Seen::At { place, .. }, Some(b)) => place != b,
+            (Seen::At { .. }, Some(b)) => self.wanted_at(side) != Some(b),
             _ => false,
         }
+    }
+
+    /// Whether somebody did something to it there that isn't a delete.
+    fn alive_on(&self, side: Side) -> bool {
+        self.changed(side) || self.moved(side)
     }
 
     pub fn changed(&self, side: Side) -> bool {
@@ -145,6 +162,7 @@ impl Forest {
                 extra: false,
                 mount: false,
                 other: false,
+                meant: [None, None],
             }],
         }
     }
@@ -291,37 +309,38 @@ impl Work<'_> {
             } else {
                 match (&n.here, &n.there) {
                     (Seen::Gone, Seen::Gone) => false,
-                    (Seen::Gone, _) if self.moved_out(id, Side::There) => true,
-                    (_, Seen::Gone) if self.moved_out(id, Side::Here) => true,
-                    // (what's in a folder decides about it: see `revive`)
-                    (Seen::Gone, _) if n.dir => !self.may_delete(Side::There, id),
-                    (_, Seen::Gone) if n.dir => !self.may_delete(Side::Here, id),
-                    (Seen::Gone, s) => s != &Seen::Same || !self.may_delete(Side::There, id),
-                    (s, Seen::Gone) => s != &Seen::Same || !self.may_delete(Side::Here, id),
+                    // A delete needs a reason: that this very thing was deleted on one side, and nothing else was done to
+                    // it on the other, nor to a folder that went with it
+                    (Seen::Gone, _) => {
+                        self.went_along(id, Side::There) || !self.may_delete(Side::There, id)
+                    }
+                    (_, Seen::Gone) => {
+                        self.went_along(id, Side::Here) || !self.may_delete(Side::Here, id)
+                    }
                     _ => true,
                 }
             };
         }
     }
 
-    /// Whether it went along with a folder that was moved on that side, out of one that the other side deleted: that's as
-    /// much a wish to keep it as moving a single file is.
-    fn moved_out(&self, id: Id, side: Side) -> bool {
+    /// Whether something was done on that side to it, or to a folder it's in that the other side deleted with it. (An edit
+    /// of a file, or a move: of a folder that's as much a wish to keep what's in it. What a folder gets put into it speaks
+    /// for the folder by itself: see `revive`.)
+    fn went_along(&self, id: Id, side: Side) -> bool {
         let f = self.f;
-        let gone = |at: Id| at != ROOT && matches!(f.nodes[at].seen(side.other()), Seen::Gone);
         let mut at = id;
         for _ in 0..f.nodes.len() {
             let n = &f.nodes[at];
-            let Some(base) = &n.base else { return false };
-            if n.moved(side) {
-                let to = n.at(side).map_or(ROOT, |p| p.parent);
-                return n.dir && gone(base.parent) && !gone(to);
-            }
-            // (it isn't in there any more)
-            if at != id && !n.dir || base.parent == ROOT {
+            if at == ROOT || n.seen(side.other()) != &Seen::Gone {
                 return false;
             }
-            at = base.parent;
+            if n.alive_on(side) {
+                return true;
+            }
+            match &n.base {
+                Some(b) => at = b.parent,
+                None => return false,
+            }
         }
         false
     }
@@ -365,13 +384,16 @@ impl Work<'_> {
             return n.base.clone();
         }
         if n.base.is_none() {
-            return n.at(Side::There).or(n.at(Side::Here)).cloned();
+            return n
+                .wanted_at(Side::There)
+                .or(n.wanted_at(Side::Here))
+                .cloned();
         }
         if n.moved(Side::There) {
-            return n.at(Side::There).cloned();
+            return n.wanted_at(Side::There).cloned();
         }
         if n.moved(Side::Here) && (n.can.rename || n.there == Seen::Gone) {
-            return n.at(Side::Here).cloned();
+            return n.wanted_at(Side::Here).cloned();
         }
         n.base.clone()
     }
@@ -458,9 +480,9 @@ impl Work<'_> {
         let mut taken: HashMap<(Id, String), Id> = HashMap::new();
         // the server's keep their names, then those already here
         let rank = |n: &Node, want: &Place| {
-            if n.at(Side::There) == Some(want) {
+            if n.wanted_at(Side::There) == Some(want) {
                 0
-            } else if n.at(Side::Here) == Some(want) {
+            } else if n.wanted_at(Side::Here) == Some(want) {
                 1
             } else {
                 2
@@ -656,7 +678,8 @@ impl Work<'_> {
                 // (else it would stay there under a name that was only meant for a moment)
                 if !self.can_go(side, who, &now, &key) {
                     out.push(Step::Blocked(id, Why::SameName));
-                    if is.is_none() {
+                    // (what's put into it where it is now would be news to another service, which brings it on from there)
+                    if is.is_none() || self.rules.guest {
                         cut.push(id);
                         dark.insert(id);
                     }
@@ -773,7 +796,7 @@ impl Work<'_> {
     fn deletes(&self, side: Side, out: &mut Vec<Step>) {
         // (not one with something in it that can't leave it for now)
         let mut held = HashSet::new();
-        for id in (1..self.f.nodes.len()).filter(|id| self.blocked[*id].is_some()) {
+        for id in (1..self.f.nodes.len()).filter(|id| self.stays_away(*id)) {
             let mut at = id;
             while let Some(up) = self.f.nodes[at].at(side).map(|p| p.parent) {
                 if up == ROOT || !held.insert(up) {

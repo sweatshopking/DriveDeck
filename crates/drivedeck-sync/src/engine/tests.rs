@@ -333,11 +333,21 @@ struct People {
     root: PathBuf,
     /// Texts that someone wrote and nobody wrote over or deleted where they saw them
     dear: HashSet<Vec<u8>>,
+    /// What someone moved since the last sync: where (true: on the server), and the texts in it, with how deep in it. That
+    /// the other side deleted it as a whole doesn't take them away.
+    moved: Vec<(bool, Texts)>,
+    /// What was deleted since, in the same way
+    cut: Vec<(bool, Texts)>,
+    /// Where the deleted ones were (true: on the server): another one with that name is taken for an edit
+    was: HashMap<(bool, String), Vec<u8>>,
+    /// Texts that were written over
+    old: HashSet<Vec<u8>>,
     n: usize,
     log: Log,
     names: &'static [&'static str],
 }
 
+type Texts = HashMap<Vec<u8>, usize>;
 type Log = std::sync::Arc<Mutex<Vec<String>>>;
 
 fn show(m: BTreeMap<String, Option<Vec<u8>>>) -> String {
@@ -408,8 +418,9 @@ impl People {
             0..=2 => {
                 let t = self.text();
                 fs::write(&away, &t).unwrap();
-                if noreplace(&away, &to).is_err() {
-                    self.dear.remove(&t);
+                match noreplace(&away, &to) {
+                    Ok(()) => self.again(&to),
+                    Err(_) => _ = self.dear.remove(&t),
                 }
             }
             3 => drop(fs::create_dir(to)),
@@ -417,25 +428,38 @@ impl People {
                 let (p, t) = (pick(self, &files), self.text());
                 fs::write(&away, &t).unwrap();
                 match crate::local::exchange(&away, &p) {
-                    Ok(()) => self.gone(&away),
+                    Ok(()) => {
+                        self.old.insert(fs::read(&away).unwrap());
+                        self.gone(&away)
+                    }
                     Err(_) => drop(self.dear.remove(&t)),
                 }
             }
             7 | 8 if !files.is_empty() => {
                 let p = pick(self, &files);
-                if fs::rename(p, &away).is_ok() {
+                if fs::rename(&p, &away).is_ok() {
+                    let p = self.rel(&p);
+                    self.was.insert((false, p), fs::read(&away).unwrap());
                     self.gone(&away);
                 }
             }
             9 if !dir.is_empty() => {
                 if fs::rename(self.root.join(&dir), &away).is_ok() {
+                    let at = |p: String| (false, nfc(&format!("{dir}/{p}")));
+                    let all = local(&away).into_iter();
+                    let all = all.filter_map(|(p, t)| Some((at(p), t?)));
+                    self.was.extend(all);
                     self.gone(&away);
                 }
             }
             _ => {
                 let what: Vec<String> = all.into_keys().filter(|p| !p.contains(".~dd-")).collect();
                 if !what.is_empty() {
-                    let _ = noreplace(&pick(self, &what), &to);
+                    let from = pick(self, &what);
+                    if noreplace(&from, &to).is_ok() {
+                        self.put_there(false, Self::texts(&to));
+                        self.again(&to);
+                    }
                 }
             }
         }
@@ -450,17 +474,87 @@ impl People {
 
     fn gone(&mut self, away: &Path) {
         if away.is_dir() {
-            for t in local(away).into_values().flatten() {
-                self.dear.remove(&t);
-            }
+            let all = Self::texts(away);
+            self.dear.retain(|t| !all.contains_key(t));
+            self.unmoved(all, false);
             fs::remove_dir_all(away).unwrap();
         } else {
-            self.dear.remove(&fs::read(away).unwrap());
+            let t = fs::read(away).unwrap();
+            self.dear.remove(&t);
+            self.unmoved(Texts::from([(t, 0)]), false);
             fs::remove_file(away).unwrap();
         }
     }
 
+    /// Deleted on that side, by itself or in a folder.
+    fn unmoved(&mut self, gone: Texts, there: bool) {
+        let gone = (there, gone);
+        self.moved.iter_mut().for_each(|m| Self::less(m, &gone));
+        self.cut.push(gone);
+    }
+
+    fn put_there(&mut self, there: bool, texts: Texts) {
+        let mut m = (there, texts);
+        self.cut.iter().for_each(|c| Self::less(&mut m, c));
+        self.moved.push(m);
+    }
+
+    fn less((at, texts): &mut (bool, Texts), (there, gone): &(bool, Texts)) {
+        // (the very thing that was moved on the other side, or something around it)
+        let whole = |(t, deep): (&Vec<u8>, &usize)| gone.get(t).is_some_and(|d| d >= deep);
+        if at == there || !texts.iter().all(whole) {
+            texts.retain(|t, _| !gone.contains_key(t));
+        }
+    }
+
+    /// The texts in a folder, or of a file.
+    fn texts(at: &Path) -> Texts {
+        let all = local(at).into_iter();
+        let mut all: Texts = all
+            .filter_map(|(p, t)| Some((t?, 1 + p.matches('/').count())))
+            .collect();
+        all.extend(fs::read(at).ok().map(|t| (t, 0)));
+        all
+    }
+
+    fn texts_there(s: &Shelf, id: i64) -> Texts {
+        let up = |mut i: i64| {
+            let mut n = 0;
+            while i != id {
+                (i, n) = (s.things[&i].parent, n + 1);
+            }
+            n
+        };
+        let all = s.below(id).into_iter();
+        all.filter_map(|i| Some((s.things[&i].text.clone()?, up(i))))
+            .collect()
+    }
+
+    fn rel(&self, p: &Path) -> String {
+        nfc(p.strip_prefix(&self.root).unwrap().to_str().unwrap())
+    }
+
+    /// Something is at that place again.
+    fn again(&mut self, at: &Path) {
+        let at = (false, self.rel(at));
+        self.old.extend(self.was.remove(&at));
+    }
+
     fn there(&mut self, s: &mut Shelf) {
+        let before = s.files();
+        self.there_too(s);
+        let after = s.files();
+        for (p, t) in &before {
+            if let (Some(t), false) = (t, after.contains_key(p)) {
+                self.was.insert((true, p.clone()), t.clone());
+            }
+        }
+        for p in after.keys().filter(|p| !before.contains_key(*p)) {
+            self.old.extend(self.was.remove(&(true, p.clone())));
+        }
+    }
+
+    fn there_too(&mut self, s: &mut Shelf) {
         let of = |dir: bool| {
             s.things
                 .iter()
@@ -481,20 +575,22 @@ impl People {
             3 if free => drop(s.add(dir, &name, None, 0, false)),
             4..=6 if !files.is_empty() => {
                 let (f, t) = (files[self.dice.roll(files.len())], self.text());
-                self.dear.remove(s.things[&f].text.as_ref().unwrap());
+                let old = s.things[&f].text.clone().unwrap();
+                self.dear.remove(&old);
+                self.old.insert(old);
                 s.write(f, t, mtime, hashed);
             }
             7 | 8 if !files.is_empty() => {
                 let f = files[self.dice.roll(files.len())];
-                self.dear.remove(s.things[&f].text.as_ref().unwrap());
+                let old = s.things[&f].text.clone().unwrap();
+                self.dear.remove(&old);
+                self.unmoved(Texts::from([(old, 0)]), true);
                 s.delete(f);
             }
             9 if dir != TOP_ID => {
-                for i in s.below(dir) {
-                    if let Some(t) = &s.things[&i].text {
-                        self.dear.remove(t);
-                    }
-                }
+                let all = Self::texts_there(s, dir);
+                self.dear.retain(|t| !all.contains_key(t));
+                self.unmoved(all, true);
                 s.delete(dir);
             }
             _ => {
@@ -503,6 +599,7 @@ impl People {
                     let id = what[self.dice.roll(what.len())];
                     if !s.below(id).contains(&dir) {
                         s.mv(id, dir, &name);
+                        self.put_there(true, Self::texts_there(s, id));
                     }
                 }
             }
@@ -571,6 +668,10 @@ fn story(seed: u64, quiet: bool) {
         dice: Dice(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1),
         root: root.clone(),
         dear: HashSet::new(),
+        moved: Vec::new(),
+        old: HashSet::new(),
+        cut: Vec::new(),
+        was: HashMap::new(),
         n: 0,
         log: log.clone(),
         names: &NAMES,
@@ -659,7 +760,16 @@ fn story(seed: u64, quiet: bool) {
         // (who wrote é how is hard enough to follow without a guest)
         people.lock().unwrap_or_else(|e| e.into_inner()).names = &NAMES[..6];
     }
+    let places = |root: &Path| {
+        let of = |m: BTreeMap<String, Option<Vec<u8>>>| -> HashMap<Vec<u8>, String> {
+            m.into_iter()
+                .filter_map(|(p, t)| Some((t?, nfc(&p))))
+                .collect()
+        };
+        [of(local(root)), of(server.on().files())]
+    };
     for _ in 0..rounds {
+        let first = places(&root);
         {
             let mut p = people.lock().unwrap_or_else(|e| e.into_inner());
             (0..p.dice.roll(8)).for_each(|_| p.here());
@@ -667,8 +777,30 @@ fn story(seed: u64, quiet: bool) {
             p.log("before, here", local(&root));
             p.log("before, there", server.on().files());
         }
+        let sides: Vec<_> = first.into_iter().zip(places(&root)).collect();
         if quiet {
             assert!(settle(&mut start()), "{}", tell("no rest"));
+            let live = local(&root)
+                .into_values()
+                .chain(server.on().files().into_values());
+            let live: HashSet<Vec<u8>> = live.flatten().collect();
+            let mut p = people.lock().unwrap_or_else(|e| e.into_inner());
+            (p.cut, p.was) = Default::default();
+            for (there, texts) in std::mem::take(&mut p.moved) {
+                // (there and back again is no move)
+                let side = &sides[there as usize];
+                // (and another file where it was is an edit of it)
+                let other = &sides[!there as usize].1;
+                let went = |t: &&Vec<u8>| {
+                    let from = side.0.get(*t);
+                    from != side.1.get(*t) && !other.values().any(|p| Some(p) == from)
+                };
+                for t in texts.keys().filter(|t| !p.old.contains(*t)).filter(went) {
+                    let text = String::from_utf8_lossy(t);
+                    let why = format!("moved (online: {there}), and deleted {text:?}");
+                    assert!(live.contains(t), "{}", tell(&why));
+                }
+            }
             continue;
         }
         trouble.store(

@@ -4,6 +4,7 @@
 use crate::local::{Hash, Stat};
 use crate::plan::{Can, Side};
 use rusqlite::{Connection, OptionalExtension, params};
+use std::collections::HashMap;
 use std::ffi::OsString;
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::path::Path;
@@ -253,7 +254,37 @@ impl Store {
 
     pub fn clear(&self) -> Got<()> {
         self.db
-            .execute_batch("BEGIN; DELETE FROM items; DELETE FROM about; COMMIT;")
+            .execute_batch("BEGIN; DELETE FROM items; DELETE FROM about WHERE name < 'odd:' OR name >= 'odd;'; COMMIT;")
+    }
+
+    /// Something gets a name for a moment: kept in case that this program is interrupted.
+    pub fn set_odd(&self, odd: &str, name: &str) -> Got<()> {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+        let now = now.map_or(0, |d| d.as_secs());
+        self.set_about(&format!("odd:{odd}"), &format!("{now} {name}"))
+    }
+
+    /// Those names, and the right ones. (After a month nobody wants to know any more.)
+    pub fn odd(&self) -> Got<HashMap<String, String>> {
+        let mut q = self.db.prepare_cached(
+            "SELECT name, value FROM about WHERE name >= 'odd:' AND name < 'odd;'",
+        )?;
+        let all = q.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+        let all: Vec<(String, String)> = all.collect::<Got<_>>()?;
+        drop(q);
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+        let now = now.map_or(0, |d| d.as_secs());
+        let mut out = HashMap::new();
+        for (odd, v) in all {
+            let (when, name) = v.split_once(' ').unwrap_or(("0", &v));
+            if when.parse::<u64>().unwrap_or(0) + 30 * 86_400 < now {
+                self.db
+                    .execute("DELETE FROM about WHERE name = ?1", [&odd])?;
+            } else {
+                out.insert(odd[4..].to_string(), name.to_string());
+            }
+        }
+        Ok(out)
     }
 
     pub fn about(&self, name: &str) -> Got<String> {

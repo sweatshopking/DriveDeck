@@ -2622,6 +2622,10 @@ pub enum BlockReason {
     Away,
     /// Left out by the settings by now, as it has grown too big
     LeftOut,
+    /// Deleted online, and a program here has it open
+    Open,
+    /// Written to all the time
+    Writing,
 }
 
 /// "Left alone (why): path"
@@ -2641,6 +2645,8 @@ fn left_alone(msg: &str) -> Option<LogEvent> {
             "link" => BlockReason::Link,
             "away" => BlockReason::Away,
             "left-out" => BlockReason::LeftOut,
+            "open" => BlockReason::Open,
+            "writing" => BlockReason::Writing,
             _ => BlockReason::NotNow,
         },
     })
@@ -2714,6 +2720,8 @@ impl BlockReason {
             BlockReason::Link => "Doesn't sync: it's a link to somewhere else now",
             BlockReason::Away => "Doesn't sync: its drive isn't connected",
             BlockReason::LeftOut => "Doesn't sync: your settings leave it out",
+            BlockReason::Open => "Not deleted here yet: a program has it open",
+            BlockReason::Writing => "Didn't upload: it's being written to all the time",
         }
     }
 
@@ -2796,6 +2804,14 @@ pub fn blocked_text(list: &[Blocked]) -> String {
             ),
             BlockReason::Away => crate::tr!(
                 "“{}” is on a drive that isn't connected. Nothing in it is changed online until it's back.",
+                name
+            ),
+            BlockReason::Open => crate::tr!(
+                "“{}” was deleted online, but a program on this PC has it open. It stays here until that's closed.",
+                name
+            ),
+            BlockReason::Writing => crate::tr!(
+                "“{}” is being written to all the time, so it's sent once that stops.",
                 name
             ),
             BlockReason::LeftOut => crate::tr!(
