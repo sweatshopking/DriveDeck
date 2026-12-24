@@ -14,7 +14,6 @@ use std::time::Duration;
 use quick_xml::events::Event;
 use serde_json::{Value, json};
 use ureq::http::{Method, Request, Response};
-use ureq::unversioned::resolver::DefaultResolver;
 use ureq::unversioned::transport::{ConnectProxyConnector, Connector, TcpConnector};
 
 use crate::cloud::{No, Silence};
@@ -43,6 +42,8 @@ pub struct Account {
     pub name: String,
     /// The certificate that was said yes to (its fingerprint), when no authority vouches for it.
     pub certificate: Option<String>,
+    /// It's only on Tailscale, and reached with a connection of the apps' own (see `tailnet`).
+    pub tailscale: bool,
     password: String,
 }
 
@@ -110,7 +111,7 @@ impl Account {
             _ => {}
         }
         let all = json!({"server": self.server, "login": self.login, "user": self.user, "name": self.name,
-            "certificate": self.certificate, "password": self.password});
+            "certificate": self.certificate, "tailscale": self.tailscale, "password": self.password});
         crate::core::atomic_write(&file, all.to_string().as_bytes())?;
         Ok(())
     }
@@ -124,6 +125,7 @@ impl Account {
             user: text("user")?,
             name: text("name").unwrap_or_default(),
             certificate: text("certificate"),
+            tailscale: v["tailscale"].as_bool() == Some(true),
             password: text("password")?,
         };
         a.meet();
@@ -134,6 +136,9 @@ impl Account {
     fn meet(&self) {
         if let Some(c) = &self.certificate {
             crate::trust::trust(self.host(), c);
+        }
+        if self.tailscale {
+            crate::tailnet::through(self.host(), true);
         }
     }
 
@@ -419,7 +424,8 @@ fn agent() -> &'static ureq::Agent {
             .max_idle_connections_per_host(8)
             .build();
         let connector =
-            ().chain(ConnectProxyConnector::default())
+            ().chain(crate::tailnet::Way)
+                .chain(ConnectProxyConnector::default())
                 .chain(TcpConnector::default())
                 .chain(crate::trust::Secure)
                 .chain(Silence(Duration::from_secs(if cfg!(test) {
@@ -427,7 +433,7 @@ fn agent() -> &'static ureq::Agent {
                 } else {
                     60
                 })));
-        ureq::Agent::with_parts(config, connector, DefaultResolver::default())
+        ureq::Agent::with_parts(config, connector, crate::tailnet::Names::default())
     })
 }
 
@@ -508,7 +514,17 @@ fn method(name: &str) -> Method {
 
 fn send(ask: ureq::http::request::Builder, body: &[u8]) -> Got<Response<ureq::Body>> {
     let ask = ask.body(body).map_err(|_| strange())?;
-    checked(agent().run(ask).map_err(|_| unreachable())?)
+    checked(
+        agent()
+            .run(ask)
+            .map_err(|e| match crate::tailnet::why(&e) {
+                Some(why) => No {
+                    words: why.words(),
+                    ..unreachable()
+                },
+                None => unreachable(),
+            })?,
+    )
 }
 
 fn checked(resp: Response<ureq::Body>) -> Got<Response<ureq::Body>> {
@@ -551,7 +567,8 @@ pub struct Server {
 impl Server {
     /// Whoever is on the same network could read all that goes there, the sign-in too.
     pub fn open_to_all(&self) -> bool {
-        self.at.starts_with("http://")
+        // (what goes through Tailscale is private whatever the server does)
+        self.at.starts_with("http://") && !crate::tailnet::goes_through(host_of(&self.at))
     }
 }
 
@@ -597,6 +614,11 @@ pub fn address(typed: &str) -> Option<String> {
         && !rest.contains(['@', ' ', '\\', '"', '<', '>'])
         && !rest.chars().any(char::is_control);
     fine.then(|| format!("{how}://{}{}", host.to_lowercase(), &rest[host.len()..]))
+}
+
+/// Whose address that is: "cloud.example.com".
+pub fn typed_host(typed: &str) -> Option<String> {
+    address(typed).map(|a| host_of(&a).to_string())
 }
 
 /// The server at an address as someone typed it. Many at home have no "https://", and few people know: when
@@ -775,6 +797,7 @@ impl SigningIn {
             user: String::new(),
             name: String::new(),
             certificate: self.server.certificate.clone(),
+            tailscale: crate::tailnet::goes_through(host_of(&self.server.at)),
             password: text(&v["appPassword"])?,
         };
         // (that password is only told once: a moment without a network doesn't lose it)
@@ -1914,6 +1937,7 @@ mod tests {
             user: user.into(),
             name: String::new(),
             certificate: None,
+            tailscale: false,
             password: String::new(),
         };
         let cfg = |target: &str| {

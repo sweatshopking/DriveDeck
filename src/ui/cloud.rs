@@ -3,7 +3,9 @@
 
 use super::*;
 use crate::core::{APP_ID, Nextcloud, nextcloud_account};
+use crate::webwindow;
 use drivedeck_core::nextcloud::{self, NoServer, Server};
+use drivedeck_core::tailnet::{self, Why};
 use std::sync::mpsc::{Receiver, Sender, channel};
 
 /// Someone is signing in.
@@ -37,7 +39,17 @@ impl Work {
     }
 
     fn show(&self, text: String, ask: bool, page: Option<String>) {
+        self.tell(text, ask.then(String::new), page);
+    }
+
+    /// `ask`: a question, with what the button for yes says ("" for "Connect anyway").
+    fn tell(&self, text: String, ask: Option<String>, page: Option<String>) {
         let mine = self.cancelled.clone();
+        // (a page that this browser can't open, a phone may)
+        let code = page
+            .as_deref()
+            .filter(|p| webwindow::through(p))
+            .and_then(squares);
         let _ = slint::invoke_from_event_loop(move || {
             with_ctx(|ctx| {
                 let mut c = ctx.borrow_mut();
@@ -51,8 +63,18 @@ impl Work {
                     return;
                 };
                 ui.set_si_text(ss(text));
-                ui.set_si_ask(ask);
+                ui.set_si_ask(ask.is_some());
+                ui.set_si_ask_label(ss(ask.unwrap_or_default()));
                 ui.set_si_has_url(page.is_some());
+                ui.set_si_has_code(code.is_some());
+                if let Some((n, dots)) = code {
+                    let mut b = slint::SharedPixelBuffer::<slint::Rgb8Pixel>::new(n, n);
+                    for (p, dark) in b.make_mut_slice().iter_mut().zip(dots) {
+                        let v = if dark { 0 } else { 255 };
+                        *p = slint::Rgb8Pixel::new(v, v, v);
+                    }
+                    ui.set_si_code(slint::Image::from_rgb8(b));
+                }
                 a.page = page;
             })
         });
@@ -60,7 +82,11 @@ impl Work {
 
     /// Whether they want to, however long they think.
     fn ask(&self, text: String) -> bool {
-        self.show(text, true, None);
+        self.ask_to(text, String::new())
+    }
+
+    fn ask_to(&self, text: String, yes: String) -> bool {
+        self.tell(text, Some(yes), None);
         while !self.over() {
             match self.go_on.recv_timeout(Duration::from_millis(200)) {
                 Ok(()) => return true,
@@ -69,6 +95,84 @@ impl Work {
             }
         }
         false
+    }
+
+    /// The server that was typed: as this computer reaches it, or over a Tailscale connection of our own.
+    fn find(&self, typed: &str) -> Result<Option<Server>, String> {
+        let Some(host) = nextcloud::typed_host(typed) else {
+            return self.server(nextcloud::look_for(typed));
+        };
+        let mut why = String::new();
+        if !tailnet::surely(&host) {
+            match nextcloud::look_for(typed) {
+                Err(NoServer::Words(w)) => why = w + "\n\n",
+                found => return self.server(found),
+            }
+        }
+        if !self.over_tailscale(&host, &why)? {
+            return Ok(None);
+        }
+        self.show(crate::tr!("Looking for the server…"), false, None);
+        self.server(nextcloud::look_for(typed))
+    }
+
+    /// Goes to that server over Tailscale from now on, signed in there first if need be. False: they'd
+    /// rather not. `why`: what went wrong without it.
+    fn over_tailscale(&self, host: &str, why: &str) -> Result<bool, String> {
+        let there = tailnet::known() && tailnet::status().is_ok_and(|s| s.why.is_none());
+        let yes = (there && why.is_empty())
+            || self.ask_to(
+                format!(
+                    "{why}{}",
+                    crate::tr!(
+                        "Is this server on your Tailscale? DriveDeck can reach it with a connection of its own. Your computer doesn't join, and nothing else on it changes."
+                    )
+                ),
+                crate::tr!("Use Tailscale"),
+            );
+        if !yes || !(there || self.sign_in_to_tailscale()?) {
+            return Ok(false);
+        }
+        tailnet::through(host, true);
+        Ok(true)
+    }
+
+    /// Signs in to Tailscale, on its own page in the browser. False: it was cancelled.
+    fn sign_in_to_tailscale(&self) -> Result<bool, String> {
+        self.show(crate::tr!("Connecting to Tailscale…"), false, None);
+        let mut s = tailnet::sign_in().map_err(Why::words)?;
+        if let Some(page) = &s.page {
+            core::run_detached("xdg-open", &[page]);
+        }
+        let since = Instant::now();
+        let mut told = None;
+        while let Some(why) = s.why {
+            let now = (why, s.page.clone());
+            if told.as_ref() != Some(&now) {
+                let text = match why {
+                    Why::SignIn => crate::tr!(
+                        "Opening Tailscale's sign-in page in your browser…\n\nSign in as you always do and connect the device. This window goes on by itself when you're done."
+                    ),
+                    why => why.words(),
+                };
+                self.show(text, false, s.page.clone());
+                told = Some(now);
+            }
+            for _ in 0..5 {
+                std::thread::sleep(Duration::from_millis(200));
+                if self.over() {
+                    return Ok(false);
+                }
+            }
+            if since.elapsed() > PATIENCE {
+                return Err(crate::tr!(
+                    "Nobody signed in to Tailscale for 20 minutes. Try again."
+                ));
+            }
+            // (a moment without a network is no reason to give up)
+            s = tailnet::status().unwrap_or(s);
+        }
+        Ok(true)
     }
 
     /// The server at that address, with what has to be said about it said.
@@ -121,12 +225,22 @@ impl Work {
         if self.over() {
             return Ok(None);
         }
-        core::run_detached("xdg-open", &[&on.page]);
-        self.show(
-            crate::tr!("Opening your server's sign-in page in your browser…\n\nLog in and grant access. This window updates by itself when you're done."),
-            false,
-            Some(on.page.clone()),
-        );
+        let apart = webwindow::through(&on.page);
+        let text = match (apart, apart && webwindow::possible()) {
+            (true, false) => crate::tr!(
+                "Your browser can't open this server's sign-in page here, as only DriveDeck is on your Tailscale. Open it on another device that is, log in there, and grant access."
+            ),
+            (true, true) => crate::tr!(
+                "Opening your server's sign-in page in a browser window of its own…\n\nLog in and grant access. This window updates by itself when you're done."
+            ),
+            _ => crate::tr!(
+                "Opening your server's sign-in page in your browser…\n\nLog in and grant access. This window updates by itself when you're done."
+            ),
+        };
+        if !apart || webwindow::possible() {
+            webwindow::open(&on.page);
+        }
+        self.show(text, false, Some(on.page.clone()));
         let since = Instant::now();
         let mut trouble = None;
         while since.elapsed() < PATIENCE {
@@ -155,6 +269,14 @@ impl Work {
     }
 }
 
+/// An address as a code for a phone's camera: how many dots wide, and which are dark.
+fn squares(url: &str) -> Option<(u32, Vec<bool>)> {
+    let code = qrcodegen::QrCode::encode_text(url, qrcodegen::QrCodeEcc::Low).ok()?;
+    let n = code.size();
+    let dots = (0..n * n).map(|i| code.get_module(i % n, i / n)).collect();
+    Some((n as u32, dots))
+}
+
 /// Opens the window and does `work` beside it. `done` gets the account, on the window's thread.
 fn start(
     ctx: &Shared,
@@ -178,6 +300,7 @@ fn start(
     ui.set_si_title(ss(crate::tr!("Sign in to Nextcloud")));
     ui.set_si_text(ss(crate::tr!("Looking for the server…")));
     ui.set_si_ask(false);
+    ui.set_si_has_code(false);
     ui.set_si_need_paste(false);
     ui.set_si_has_url(false);
     ui.set_si_done(false);
@@ -287,9 +410,20 @@ pub(super) fn add(ctx: &Shared) {
     }
     start(
         ctx,
-        move |w| match w.server(nextcloud::look_for(&typed))? {
-            Some(s) => w.sign_in(&s),
-            None => Ok(None),
+        move |w| {
+            let r = match w.find(&typed) {
+                Ok(Some(s)) => w.sign_in(&s),
+                Ok(None) => Ok(None),
+                Err(e) => Err(e),
+            };
+            if !matches!(r, Ok(Some(_))) {
+                // (tried again, it's asked for as it was)
+                if let Some(h) = nextcloud::typed_host(&typed) {
+                    tailnet::through(&h, false);
+                }
+                nextcloud::accounts();
+            }
+            r
         },
         move |ctx, a| {
             if a.folder().join("config").exists() {
@@ -318,6 +452,7 @@ fn set_up(ctx: &Shared, a: &Nextcloud, name: &str, folder: &Path) -> Result<Acco
     let mut cfg = ClientConfig::load(&confdir);
     cfg.set("sync_dir", Some(&folder.to_string_lossy()));
     cfg.set(SERVER, Some(&a.server));
+    cfg.set(TAILSCALE, a.tailscale.then_some("true"));
     cfg.save().map_err(|e| e.to_string())?;
     a.used_by(APP_ID, true);
     add_show(ctx, &confdir, name, Some("nextcloud"))
@@ -325,6 +460,8 @@ fn set_up(ctx: &Shared, a: &Nextcloud, name: &str, folder: &Path) -> Result<Acco
 
 /// Where its server is, in an account's own settings: the sign-in that says so goes when it's signed out.
 const SERVER: &str = "server";
+/// Whether it's reached over a Tailscale connection of our own.
+const TAILSCALE: &str = "tailscale";
 
 /// Signs in once more to an account whose sign-in is gone or isn't accepted any more.
 pub(super) fn again(ctx: &Shared, acc: &AccountInfo) {
@@ -337,11 +474,21 @@ pub(super) fn again(ctx: &Shared, acc: &AccountInfo) {
         return;
     };
     let was = nextcloud_account(&confdir).and_then(|a| a.certificate);
+    let tailscale = ClientConfig::load(&confdir).get_bool(TAILSCALE);
     start(
         ctx,
-        move |w| match w.server(nextcloud::look_up(&at, was.as_deref()))? {
-            Some(s) => w.sign_in(&s),
-            None => Ok(None),
+        move |w| {
+            if tailscale && let Some(h) = nextcloud::typed_host(&at) {
+                tailnet::through(&h, true);
+                let there = tailnet::status().is_ok_and(|s| s.why.is_none());
+                if !(there || tailnet::by_itself(&at) || w.sign_in_to_tailscale()?) {
+                    return Ok(None);
+                }
+            }
+            match w.server(nextcloud::look_up(&at, was.as_deref()))? {
+                Some(s) => w.sign_in(&s),
+                None => Ok(None),
+            }
         },
         move |_, a| {
             if a.folder() != confdir {
@@ -361,4 +508,109 @@ pub(super) fn again(ctx: &Shared, acc: &AccountInfo) {
             ))
         },
     );
+}
+
+// ---- our own way to a server that's only on Tailscale ----
+
+/// What the settings say about it, for the account that's open: which of the states in app.slint, a line, and a
+/// smaller one.
+fn how(a: &Nextcloud) -> (i32, String, String) {
+    if tailnet::by_itself(&a.server) {
+        return (
+            4,
+            crate::tr!("Uses the Tailscale that's already on this computer."),
+            String::new(),
+        );
+    }
+    let s = match tailnet::status() {
+        Ok(s) => s,
+        Err(why) => return (3, why.words(), String::new()),
+    };
+    match s.why {
+        None => {
+            let device = s.device.split('.').next().unwrap_or_default();
+            let mut detail = crate::tr!(
+                "This is \"{}\" in the Tailscale of {}. Only DriveDeck uses it. The rest of your computer doesn't.",
+                device,
+                s.person
+            );
+            if let Ok(end) = chrono::DateTime::parse_from_rfc3339(&s.expires)
+                && (end.with_timezone(&chrono::Local) - chrono::Local::now()).num_days() < 14
+            {
+                let day = end.with_timezone(&chrono::Local).format("%Y-%m-%d");
+                detail = format!(
+                    "{detail} {}",
+                    crate::tr!("Tailscale asks you to sign in again on {}.", day)
+                );
+            }
+            (
+                1,
+                crate::tr!("Connected to your server over Tailscale."),
+                detail,
+            )
+        }
+        Some(Why::SignIn) => (
+            2,
+            crate::tr!("Sign in to Tailscale again to reach your server."),
+            crate::tr!("Your files are safe. Syncing goes on by itself once you're signed in."),
+        ),
+        Some(why) => (3, why.words(), String::new()),
+    }
+}
+
+/// Shows how it is, for the account that's open. Asked every few seconds.
+pub(super) fn tailscale(ctx: &Shared) {
+    let current = ctx.borrow().current_account();
+    let a = current
+        .filter(|a| a.is_nextcloud())
+        .and_then(|a| nextcloud_account(&a.confdir))
+        .filter(|a| a.tailscale);
+    let Some(a) = a else {
+        return ctx.borrow().ui().set_t_state(0);
+    };
+    // (one question at a time)
+    static ASKING: AtomicBool = AtomicBool::new(false);
+    if ASKING.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let folder = a.folder();
+    bg(
+        move || {
+            let r = how(&a);
+            ASKING.store(false, Ordering::Release);
+            r
+        },
+        move |ctx, (state, text, detail)| {
+            let c = ctx.borrow();
+            if c.current_account().is_none_or(|a| a.confdir != folder) {
+                return;
+            }
+            let ui = c.ui();
+            ui.set_t_state(state);
+            ui.set_t_text(ss(text));
+            ui.set_t_detail(ss(detail));
+        },
+    );
+}
+
+pub(super) fn tailscale_sign_in(ctx: &Shared) {
+    start(
+        ctx,
+        |w| w.sign_in_to_tailscale().map(|_| None),
+        |_, _| Ok(String::new()),
+    );
+    ctx.borrow()
+        .ui()
+        .set_si_title(ss(crate::tr!("Sign in to Tailscale")));
+}
+
+pub(super) fn tailscale_sign_out(ctx: &Shared) {
+    ctx.borrow().ui().set_t_busy(true);
+    bg(tailnet::sign_out, |ctx, r| {
+        ctx.borrow().ui().set_t_busy(false);
+        if let Err(why) = r {
+            ctx.borrow().ui().set_t_text(ss(why.words()));
+        }
+        tailscale(ctx);
+    });
 }

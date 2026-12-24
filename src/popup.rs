@@ -794,7 +794,7 @@ fn view_online(info: AccountInfo, page: crate::graph::WebPage) {
     keep_pending(std::thread::spawn(move || {
         let url = crate::service::Online::of(&info).and_then(|o| o.page(page));
         match url {
-            Ok(u) => core::run_detached("xdg-open", &[&u]),
+            Ok(u) => crate::webwindow::open(&u),
             Err(e) => {
                 crate::share::notify(&info.words(crate::tr!("Couldn't open OneDrive online")), &e)
             }

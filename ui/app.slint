@@ -817,6 +817,62 @@ component News inherits Card {
     }
 }
 
+// How DriveDeck's own Tailscale connection is, for an account whose server is only there.
+component TailscaleCard inherits Card {
+    in property <int> state;
+    in property <string> text;
+    in property <string> detail;
+    in property <bool> busy;
+    callback sign-in();
+    callback sign-out();
+    VerticalLayout {
+        padding: 14px;
+        spacing: 8px;
+        Heading {
+            text: "Tailscale";
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            ToneDot {
+                tone: root.state == 1 || root.state == 4 ? 0 : root.state == 2 ? 2 : 3;
+                width: 8px;
+                height: 8px;
+                y: (parent.height - self.height) / 2;
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 2px;
+                Text {
+                    text: root.text;
+                    wrap: word-wrap;
+                }
+                if root.detail != "": Hint {
+                    text: root.detail;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                if root.state == 2: Button {
+                    text: @tr("Sign in to Tailscale");
+                    primary: true;
+                    enabled: !root.busy;
+                    clicked => {
+                        root.sign-in();
+                    }
+                }
+                if root.state == 1: Button {
+                    text: @tr("Sign out of Tailscale");
+                    enabled: !root.busy;
+                    clicked => {
+                        root.sign-out();
+                    }
+                }
+            }
+        }
+    }
+}
+
 export component AppWindow inherits Window {
     title: @tr("DriveDeck for OneDrive");
     icon: @image-url("../assets/drivedeck.svg");
@@ -901,11 +957,25 @@ export component AppWindow inherits Window {
     callback big-delete-online();
     callback big-delete-restore();
 
+    // ---------------- our own way to a server that's only on Tailscale
+    // 0: this account has none; 1: connected; 2: someone has to sign in; 3: not now; 4: the computer's own is used
+    in property <int> t-state;
+    in property <string> t-text;
+    in property <string> t-detail;
+    in property <bool> t-busy;
+    callback t-sign-in();
+    callback t-sign-out();
+
     // ---------------- sign-in dialog
     in property <bool> si-visible;
     in property <string> si-title;
     // a question before it goes on (an address that isn't private, a certificate nobody vouches for)
     in property <bool> si-ask;
+    // what its button says, when it isn't "Connect anyway"
+    in property <string> si-ask-label;
+    // the page as a picture, for a phone
+    in property <image> si-code;
+    in property <bool> si-has-code;
     callback si-go-on();
     in property <string> si-text;
     in property <bool> si-need-paste;
@@ -1465,6 +1535,15 @@ export component AppWindow inherits Window {
                                 spacing: 12px;
                                 alignment: start;
 
+                                if root.t-state == 2: TailscaleCard {
+                                    state: root.t-state;
+                                    text: root.t-text;
+                                    detail: root.t-detail;
+                                    busy: root.t-busy;
+                                    sign-in => {
+                                        root.t-sign-in();
+                                    }
+                                }
                                 if !root.s-signed-in: Card {
                                     VerticalLayout {
                                         padding: 14px;
@@ -2107,6 +2186,18 @@ export component AppWindow inherits Window {
                                 spacing: 12px;
                                 alignment: start;
 
+                                if root.t-state != 0: TailscaleCard {
+                                    state: root.t-state;
+                                    text: root.t-text;
+                                    detail: root.t-detail;
+                                    busy: root.t-busy;
+                                    sign-in => {
+                                        root.t-sign-in();
+                                    }
+                                    sign-out => {
+                                        root.t-sign-out();
+                                    }
+                                }
                                 Card {
                                     VerticalLayout {
                                         padding: 14px;
@@ -3447,6 +3538,37 @@ export component AppWindow inherits Window {
                     text: root.si-text;
                     wrap: word-wrap;
                 }
+                if root.si-has-code && !root.si-done: HorizontalLayout {
+                    spacing: 16px;
+                    padding-top: 4px;
+                    padding-bottom: 4px;
+                    Rectangle {
+                        // (dark on white in a dark window too: that's what cameras look for)
+                        background: white;
+                        border-radius: 10px;
+                        width: code.width + 32px;
+                        height: code.height + 32px;
+                        code := Image {
+                            source: root.si-code;
+                            // (whole pixels for each dot, or a camera can't read it)
+                            width: self.source.width * 4px;
+                            height: self.source.height * 4px;
+                            image-rendering: pixelated;
+                            accessible-role: image;
+                            accessible-label: @tr("The sign-in page as a code for your phone's camera");
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 4px;
+                        Heading {
+                            text: @tr("Or use your phone");
+                        }
+                        Hint {
+                            text: @tr("Scan this with a phone that's on your Tailscale, and log in there. This window notices when you're done.");
+                        }
+                    }
+                }
                 if root.si-need-paste: LineEdit {
                     accessible-label: @tr("Address from the blank sign-in page");
                     text <=> root.si-paste;
@@ -3471,7 +3593,8 @@ export component AppWindow inherits Window {
                         }
                     }
                     if root.si-ask: Button {
-                        text: @tr("Connect anyway");
+                        text: root.si-ask-label != "" ? root.si-ask-label : @tr("Connect anyway");
+                        primary: root.si-ask-label != "";
                         clicked => {
                             root.si-go-on();
                         }

@@ -403,7 +403,7 @@ fn get_str(ui: &AppWindow, k: &str) -> Option<String> {
         };
     }
     let r = s!(
-        "s_status" => get_s_status, "s_msg" => get_s_msg, "s_error" => get_s_error, "s_quota" => get_s_quota,
+        "s_status" => get_s_status, "t_text" => get_t_text, "s_msg" => get_s_msg, "s_error" => get_s_error, "s_quota" => get_s_quota,
         "s_kind" => get_s_kind, "s_owner" => get_s_owner, "s_last" => get_s_last, "s_folder" => get_s_folder, "s_name" => get_s_name,
         "si_text" => get_si_text, "f_msg" => get_f_msg, "f_local" => get_f_local, "o_msg" => get_o_msg, "p_text" => get_p_text, "p_warn" => get_p_warn,
         "p_live" => get_p_live, "p_title" => get_p_title, "add_msg" => get_add_msg, "app_client" => get_app_client, "app_msg" => get_app_msg, "app_glass_note" => get_app_glass_note,

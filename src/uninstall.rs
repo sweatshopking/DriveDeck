@@ -240,10 +240,20 @@ pub fn remove_user_files(keep_setup: bool) -> Vec<String> {
         }
     }
 
+    // our own device in the person's Tailscale (a network that's away now only means that it stays on their list)
+    if drivedeck_core::tailnet::known()
+        && drivedeck_core::nextcloud::accounts()
+            .iter()
+            .all(|a| !a.tailscale)
+    {
+        let _ = drivedeck_core::tailnet::sign_out();
+    }
+
     // the app's own bits
     let data = core::data_home();
     for f in [
         core::app_dir(),
+        crate::webwindow::profile(),
         core::config_home()
             .join("autostart")
             .join(format!("{}.desktop", core::APP_ID)),

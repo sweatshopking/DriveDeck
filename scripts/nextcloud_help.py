@@ -1,7 +1,27 @@
 """What the scripts that try the sync program against throwaway Nextclouds share."""
-import base64, http.client, json, os, random, subprocess, time, unicodedata
+import base64, http.client, json, os, random, socket, subprocess, time, unicodedata
 import xml.etree.ElementTree as E
 from urllib.parse import quote, unquote, urlparse
+
+
+# A server that's only on a made-up Tailscale: the socket file of a tailnet/ program that's signed in there.
+TAILNET = os.environ.get("NEXTCLOUD_TAILNET")
+
+
+class Through(http.client.HTTPConnection):
+    """A connection made by that program, when there is one."""
+
+    def connect(self):
+        if not TAILNET:
+            return super().connect()
+        self.sock = socket.socket(socket.AF_UNIX)
+        self.sock.settimeout(self.timeout)
+        self.sock.connect(TAILNET)
+        self.sock.sendall(f"CONNECT {self.host} {self.port}\n".encode())
+        said = b""
+        while not said.endswith(b"\n") and (c := self.sock.recv(1)):
+            said += c
+        assert said == b"OK\n", said
 
 
 class Server:
@@ -11,7 +31,7 @@ class Server:
 
     def ask(self, how, path, body=None, **head):
         u = urlparse(self.base)
-        c = http.client.HTTPConnection(u.netloc, timeout=60)
+        c = Through(u.netloc, timeout=60)
         head = {k.replace("_", "-"): v for k, v in head.items()} | {"Authorization": self.key}
         c.request(how, f"{u.path}/remote.php/dav/files/{self.user}/{quote(path)}", body, head)
         r = c.getresponse()
@@ -49,7 +69,7 @@ class Computer:
         self.conf.mkdir(parents=True)
         self.files.mkdir(exist_ok=True)
         (self.conf / "account.json").write_text(json.dumps({"server": server.base, "login": server.user, "user": server.user,
-            "name": "Anna", "certificate": None, "password": server.word}))
+            "name": "Anna", "certificate": None, "tailscale": bool(TAILNET), "password": server.word}))
         self.set(scope, **config)
         self.out = self.conf / "log"
         self.log = open(self.out, "ab")
