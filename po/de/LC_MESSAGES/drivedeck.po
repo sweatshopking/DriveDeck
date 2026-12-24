@@ -3769,3 +3769,6 @@ msgstr "Beim Ausschalten ändert sich sonst nichts. Mit brew services start läs
 
 msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
 msgstr "Beim Ausschalten wird nach deinem Passwort gefragt, sonst ändert sich nichts. Mit systemctl lässt es sich wieder einschalten, der Dienst von Homebrew mit brew services start."
+
+msgid "Interface size"
+msgstr "Größe der Oberfläche"

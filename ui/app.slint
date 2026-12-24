@@ -1062,6 +1062,9 @@ export component AppWindow inherits Window {
     in-out property <int> app-glass;
     in property <string> app-glass-note;
     callback app-glass-changed();
+    in property <[string]> app-sizes;
+    in-out property <int> app-size;
+    callback app-size-changed(int);
     callback app-autostart-toggled();
     in-out property <bool> app-stop-on-quit;
     callback app-stop-on-quit-toggled();
@@ -3204,6 +3207,25 @@ export component AppWindow inherits Window {
                             }
                             Hint {
                                 text: @tr("Colours, light or dark mode, text size and animations follow your desktop's settings.");
+                            }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                Text {
+                                    text: @tr("Interface size");
+                                    vertical-alignment: center;
+                                    width: 170px;
+                                }
+                                ComboBox {
+                                    accessible-label: @tr("Interface size");
+                                    model: root.app-sizes;
+                                    current-index <=> root.app-size;
+                                    selected => {
+                                        root.app-size-changed(self.current-index);
+                                    }
+                                }
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                }
                             }
                             HorizontalLayout {
                                 spacing: 8px;

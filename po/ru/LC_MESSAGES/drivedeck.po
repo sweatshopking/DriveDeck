@@ -3777,3 +3777,6 @@ msgstr "При отключении больше ничего не измени�
 
 msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
 msgstr "При отключении потребуется ваш пароль, больше ничего не изменится. Включить обратно можно через systemctl, а службу Homebrew командой brew services start."
+
+msgid "Interface size"
+msgstr "Размер интерфейса"

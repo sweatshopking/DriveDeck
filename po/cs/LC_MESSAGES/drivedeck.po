@@ -3702,3 +3702,6 @@ msgstr "Vypnutí nic dalšího nezmění. Znovu zapnout to jde pomocí brew serv
 
 msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
 msgstr "Vypnutí si vyžádá vaše heslo a nic dalšího nezmění. Znovu zapnout to jde pomocí systemctl a službu Homebrew pomocí brew services start."
+
+msgid "Interface size"
+msgstr "Velikost rozhraní"

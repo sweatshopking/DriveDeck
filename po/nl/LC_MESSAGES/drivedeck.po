@@ -3765,3 +3765,6 @@ msgstr "Uitzetten verandert verder niets. Met brew services start zet je het wee
 
 msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
 msgstr "Uitzetten vraagt om je wachtwoord en verandert verder niets. Met systemctl zet je het weer aan, en die van Homebrew met brew services start."
+
+msgid "Interface size"
+msgstr "Grootte van de interface"

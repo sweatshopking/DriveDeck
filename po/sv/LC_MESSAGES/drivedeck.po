@@ -3690,3 +3690,6 @@ msgstr "Inget annat ändras när du stänger av det. Det går att slå på igen 
 
 msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
 msgstr "När du stänger av det behövs ditt lösenord, och inget annat ändras. Det går att slå på igen med systemctl, och Homebrews med brew services start."
+
+msgid "Interface size"
+msgstr "Gränssnittets storlek"

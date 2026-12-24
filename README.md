@@ -109,6 +109,9 @@ sync client, syncing issues should go to the original app, which is linked above
   window halfway.
 - **"Waiting for the network" ends sooner:** as soon as OneDrive answers again, not at the next full
   check.
+- **Bigger or smaller, just in DriveDeck.** *App settings > Appearance* has an *Interface size*, up to 300%,
+  for the window and the tray's panel. It changes right away, and *Automatic* follows your desktop as before
+  ([#10](https://github.com/sweatshopking/DriveDeck/issues/10)).
 - **Four more languages:** Polish, Czech, Ukrainian, and Swedish. That makes 15 besides English.
 - **Ready for DriveDeck Photos,** an optional companion app that shows, finds, and edits the photos and
   videos in your OneDrive. Once it's out, DriveDeck shows you once what it does and can install it for

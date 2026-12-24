@@ -3752,3 +3752,6 @@ msgstr "Kapatmak başka hiçbir şeyi değiştirmez. brew services start ile yen
 
 msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
 msgstr "Kapatmak parolanızı ister ve başka hiçbir şeyi değiştirmez. systemctl ile, Homebrew'unki de brew services start ile yeniden açılabilir."
+
+msgid "Interface size"
+msgstr "Arayüz boyutu"

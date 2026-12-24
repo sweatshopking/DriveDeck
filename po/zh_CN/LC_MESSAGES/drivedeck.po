@@ -3742,3 +3742,6 @@ msgstr "关闭不会更改其他内容。可以用 brew services start 重新开
 
 msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
 msgstr "关闭时需要输入你的密码，不会更改其他内容。可以用 systemctl 重新开启，Homebrew 的则用 brew services start。"
+
+msgid "Interface size"
+msgstr "界面大小"

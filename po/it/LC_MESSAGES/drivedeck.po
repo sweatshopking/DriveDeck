@@ -3765,3 +3765,6 @@ msgstr "Disattivandolo non cambia nient’altro. Si può riattivare con brew ser
 
 msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
 msgstr "Per disattivarlo serve la tua password e non cambia nient’altro. Si può riattivare con systemctl, e quello di Homebrew con brew services start."
+
+msgid "Interface size"
+msgstr "Dimensione dell’interfaccia"

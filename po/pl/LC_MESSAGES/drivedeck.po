@@ -3702,3 +3702,6 @@ msgstr "Wyłączenie nic więcej nie zmienia. Można to włączyć z powrotem po
 
 msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
 msgstr "Wyłączenie wymaga podania hasła i nic więcej nie zmienia. Można to włączyć z powrotem poleceniem systemctl, a usługę Homebrew poleceniem brew services start."
+
+msgid "Interface size"
+msgstr "Rozmiar interfejsu"

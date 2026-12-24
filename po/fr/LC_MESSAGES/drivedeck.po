@@ -3765,3 +3765,6 @@ msgstr "La désactivation ne change rien d’autre. On peut le réactiver avec b
 
 msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
 msgstr "La désactivation demande votre mot de passe et ne change rien d’autre. On peut le réactiver avec systemctl, et celui de Homebrew avec brew services start."
+
+msgid "Interface size"
+msgstr "Taille de l’interface"

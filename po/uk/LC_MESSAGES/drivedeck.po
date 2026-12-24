@@ -3702,3 +3702,6 @@ msgstr "Вимкнення більше нічого не змінює. Увім
 
 msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
 msgstr "Вимкнення потребує вашого пароля й більше нічого не змінює. Увімкнути знову можна через systemctl, а службу Homebrew командою brew services start."
+
+msgid "Interface size"
+msgstr "Розмір інтерфейсу"

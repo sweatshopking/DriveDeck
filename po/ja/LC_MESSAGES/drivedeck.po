@@ -3751,3 +3751,6 @@ msgstr "オフにしても、ほかには何も変わりません。brew service
 
 msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
 msgstr "オフにするときはパスワードが必要です。ほかには何も変わりません。systemctl で、Homebrew のものは brew services start で再びオンにできます。"
+
+msgid "Interface size"
+msgstr "インターフェースのサイズ"
