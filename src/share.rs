@@ -151,7 +151,7 @@ pub fn print_share_link(path: &Path, edit: bool) -> i32 {
 pub fn view_online(path: &Path) {
     let result = locate(path).and_then(|(acc, rel)| Online::of(&acc)?.item_page(&rel));
     match result {
-        Ok(url) => core::run_detached("xdg-open", &[&url]),
+        Ok(url) => crate::webwindow::open(&url),
         Err(e) => notify(&crate::tr!("Couldn't open it online"), &e),
     }
 }

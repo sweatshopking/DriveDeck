@@ -39,6 +39,7 @@ mod tray;
 mod ui;
 mod uninstall;
 mod update;
+mod webwindow;
 
 use std::os::unix::process::CommandExt;
 
@@ -98,6 +99,16 @@ fn main() {
             &args[1..],
             &core::program_file_replaced,
         )),
+        // the connection to a Tailscale of our own (crates/drivedeck-core/src/tailnet.rs starts it so from an AppImage)
+        Some("--tailnet") => {
+            let beside = std::env::current_exe().map(|e| e.with_file_name("drivedeck-tailnet"));
+            let e = beside.map(|b| drivedeck_core::tailnet::become_it(&b, &args[1..]));
+            eprintln!("drivedeck-tailnet: {}", e.unwrap_or_else(|e| e));
+            std::process::exit(1)
+        }
+        Some("--web-window") => {
+            std::process::exit(webwindow::run(args.get(1).map_or("", String::as_str)))
+        }
         Some("--tray") => {
             // A tray restarting itself after an update waits for the old one to finish leaving.
             let tries = if std::env::var_os(tray::RESTART_ENV).is_some() {

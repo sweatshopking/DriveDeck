@@ -656,6 +656,9 @@ fn refresh_tick(ctx: &Shared) {
     if refresh_due(visible, ctx.borrow().refreshing) {
         refresh(ctx);
     }
+    if visible {
+        cloud::tailscale(ctx);
+    }
 }
 
 fn refresh_due(visible: bool, refreshing: bool) -> bool {
@@ -8173,9 +8176,11 @@ pub fn run(account: Option<String>) {
     on!(on_r_confirm, |c| remove_confirm(c));
     on!(on_r_cancel, |c| c.borrow().ui().set_r_visible(false));
     on!(on_si_go_on, |c| cloud::go_on(c));
+    on!(on_t_sign_in, |c| cloud::tailscale_sign_in(c));
+    on!(on_t_sign_out, |c| cloud::tailscale_sign_out(c));
     on!(on_si_open_url, |c| {
         if let Some(u) = sign_in_page(c) {
-            core::run_detached("xdg-open", &[&u]);
+            crate::webwindow::open(&u);
         }
     });
     on!(on_si_copy_url, |c| {
@@ -8658,7 +8663,7 @@ pub fn run(account: Option<String>) {
         bg(
             move || online(&acc, cached)?.page(page),
             |c, r| match r {
-                Ok(u) => core::run_detached("xdg-open", &[&u]),
+                Ok(u) => crate::webwindow::open(&u),
                 Err(e) => c.borrow().ui().set_s_msg(ss(e)),
             },
         );

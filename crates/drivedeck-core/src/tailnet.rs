@@ -282,6 +282,23 @@ fn by_the_computers_own(host: &str, port: u16) -> Option<TcpStream> {
     })
 }
 
+/// Does the computer's own Tailscale bring us to that address, so that a browser gets there too?
+pub fn by_itself(url: &str) -> bool {
+    let Ok(uri) = url.parse::<ureq::http::Uri>() else {
+        return false;
+    };
+    let port = uri.port_u16().unwrap_or(match uri.scheme_str() {
+        Some("http") => 80,
+        _ => 443,
+    });
+    by_the_computers_own(host(&uri), port).is_some()
+}
+
+/// Is that an address that only exists in a Tailscale? (Others may be in one, too.)
+pub fn surely(host: &str) -> bool {
+    host.to_lowercase().ends_with(".ts.net") || host.parse().is_ok_and(in_tailscale)
+}
+
 // ---- our program ----
 
 /// Where its keys are. They're what makes it this person's device.
@@ -473,6 +490,12 @@ fn tell(what: &str) -> Result<Status, Why> {
 /// How it is now. Starts it if need be, so only for someone who uses it (`known`).
 pub fn status() -> Result<Status, Why> {
     tell("STATUS")
+}
+
+/// For `drivedeck --tailnet`: becomes the program that an AppImage has inside.
+pub fn become_it(program: &Path, args: &[String]) -> std::io::Error {
+    use std::os::unix::process::CommandExt;
+    Command::new(program).args(args).exec()
 }
 
 /// Has this computer been signed in before?

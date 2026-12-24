@@ -567,7 +567,8 @@ pub struct Server {
 impl Server {
     /// Whoever is on the same network could read all that goes there, the sign-in too.
     pub fn open_to_all(&self) -> bool {
-        self.at.starts_with("http://")
+        // (what goes through Tailscale is private whatever the server does)
+        self.at.starts_with("http://") && !crate::tailnet::goes_through(host_of(&self.at))
     }
 }
 
@@ -613,6 +614,11 @@ pub fn address(typed: &str) -> Option<String> {
         && !rest.contains(['@', ' ', '\\', '"', '<', '>'])
         && !rest.chars().any(char::is_control);
     fine.then(|| format!("{how}://{}{}", host.to_lowercase(), &rest[host.len()..]))
+}
+
+/// Whose address that is: "cloud.example.com".
+pub fn typed_host(typed: &str) -> Option<String> {
+    address(typed).map(|a| host_of(&a).to_string())
 }
 
 /// The server at an address as someone typed it. Many at home have no "https://", and few people know: when
