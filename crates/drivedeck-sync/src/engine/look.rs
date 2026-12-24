@@ -1,6 +1,7 @@
 //! Finds out what changed on each side since both were last the same.
 
 use super::*;
+use crate::gate::Is;
 use crate::local::{Found, What, is_changing};
 use crate::plan::Place;
 use crate::scope::PART;
@@ -52,9 +53,11 @@ impl Engine<'_> {
                     .collect();
                 let mut ids: Vec<Id> = some
                     .iter()
-                    .filter_map(|d| by_path.get(d).copied())
+                    // (one that isn't known, for having had nothing in it to sync, say, is found from the one it's in)
+                    .filter_map(|d| d.ancestors().find_map(|d| by_path.get(d).copied()))
                     .collect();
                 ids.sort_unstable();
+                ids.dedup();
                 todo.extend(ids.into_iter().map(|i| (i, false)));
             }
         }
@@ -80,12 +83,16 @@ impl Engine<'_> {
                 let (disk, stat) = &n.what;
                 let was = by_ino.get(&stat.ino).copied().filter(|i| {
                     let r = p.facts[*i].row.as_ref().expect("missing ones have a row");
+                    let at = p.disk_path(n.parent).join(disk);
                     self.disk.steady
                         && missing.contains(i)
                         && r.dir == n.dir
                         && match n.dir {
                             // (a new one is given the number of a deleted one right away)
-                            true => self.disk.still(&r.stat, &p.disk_path(n.parent).join(disk)),
+                            true => match self.disk.is(&r.stat, &at) {
+                                Is::Unsure => self.same_inside(p, &kids, *i, &at),
+                                is => is == Is::Same,
+                            },
                             false => r.stat.size == stat.size && r.stat.mtime == stat.mtime,
                         }
                 });
@@ -107,8 +114,17 @@ impl Engine<'_> {
                         Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {
                             return Err(No::Stopped);
                         }
-                        _ => {
-                            (p.unsure[0], p.again) = (true, true);
+                        // (it's this one, and nobody can say what's in it: online it stays as it is for now)
+                        r => {
+                            missing.remove(&id);
+                            p.f.nodes[id].here = Seen::Unknown;
+                            p.again = true;
+                            let path = rel.to_string_lossy().into_owned();
+                            if let Err(e) = r
+                                && !is_changing(&e)
+                            {
+                                self.blocked(&path, Block::Refused(e.to_string()));
+                            }
                             if let Some(d) = &mut self.dirty {
                                 d.insert(p.disk_path(n.parent));
                             }
@@ -192,13 +208,16 @@ impl Engine<'_> {
             let own = p.disk_path(id);
             if let (Some(at), Some(r)) = (mark.and_then(|m| self.stuck.get(&m)), &p.facts[id].row)
                 && *at != own
-                && disk.still(&r.stat, at)
+                && disk.is(&r.stat, at) != Is::Another
                 && (p.f.nodes[id].here == Seen::Gone
                     || !disk.stat(&own).is_ok_and(|s| Some(disk.mark(&s)) == mark))
             {
                 for x in Pass::below(&kids, id) {
-                    p.f.nodes[x].here = Seen::Unknown;
-                    p.stuck.push(x);
+                    // (one that was moved out of it is where it is)
+                    if matches!(p.f.nodes[x].here, Seen::Same | Seen::Gone) {
+                        p.f.nodes[x].here = Seen::Unknown;
+                        p.stuck.push(x);
+                    }
                 }
             }
         }
@@ -362,9 +381,14 @@ impl Engine<'_> {
                     continue;
                 }
                 if !dir && self.settling(&f.stat) {
-                    // (it may be one that's missing somewhere else)
-                    // (one with a number that nothing had can't be)
-                    p.unsure[0] |= !self.disk.steady || p.marks.contains(&f.stat.ino);
+                    // (it may be one that's missing somewhere else: that one waits for it)
+                    let at = rel.join(&f.name);
+                    let n = self.writing(&at, &full);
+                    match self.disk.steady {
+                        true => drop(self.stuck.insert(f.stat.ino, at)),
+                        // (which one, nobody can say: but not for ever)
+                        false => p.unsure[0] |= n <= 10,
+                    }
                     p.again = true;
                     if let Some(d) = &mut self.dirty {
                         d.insert(rel.clone());
@@ -375,6 +399,11 @@ impl Engine<'_> {
                         at = p.f.nodes[at].at(Side::Here).map_or(ROOT, |x| x.parent);
                     }
                     continue;
+                }
+                // (nothing waits for it any more)
+                let (mark, at) = (self.disk.mark(&f.stat), rel.join(&f.name));
+                if self.stuck.get(&mark) == Some(&at) {
+                    self.stuck.remove(&mark);
                 }
                 news.push(New {
                     parent: id,
@@ -397,8 +426,9 @@ impl Engine<'_> {
             if dir {
                 p.facts[kid].stat = Some(f.stat);
                 p.facts[kid].drive = drive.map(|d| d != f.dev);
-                let was = p.facts[kid].row.as_ref().map(|r| r.stat.ino);
-                p.f.nodes[kid].other = self.disk.steady && was != Some(f.stat.ino);
+                let was = p.facts[kid].row.as_ref().map(|r| r.stat);
+                let is = was.map(|w| self.disk.is(&w, &rel.join(&f.name)));
+                p.f.nodes[kid].other = self.disk.steady && is == Some(Is::Another);
                 if drive == Some(f.dev) && p.facts[kid].row.as_ref().is_some_and(|r| r.drive) {
                     // (what's there is only the empty place where the drive goes)
                     self.blocked(&full, Block::Away);
@@ -418,6 +448,7 @@ impl Engine<'_> {
                 continue;
             }
             if self.settling(&f.stat) {
+                self.writing(&rel.join(&f.name), &full);
                 p.f.nodes[kid].here = Seen::Unknown;
                 p.again = true;
                 continue;
@@ -448,7 +479,9 @@ impl Engine<'_> {
                 };
             } else if let Some(s) = p.facts[kid].stat {
                 // (not before: this pass may fail yet, and nothing else tells of it)
-                self.touched.remove(&rel.join(&f.name));
+                if self.touched.remove(&rel.join(&f.name)) {
+                    self.note_touched();
+                }
                 let r = Row { stat: s, ..r };
                 if !p.dry {
                     let _ = self.keep(p, &r);
@@ -500,7 +533,10 @@ impl Engine<'_> {
                     .saturating_sub(f.stat.ctime);
                 if age > most && !p.dry {
                     // (it may not be this person's to rename)
-                    any |= self.disk.leftover(&at, None).is_ok();
+                    if let Ok(copy) = self.disk.leftover(&at, None) {
+                        self.found_again(None, copy);
+                        any = true;
+                    }
                 }
                 continue;
             };
@@ -523,11 +559,42 @@ impl Engine<'_> {
                 self.disk.expect(at, name, None);
                 continue;
             }
-            self.disk
+            let copy = self
+                .disk
                 .leftover(&at, was.as_ref().map(|w| (w.0.as_path(), w.1)))?;
+            self.found_again(was.map(|w| w.0), copy);
             any = true;
         }
         Ok(any)
+    }
+
+    /// Something of a person's that a power cut had left hidden has a name again: that's told.
+    fn found_again(&self, was: Option<PathBuf>, copy: Option<PathBuf>) {
+        if let Some(c) = copy {
+            let was = was.unwrap_or_else(|| c.clone());
+            let text = |p: PathBuf| p.to_string_lossy().into_owned();
+            (self.say)(Event::KeptBoth(text(was), text(c)));
+        }
+    }
+
+    /// Whether anything that was in this folder is in the one at `at`.
+    fn same_inside(
+        &self,
+        p: &Pass,
+        kids: &HashMap<Id, HashMap<String, Id>>,
+        id: Id,
+        at: &Path,
+    ) -> bool {
+        kids.get(&id).into_iter().flatten().any(|(name, kid)| {
+            let Some(r) = &p.facts[*kid].row else {
+                return false;
+            };
+            let name = r.disk.clone().unwrap_or_else(|| name.into());
+            self.disk.stat(&at.join(name)).is_ok_and(|s| match r.dir {
+                true => s.ino == r.stat.ino,
+                false => s.like(&r.stat, true),
+            })
+        })
     }
 
     fn settling(&self, s: &Stat) -> bool {

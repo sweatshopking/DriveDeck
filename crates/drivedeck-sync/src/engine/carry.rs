@@ -127,6 +127,11 @@ impl Engine<'_> {
                 && !self.may_try(w.0, &w.1)
             {
                 p.again = true;
+                if let Step::Download(id) | Step::Compare(id) | Step::KeepBoth(id) = step
+                    && let Some(i) = wanted(p, *id)
+                {
+                    p.keep.insert(part_name(&i));
+                }
                 self.look_again(p, &now, id_of(step));
                 continue;
             }
@@ -145,7 +150,11 @@ impl Engine<'_> {
                         Side::There => now.there[*id].clone(),
                     };
                     let Some((parent, name)) = to else { continue };
-                    let name = aside(&name, p.f.nodes[*id].dir);
+                    let odd = aside(&name, p.f.nodes[*id].dir);
+                    // (should this be interrupted, the next pass has to know)
+                    let right = p.odd.get(&name).unwrap_or(&name).clone();
+                    self.store.set_odd(&odd, &right).map_err(broken)?;
+                    let name = odd;
                     self.move_it(p, &mut now, *side, *id, &Place { parent, name })
                 }
                 Step::Same(id) => {
@@ -193,8 +202,9 @@ impl Engine<'_> {
             let name = was.file_name().unwrap_or_default();
             // (its folder may have moved)
             let at = now.here(dir).map_or(was.clone(), |d| d.join(name));
-            if !wanted.contains(&at) {
-                let _ = self.disk.remove_part(&at);
+            let waits = |k: &String| self.disk.part(&at, k) == at;
+            if !wanted.contains(&at) && !p.keep.iter().any(waits) {
+                let _ = self.disk.drop_half(&at);
             }
         }
     }
@@ -297,6 +307,7 @@ impl Engine<'_> {
             No::Refused(_, w) | No::Busy(_, w) => Block::Refused(w),
             No::Local(ErrorKind::StorageFull | ErrorKind::QuotaExceeded, _) => Block::DiskFull,
             No::Local(ErrorKind::AlreadyExists, _) => Block::SameName,
+            No::Local(ErrorKind::ExecutableFileBusy, _) => Block::Open,
             No::Local(ErrorKind::InvalidFilename | ErrorKind::InvalidInput, _) => Block::BadName,
             No::Local(_, w) => Block::Refused(w),
             _ => return,
@@ -593,7 +604,9 @@ impl Engine<'_> {
                 let Some(up) = now.here(place.parent) else {
                     return Err(No::Changed);
                 };
-                p.facts[id].stat = Some(self.disk.make_dir(&up.join(&place.name))?);
+                let at = up.join(&place.name);
+                self.disk.can_be(&at)?;
+                p.facts[id].stat = Some(self.disk.make_dir(&at)?);
                 now.here[id] = Some((place.parent, place.name.clone().into()));
             }
             Side::There => {
@@ -1164,16 +1177,35 @@ impl Engine<'_> {
             for f in self.disk.list(&at)? {
                 match known.get(&at.join(&f.name)) {
                     Some(k) if (f.what == What::Dir) == p.f.nodes[*k].dir => todo.push(*k),
-                    None if self.is_part(&f.name) => self.disk.remove_part(&at.join(&f.name))?,
+                    None if self.is_part(&f.name) => self.disk.drop_half(&at.join(&f.name))?,
                     // (a replaced one that a program has open, or had)
-                    None if self.is_half(&f.name, ".open") => self.disk.trash(&at.join(&f.name))?,
+                    None if self.is_half(&f.name, ".open") => {
+                        self.disk.drop_open(&at.join(&f.name))?
+                    }
                     // (a leftover that never syncs, or something new: it stays, and so does the folder)
                     _ => clean = false,
                 }
             }
         }
         if clean {
-            match self.disk.trash(&rel) {
+            let gone = match p.f.nodes[top].dir {
+                true => {
+                    let known: HashMap<PathBuf, Option<Stat>> = known
+                        .iter()
+                        .filter_map(|(at, id)| {
+                            let stat = p.stat(*id).filter(|_| !p.f.nodes[*id].dir);
+                            Some((at.strip_prefix(&rel).ok()?.to_path_buf(), stat))
+                        })
+                        .collect();
+                    let fine = |at: &Path| self.all_known(at, &known);
+                    self.disk.delete_dir(&rel, &fine)
+                }
+                false => {
+                    let was = p.stat(top).ok_or(No::Changed)?;
+                    self.disk.delete_file(&rel, &was)
+                }
+            };
+            match gone {
                 Ok(()) => {
                     (self.say)(Event::Deleted(
                         Side::Here,
@@ -1196,8 +1228,8 @@ impl Engine<'_> {
                     d.insert(at.parent().map(Path::to_path_buf).unwrap_or_default());
                 }
             } else {
-                self.untouched(p, id, &self.disk.stat(&at)?)?;
-                self.disk.trash(&at)?;
+                let was = p.stat(id).ok_or(No::Changed)?;
+                self.disk.delete_file(&at, &was)?;
                 (self.say)(Event::Deleted(
                     Side::Here,
                     at.to_string_lossy().into_owned(),
@@ -1206,6 +1238,35 @@ impl Engine<'_> {
             self.forget_all(p, now, Side::Here, &[id])?;
         }
         Ok(())
+    }
+
+    /// Whether there's nothing in the folder at `top` but what was to be deleted, just as it was, and open in no program.
+    /// (None: a folder)
+    fn all_known(
+        &self,
+        top: &Path,
+        known: &HashMap<PathBuf, Option<Stat>>,
+    ) -> std::io::Result<bool> {
+        let mut todo = vec![PathBuf::new()];
+        while let Some(dir) = todo.pop() {
+            for e in std::fs::read_dir(top.join(&dir))? {
+                let e = e?;
+                let (rel, m) = (dir.join(e.file_name()), e.metadata()?);
+                match known.get(&rel) {
+                    Some(None) if m.is_dir() => todo.push(rel),
+                    Some(Some(was)) if m.is_file() => {
+                        if !was.like(&Stat::of(&m), self.disk.steady) {
+                            return Ok(false);
+                        }
+                        if crate::gate::in_use(&e.path()) == Some(true) {
+                            return Err(ErrorKind::ExecutableFileBusy.into());
+                        }
+                    }
+                    _ => return Ok(false),
+                }
+            }
+        }
+        Ok(true)
     }
 
     /// As `still`, and nobody did anything to it since. (Its change time is new after a rename, too: this is for before.)
@@ -1522,7 +1583,7 @@ impl Worker<'_> {
                         continue;
                     }
                     Err(e @ (No::Changed | No::NotFound | No::Denied(_))) => {
-                        let _ = std::fs::remove_file(&full);
+                        let _ = self.disk.drop_half(&part);
                         return Err(e);
                     }
                     r => r?,
@@ -1536,7 +1597,7 @@ impl Worker<'_> {
             if long == item.size && (item.hash.is_none_or(|h| h == hash) || tries >= 2) {
                 break hash;
             }
-            std::fs::remove_file(&full)?;
+            self.disk.drop_half(&part)?;
             tries += 1;
             if tries > 2 {
                 return Err(No::Offline("a download came out wrong".into()));
@@ -1548,7 +1609,7 @@ impl Worker<'_> {
         if is.is_some_and(|s| s.size == item.size) && (both || is != known) {
             let mine = self.disk.hash(rel, &|| self.stopped());
             if !matches!(&mine, Ok((h, _)) if *h != hash) {
-                let _ = std::fs::remove_file(&full);
+                let _ = self.disk.drop_half(&part);
                 return Ok(Done::Down(mine?.1, hash, None));
             }
         }

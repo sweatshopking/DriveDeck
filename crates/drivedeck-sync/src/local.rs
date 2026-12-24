@@ -1,6 +1,7 @@
 //! The synced folder on this computer. Nothing in here unlinks a file that someone may still want: what's replaced
 //! is looked at once it's out, and what's deleted goes to the desktop's trash.
 
+use crate::gate::Fate;
 use crate::scope::{COPY, PART};
 use drivedeck_core::core::rename_noreplace;
 use sha1::{Digest, Sha1};
@@ -75,6 +76,8 @@ pub struct Disk {
     pub steady: bool,
     /// What this account's half-finished files start with, after `PART`
     pub own: String,
+    /// What kind of drive that is
+    kind: u32,
     host: String,
     /// Replaced files that some program still has open
     open: Mutex<Vec<Open>>,
@@ -102,11 +105,17 @@ impl Disk {
     pub fn new(root: &Path) -> Self {
         Disk {
             root: root.to_path_buf(),
-            steady: steady(root),
+            steady: steady(kind(root)),
             own: String::new(),
+            kind: kind(root),
             host: host(),
             open: Mutex::default(),
         }
+    }
+
+    /// Another drive is there by now, of another kind: what was found out about it isn't so any more.
+    pub fn other_kind(&self) -> bool {
+        self.kind != kind(&self.root)
     }
 
     pub fn full(&self, rel: &Path) -> PathBuf {
@@ -172,25 +181,6 @@ impl Disk {
         match self.steady {
             true => s.ino,
             false => (s.mtime as u64).rotate_left(20) ^ s.size,
-        }
-    }
-
-    /// Whether that's what `r` was about, under another name. (A number is given out again as soon as its file is deleted.)
-    pub fn still(&self, r: &Stat, at: &Path) -> bool {
-        let Ok(m) = fs::symlink_metadata(self.full(at)) else {
-            return false;
-        };
-        let is = Stat::of(&m);
-        if self.mark(&is) != self.mark(r) {
-            return false;
-        }
-        // (made after the other was last seen: it's a new one)
-        let born = m.created().ok();
-        let born = born.and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
-        match born.filter(|_| self.steady && r.ctime > 0) {
-            // (the clock was put back since: that tells nothing)
-            Some(b) => b.as_nanos() as i64 <= r.ctime || b.as_nanos() as i64 > is.ctime,
-            None => true,
         }
     }
 
@@ -262,34 +252,36 @@ impl Disk {
             Ok(_) => return Ok(()),
             _ => {}
         }
+        let end = rel.file_name().is_some_and(crate::gate::loses_its_end);
         let name = rel.file_name().unwrap_or_default().to_string_lossy();
         let odd = |c: &char| c.is_control() || "\"*:<>?|\\".contains(*c);
         let odd: String = name.chars().filter(odd).take(20).collect();
-        if odd.is_empty() {
+        if odd.is_empty() && !end {
             return Ok(());
         }
         // (tried with one that nobody syncs)
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let n = NEXT.fetch_add(1, Ordering::Relaxed);
-        let name = format!("{PART}{}{n}{odd}.part", self.own);
-        let at = self.full(&rel.with_file_name(name));
+        let end = &name[name.trim_end_matches(['.', ' ']).len()..];
+        let own = format!("{PART}{}{n}{odd}.part{end}", self.own);
+        let at = self.full(&rel.with_file_name(&own));
         match File::create_new(&at) {
-            Err(e) if e.kind() != io::ErrorKind::AlreadyExists => Err(e),
-            _ => match fs::remove_file(&at) {
-                Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
-                _ => Ok(()),
-            },
+            Err(e) if e.kind() != io::ErrorKind::AlreadyExists => return Err(e),
+            _ => {}
+        }
+        // (FAT leaves dots and spaces off the end: it would be another name)
+        let there = |d: fs::ReadDir| d.flatten().any(|e| e.file_name() == own[..]);
+        let kept = end.is_empty() || at.parent().is_none_or(|d| fs::read_dir(d).is_ok_and(there));
+        match fs::remove_file(&at) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
+            _ if !kept => Err(io::ErrorKind::InvalidFilename.into()),
+            _ => Ok(()),
         }
     }
 
     /// Where a download is written until it's whole: next to where it goes, as only that's sure to be the same drive.
     pub fn part(&self, rel: &Path, tag: &str) -> PathBuf {
         rel.with_file_name(format!("{PART}{}{tag}.part", self.own))
-    }
-
-    pub fn remove_part(&self, rel: &Path) -> io::Result<()> {
-        self.way(rel)?;
-        fs::remove_file(self.full(rel))
     }
 
     /// Puts a finished file in place. `known`: what may be replaced; anything else that turns out to be there is kept
@@ -332,7 +324,7 @@ impl Disk {
         }
         // (nothing here was touched when it can't get its name: it's only a copy of what's online)
         let undone = |e: io::Error| {
-            let _ = fs::remove_file(&from);
+            self.drop_new(&from);
             Err(e)
         };
         if there.is_none() {
@@ -366,47 +358,17 @@ impl Disk {
         }
         sync_dir(&to);
         let now = is()?;
-        let was = fs::symlink_metadata(&out)?;
         // (its change time is new since the swap, so that was looked at right before)
         let written = known.is_some_and(|k| {
             let was = there.as_ref().map(Stat::of);
             self.steady && was.is_none_or(|w| w.ctime != k.ctime)
         });
-        let same = known.is_some_and(|k| {
-            let w = Stat::of(&was);
-            was.is_file()
-                && !written
-                && k.size == w.size
-                && k.mtime == w.mtime
-                && (!self.steady || k.ino == w.ino)
-        });
-        if !same {
-            let copy = self.copy_name(rel, &out)?;
-            return Ok(Put::Kept(now, copy));
-        }
-        // (whoever has it open goes on writing to it: `look_after` sees what comes of that)
-        let open = in_use(&out);
-        if open == Some(true) && self.steady {
-            let was = Stat::of(&was);
-            let stem = part.file_stem().unwrap_or_default().to_string_lossy();
-            let name = format!("{stem}-{:x}-{:x}.open", was.mtime, was.size);
-            if noreplace(&out, &out.with_file_name(&name)).is_ok() {
-                let at = rel.with_file_name(name);
-                let ctime = self.stat(&at).ok().map(|s| s.ctime);
-                self.expect(at, rel.to_path_buf(), ctime);
-                return Ok(Put::Done(now));
-            }
-        }
-        let gone = trash_if(old || open != Some(false), &out, &to);
-        if old && gone.is_err() {
-            return Ok(Put::Kept(now, self.copy_name(rel, &out)?));
-        }
-        // (it's what was in sync before: there's nothing in it that's nowhere else)
-        if gone.is_ok_and(|done| done) {
-            return Ok(Put::Done(now));
-        }
-        fs::remove_file(&out)?;
-        Ok(Put::Done(now))
+        Ok(
+            match self.replaced(&out, rel, known.filter(|_| !written), old)? {
+                Fate::Kept(copy) => Put::Kept(now, copy),
+                Fate::Gone | Fate::Open => Put::Done(now),
+            },
+        )
     }
 
     /// A replaced file that a program may still write to (".open"), and the name it had.
@@ -429,7 +391,7 @@ impl Disk {
             };
             let from = self.full(at);
             // (asked before the look at its date: nobody can open it again)
-            let open = in_use(&from) == Some(true);
+            let open = crate::gate::in_use(&from) == Some(true);
             let Ok(is) = (if open { Ok(is) } else { self.stat(at) }) else {
                 return false;
             };
@@ -442,7 +404,8 @@ impl Disk {
                     &from,
                     name.file_name().unwrap_or_default(),
                     &self.full(name),
-                ),
+                )
+                .map(drop),
                 (false, _) => self
                     .copy_name(name, &from)
                     .map(|copy| kept.push((name.clone(), copy))),
@@ -456,31 +419,37 @@ impl Disk {
     }
 
     /// What a power cut in the middle of `put` left behind: "ID-TAG.swap" or "ID-TAG.old", perhaps with something in it
-    /// that's nowhere else. `was`: the file it belongs to, as far as that's known, and what was in it.
-    pub fn leftover(&self, rel: &Path, was: Option<(&Path, Option<Hash>)>) -> io::Result<()> {
+    /// that's nowhere else. `was`: the file it belongs to, as far as that's known, and what was in it. Tells the name it was
+    /// given when it had to be kept as a copy.
+    pub fn leftover(
+        &self,
+        rel: &Path,
+        was: Option<(&Path, Option<Hash>)>,
+    ) -> io::Result<Option<PathBuf>> {
         self.way(rel)?;
         let from = self.full(rel);
         let Some((name, hash)) = was else {
             return self
                 .copy_name(&rel.with_file_name("recovered"), &from)
-                .map(drop);
+                .map(Some);
         };
         match noreplace(&from, &self.full(name)) {
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
-            r => return r,
+            r => return r.map(|_| None),
         }
         match hash.is_some() && Some(self.hash(rel, &|| false)?.0) == hash {
             true => trash(
                 &from,
                 name.file_name().unwrap_or_default(),
                 &self.full(name),
-            ),
-            false => self.copy_name(name, &from).map(drop),
+            )
+            .map(|_| None),
+            false => self.copy_name(name, &from).map(Some),
         }
     }
 
     /// Gives `from` the name of a kept copy of `rel`, the way the OneDrive client does: "a-pc-safeBackup-0001.txt".
-    fn copy_name(&self, rel: &Path, from: &Path) -> io::Result<PathBuf> {
+    pub(crate) fn copy_name(&self, rel: &Path, from: &Path) -> io::Result<PathBuf> {
         let name = rel.file_name().unwrap_or_default().as_bytes();
         let dot = name.iter().rposition(|b| *b == b'.').filter(|at| *at > 0);
         let (stem, ext) = name.split_at(dot.unwrap_or(name.len()));
@@ -498,21 +467,6 @@ impl Disk {
             }
         }
         Err(io::ErrorKind::AlreadyExists.into())
-    }
-
-    /// Into the desktop's trash, a folder with all that's in it.
-    pub fn trash(&self, rel: &Path) -> io::Result<()> {
-        self.way(rel)?;
-        let p = self.full(rel);
-        trash(&p, p.file_name().unwrap_or_default(), &p)?;
-        sync_dir(&p);
-        Ok(())
-    }
-
-    /// Takes a folder away that's empty by now.
-    pub fn remove_empty(&self, rel: &Path) -> io::Result<()> {
-        self.way(rel)?;
-        fs::remove_dir(self.full(rel))
     }
 }
 
@@ -594,16 +548,7 @@ fn tags(from: &Path, to: &File) {
     }
 }
 
-fn steady(p: &Path) -> bool {
-    let at = p.ancestors().find(|p| p.exists()).unwrap_or(p);
-    let Ok(c) = CString::new(at.as_os_str().as_bytes()) else {
-        return false;
-    };
-    // SAFETY: c is a valid C string and st a writable statfs for the call
-    let mut st: libc::statfs = unsafe { std::mem::zeroed() };
-    if unsafe { libc::statfs(c.as_ptr(), &mut st) } != 0 {
-        return false;
-    }
+fn steady(kind: u32) -> bool {
     // ext4, btrfs, xfs, tmpfs, f2fs, zfs, bcachefs, overlayfs
     [
         0xEF53,
@@ -615,7 +560,21 @@ fn steady(p: &Path) -> bool {
         0xCA45_1A4E,
         0x794C_7630u32,
     ]
-    .contains(&(st.f_type as u32))
+    .contains(&kind)
+}
+
+/// The kind of file system that's there, by its number; 0: that can't be told.
+fn kind(p: &Path) -> u32 {
+    let at = p.ancestors().find(|p| p.exists()).unwrap_or(p);
+    let Ok(c) = CString::new(at.as_os_str().as_bytes()) else {
+        return 0;
+    };
+    // SAFETY: c is a valid C string and st a writable statfs for the call
+    let mut st: libc::statfs = unsafe { std::mem::zeroed() };
+    match unsafe { libc::statfs(c.as_ptr(), &mut st) } {
+        0 => st.f_type as u32,
+        _ => 0,
+    }
 }
 
 fn unsupported(e: &io::Error) -> bool {
@@ -660,39 +619,15 @@ pub(crate) fn noreplace(from: &Path, to: &Path) -> io::Result<()> {
 }
 
 /// So that the name survives a power cut too.
-/// Whether some program has it open. None: this drive can't tell, or the file is somebody else's.
-fn in_use(p: &Path) -> Option<bool> {
-    use std::os::fd::AsRawFd;
-    use std::os::unix::fs::OpenOptionsExt;
-    let mut how = File::options();
-    let f = how.read(true).custom_flags(libc::O_NONBLOCK).open(p).ok()?;
-    // (only given when nobody else has it open)
-    // SAFETY: f is open, and the call takes plain numbers. (What it gives goes with `f`)
-    match unsafe { libc::fcntl(f.as_raw_fd(), libc::F_SETLEASE, libc::F_WRLCK) } {
-        0 => Some(false),
-        _ => match io::Error::last_os_error().raw_os_error() {
-            Some(libc::EAGAIN) => Some(true),
-            _ => None,
-        },
-    }
-}
-
-/// Whether it was put there.
-fn trash_if(yes: bool, p: &Path, was: &Path) -> io::Result<bool> {
-    match yes {
-        true => trash(p, was.file_name().unwrap_or_default(), was).map(|_| true),
-        false => Ok(false),
-    }
-}
-
-fn sync_dir(p: &Path) {
+pub(crate) fn sync_dir(p: &Path) {
     if let Some(d) = p.parent().and_then(|d| File::open(d).ok()) {
         let _ = d.sync_all();
     }
 }
 
 /// The desktop's trash, by its own rules (freedesktop.org): the one at home, or the drive's own.
-fn trash(p: &Path, name: &OsStr, was: &Path) -> io::Result<()> {
+/// Tells where it is in there, and the note that goes with it.
+pub(crate) fn trash(p: &Path, name: &OsStr, was: &Path) -> io::Result<(PathBuf, PathBuf)> {
     let dev = fs::symlink_metadata(p)?.dev();
     let home = drivedeck_core::core::data_home().join("Trash");
     fs::create_dir_all(&home)?;
@@ -722,16 +657,16 @@ fn trash(p: &Path, name: &OsStr, was: &Path) -> io::Result<()> {
     let tried =
         drivedeck_core::core::create_private_dir(&own).and_then(|_| into(&own, p, name, was));
     match tried {
-        Ok(()) => Ok(()),
+        Ok(at) => Ok(at),
         // (a drive on which nothing can be made at the top: over to the one at home)
         Err(_) => across(&home, p, name, was),
     }
 }
 
-fn into(trash: &Path, p: &Path, name: &OsStr, was: &Path) -> io::Result<()> {
+fn into(trash: &Path, p: &Path, name: &OsStr, was: &Path) -> io::Result<(PathBuf, PathBuf)> {
     let (to, info) = claim(trash, name, was)?;
     match noreplace(p, &to) {
-        Ok(()) => Ok(()),
+        Ok(()) => Ok((to, info)),
         Err(e) => {
             let _ = fs::remove_file(info);
             Err(e)
@@ -740,7 +675,7 @@ fn into(trash: &Path, p: &Path, name: &OsStr, was: &Path) -> io::Result<()> {
 }
 
 /// Only single files are copied over: a folder is taken file by file then.
-fn across(trash: &Path, p: &Path, name: &OsStr, was: &Path) -> io::Result<()> {
+fn across(trash: &Path, p: &Path, name: &OsStr, was: &Path) -> io::Result<(PathBuf, PathBuf)> {
     if !fs::symlink_metadata(p)?.is_file() {
         return Err(io::ErrorKind::CrossesDevices.into());
     }
@@ -756,9 +691,9 @@ fn across(trash: &Path, p: &Path, name: &OsStr, was: &Path) -> io::Result<()> {
     })();
     if done.is_err() {
         let _ = fs::remove_file(&to);
-        let _ = fs::remove_file(info);
+        let _ = fs::remove_file(&info);
     }
-    done
+    done.map(|_| (to, info))
 }
 
 /// A free name in the trash, with the note that says where it came from.
@@ -888,7 +823,7 @@ pub mod tests {
         let k = Disk::new(&d);
         assert!(k.make_dir(Path::new("l/x")).is_err());
         assert!(k.make_dir(Path::new("../x")).is_err());
-        assert!(k.trash(Path::new("l/x")).is_err());
+        assert!(k.drop_open(Path::new("l/x")).is_err());
         assert_eq!(k.list(Path::new("")).unwrap()[0].what, What::Other);
         assert_eq!(fs::read_dir(&out).unwrap().count(), 0);
         fs::remove_dir_all(d).unwrap();

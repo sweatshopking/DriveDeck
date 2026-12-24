@@ -14,7 +14,7 @@ use crate::store::{Change, History, Kind, Row, Store, TOP};
 use icu_normalizer::ComposingNormalizerBorrowed;
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -63,6 +63,10 @@ pub enum Block {
     Away,
     /// It did sync, and the settings leave it out as it is now
     LeftOut,
+    /// It isn't deleted here as long as a program has it open
+    Open,
+    /// It's written to all the time
+    Writing,
     Refused(String),
 }
 
@@ -159,7 +163,10 @@ pub struct Engine<'a> {
     /// The highest number that anything had an hour ago or more, and now, and since when
     ages: (i64, i64, Instant),
     /// Files that were written to, on a drive that doesn't tell
-    pub touched: HashSet<PathBuf>,
+    touched: HashSet<PathBuf>,
+    /// Files that were written to right before a pass looked: how often in a row, since when, and in which pass last
+    writing: HashMap<PathBuf, (u32, Instant, u64)>,
+    passes: u64,
     /// The synced folder's own number at the last pass
     root: u64,
     /// Before the two sides were joined anew: what each file was when they were last the same, by path
@@ -194,6 +201,10 @@ struct Pass {
     bare: HashSet<Id>,
     /// Every folder on the server is to be listed
     all: bool,
+    /// Downloads that wait for another try: what's there of them stays
+    keep: HashSet<String>,
+    /// Names that were only meant for a moment, and the right ones
+    odd: HashMap<String, String>,
     /// Folders here with something in them that's just being written
     busy: HashSet<Id>,
     /// What tells all that's remembered from others on this drive
@@ -248,6 +259,9 @@ impl<'a> Engine<'a> {
         say: &'a (dyn Fn(Event) + Sync),
     ) -> Self {
         let newest = store.newest().unwrap_or(0);
+        let touched = store.about("touched").unwrap_or_default();
+        let touched = touched.split('\0').filter(|t| !t.is_empty());
+        let touched = touched.map(PathBuf::from).collect();
         Engine {
             disk: Arc::new(disk),
             server,
@@ -271,7 +285,9 @@ impl<'a> Engine<'a> {
             clash: HashMap::new(),
             deleted: Default::default(),
             ages: (newest, newest, Instant::now()),
-            touched: HashSet::new(),
+            touched,
+            writing: HashMap::new(),
+            passes: 0,
             root: 0,
             old: HashMap::new(),
             stuck: HashMap::new(),
@@ -405,13 +421,42 @@ impl<'a> Engine<'a> {
 
     /// What happened here since the last pass.
     pub fn heard(&mut self, news: crate::watch::News) {
-        if !self.disk.steady {
+        if !self.disk.steady && !news.files.is_empty() {
             self.touched.extend(news.files);
+            self.note_touched();
         }
         match (news.all, &mut self.dirty) {
             (true, _) => self.dirty = None,
             (_, Some(d)) => d.extend(news.dirs),
             _ => {}
+        }
+    }
+
+    /// (this program may be stopped before it gets to them)
+    pub(super) fn note_touched(&self) {
+        let all: Vec<&str> = self.touched.iter().filter_map(|p| p.to_str()).collect();
+        let _ = self.store.set_about("touched", &all.join("\0"));
+    }
+
+    /// Counts how often a file was found to be written to just now, and says so when that never ends.
+    fn writing(&mut self, at: &Path, path: &str) -> u32 {
+        let new = (0, Instant::now(), 0);
+        let w = self.writing.entry(at.to_path_buf()).or_insert(new);
+        (w.0, w.2) = (w.0 + 1, self.passes);
+        let (n, long) = (w.0, w.1.elapsed() > Duration::from_secs(600));
+        if long {
+            self.blocked(path, Block::Writing);
+        }
+        n
+    }
+
+    /// What's still waiting for another try, for one that isn't going to be there for that.
+    pub fn tell_waiting(&mut self) {
+        let all: Vec<String> = self.failed.keys().map(|k| k.1.clone()).collect();
+        for path in all {
+            if !self.said.iter().any(|s| s.0 == path) {
+                self.blocked(&path, Block::Refused("it didn't get through".into()));
+            }
         }
     }
 
@@ -444,6 +489,9 @@ impl<'a> Engine<'a> {
             .is_some_and(|(t, _)| t.elapsed() < Duration::from_secs(3600));
         self.began = false;
         self.more = false;
+        self.passes += 1;
+        let last = self.passes - 1;
+        self.writing.retain(|_, w| w.2 >= last);
         if idle
             && fresh
             && !top.is_empty()
@@ -487,6 +535,20 @@ impl<'a> Engine<'a> {
         if all && !dry && p.lost.is_empty() {
             let now = now().to_string();
             self.store.set_about("listed", &now).map_err(broken)?;
+        }
+        // (names that were only meant for a moment)
+        for id in 1..p.f.nodes.len() {
+            for (i, side) in [Side::Here, Side::There].into_iter().enumerate() {
+                let n = &mut p.f.nodes[id];
+                if let Some(at) = n.at(side)
+                    && let Some(name) = p.odd.get(&at.name)
+                {
+                    let (parent, name) = (at.parent, name.clone());
+                    // (one whose name another one has taken is remembered without: then it hasn't moved, either)
+                    let lost = n.base.clone().filter(|b| b.name.starts_with('/'));
+                    n.meant[i] = Some(lost.unwrap_or(plan::Place { parent, name }));
+                }
+            }
         }
         if self.set.rules.guest {
             Self::apart(p);
@@ -532,6 +594,27 @@ impl<'a> Engine<'a> {
             let n = &mut p.f.nodes[*id];
             if n.here == Seen::Gone {
                 n.there = Seen::Unknown;
+            }
+        }
+        // (of what's in a folder that nobody can say anything about, nobody can say that it's gone)
+        for side in [Side::Here, Side::There] {
+            for id in 1..p.f.nodes.len() {
+                let (mut at, mut dark) = (id, false);
+                for _ in 0..p.f.nodes.len() {
+                    match (p.f.nodes[at].seen(side), &p.f.nodes[at].base) {
+                        (Seen::Gone, Some(b)) if b.parent != ROOT => at = b.parent,
+                        (seen, _) => {
+                            dark = at != id && *seen == Seen::Unknown;
+                            break;
+                        }
+                    }
+                }
+                if dark {
+                    match side {
+                        Side::Here => p.f.nodes[id].here = Seen::Unknown,
+                        Side::There => p.f.nodes[id].there = Seen::Unknown,
+                    }
+                }
             }
         }
         if self.set.rules.guest {
@@ -868,6 +951,8 @@ impl<'a> Engine<'a> {
             careful: HashSet::new(),
             stuck: Vec::new(),
             parts: Vec::new(),
+            keep: HashSet::new(),
+            odd: self.store.odd().map_err(broken)?,
         };
         let mut paths: HashMap<Id, (String, In)> =
             HashMap::from([(ROOT, (String::new(), self.scope.top()))]);
@@ -933,6 +1018,7 @@ impl<'a> Engine<'a> {
                 extra: r.extra,
                 mount,
                 other: false,
+                meant: [None, None],
             });
             p.facts.push(Facts {
                 row: Some(r),

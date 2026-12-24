@@ -82,6 +82,8 @@ fn why(b: &Block) -> String {
         Block::TooBig => "too-big".into(),
         Block::Away => "away".into(),
         Block::LeftOut => "left-out".into(),
+        Block::Open => "open".into(),
+        Block::Writing => "writing".into(),
         Block::Refused(w) => format!("refused: {}", one_line(w).replace("): ", ") ")),
     }
 }
