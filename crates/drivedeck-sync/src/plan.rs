@@ -291,6 +291,8 @@ impl Work<'_> {
             } else {
                 match (&n.here, &n.there) {
                     (Seen::Gone, Seen::Gone) => false,
+                    (Seen::Gone, _) if self.moved_out(id, Side::There) => true,
+                    (_, Seen::Gone) if self.moved_out(id, Side::Here) => true,
                     // (what's in a folder decides about it: see `revive`)
                     (Seen::Gone, _) if n.dir => !self.may_delete(Side::There, id),
                     (_, Seen::Gone) if n.dir => !self.may_delete(Side::Here, id),
@@ -300,6 +302,28 @@ impl Work<'_> {
                 }
             };
         }
+    }
+
+    /// Whether it went along with a folder that was moved on that side, out of one that the other side deleted: that's as
+    /// much a wish to keep it as moving a single file is.
+    fn moved_out(&self, id: Id, side: Side) -> bool {
+        let f = self.f;
+        let gone = |at: Id| at != ROOT && matches!(f.nodes[at].seen(side.other()), Seen::Gone);
+        let mut at = id;
+        for _ in 0..f.nodes.len() {
+            let n = &f.nodes[at];
+            let Some(base) = &n.base else { return false };
+            if n.moved(side) {
+                let to = n.at(side).map_or(ROOT, |p| p.parent);
+                return n.dir && gone(base.parent) && !gone(to);
+            }
+            // (it isn't in there any more)
+            if at != id && !n.dir || base.parent == ROOT {
+                return false;
+            }
+            at = base.parent;
+        }
+        false
     }
 
     /// What was in a mounted folder that's gone here as a whole. Deleting such a folder means "not on this computer",

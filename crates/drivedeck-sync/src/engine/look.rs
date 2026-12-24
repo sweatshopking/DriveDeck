@@ -83,7 +83,11 @@ impl Engine<'_> {
                     self.disk.steady
                         && missing.contains(i)
                         && r.dir == n.dir
-                        && (n.dir || r.stat.size == stat.size && r.stat.mtime == stat.mtime)
+                        && match n.dir {
+                            // (a new one is given the number of a deleted one right away)
+                            true => self.disk.still(&r.stat, &p.disk_path(n.parent).join(disk)),
+                            false => r.stat.size == stat.size && r.stat.mtime == stat.mtime,
+                        }
                 });
                 let Some(id) = was else {
                     news.push(n);
