@@ -580,6 +580,12 @@ impl Engine<'_> {
                 return None;
             }
             let known = r.filter(|_| over.is_some()).and_then(|r| r.hash);
+            // (should the answer never come, the old content must not be taken for what the server has by then: from now
+            // on nothing on this computer is what was last the same)
+            if let (Some(r), Some(is), Some(_)) = (r.cloned(), p.stat(id), &over) {
+                let stat = Stat { mtime: -1, ..is };
+                let _ = self.keep(p, &Row { stat, ..r });
+            }
             return Some(Job::Up {
                 id,
                 rel,
