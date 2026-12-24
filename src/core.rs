@@ -18,10 +18,25 @@ pub const MANAGED_MARK: &str = "# Managed by DriveDeck";
 /// The mark units got before the app was renamed (0.4.x); `repair_managed_units` updates it.
 pub const OLD_MANAGED_MARK: &str = "# Managed by linux-onedrive-gui";
 
+/// The mark of a Nextcloud account's unit. It's another one because versions before 2.0 make every
+/// unit with the usual mark run the OneDrive client.
+const NEXTCLOUD_MARK: &str = "# Managed by DriveDeck (Nextcloud)";
+
+fn is_mark(line: &str) -> bool {
+    [MANAGED_MARK, OLD_MANAGED_MARK, NEXTCLOUD_MARK].contains(&line)
+}
+
+fn mark_for(confdir: &Path) -> &'static str {
+    if is_nextcloud(confdir) {
+        NEXTCLOUD_MARK
+    } else {
+        MANAGED_MARK
+    }
+}
+
 /// A unit file this app wrote (now or under its old name).
 pub fn is_managed(text: &str) -> bool {
-    text.lines()
-        .any(|l| l == MANAGED_MARK || l == OLD_MANAGED_MARK)
+    text.lines().any(is_mark)
 }
 /// Session-bus name the tray owns while it runs, so only one tray ever starts.
 pub const TRAY_BUS_NAME: &str = "io.github.sweatshopking.DriveDeck.Tray";
@@ -1366,7 +1381,7 @@ pub fn write_managed_unit(unit: &str, name: &str, confdir: &Path) -> std::io::Re
          After=network-online.target\n\
          Wants=network-online.target\n\
          {}\n\
-         {}{MANAGED_MARK}\n\
+         {}{}\n\
          \n\
          [Service]\n\
          {}\n\
@@ -1385,6 +1400,7 @@ pub fn write_managed_unit(unit: &str, name: &str, confdir: &Path) -> std::io::Re
         unit_text(name),
         condition_line(&client),
         drive_guard_lines(confdir, previous_guard.as_deref()),
+        mark_for(confdir),
         exec_line(&client, first, confdir),
         // (it waits for the person then: `drivedeck_sync::run::WAITS`)
         if first.is_empty() { "" } else { " 77" },
@@ -1803,10 +1819,10 @@ pub fn repair_managed_units() -> Vec<String> {
             {
                 continue; // rewritten below
             }
-            if l == MANAGED_MARK || l == OLD_MANAGED_MARK {
+            if is_mark(l) {
                 new.push(condition_line(&client));
                 new.extend(guard.lines().map(str::to_string));
-                new.push(MANAGED_MARK.to_string());
+                new.push(mark_for(&confdir).to_string());
                 continue;
             }
             new.push(if l.starts_with("ExecStart=") {
@@ -1817,7 +1833,8 @@ pub fn repair_managed_units() -> Vec<String> {
         }
         let new = new.join("\n") + "\n";
         // only the old mark changed: no need to restart a sync for a comment
-        let only_mark = new == text.replace(OLD_MANAGED_MARK, MANAGED_MARK);
+        let marked = |l| if is_mark(l) { mark_for(&confdir) } else { l };
+        let only_mark = new.lines().eq(text.lines().map(marked));
         if new != text && atomic_write(&p, new.as_bytes()).is_ok() && !only_mark {
             changed.push(e.file_name().to_string_lossy().to_string());
         }
@@ -4276,6 +4293,18 @@ ActiveEnterTimestampMonotonic=150
             .active
         );
         assert_eq!(reads.get(), 1);
+    }
+
+    /// (1.8.0 and before look for a line that is one of theirs, and make that unit run the OneDrive client)
+    #[test]
+    fn older_versions_leave_nextcloud_units_alone() {
+        let nextcloud = mark_for(&drivedeck_core::nextcloud::dir().join("a"));
+        assert!(is_managed(nextcloud));
+        assert!(nextcloud != MANAGED_MARK && nextcloud != OLD_MANAGED_MARK);
+        assert_eq!(
+            mark_for(Path::new("/home/a/.config/onedrive")),
+            MANAGED_MARK
+        );
     }
 
     #[test]
