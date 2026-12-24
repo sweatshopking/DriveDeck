@@ -183,6 +183,11 @@ impl Disk {
         rel.with_file_name(format!("{PART}{tag}.part"))
     }
 
+    pub fn remove_part(&self, rel: &Path) -> io::Result<()> {
+        self.way(rel)?;
+        fs::remove_file(self.full(rel))
+    }
+
     /// Puts a finished file in place. `known`: what may be replaced; anything else that turns out to be there is kept
     /// under another name. `old`: the replaced one goes to the trash instead of away for good.
     pub fn put(
@@ -206,6 +211,17 @@ impl Disk {
         }
         f.sync_all()?;
         drop(f);
+        // (a folder by now: the next look knows what to do)
+        if there.as_ref().is_some_and(|m| m.is_dir()) {
+            return Err(changing());
+        }
+        // (from here on it may be the old one that has this name: should the power go, `leftover` finds it)
+        let part = from;
+        let from = part.with_extension("swap");
+        if noreplace(&part, &from).is_err() {
+            trash(&from, to.file_name().unwrap_or_default(), &to)?;
+            noreplace(&part, &from)?;
+        }
         if there.is_none() {
             match noreplace(&from, &to) {
                 Ok(()) => {
@@ -252,6 +268,30 @@ impl Disk {
         }
         fs::remove_file(&out)?;
         Ok(Put::Done(now))
+    }
+
+    /// What a power cut in the middle of `put` left behind: "ID-TAG.swap" or "ID-TAG.old", perhaps with something in it
+    /// that's nowhere else. `was`: the file it belongs to, as far as that's known, and what was in it.
+    pub fn leftover(&self, rel: &Path, was: Option<(&Path, Option<Hash>)>) -> io::Result<()> {
+        self.way(rel)?;
+        let from = self.full(rel);
+        let Some((name, hash)) = was else {
+            return self
+                .copy_name(&rel.with_file_name("recovered"), &from)
+                .map(drop);
+        };
+        match noreplace(&from, &self.full(name)) {
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
+            r => return r,
+        }
+        match hash.is_some() && Some(self.hash(rel, &|| false)?.0) == hash {
+            true => trash(
+                &from,
+                name.file_name().unwrap_or_default(),
+                &self.full(name),
+            ),
+            false => self.copy_name(name, &from).map(drop),
+        }
     }
 
     /// Gives `from` the name of a kept copy of `rel`, the way the OneDrive client does: "a-pc-safeBackup-0001.txt".
@@ -370,7 +410,7 @@ fn unsupported(e: &io::Error) -> bool {
     )
 }
 
-fn exchange(a: &Path, b: &Path) -> io::Result<()> {
+pub(crate) fn exchange(a: &Path, b: &Path) -> io::Result<()> {
     let c = |p: &Path| {
         CString::new(p.as_os_str().as_bytes())
             .map_err(|_| io::Error::from(io::ErrorKind::InvalidInput))
@@ -393,7 +433,7 @@ fn exchange(a: &Path, b: &Path) -> io::Result<()> {
 }
 
 /// `rename_noreplace`, also on drives that don't know it (there with a look first).
-fn noreplace(from: &Path, to: &Path) -> io::Result<()> {
+pub(crate) fn noreplace(from: &Path, to: &Path) -> io::Result<()> {
     match rename_noreplace(from, to) {
         Err(e) if unsupported(&e) => match fs::symlink_metadata(to) {
             Ok(_) => Err(io::ErrorKind::AlreadyExists.into()),

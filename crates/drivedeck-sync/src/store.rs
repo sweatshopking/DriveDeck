@@ -1,0 +1,413 @@
+//! What was last the same on both sides, and the record of what changed when. Both are small databases next to the
+//! account's settings. The first can always be thrown away: then the two sides are joined anew. The second is kept.
+
+use crate::local::{Hash, Stat};
+use crate::plan::{Can, Side};
+use rusqlite::{Connection, OptionalExtension, params};
+use std::ffi::OsString;
+use std::os::unix::ffi::{OsStrExt, OsStringExt};
+use std::path::Path;
+
+type Got<T> = rusqlite::Result<T>;
+
+/// The number of the synced folder itself, which has no row
+pub const TOP: i64 = 0;
+
+/// One file or folder as it was on both sides.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Row {
+    pub key: i64,
+    pub parent: i64,
+    pub name: String,
+    /// Its name on this computer, when that's written differently (é as one letter or as two)
+    pub disk: Option<OsString>,
+    pub dir: bool,
+    pub stat: Stat,
+    pub hash: Option<Hash>,
+    /// The server's number for it
+    pub id: i64,
+    /// A folder's: "" as long as not all in it is the same on both sides
+    pub etag: String,
+    pub mtime: i64,
+    pub can: Can,
+    pub extra: bool,
+    pub mount: String,
+}
+
+pub struct Store {
+    db: Connection,
+}
+
+const FORMAT: i64 = 1;
+
+fn open(path: &Path, format: i64, make: &str) -> Got<Connection> {
+    let db = Connection::open(path)?;
+    db.busy_timeout(std::time::Duration::from_secs(10))?;
+    db.pragma_update(None, "journal_mode", "WAL")?;
+    // (after a power cut the last steps may be missing, which only means finding them out again)
+    db.pragma_update(None, "synchronous", "NORMAL")?;
+    let is: i64 = db.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    if is > format {
+        let why = "made by a newer DriveDeck".to_string();
+        return Err(rusqlite::Error::SqliteFailure(
+            rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_CANTOPEN),
+            Some(why),
+        ));
+    }
+    if is == 0 {
+        db.execute_batch(&format!(
+            "BEGIN; {make} PRAGMA user_version = {format}; COMMIT;"
+        ))?;
+    }
+    Ok(db)
+}
+
+fn bits(c: Can) -> i64 {
+    c.delete as i64 | (c.rename as i64) << 1 | (c.write as i64) << 2 | (c.add as i64) << 3
+}
+
+fn can(b: i64) -> Can {
+    Can {
+        delete: b & 1 != 0,
+        rename: b & 2 != 0,
+        write: b & 4 != 0,
+        add: b & 8 != 0,
+    }
+}
+
+impl Store {
+    pub fn open(path: &Path) -> Got<Self> {
+        let db = open(
+            path,
+            FORMAT,
+            "CREATE TABLE items(key INTEGER PRIMARY KEY, parent INTEGER NOT NULL, name TEXT NOT NULL, disk BLOB,
+                dir INTEGER NOT NULL, ino INTEGER NOT NULL, size INTEGER NOT NULL, htime INTEGER NOT NULL, ctime INTEGER NOT NULL,
+                hash BLOB, id INTEGER NOT NULL, etag TEXT NOT NULL, mtime INTEGER NOT NULL, can INTEGER NOT NULL,
+                extra INTEGER NOT NULL, mount TEXT NOT NULL);
+             CREATE UNIQUE INDEX places ON items(parent, name);
+             CREATE TABLE about(name TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;",
+        )?;
+        Ok(Store { db })
+    }
+
+    /// All rows, those of folders before what's in them.
+    pub fn all(&self) -> Got<Vec<Row>> {
+        let mut q = self.db.prepare(
+            "SELECT key, parent, name, disk, dir, ino, size, htime, ctime, hash, id, etag, mtime, can, extra, mount FROM items ORDER BY key",
+        )?;
+        let rows = q.query_map([], |r| {
+            Ok(Row {
+                key: r.get(0)?,
+                parent: r.get(1)?,
+                name: r.get(2)?,
+                disk: r.get::<_, Option<Vec<u8>>>(3)?.map(OsString::from_vec),
+                dir: r.get(4)?,
+                stat: Stat {
+                    ino: r.get::<_, i64>(5)? as u64,
+                    size: r.get::<_, i64>(6)? as u64,
+                    mtime: r.get(7)?,
+                    ctime: r.get(8)?,
+                },
+                hash: r
+                    .get::<_, Option<Vec<u8>>>(9)?
+                    .and_then(|h| h.try_into().ok()),
+                id: r.get(10)?,
+                etag: r.get(11)?,
+                mtime: r.get(12)?,
+                can: can(r.get(13)?),
+                extra: r.get(14)?,
+                mount: r.get(15)?,
+            })
+        })?;
+        let mut of: std::collections::HashMap<i64, Vec<Row>> = Default::default();
+        for r in rows {
+            let r = r?;
+            of.entry(r.parent).or_default().push(r);
+        }
+        // (whatever isn't reached from the top is forgotten: it will be found anew)
+        let (mut out, mut todo) = (Vec::new(), vec![TOP]);
+        while let Some(at) = todo.pop() {
+            for r in of.remove(&at).unwrap_or_default() {
+                if r.dir {
+                    todo.push(r.key);
+                }
+                out.push(r);
+            }
+        }
+        for r in of.into_values().flatten() {
+            self.forget(r.key)?;
+        }
+        Ok(out)
+    }
+
+    /// Writes one, with a new number if it has none (0), which is answered. Another one that was remembered at the same
+    /// place can't be there any more: it's "/" and its number then, a name that nothing has, until it's found again.
+    pub fn put(&self, r: &Row) -> Got<(i64, Option<i64>)> {
+        let other = self
+            .db
+            .prepare_cached("UPDATE items SET name = '/' || key WHERE parent = ?1 AND name = ?2 AND key != ?3 RETURNING key")?
+            .query_row(params![r.parent, r.name, r.key], |k| k.get(0))
+            .optional()?;
+        if other.is_some() {
+            self.db
+                .execute("UPDATE items SET etag = '' WHERE key = ?1", [r.parent])?;
+            if r.parent == TOP {
+                self.set_about("top", "")?;
+            }
+        }
+        self.db
+            .prepare_cached(
+                "INSERT OR REPLACE INTO items VALUES(nullif(?1, 0), ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+            )?
+            .execute(params![
+                r.key,
+                r.parent,
+                r.name,
+                r.disk.as_ref().map(|d| d.as_bytes()),
+                r.dir,
+                r.stat.ino as i64,
+                r.stat.size as i64,
+                r.stat.mtime,
+                r.stat.ctime,
+                r.hash.as_ref().map(|h| &h[..]),
+                r.id,
+                r.etag,
+                r.mtime,
+                bits(r.can),
+                r.extra,
+                r.mount,
+            ])?;
+        Ok((self.db.last_insert_rowid(), other))
+    }
+
+    pub fn forget(&self, key: i64) -> Got<()> {
+        self.db
+            .prepare_cached("DELETE FROM items WHERE key = ?1")?
+            .execute([key])?;
+        Ok(())
+    }
+
+    /// Several changes at once, or none of them.
+    pub fn together(&self, what: impl FnOnce() -> Got<()>) -> Got<()> {
+        let t = self.db.unchecked_transaction()?;
+        what()?;
+        t.commit()
+    }
+
+    pub fn clear(&self) -> Got<()> {
+        self.db
+            .execute_batch("BEGIN; DELETE FROM items; DELETE FROM about; COMMIT;")
+    }
+
+    pub fn about(&self, name: &str) -> Got<String> {
+        let v = self
+            .db
+            .query_row("SELECT value FROM about WHERE name = ?1", [name], |r| {
+                r.get(0)
+            });
+        v.optional().map(Option::unwrap_or_default)
+    }
+
+    pub fn set_about(&self, name: &str, value: &str) -> Got<()> {
+        self.db
+            .execute("INSERT OR REPLACE INTO about VALUES(?1, ?2)", [name, value])
+            .map(|_| ())
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Add = 1,
+    Edit = 2,
+    Delete = 3,
+    Move = 4,
+}
+
+/// One line of the record.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Change {
+    /// When DriveDeck saw it, in seconds
+    pub when: i64,
+    pub kind: Kind,
+    /// Where it was done: here, or on the server (by any other device)
+    pub side: Side,
+    pub dir: bool,
+    pub id: i64,
+    pub path: String,
+    /// Where a moved one was before
+    pub from: Option<String>,
+    pub size: u64,
+    pub mtime: i64,
+    pub etag: String,
+    pub hash: Option<Hash>,
+}
+
+/// What changed when, for going back in time.
+pub struct History {
+    db: Connection,
+}
+
+impl History {
+    pub fn open(path: &Path) -> Got<Self> {
+        let db = open(
+            path,
+            1,
+            "CREATE TABLE changes(at INTEGER NOT NULL, kind INTEGER NOT NULL, there INTEGER NOT NULL, dir INTEGER NOT NULL,
+                id INTEGER NOT NULL, path TEXT NOT NULL, was TEXT, size INTEGER NOT NULL, mtime INTEGER NOT NULL,
+                etag TEXT NOT NULL, hash BLOB);
+             CREATE INDEX changes_at ON changes(at);",
+        )?;
+        Ok(History { db })
+    }
+
+    pub fn add(&self, c: &Change) -> Got<()> {
+        self.db
+            .prepare_cached(
+                "INSERT INTO changes VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+            )?
+            .execute(params![
+                c.when,
+                c.kind as i64,
+                c.side == Side::There,
+                c.dir,
+                c.id,
+                c.path,
+                c.from,
+                c.size as i64,
+                c.mtime,
+                c.etag,
+                c.hash.as_ref().map(|h| &h[..]),
+            ])?;
+        Ok(())
+    }
+
+    /// From then on, oldest first.
+    pub fn since(&self, when: i64) -> Got<Vec<Change>> {
+        let mut q = self
+            .db
+            .prepare("SELECT * FROM changes WHERE at >= ?1 ORDER BY rowid")?;
+        q.query_map([when], |r| {
+            Ok(Change {
+                when: r.get(0)?,
+                kind: match r.get(1)? {
+                    1 => Kind::Add,
+                    2 => Kind::Edit,
+                    3 => Kind::Delete,
+                    _ => Kind::Move,
+                },
+                side: if r.get(2)? { Side::There } else { Side::Here },
+                dir: r.get(3)?,
+                id: r.get(4)?,
+                path: r.get(5)?,
+                from: r.get(6)?,
+                size: r.get::<_, i64>(7)? as u64,
+                mtime: r.get(8)?,
+                etag: r.get(9)?,
+                hash: r
+                    .get::<_, Option<Vec<u8>>>(10)?
+                    .and_then(|h| h.try_into().ok()),
+            })
+        })?
+        .collect()
+    }
+
+    /// Nobody can go back further than the server keeps things.
+    pub fn trim(&self, before: i64) -> Got<()> {
+        self.db
+            .execute("DELETE FROM changes WHERE at < ?1", [before])
+            .map(|_| ())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::local::tests::folder;
+
+    #[test]
+    fn rows_and_changes_come_back_as_they_were() {
+        let d = folder("store");
+        let s = Store::open(&d.join("s")).unwrap();
+        let mut r = Row {
+            key: 0,
+            parent: TOP,
+            name: "é".into(),
+            disk: Some("e\u{301}".into()),
+            dir: true,
+            stat: Stat {
+                ino: u64::MAX,
+                size: 3,
+                mtime: -5,
+                ctime: 7,
+            },
+            hash: Some([9; 20]),
+            id: 12,
+            etag: "x".into(),
+            mtime: 1,
+            can: Can {
+                delete: false,
+                ..Can::ALL
+            },
+            extra: true,
+            mount: "shared".into(),
+        };
+        r.key = s.put(&r).unwrap().0;
+        let mut inner = Row {
+            key: 0,
+            parent: r.key,
+            dir: false,
+            hash: None,
+            disk: None,
+            ..r.clone()
+        };
+        inner.key = s.put(&inner).unwrap().0;
+        let lost = s
+            .put(&Row {
+                key: 0,
+                parent: 999,
+                ..inner.clone()
+            })
+            .unwrap()
+            .0;
+        assert_ne!(lost, inner.key);
+        assert_eq!(s.all().unwrap(), [r.clone(), inner]);
+        assert!(
+            s.together(|| {
+                s.clear().ok();
+                s.forget(r.key)?;
+                Err(rusqlite::Error::InvalidQuery)
+            })
+            .is_err()
+        );
+        assert_eq!(s.all().unwrap().len(), 2);
+        s.set_about("a", "b").unwrap();
+        assert_eq!(
+            (s.about("a").unwrap(), s.about("c").unwrap()),
+            ("b".into(), String::new())
+        );
+        let h = History::open(&d.join("h")).unwrap();
+        let c = Change {
+            when: 5,
+            kind: Kind::Move,
+            side: Side::There,
+            dir: false,
+            id: 1,
+            path: "b".into(),
+            from: Some("a".into()),
+            size: 1,
+            mtime: 2,
+            etag: "e".into(),
+            hash: None,
+        };
+        h.add(&c).unwrap();
+        assert_eq!(
+            (h.since(5).unwrap(), h.since(6).unwrap()),
+            (vec![c], vec![])
+        );
+        // one from the future isn't touched
+        s.db.pragma_update(None, "user_version", 99).unwrap();
+        drop(s);
+        assert!(Store::open(&d.join("s")).is_err());
+        std::fs::remove_dir_all(d).unwrap();
+    }
+}

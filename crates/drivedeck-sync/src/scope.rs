@@ -127,7 +127,7 @@ impl Scope {
     }
 
     fn left_out_name(&self, name: &str) -> bool {
-        let ours = name.starts_with(PART) || is_copy(name) || name.starts_with(".Trash-");
+        let ours = name.starts_with(PART) || name.starts_with(".Trash-");
         // (what Nextcloud's and ownCloud's own programs keep in a folder they sync)
         let theirs = [
             ".sync_",
@@ -179,7 +179,8 @@ impl Scope {
     /// Whether a file syncs whose folder is `folder`.
     pub fn file(&self, path: &str, size: u64, folder: In) -> bool {
         let (dir, name) = path.rsplit_once('/').unwrap_or(("", path));
-        if self.left_out_name(name)
+        if is_copy(name)
+            || self.left_out_name(name)
             || self.max_size > 0 && size > self.max_size
             || self
                 .skip_file

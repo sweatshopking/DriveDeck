@@ -1,0 +1,502 @@
+//! One pass: look at both sides, let `plan` decide, and carry it out. Each step is remembered only once it's known to
+//! have worked, so a pass may stop anywhere; the next one finds out what's left.
+
+mod carry;
+mod look;
+#[cfg(test)]
+mod tests;
+
+use crate::local::{Disk, Hash, Stat};
+use crate::plan::{self, Forest, Id, Node, ROOT, Rules, Seen, Side, Step, TooMany};
+use crate::scope::{In, Scope};
+use crate::server::{About, Got, Item, No, Server};
+use crate::store::{Change, History, Kind, Row, Store, TOP};
+use icu_normalizer::ComposingNormalizerBorrowed;
+use std::collections::{HashMap, HashSet};
+use std::ffi::OsString;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
+
+/// Whatever happens, said to whoever listens: the program prints it (see `lines`), tests collect it.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Event {
+    MakingDir(Side, String),
+    Moved(Side, String, String),
+    Uploaded {
+        path: String,
+        new: bool,
+    },
+    Downloaded(String),
+    Deleted(Side, String),
+    Progress {
+        up: bool,
+        path: String,
+        percent: u8,
+        left: Option<u64>,
+    },
+    /// Changed on both sides: this computer's version has the second name now
+    KeptBoth(String, String),
+    /// One thing that doesn't sync, and why
+    Blocked(String, Block),
+    Trouble(String),
+    /// What a dry run would do
+    Would(Step, String),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum Block {
+    ReadOnly,
+    Locked,
+    BadName,
+    SameName,
+    BothChanged,
+    ServerFull,
+    DiskFull,
+    TooBig,
+    Refused(String),
+}
+
+pub struct Settings {
+    pub rules: Rules,
+    /// This many deletes at once stop it
+    pub many: usize,
+    pub threads: usize,
+    /// Leave this much of the drive free, in bytes
+    pub reserve: u64,
+    /// A file changed less long ago than this may still be written to
+    pub settle: Duration,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            rules: Rules::default(),
+            many: 1000,
+            threads: 4,
+            reserve: 50 << 20,
+            settle: Duration::from_secs(3),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum End {
+    /// Both sides are the same, but for what was said to be blocked. true: something wasn't finished and should be
+    /// looked at again soon.
+    Done(bool),
+    /// Nothing was done: this many would have been deleted
+    TooMany(TooMany, String),
+}
+
+/// What's known of a node's last common state, and what each side has now.
+#[derive(Default)]
+struct Facts {
+    row: Option<Row>,
+    /// Only when it isn't as in the row
+    stat: Option<Stat>,
+    hash: Option<Hash>,
+    disk: Option<OsString>,
+    item: Option<Item>,
+}
+
+/// Where the nodes are at this moment, while steps are carried out.
+struct Now {
+    here: Vec<Option<(Id, OsString)>>,
+    there: Vec<Option<(Id, String)>>,
+}
+
+pub struct Engine<'a> {
+    pub disk: Arc<Disk>,
+    pub server: &'a dyn Server,
+    pub store: Store,
+    pub history: Option<History>,
+    pub scope: Scope,
+    pub set: Settings,
+    pub stop: &'a AtomicBool,
+    pub say: &'a (dyn Fn(Event) + Sync),
+    /// Folders in which something changed here; None: all have to be looked at
+    pub dirty: Option<HashSet<PathBuf>>,
+    /// Called with each folder that syncs, as it's looked at
+    pub watch: Option<&'a dyn Fn(&std::path::Path)>,
+    about: Option<(Instant, About)>,
+    /// What failed, how often, and when it may be tried again
+    failed: HashMap<(bool, String), (u32, Instant)>,
+    said: HashSet<(String, Block)>,
+}
+
+/// What a pass works with.
+struct Pass {
+    f: Forest,
+    facts: Vec<Facts>,
+    /// Row number to node
+    key: HashMap<i64, Id>,
+    /// Folders listed on the server in this pass, with what was in them
+    listed: HashMap<Id, (String, Vec<(String, i64, String)>)>,
+    /// Something couldn't be looked at that may well be there in a moment
+    unsure: [bool; 2],
+    /// Something has to be looked at again soon
+    again: bool,
+    about: About,
+    dry: bool,
+    /// Downloads that weren't finished
+    parts: Vec<(Id, PathBuf)>,
+}
+
+fn nfc(s: &str) -> String {
+    ComposingNormalizerBorrowed::new_nfc()
+        .normalize(s)
+        .into_owned()
+}
+
+fn join(a: &str, b: &str) -> String {
+    match a.is_empty() {
+        true => b.to_string(),
+        false => format!("{a}/{b}"),
+    }
+}
+
+fn now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64)
+}
+
+fn broken(e: rusqlite::Error) -> No {
+    No::Local(
+        std::io::ErrorKind::Other,
+        format!("the record of what's in sync: {e}"),
+    )
+}
+
+impl<'a> Engine<'a> {
+    pub fn new(
+        disk: Disk,
+        server: &'a dyn Server,
+        store: Store,
+        scope: Scope,
+        stop: &'a AtomicBool,
+        say: &'a (dyn Fn(Event) + Sync),
+    ) -> Self {
+        Engine {
+            disk: Arc::new(disk),
+            server,
+            store,
+            history: None,
+            scope,
+            set: Settings::default(),
+            stop,
+            say,
+            dirty: None,
+            watch: None,
+            about: None,
+            failed: HashMap::new(),
+            said: HashSet::new(),
+        }
+    }
+
+    fn stopped(&self) -> bool {
+        self.stop.load(Ordering::Relaxed)
+    }
+
+    /// Whether the two sides may be told apart from what's remembered at all: another server, another account, or one
+    /// that was restored from a backup has nothing to do with it any more.
+    fn meet(&mut self) -> Got<About> {
+        let about = self.server.about()?;
+        let was = (
+            self.store.about("instance").map_err(broken)?,
+            self.store.about("fingerprint").map_err(broken)?,
+        );
+        if was != (about.instance.clone(), about.fingerprint.clone()) {
+            // (a first fingerprint on a server that's otherwise the same means a restore, too)
+            if !was.0.is_empty() {
+                (self.say)(Event::Trouble("The server isn't as it was (a restored backup, or another one). Both sides are joined, and nothing is deleted.".into()));
+            }
+            self.store.clear().map_err(broken)?;
+            self.store
+                .set_about("instance", &about.instance)
+                .map_err(broken)?;
+            self.store
+                .set_about("fingerprint", &about.fingerprint)
+                .map_err(broken)?;
+            self.dirty = None;
+        }
+        self.about = Some((Instant::now(), about.clone()));
+        Ok(about)
+    }
+
+    /// Forgets what was the same: both sides are joined from scratch.
+    pub fn resync(&mut self) -> Got<()> {
+        self.store.clear().map_err(broken)?;
+        self.dirty = None;
+        Ok(())
+    }
+
+    /// `force`: deletes any number. `dry`: only says what it would do.
+    pub fn pass(&mut self, force: bool, dry: bool) -> Got<End> {
+        // (nothing new anywhere: one small question is all it takes)
+        let top = self.store.about("top").map_err(broken)?;
+        let idle = self.dirty.as_ref().is_some_and(HashSet::is_empty);
+        let fresh = self
+            .about
+            .as_ref()
+            .is_some_and(|(t, _)| t.elapsed() < Duration::from_secs(3600));
+        if idle && fresh && !top.is_empty() && !dry && self.server.look("")?.etag == top {
+            return Ok(End::Done(false));
+        }
+        let about = self.meet()?;
+        let mut p = self.load(about, dry)?;
+        // (what's done from here on is found by the next look)
+        let dirty = std::mem::replace(&mut self.dirty, Some(HashSet::new()));
+        let r = self.inner(&mut p, dirty.clone(), force, dry);
+        if dry || !matches!(r, Ok(End::Done(_))) {
+            self.dirty = None;
+        }
+        r
+    }
+
+    fn inner(
+        &mut self,
+        p: &mut Pass,
+        dirty: Option<HashSet<PathBuf>>,
+        force: bool,
+        dry: bool,
+    ) -> Got<End> {
+        self.look_here(p, dirty)?;
+        self.look_there(p)?;
+        self.compare(p)?;
+        // (gone from where it was, while some other place couldn't be looked at: it may have moved there)
+        if p.unsure != [false; 2] {
+            for id in 1..p.f.nodes.len() {
+                for (s, unsure) in p.unsure.into_iter().enumerate() {
+                    let n = &mut p.f.nodes[id];
+                    let seen = if s == 0 { &mut n.here } else { &mut n.there };
+                    if unsure && *seen == Seen::Gone && n.base.is_some() {
+                        *seen = Seen::Unknown;
+                    }
+                }
+            }
+            p.again = true;
+        }
+        let plan = plan::plan(&p.f, self.set.rules);
+        if let Some(t) = plan::too_many(&p.f, &plan, self.set.many)
+            && !force
+        {
+            let path = p.f.path(t.side, t.first).unwrap_or_default();
+            if !dry {
+                return Ok(End::TooMany(t, path));
+            }
+        }
+        if dry {
+            for s in &plan.steps {
+                self.would(p, &plan, s);
+            }
+            return Ok(End::Done(false));
+        }
+        self.carry(p, &plan)
+    }
+
+    fn would(&self, p: &Pass, plan: &plan::Plan, s: &Step) {
+        let id = match s {
+            Step::MakeDir(_, i) | Step::Move(_, i, _) | Step::Aside(_, i) | Step::Delete(_, i) => {
+                *i
+            }
+            Step::Upload(i) | Step::Download(i) | Step::Compare(i) | Step::KeepBoth(i) => *i,
+            Step::Same(i) | Step::Forget(i) | Step::Blocked(i, _) => *i,
+        };
+        let side = match s {
+            Step::Move(side, ..) | Step::Delete(side, _) => *side,
+            _ => Side::Here,
+        };
+        let path =
+            p.f.path(side, id)
+                .or_else(|| p.f.path(side.other(), id))
+                .unwrap_or_default();
+        if let Step::Delete(side, top) = s {
+            // (each one that goes, as the app counts them)
+            for id in 1..p.f.nodes.len() {
+                let mut at = id;
+                while at != *top && at != ROOT {
+                    at = p.f.nodes[at].at(*side).map_or(ROOT, |x| x.parent);
+                }
+                if at == *top && plan.place[id].is_none() {
+                    (self.say)(Event::Would(
+                        s.clone(),
+                        p.f.path(*side, id).unwrap_or_default(),
+                    ));
+                }
+            }
+            return;
+        }
+        (self.say)(Event::Would(s.clone(), path));
+    }
+
+    /// The last common state as a forest in which nothing has changed.
+    fn load(&mut self, about: About, dry: bool) -> Got<Pass> {
+        let mut p = Pass {
+            f: Forest::new(),
+            facts: vec![Facts::default()],
+            key: HashMap::from([(TOP, ROOT)]),
+            listed: HashMap::new(),
+            unsure: [false; 2],
+            again: false,
+            about,
+            dry,
+            parts: Vec::new(),
+        };
+        let mut paths: HashMap<Id, (String, In)> =
+            HashMap::from([(ROOT, (String::new(), self.scope.top()))]);
+        for r in self.store.all().map_err(broken)? {
+            let up = p
+                .key
+                .get(&r.parent)
+                .and_then(|x| Some((*x, paths.get(x)?.clone())));
+            let inside = up.as_ref().map(|(_, (dir, how))| {
+                let path = join(dir, &r.name);
+                let own = match r.dir {
+                    _ if r.name.starts_with('/') => In::Yes,
+                    true if r.mount == "external" && !self.scope.storage(&path) => In::No,
+                    true => self.scope.folder(&path),
+                    false if self.scope.file(&path, r.stat.size, *how) => In::Yes,
+                    false => In::No,
+                };
+                (path, own)
+            });
+            let (Some((parent, _)), Some((path, how))) = (up, inside.filter(|i| i.1 != In::No))
+            else {
+                // (left out by now: it stays on both sides, and isn't looked after any more)
+                if !dry {
+                    self.store.forget(r.key).map_err(broken)?;
+                }
+                continue;
+            };
+            let id = p.f.nodes.len();
+            p.key.insert(r.key, id);
+            if r.dir {
+                paths.insert(id, (path, how));
+            }
+            p.f.nodes.push(Node {
+                dir: r.dir,
+                base: Some(plan::Place {
+                    parent,
+                    name: r.name.clone(),
+                }),
+                here: Seen::Same,
+                there: Seen::Same,
+                alike: None,
+                can: r.can,
+                extra: r.extra,
+                mount: !r.mount.is_empty(),
+            });
+            p.facts.push(Facts {
+                row: Some(r),
+                ..Facts::default()
+            });
+        }
+        Ok(p)
+    }
+
+    fn keep(&mut self, p: &mut Pass, r: &Row) -> Got<i64> {
+        let (key, other) = self.store.put(r).map_err(broken)?;
+        if let Some(o) = other {
+            // (it has to be found again, on both sides)
+            self.dirty = None;
+            p.again = true;
+            for (k, name) in [(o, Some(format!("/{o}"))), (r.parent, None)] {
+                if let Some(x) = p.key.get(&k).and_then(|i| p.facts[*i].row.as_mut()) {
+                    match name {
+                        Some(n) => x.name = n,
+                        None => x.etag = String::new(),
+                    }
+                }
+            }
+        }
+        Ok(key)
+    }
+
+    fn blocked(&mut self, path: &str, why: Block) {
+        if self.said.insert((path.to_string(), why.clone())) {
+            (self.say)(Event::Blocked(path.to_string(), why));
+        }
+    }
+
+    fn note(&self, kind: Kind, side: Side, r: &Row, path: &str, from: Option<String>) {
+        if let Some(h) = &self.history {
+            // (going back in time is worth less without a line, but syncing goes on)
+            let _ = h.add(&Change {
+                when: now(),
+                kind,
+                side,
+                dir: r.dir,
+                id: r.id,
+                path: path.into(),
+                from,
+                size: r.stat.size,
+                mtime: r.mtime,
+                etag: r.etag.clone(),
+                hash: r.hash,
+            });
+        }
+    }
+}
+
+impl Pass {
+    fn add(&mut self, dir: bool) -> Id {
+        self.f.nodes.push(Node {
+            dir,
+            here: Seen::Gone,
+            there: Seen::Gone,
+            ..Forest::new().nodes[0].clone()
+        });
+        self.facts.push(Facts::default());
+        self.f.nodes.len() - 1
+    }
+
+    /// The last common children of each folder.
+    fn kids(&self) -> HashMap<Id, HashMap<String, Id>> {
+        let mut kids: HashMap<Id, HashMap<String, Id>> = HashMap::new();
+        for (id, n) in self.f.nodes.iter().enumerate() {
+            if let Some(b) = &n.base {
+                kids.entry(b.parent).or_default().insert(b.name.clone(), id);
+            }
+        }
+        kids
+    }
+
+    /// All below it, as it last was; itself too.
+    fn below(kids: &HashMap<Id, HashMap<String, Id>>, id: Id) -> Vec<Id> {
+        let (mut out, mut at) = (vec![id], 0);
+        while at < out.len() {
+            out.extend(kids.get(&out[at]).into_iter().flat_map(HashMap::values));
+            at += 1;
+        }
+        out
+    }
+
+    /// Where it is on this computer now, by its real names. (Before anything is carried out.)
+    fn disk_path(&self, id: Id) -> PathBuf {
+        let (mut names, mut at) = (Vec::new(), id);
+        while at != ROOT {
+            let Some(p) = self.f.nodes[at].at(Side::Here) else {
+                break;
+            };
+            names.push(self.disk_name(at, &p.name));
+            at = p.parent;
+        }
+        names.iter().rev().collect()
+    }
+
+    fn disk_name(&self, id: Id, name: &str) -> OsString {
+        let f = &self.facts[id];
+        let own = f.disk.clone();
+        own.or_else(|| f.row.as_ref().filter(|r| r.name == name)?.disk.clone())
+            .unwrap_or_else(|| name.into())
+    }
+
+    fn stat(&self, id: Id) -> Option<Stat> {
+        self.facts[id]
+            .stat
+            .or(self.facts[id].row.as_ref().map(|r| r.stat))
+    }
+}

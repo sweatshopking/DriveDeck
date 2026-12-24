@@ -1,0 +1,769 @@
+use super::*;
+use crate::local::{hash_of, noreplace, tests::folder};
+use crate::plan::Can;
+use crate::plan::tests::Dice;
+use crate::server::{Far, Listing, Made, Upload};
+use std::collections::BTreeMap;
+use std::fs;
+use std::io::{Read, Write};
+use std::path::Path;
+use std::sync::Mutex;
+
+// ---------------------------------------------------------------- a made-up server
+
+#[derive(Clone, Debug)]
+struct Thing {
+    parent: i64,
+    name: String,
+    text: Option<Vec<u8>>,
+    etag: String,
+    mtime: i64,
+    hashed: bool,
+    mount: &'static str,
+}
+
+#[derive(Default)]
+struct Shelf {
+    things: BTreeMap<i64, Thing>,
+    next: i64,
+    trash: Vec<Vec<u8>>,
+}
+
+const TOP_ID: i64 = 1;
+
+impl Shelf {
+    fn stamp(&mut self) -> i64 {
+        self.next += 1;
+        self.next
+    }
+    fn touch(&mut self, mut id: i64) {
+        let e = format!("e{}", self.stamp());
+        while let Some(t) = self.things.get_mut(&id) {
+            if t.text.is_none() {
+                t.etag.clone_from(&e);
+            }
+            id = t.parent;
+        }
+    }
+    fn kid(&self, parent: i64, name: &str) -> Option<i64> {
+        self.things
+            .iter()
+            .find(|(_, t)| t.parent == parent && t.name == name)
+            .map(|(i, _)| *i)
+    }
+    fn find(&self, path: &str) -> Option<i64> {
+        path.split('/')
+            .filter(|n| !n.is_empty())
+            .try_fold(TOP_ID, |at, n| self.kid(at, n))
+    }
+    fn path(&self, id: i64) -> String {
+        match id {
+            TOP_ID => String::new(),
+            _ => join(&self.path(self.things[&id].parent), &self.things[&id].name),
+        }
+    }
+    fn split(&self, path: &str) -> Got<(i64, String)> {
+        let (dir, name) = path.rsplit_once('/').unwrap_or(("", path));
+        let up = self
+            .find(dir)
+            .filter(|i| self.things[i].text.is_none())
+            .ok_or(No::Changed)?;
+        Ok((up, nfc(name)))
+    }
+    fn add(
+        &mut self,
+        parent: i64,
+        name: &str,
+        text: Option<Vec<u8>>,
+        mtime: i64,
+        hashed: bool,
+    ) -> i64 {
+        let id = self.stamp();
+        let etag = format!("e{id}");
+        self.things.insert(
+            id,
+            Thing {
+                parent,
+                name: name.into(),
+                text,
+                etag,
+                mtime,
+                hashed,
+                mount: "",
+            },
+        );
+        self.touch(id);
+        id
+    }
+    fn write(&mut self, id: i64, text: Vec<u8>, mtime: i64, hashed: bool) {
+        let etag = format!("e{}", self.stamp());
+        let t = self.things.get_mut(&id).unwrap();
+        (t.text, t.etag, t.mtime, t.hashed) = (Some(text), etag, mtime, hashed);
+        self.touch(id);
+    }
+    fn below(&self, id: i64) -> Vec<i64> {
+        let (mut out, mut at) = (vec![id], 0);
+        while at < out.len() {
+            let up = out[at];
+            out.extend(
+                self.things
+                    .iter()
+                    .filter(|(_, t)| t.parent == up)
+                    .map(|(i, _)| *i),
+            );
+            at += 1;
+        }
+        out
+    }
+    fn delete(&mut self, id: i64) {
+        self.touch(self.things[&id].parent);
+        for i in self.below(id) {
+            self.trash.extend(self.things.remove(&i).unwrap().text);
+        }
+    }
+    fn mv(&mut self, id: i64, parent: i64, name: &str) {
+        self.touch(self.things[&id].parent);
+        let t = self.things.get_mut(&id).unwrap();
+        (t.parent, t.name) = (parent, name.into());
+        self.touch(parent);
+    }
+    fn item(&self, id: i64) -> Item {
+        let t = &self.things[&id];
+        Item {
+            name: t.name.clone(),
+            dir: t.text.is_none(),
+            id,
+            etag: t.etag.clone(),
+            size: t.text.as_ref().map_or(0, |x| x.len() as u64),
+            mtime: t.mtime,
+            hash: t
+                .text
+                .as_ref()
+                .filter(|_| t.hashed)
+                .map(|x| hash_of(&mut &x[..], &|| false).unwrap()),
+            can: Can::ALL,
+            mount: t.mount.into(),
+            away: false,
+            sealed: false,
+        }
+    }
+    fn files(&self) -> BTreeMap<String, Option<Vec<u8>>> {
+        self.things
+            .iter()
+            .filter(|(i, _)| **i != TOP_ID)
+            .map(|(i, t)| (self.path(*i), t.text.clone()))
+            .collect()
+    }
+}
+
+struct Made0 {
+    shelf: Mutex<Shelf>,
+    about: Mutex<About>,
+    /// Called before and after each request; what it answers happens instead
+    mood: Box<dyn Fn(bool, &str) -> Option<No> + Send + Sync>,
+    asked: std::sync::atomic::AtomicUsize,
+}
+
+fn made_up(mood: impl Fn(bool, &str) -> Option<No> + Send + Sync + 'static) -> Made0 {
+    let mut s = Shelf {
+        next: TOP_ID,
+        ..Shelf::default()
+    };
+    s.things.insert(
+        TOP_ID,
+        Thing {
+            parent: 0,
+            name: String::new(),
+            text: None,
+            etag: "e0".into(),
+            mtime: 0,
+            hashed: false,
+            mount: "",
+        },
+    );
+    let about = About {
+        instance: "oc1".into(),
+        trash: true,
+        bad_letters: vec!['\\'],
+        ..About::default()
+    };
+    Made0 {
+        shelf: Mutex::new(s),
+        about: Mutex::new(about),
+        mood: Box::new(mood),
+        asked: Default::default(),
+    }
+}
+
+impl Made0 {
+    fn on(&self) -> std::sync::MutexGuard<'_, Shelf> {
+        self.shelf.lock().unwrap_or_else(|e| e.into_inner())
+    }
+    fn ask<T>(&self, what: &str, f: impl FnOnce(&mut Shelf) -> Got<T>) -> Got<T> {
+        self.asked.fetch_add(1, Ordering::Relaxed);
+        if let Some(no) = (self.mood)(true, what) {
+            return Err(no);
+        }
+        let r = f(&mut self.on());
+        // (it was done, but the answer never comes)
+        match (self.mood)(false, what) {
+            Some(no) => Err(no),
+            None => r,
+        }
+    }
+}
+
+impl Server for Made0 {
+    fn about(&self) -> Got<About> {
+        self.ask("about", |_| Ok(self.about.lock().unwrap().clone()))
+    }
+    fn look(&self, path: &str) -> Got<Item> {
+        self.ask("look", |s| Ok(s.item(s.find(path).ok_or(No::NotFound)?)))
+    }
+    fn list(&self, path: &str) -> Got<Listing> {
+        self.ask("list", |s| {
+            let id = s.find(path).ok_or(No::NotFound)?;
+            let items = s
+                .things
+                .iter()
+                .filter(|(_, t)| t.parent == id)
+                .map(|(i, _)| s.item(*i))
+                .collect();
+            Ok(Listing {
+                me: s.item(id),
+                items,
+            })
+        })
+    }
+    fn get(&self, path: &str, etag: &str, from: u64, to: &mut dyn Write, _: Far) -> Got<()> {
+        let text = self.ask("get", |s| {
+            let t = &s.things[&s.find(path).ok_or(No::NotFound)?];
+            match t.etag == etag {
+                true => Ok(t.text.clone().unwrap()[from as usize..].to_vec()),
+                false => Err(No::Changed),
+            }
+        })?;
+        // (sometimes it's cut off in the middle)
+        if let Some(no) = (self.mood)(true, "body") {
+            to.write_all(&text[..text.len() / 2])?;
+            return Err(no);
+        }
+        Ok(to.write_all(&text)?)
+    }
+    fn put(&self, mut up: Upload) -> Got<Made> {
+        let mut text = Vec::new();
+        up.file.read_to_end(&mut text)?;
+        if hash_of(&mut &text[..], &|| false)? != up.hash {
+            return Err(crate::local::changing().into());
+        }
+        self.ask("put", |s| {
+            let id = match (s.find(up.path), up.over) {
+                (Some(id), Some(e)) if s.things[&id].etag == e => {
+                    s.write(id, text, up.mtime, true);
+                    id
+                }
+                (None, None) => {
+                    let (dir, name) = s.split(up.path)?;
+                    s.add(dir, &name, Some(text), up.mtime, true)
+                }
+                _ => return Err(No::Changed),
+            };
+            Ok(Made {
+                id,
+                etag: s.things[&id].etag.clone(),
+            })
+        })
+    }
+    fn make_dir(&self, path: &str) -> Got<Made> {
+        self.ask("make_dir", |s| {
+            if s.find(path).is_some() {
+                return Err(No::Changed);
+            }
+            let (dir, name) = s.split(path)?;
+            let id = s.add(dir, &name, None, 0, false);
+            Ok(Made {
+                id,
+                etag: String::new(),
+            })
+        })
+    }
+    fn rename(&self, from: &str, to: &str, etag: Option<&str>) -> Got<()> {
+        self.ask("rename", |s| {
+            let id = s.find(from).ok_or(No::NotFound)?;
+            if s.find(to).is_some() || etag.is_some_and(|e| e != s.things[&id].etag) {
+                return Err(No::Changed);
+            }
+            let (dir, name) = s.split(to)?;
+            if s.below(id).contains(&dir) {
+                return Err(No::Denied("into itself".into()));
+            }
+            s.mv(id, dir, &name);
+            Ok(())
+        })
+    }
+    fn delete(&self, path: &str, etag: Option<&str>) -> Got<()> {
+        self.ask("delete", |s| {
+            let id = s.find(path).ok_or(No::NotFound)?;
+            if etag.is_some_and(|e| e != s.things[&id].etag) {
+                return Err(No::Changed);
+            }
+            s.delete(id);
+            Ok(())
+        })
+    }
+}
+
+// ---------------------------------------------------------------- people on both sides
+
+/// What people did on both sides, and what of it nobody took back.
+struct People {
+    dice: Dice,
+    root: PathBuf,
+    /// Texts that someone wrote and nobody wrote over or deleted where they saw them
+    dear: HashSet<Vec<u8>>,
+    n: usize,
+    log: Log,
+}
+
+type Log = std::sync::Arc<Mutex<Vec<String>>>;
+
+fn show(m: BTreeMap<String, Option<Vec<u8>>>) -> String {
+    let one = |t: Option<Vec<u8>>| {
+        t.map_or("(dir)".into(), |t| {
+            String::from_utf8_lossy(&t).replace("text ", "")
+        })
+    };
+    m.into_iter()
+        .map(|(p, t)| format!("{}={}", p.replace('\u{301}', "_"), one(t)))
+        .collect::<Vec<_>>()
+        .join("  ")
+}
+
+const NAMES: [&str; 7] = ["a", "b", "c", "d.txt", "e.txt", "é.txt", "e\u{301}t\u{e9}"];
+
+fn local(root: &Path) -> BTreeMap<String, Option<Vec<u8>>> {
+    let (mut out, mut todo) = (BTreeMap::new(), vec![PathBuf::new()]);
+    while let Some(d) = todo.pop() {
+        // (it may be gone by now)
+        for e in fs::read_dir(root.join(&d)).into_iter().flatten().flatten() {
+            let rel = d.join(e.file_name());
+            let Ok(dir) = e.file_type().map(|t| t.is_dir()) else {
+                continue;
+            };
+            let text = match fs::read(e.path()) {
+                _ if dir => None,
+                Ok(t) => Some(t),
+                Err(_) => continue,
+            };
+            out.insert(rel.to_str().unwrap().to_string(), text);
+            if dir {
+                todo.push(rel);
+            }
+        }
+    }
+    out
+}
+
+impl People {
+    fn text(&mut self) -> Vec<u8> {
+        self.n += 1;
+        let long = self.dice.roll(3);
+        let t = format!("text {:04}{}", self.n, "+".repeat(long)).into_bytes();
+        self.dear.insert(t.clone());
+        t
+    }
+
+    fn here(&mut self) {
+        let all = local(&self.root);
+        let of = |dir: bool| {
+            all.iter()
+                .filter(|(p, t)| t.is_none() == dir && !p.contains(".~dd-"))
+                .map(|(p, _)| p.clone())
+                .collect::<Vec<_>>()
+        };
+        let (mut dirs, files) = (of(true), of(false));
+        dirs.push(String::new());
+        let dir = dirs[self.dice.roll(dirs.len())].clone();
+        let to = self
+            .root
+            .join(&dir)
+            .join(NAMES[self.dice.roll(NAMES.len())]);
+        // (what's taken away goes here first: only then is it certain what it was)
+        let away = self.root.with_file_name(format!("away{}", self.n));
+        let pick = |me: &mut Self, of: &[String]| me.root.join(&of[me.dice.roll(of.len())]);
+        match self.dice.roll(12) {
+            0..=2 => {
+                let t = self.text();
+                fs::write(&away, &t).unwrap();
+                if noreplace(&away, &to).is_err() {
+                    self.dear.remove(&t);
+                }
+            }
+            3 => drop(fs::create_dir(to)),
+            4..=6 if !files.is_empty() => {
+                let (p, t) = (pick(self, &files), self.text());
+                fs::write(&away, &t).unwrap();
+                match crate::local::exchange(&away, &p) {
+                    Ok(()) => self.gone(&away),
+                    Err(_) => drop(self.dear.remove(&t)),
+                }
+            }
+            7 | 8 if !files.is_empty() => {
+                let p = pick(self, &files);
+                if fs::rename(p, &away).is_ok() {
+                    self.gone(&away);
+                }
+            }
+            9 if !dir.is_empty() => {
+                if fs::rename(self.root.join(&dir), &away).is_ok() {
+                    self.gone(&away);
+                }
+            }
+            _ => {
+                let what: Vec<String> = all.into_keys().filter(|p| !p.contains(".~dd-")).collect();
+                if !what.is_empty() {
+                    let _ = noreplace(&pick(self, &what), &to);
+                }
+            }
+        }
+    }
+
+    fn log(&self, what: &str, m: BTreeMap<String, Option<Vec<u8>>>) {
+        self.log
+            .lock()
+            .unwrap()
+            .push(format!("  {what}: {}", show(m)));
+    }
+
+    fn gone(&mut self, away: &Path) {
+        if away.is_dir() {
+            for t in local(away).into_values().flatten() {
+                self.dear.remove(&t);
+            }
+            fs::remove_dir_all(away).unwrap();
+        } else {
+            self.dear.remove(&fs::read(away).unwrap());
+            fs::remove_file(away).unwrap();
+        }
+    }
+
+    fn there(&mut self, s: &mut Shelf) {
+        let of = |dir: bool| {
+            s.things
+                .iter()
+                .filter(|(_, t)| t.text.is_none() == dir)
+                .map(|(i, _)| *i)
+                .collect::<Vec<_>>()
+        };
+        let (dirs, files) = (of(true), of(false));
+        let dir = dirs[self.dice.roll(dirs.len())];
+        let name = nfc(NAMES[self.dice.roll(NAMES.len())]);
+        let free = s.kid(dir, &name).is_none();
+        let (mtime, hashed) = (1_600_000_000 + self.n as i64, self.dice.roll(2) == 0);
+        match self.dice.roll(12) {
+            0..=2 if free => {
+                let t = self.text();
+                s.add(dir, &name, Some(t), mtime, hashed);
+            }
+            3 if free => drop(s.add(dir, &name, None, 0, false)),
+            4..=6 if !files.is_empty() => {
+                let (f, t) = (files[self.dice.roll(files.len())], self.text());
+                self.dear.remove(s.things[&f].text.as_ref().unwrap());
+                s.write(f, t, mtime, hashed);
+            }
+            7 | 8 if !files.is_empty() => {
+                let f = files[self.dice.roll(files.len())];
+                self.dear.remove(s.things[&f].text.as_ref().unwrap());
+                s.delete(f);
+            }
+            9 if dir != TOP_ID => {
+                for i in s.below(dir) {
+                    if let Some(t) = &s.things[&i].text {
+                        self.dear.remove(t);
+                    }
+                }
+                s.delete(dir);
+            }
+            _ => {
+                let what: Vec<i64> = s.things.keys().copied().filter(|i| *i != TOP_ID).collect();
+                if free && !what.is_empty() {
+                    let id = what[self.dice.roll(what.len())];
+                    if !s.below(id).contains(&dir) {
+                        s.mv(id, dir, &name);
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn own_trash() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        let d = folder("trash");
+        // SAFETY: before any test's engine runs, and nothing else here reads the environment
+        unsafe { std::env::set_var("XDG_DATA_HOME", d) };
+    });
+}
+
+fn engine<'a>(
+    dir: &Path,
+    server: &'a dyn Server,
+    stop: &'a AtomicBool,
+    say: &'a (dyn Fn(Event) + Sync),
+) -> Engine<'a> {
+    own_trash();
+    let store = Store::open(&dir.join("store")).unwrap();
+    let mut e = Engine::new(
+        Disk::new(&dir.join("files")),
+        server,
+        store,
+        Scope::default(),
+        stop,
+        say,
+    );
+    e.history = Some(History::open(&dir.join("history")).unwrap());
+    e.set.settle = Duration::ZERO;
+    e.set.threads = 2;
+    e.set.reserve = 0;
+    e
+}
+
+fn is_copy(p: &str) -> bool {
+    crate::scope::is_copy(p.rsplit('/').next().unwrap())
+}
+
+/// Runs passes until nothing is left to do.
+fn settle(e: &mut Engine) -> bool {
+    for _ in 0..12 {
+        match e.pass(true, false) {
+            Ok(End::Done(false)) if e.pass(true, false) == Ok(End::Done(false)) => return true,
+            Ok(End::Done(_)) => {
+                e.dirty = None;
+                e.failed.clear();
+                e.said.clear();
+            }
+            r => panic!("{r:?}"),
+        }
+    }
+    false
+}
+
+fn story(seed: u64, quiet: bool) {
+    let dir = folder("story");
+    let root = dir.join("files");
+    fs::create_dir(&root).unwrap();
+    let log = Log::default();
+    let people = People {
+        dice: Dice(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1),
+        root: root.clone(),
+        dear: HashSet::new(),
+        n: 0,
+        log: log.clone(),
+    };
+    let people = std::sync::Arc::new(Mutex::new(people));
+    // (0: all works; else one in so many requests goes wrong)
+    let trouble = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let (p2, t2) = (people.clone(), trouble.clone());
+    let shelf: std::sync::Arc<Mutex<Option<std::sync::Arc<Made0>>>> = Default::default();
+    let s2 = shelf.clone();
+    let server = std::sync::Arc::new(made_up(move |before, what| {
+        let often = t2.load(Ordering::Relaxed);
+        if often == 0 {
+            return None;
+        }
+        let mut p = p2.lock().unwrap_or_else(|e| e.into_inner());
+        // somebody does something just now
+        // (but not right before a delete: with a folder nobody can tell, and it would be in the trash)
+        if before && what != "delete" && p.dice.roll(often) == 0 {
+            if p.dice.roll(2) == 0 {
+                p.here();
+                p.log("somebody here", local(&p.root));
+            } else if let Some(s) = s2.lock().unwrap().clone() {
+                p.there(&mut s.on());
+                let all = s.on().files();
+                p.log("somebody there", all);
+            }
+        }
+        if p.dice.roll(often) != 0 {
+            return None;
+        }
+        let kind = p.dice.roll(7);
+        p.log(
+            &format!("trouble {kind} with {what}, before: {before}"),
+            BTreeMap::new(),
+        );
+        match kind {
+            0 | 1 => Some(No::Offline("gone".into())),
+            2 => Some(No::Busy(None, "busy".into())),
+            3 => Some(No::Refused(500, "oops".into())),
+            4 if before && what != "body" => Some(No::Locked),
+            5 => {
+                drop(p);
+                std::panic::resume_unwind(Box::new("power cut"));
+            }
+            _ => None,
+        }
+    }));
+    *shelf.lock().unwrap() = Some(server.clone());
+    let stop = AtomicBool::new(false);
+    let said = Mutex::new(Vec::new());
+    let say = |e: Event| {
+        log.lock().unwrap().push(format!("{e:?}"));
+        said.lock().unwrap().push(e);
+    };
+    let tell = |why: &str| {
+        let last = log.lock().unwrap();
+        let few = std::env::var("DD_LOG")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(5);
+        format!(
+            "seed {seed}: {why}\nhere  {}\nthere {}\n{}",
+            show(local(&root)),
+            show(server.on().files()),
+            last[last.len().saturating_sub(few)..].join("\n")
+        )
+    };
+    let rounds = 2 + people
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .dice
+        .roll(4);
+    for _ in 0..rounds {
+        {
+            let mut p = people.lock().unwrap_or_else(|e| e.into_inner());
+            (0..p.dice.roll(8)).for_each(|_| p.here());
+            (0..p.dice.roll(8)).for_each(|_| p.there(&mut server.on()));
+            p.log("before, here", local(&root));
+            p.log("before, there", server.on().files());
+        }
+        if quiet {
+            assert!(
+                settle(&mut engine(&dir, &*server, &stop, &say)),
+                "{}",
+                tell("no rest")
+            );
+            continue;
+        }
+        trouble.store(
+            4 + people
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .dice
+                .roll(30),
+            Ordering::Relaxed,
+        );
+        let run = std::panic::AssertUnwindSafe(|| {
+            let mut e = engine(&dir, &*server, &stop, &say);
+            for _ in 0..3 {
+                let r = e.pass(true, false);
+                log.lock().unwrap().push(format!("-- {r:?}"));
+            }
+        });
+        let _ = std::panic::catch_unwind(run);
+        trouble.store(0, Ordering::Relaxed);
+    }
+    assert!(
+        settle(&mut engine(&dir, &*server, &stop, &say)),
+        "{}",
+        tell("no rest")
+    );
+    let mut here: BTreeMap<_, _> = local(&root);
+    let there = server.on().files();
+    let seen: HashSet<Vec<u8>> = here
+        .values()
+        .chain(there.values())
+        .flatten()
+        .cloned()
+        .collect();
+    for t in &people.lock().unwrap_or_else(|e| e.into_inner()).dear {
+        assert!(
+            seen.contains(t),
+            "{}",
+            tell(&format!("lost {:?}", String::from_utf8_lossy(t)))
+        );
+    }
+    here.retain(|p, _| !is_copy(p));
+    // (a folder that stays only for the copies in it)
+    let dirs: Vec<String> = here
+        .iter()
+        .filter(|d| d.1.is_none())
+        .map(|d| d.0.clone())
+        .collect();
+    for d in dirs.iter().rev().filter(|d| !there.contains_key(&nfc(d))) {
+        let of = |p: &str| p.starts_with(&format!("{d}/"));
+        if local(&root).keys().any(|p| of(p)) && !here.keys().any(|p| of(p)) {
+            here.remove(d);
+        }
+    }
+    // (é as one letter and as two: only one of them can be there, and it was said)
+    let mut twins = Vec::new();
+    for e in said.lock().unwrap().iter() {
+        if let Event::Blocked(p, Block::SameName) = e
+            && here.keys().filter(|h| nfc(h) == *p).count() > 1
+        {
+            twins.push(p.clone());
+        }
+    }
+    let mut there = there;
+    let twin = |p: &str| {
+        twins
+            .iter()
+            .any(|t| p == t || p.starts_with(&format!("{t}/")))
+    };
+    here.retain(|p, _| !twin(&nfc(p)));
+    there.retain(|p, _| !twin(p));
+    let here: BTreeMap<String, _> = here.into_iter().map(|(p, t)| (nfc(&p), t)).collect();
+    assert!(here == there, "{}", tell("not the same"));
+    assert_eq!(server.about.lock().unwrap().instance, "oc1");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+fn stories(from: u64, to: u64, quiet: bool) {
+    std::panic::set_hook(Box::new(|i| {
+        let what = i
+            .payload()
+            .downcast_ref::<&str>()
+            .copied()
+            .unwrap_or_default();
+        if what != "power cut" && what != "a scoped thread panicked" {
+            eprintln!("{i}");
+        }
+    }));
+    let next = std::sync::atomic::AtomicU64::new(from);
+    std::thread::scope(|s| {
+        for _ in 0..4 {
+            s.spawn(|| {
+                loop {
+                    let seed = next.fetch_add(1, Ordering::Relaxed);
+                    if seed >= to {
+                        return;
+                    }
+                    story(seed, quiet);
+                }
+            });
+        }
+    });
+}
+
+fn how_many(n: u64) -> (u64, u64) {
+    let from = std::env::var("DD_SEED").ok().and_then(|s| s.parse().ok());
+    let many = std::env::var("DD_MANY")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(n);
+    from.map_or((1, 1 + many), |f| (f, f + many))
+}
+
+#[test]
+fn both_sides_end_the_same_and_nothing_is_lost() {
+    let (a, b) = how_many(300);
+    stories(a, b, true);
+}
+
+#[test]
+fn also_with_lost_answers_power_cuts_and_people_in_between() {
+    let (a, b) = how_many(600);
+    stories(a, b, false);
+}

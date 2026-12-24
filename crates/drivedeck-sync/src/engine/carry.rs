@@ -1,0 +1,1189 @@
+//! Carries out a plan, step by step. Whatever turns out to be different from what the plan was made for is left for
+//! the next pass.
+
+use super::*;
+use crate::local::{Put, What, changing, hash_of, is_changing};
+use crate::plan::{Place, Plan, Why};
+use crate::server::Upload;
+use sha1::{Digest, Sha1};
+use std::collections::VecDeque;
+use std::fs::File;
+use std::io::{ErrorKind, Write};
+use std::path::Path;
+use std::sync::Mutex;
+use std::sync::mpsc;
+
+/// From this size on, a transfer says how far it is.
+const BIG: u64 = 8 << 20;
+
+enum Job {
+    Up {
+        id: Id,
+        rel: PathBuf,
+        path: String,
+        over: Option<String>,
+        known: Option<Hash>,
+    },
+    Down {
+        id: Id,
+        rel: PathBuf,
+        path: String,
+        item: Item,
+        /// What may be replaced
+        known: Option<Stat>,
+        /// Both sides have new content
+        both: bool,
+        /// The replaced one goes to the trash
+        old: bool,
+    },
+}
+
+enum Done {
+    Up(Stat, Hash, crate::server::Made),
+    Down(Stat, Hash, Option<PathBuf>),
+}
+
+impl Now {
+    fn of(p: &Pass) -> Now {
+        let n = p.f.nodes.len();
+        Now {
+            here: (0..n)
+                .map(|id| {
+                    let at = p.f.nodes[id].at(Side::Here)?;
+                    Some((at.parent, p.disk_name(id, &at.name)))
+                })
+                .collect(),
+            there: (0..n)
+                .map(|id| {
+                    p.f.nodes[id]
+                        .at(Side::There)
+                        .map(|at| (at.parent, at.name.clone()))
+                })
+                .collect(),
+        }
+    }
+
+    /// None: it isn't there, or a folder above it isn't.
+    fn here(&self, id: Id) -> Option<PathBuf> {
+        let (mut names, mut at) = (Vec::new(), id);
+        while at != ROOT {
+            let (up, name) = self.here[at].as_ref()?;
+            names.push(name);
+            at = *up;
+        }
+        Some(names.into_iter().rev().collect())
+    }
+
+    fn there(&self, id: Id) -> Option<String> {
+        let (mut names, mut at) = (Vec::new(), id);
+        while at != ROOT {
+            let (up, name) = self.there[at].as_ref()?;
+            names.push(name.as_str());
+            at = *up;
+        }
+        names.reverse();
+        Some(names.join("/"))
+    }
+
+    fn same_place(&self, id: Id) -> bool {
+        match (&self.here[id], &self.there[id]) {
+            (Some((a, disk)), Some((b, name))) => {
+                a == b && disk.to_str().is_some_and(|d| nfc(d) == *name)
+            }
+            _ => false,
+        }
+    }
+}
+
+impl Engine<'_> {
+    pub(super) fn carry(&mut self, p: &mut Pass, plan: &Plan) -> Got<End> {
+        let mut now = Now::of(p);
+        self.refresh(p)?;
+        let mut jobs = VecDeque::new();
+        let mut ran = false;
+        for step in &plan.steps {
+            if self.stopped() {
+                return Err(No::Stopped);
+            }
+            if matches!(step, Step::Delete(..)) && !ran {
+                ran = true;
+                self.sweep(p, &now, &jobs);
+                self.transfer(p, &mut now, std::mem::take(&mut jobs))?;
+            }
+            let r = match step {
+                Step::Upload(_) | Step::Download(_) | Step::Compare(_) | Step::KeepBoth(_) => {
+                    jobs.extend(self.job(p, &now, plan, step));
+                    Ok(())
+                }
+                Step::MakeDir(side, id) => self.make_dir(p, &mut now, plan, *side, *id),
+                Step::Move(side, id, to) => self.move_it(p, &mut now, *side, *id, to),
+                Step::Aside(side, id) => {
+                    let to = match side {
+                        Side::Here => now.here[*id]
+                            .as_ref()
+                            .map(|(up, n)| (*up, nfc(&n.to_string_lossy()))),
+                        Side::There => now.there[*id].clone(),
+                    };
+                    let Some((parent, name)) = to else { continue };
+                    let name = aside(&name, p.f.nodes[*id].dir);
+                    self.move_it(p, &mut now, *side, *id, &Place { parent, name })
+                }
+                Step::Same(id) => {
+                    self.settle(p, &now, *id)?;
+                    Ok(())
+                }
+                Step::Delete(Side::Here, id) => self.delete_here(p, &now, plan, *id),
+                Step::Delete(Side::There, id) => self.delete_there(p, &now, plan, *id),
+                Step::Forget(id) => match &p.facts[*id].row {
+                    Some(r) => self.store.forget(r.key).map_err(broken),
+                    None => Ok(()),
+                },
+                Step::Blocked(id, why) => {
+                    let path = now.here(*id).map(|h| h.to_string_lossy().into_owned());
+                    let path = path.or(now.there(*id)).unwrap_or_default();
+                    let why = match why {
+                        Why::ReadOnly => Block::ReadOnly,
+                        Why::SameName => Block::SameName,
+                        Why::BothChanged => Block::BothChanged,
+                    };
+                    self.blocked(&path, why);
+                    Ok(())
+                }
+            };
+            if let Err(e) = r {
+                self.failed_step(p, &now, step, e)?;
+            }
+        }
+        self.sweep(p, &now, &jobs);
+        self.transfer(p, &mut now, jobs)?;
+        self.finish(p)?;
+        Ok(End::Done(p.again))
+    }
+
+    /// Parts of versions that nobody wants any more, or not there.
+    fn sweep(&self, p: &mut Pass, now: &Now, jobs: &VecDeque<Job>) {
+        let wanted: HashSet<PathBuf> = jobs
+            .iter()
+            .filter_map(|j| match j {
+                Job::Down { rel, item, .. } => Some(self.disk.part(rel, &part_name(item))),
+                Job::Up { .. } => None,
+            })
+            .collect();
+        for (dir, was) in std::mem::take(&mut p.parts) {
+            let name = was.file_name().unwrap_or_default();
+            // (its folder may have moved)
+            let at = now.here(dir).map_or(was.clone(), |d| d.join(name));
+            if !wanted.contains(&at) {
+                let _ = self.disk.remove_part(&at);
+            }
+        }
+    }
+
+    fn failed_step(&mut self, p: &mut Pass, now: &Now, step: &Step, e: No) -> Got<()> {
+        if e.everything()
+            || matches!(&e, No::Local(ErrorKind::Other, w) if w.starts_with("the record"))
+        {
+            return Err(e);
+        }
+        p.again = true;
+        let id = match step {
+            Step::MakeDir(_, i) | Step::Move(_, i, _) | Step::Aside(_, i) | Step::Delete(_, i) => {
+                *i
+            }
+            _ => ROOT,
+        };
+        self.look_again(p, now, id);
+        // (it was another one by the time its turn came: the next pass sees it as it is)
+        let nothing = matches!(e, No::Changed | No::NotFound)
+            || matches!(
+                e,
+                No::Local(
+                    ErrorKind::NotFound | ErrorKind::AlreadyExists | ErrorKind::ResourceBusy,
+                    _
+                )
+            );
+        if !nothing {
+            let path = now
+                .there(id)
+                .or(now.here(id).map(|h| h.to_string_lossy().into_owned()))
+                .unwrap_or_default();
+            self.why_not(&path, e);
+        }
+        Ok(())
+    }
+
+    fn look_again(&mut self, p: &Pass, now: &Now, id: Id) {
+        let up = now.here(id).or_else(|| Some(p.disk_path(id)));
+        let up = up
+            .and_then(|h| h.parent().map(Path::to_path_buf))
+            .unwrap_or_default();
+        if let Some(d) = &mut self.dirty {
+            d.insert(up);
+        }
+    }
+
+    fn why_not(&mut self, path: &str, e: No) {
+        let why = match e {
+            No::Denied(_) => Block::ReadOnly,
+            No::Locked => Block::Locked,
+            No::Full => Block::ServerFull,
+            No::TooBig => Block::TooBig,
+            No::Refused(_, w) | No::Busy(_, w) => Block::Refused(w),
+            No::Local(ErrorKind::StorageFull | ErrorKind::QuotaExceeded, _) => Block::DiskFull,
+            No::Local(ErrorKind::InvalidFilename | ErrorKind::InvalidInput, _) => Block::BadName,
+            No::Local(_, w) => Block::Refused(w),
+            _ => return,
+        };
+        self.blocked(path, why);
+    }
+
+    // ---------------------------------------------------------------- what's remembered
+
+    /// Only things about them changed (what's allowed, an ETag with the same content): to be remembered first.
+    fn refresh(&mut self, p: &mut Pass) -> Got<()> {
+        for id in 1..p.f.nodes.len() {
+            let n = &p.f.nodes[id];
+            let Some(r) = &p.facts[id].row else { continue };
+            let mut new = Row {
+                can: n.can,
+                extra: n.extra,
+                ..r.clone()
+            };
+            let changed = matches!(
+                n.there,
+                Seen::At { changed: true, .. } | Seen::Gone | Seen::Unknown
+            );
+            if let Some(i) = p.facts[id].item.as_ref().filter(|_| !changed) {
+                new.mount.clone_from(&i.mount);
+                new.id = i.id;
+                if !n.dir {
+                    new.etag.clone_from(&i.etag);
+                    new.mtime = i.mtime;
+                }
+            }
+            if new != *r {
+                self.keep(p, &new)?;
+                p.facts[id].row = Some(new);
+            }
+        }
+        Ok(())
+    }
+
+    /// Both sides have it at the same place, with the same content: that's the new last common state. false: not so (yet).
+    fn settle(&mut self, p: &mut Pass, now: &Now, id: Id) -> Got<bool> {
+        if id == ROOT {
+            return Ok(true);
+        }
+        if !now.same_place(id) {
+            return Ok(false);
+        }
+        let (parent, name) = now.there[id].clone().expect("it's there");
+        if p.facts[parent].row.is_none() && !self.settle(p, now, parent)? {
+            return Ok(false);
+        }
+        let up = p.facts[parent].row.as_ref().map_or(TOP, |r| r.key);
+        let f = &p.facts[id];
+        let (Some(stat), n) = (p.stat(id), &p.f.nodes[id]) else {
+            return Ok(false);
+        };
+        let old = f.row.clone();
+        let Some(mut r) = old.clone().or_else(|| {
+            let i = f.item.as_ref()?;
+            Some(Row {
+                key: 0,
+                parent: up,
+                name: String::new(),
+                disk: None,
+                dir: n.dir,
+                stat,
+                hash: None,
+                id: i.id,
+                etag: String::new(),
+                mtime: 0,
+                can: i.can,
+                extra: false,
+                mount: String::new(),
+            })
+        }) else {
+            return Ok(false);
+        };
+        let disk = now.here[id].clone().expect("it's here").1;
+        (r.parent, r.name, r.stat) = (up, name.clone(), stat);
+        r.disk = (disk.to_str() != Some(&name)).then_some(disk);
+        (r.can, r.extra) = (n.can, n.extra);
+        if let Some(i) = &f.item {
+            (r.id, r.mtime, r.mount) = (i.id, i.mtime, i.mount.clone());
+            if !n.dir {
+                r.etag.clone_from(&i.etag);
+            }
+        }
+        if !n.dir {
+            r.hash = f.hash.or(match &old {
+                Some(o) if o.stat.size == stat.size && o.stat.mtime == stat.mtime => o.hash,
+                _ => None,
+            });
+        }
+        r.key = self.keep(p, &r)?;
+        p.key.insert(r.key, id);
+        if old.is_none() {
+            // (new on both sides at once, or made on one of them just now)
+            let side = match p.f.nodes[id].there {
+                Seen::Gone => Side::Here,
+                _ => Side::There,
+            };
+            self.note(
+                Kind::Add,
+                side,
+                &r,
+                &now.there(id).unwrap_or_default(),
+                None,
+            );
+        }
+        p.facts[id].row = Some(r);
+        Ok(true)
+    }
+
+    /// Folders in which everything is the same on both sides needn't be listed again until their ETag changes.
+    fn finish(&mut self, p: &mut Pass) -> Got<()> {
+        let of: HashMap<i64, Id> = (1..p.f.nodes.len())
+            .filter_map(|id| Some((p.facts[id].row.as_ref()?.id, id)))
+            .collect();
+        // (from the bottom up: ids of folders found later are higher, but moved ones aren't)
+        let mut order: Vec<Id> = Vec::new();
+        let mut done: HashSet<Id> = HashSet::new();
+        let mut todo = vec![(ROOT, false)];
+        while let Some((id, after)) = todo.pop() {
+            if after {
+                order.push(id);
+                continue;
+            }
+            if !done.insert(id) {
+                continue;
+            }
+            todo.push((id, true));
+            for (_, i, _) in p.listed.get(&id).into_iter().flat_map(|l| &l.1) {
+                if let Some(k) = of.get(i).filter(|k| p.listed.contains_key(k)) {
+                    todo.push((*k, false));
+                }
+            }
+        }
+        // (one that's remembered but wasn't in the list: a delete that has still to be carried out)
+        let mut rows: HashMap<i64, Vec<i64>> = HashMap::new();
+        for r in p.facts.iter().filter_map(|f| f.row.as_ref()) {
+            rows.entry(r.parent).or_default().push(r.id);
+        }
+        for id in order {
+            let Some((etag, inside)) = p.listed.get(&id) else {
+                continue;
+            };
+            let key = p.facts[id].row.as_ref().map_or(TOP, |r| r.key);
+            let ids: HashSet<i64> = inside.iter().map(|x| x.1).collect();
+            let none = rows
+                .get(&key)
+                .into_iter()
+                .flatten()
+                .all(|r| ids.contains(r));
+            let whole = none
+                && inside.iter().all(|(name, i, e)| {
+                    let r = of.get(i).and_then(|k| p.facts[*k].row.as_ref());
+                    r.is_some_and(|r| r.name == *name && r.etag == *e && !e.is_empty())
+                });
+            let etag = if whole { etag.clone() } else { String::new() };
+            if id == ROOT {
+                self.store.set_about("top", &etag).map_err(broken)?;
+            } else if let Some(mut r) = p.facts[id].row.clone().filter(|r| r.etag != etag) {
+                r.etag = etag;
+                self.keep(p, &r)?;
+                p.facts[id].row = Some(r);
+            }
+        }
+        // (a folder that couldn't be listed at all has to be listed again, and so have those above it)
+        Ok(())
+    }
+
+    // ---------------------------------------------------------------- folders and names
+
+    fn make_dir(
+        &mut self,
+        p: &mut Pass,
+        now: &mut Now,
+        plan: &Plan,
+        side: Side,
+        id: Id,
+    ) -> Got<()> {
+        let Some(place) = plan.place[id].clone() else {
+            return Ok(());
+        };
+        match side {
+            Side::Here => {
+                let Some(up) = now.here(place.parent) else {
+                    return Err(No::Changed);
+                };
+                p.facts[id].stat = Some(self.disk.make_dir(&up.join(&place.name))?);
+                now.here[id] = Some((place.parent, place.name.clone().into()));
+            }
+            Side::There => {
+                let Some(up) = now.there(place.parent) else {
+                    return Err(No::Changed);
+                };
+                let path = join(&up, &place.name);
+                let made = self.server.make_dir(&path)?;
+                (self.say)(Event::MakingDir(side, path));
+                p.facts[id].item = Some(Item {
+                    name: place.name.clone(),
+                    dir: true,
+                    id: made.id,
+                    etag: String::new(),
+                    size: 0,
+                    mtime: 0,
+                    hash: None,
+                    can: plan::Can::ALL,
+                    mount: self.mount_there(p, place.parent),
+                    away: false,
+                    sealed: false,
+                });
+                p.f.nodes[id].can = plan::Can::ALL;
+                now.there[id] = Some((place.parent, place.name));
+            }
+        }
+        if side == Side::Here
+            && let Some(h) = now.here(id)
+        {
+            (self.say)(Event::MakingDir(side, h.to_string_lossy().into_owned()));
+            // (what's put into it from now on has to be noticed)
+            if let Some(d) = &mut self.dirty {
+                d.insert(h);
+            }
+        }
+        self.settle(p, now, id).map(|_| ())
+    }
+
+    fn mount_there(&self, p: &Pass, id: Id) -> String {
+        let f = &p.facts[id];
+        let own = f.item.as_ref().map(|i| i.mount.clone());
+        own.or(f.row.as_ref().map(|r| r.mount.clone()))
+            .unwrap_or_default()
+    }
+
+    fn move_it(&mut self, p: &mut Pass, now: &mut Now, side: Side, id: Id, to: &Place) -> Got<()> {
+        let (from, at) = match side {
+            Side::Here => {
+                let (Some(from), Some(up)) = (now.here(id), now.here(to.parent)) else {
+                    return Err(No::Changed);
+                };
+                let old = &now.here[id].as_ref().expect("it's here").1;
+                // (its own way of writing the name stays, if it's the same name)
+                let name = match old.to_str().is_some_and(|o| nfc(o) == to.name) {
+                    true => old.clone(),
+                    false => to.name.clone().into(),
+                };
+                let at = up.join(&name);
+                let dir = p.f.nodes[id].dir;
+                if !dir {
+                    self.still(p, id, &self.disk.stat(&from)?)?;
+                }
+                let stat = self.disk.rename(&from, &at)?;
+                // (changed just now: it has moved, but what's known of it isn't what it is)
+                if dir || self.still(p, id, &stat).is_ok() {
+                    p.facts[id].stat = Some(stat);
+                } else {
+                    p.again = true;
+                    if let Some(d) = &mut self.dirty {
+                        d.insert(up.clone());
+                    }
+                }
+                now.here[id] = Some((to.parent, name));
+                if let Some(d) = &mut self.dirty {
+                    // (where it was, another one of the same name may have waited)
+                    d.insert(from.parent().map(Path::to_path_buf).unwrap_or_default());
+                    if p.f.nodes[id].dir {
+                        d.insert(at.clone());
+                    }
+                }
+                (
+                    from.to_string_lossy().into_owned(),
+                    at.to_string_lossy().into_owned(),
+                )
+            }
+            Side::There => {
+                let (Some(from), Some(up)) = (now.there(id), now.there(to.parent)) else {
+                    return Err(No::Changed);
+                };
+                let etag = (!p.f.nodes[id].dir).then(|| there_etag(p, id)).flatten();
+                let at = join(&up, &to.name);
+                self.server.rename(&from, &at, etag.as_deref())?;
+                now.there[id] = Some((to.parent, to.name.clone()));
+                (from, at)
+            }
+        };
+        (self.say)(Event::Moved(side, from.clone(), at.clone()));
+        // the last common state moves along, with the content it had
+        if now.same_place(id)
+            && let Some(mut r) = p.facts[id].row.clone()
+        {
+            let was = p.f.nodes[id].base.clone();
+            if to.parent != ROOT && p.facts[to.parent].row.is_none() {
+                self.settle(p, now, to.parent)?;
+            }
+            let up = match to.parent {
+                ROOT => Some(TOP),
+                x => p.facts[x].row.as_ref().map(|r| r.key),
+            };
+            if let Some(up) = up {
+                let disk = &now.here[id].as_ref().expect("it's here").1;
+                r.disk = (disk.to_str() != Some(&to.name)).then(|| disk.clone());
+                (r.parent, r.name) = (up, to.name.clone());
+                self.keep(p, &r)?;
+                if was.as_ref() != Some(to) {
+                    self.note(Kind::Move, side.other(), &r, &at, Some(from));
+                }
+                p.facts[id].row = Some(r);
+            }
+        }
+        Ok(())
+    }
+
+    // ---------------------------------------------------------------- files
+
+    fn job(&mut self, p: &mut Pass, now: &Now, plan: &Plan, step: &Step) -> Option<Job> {
+        let (Step::Upload(id) | Step::Download(id) | Step::Compare(id) | Step::KeepBoth(id)) =
+            *step
+        else {
+            return None;
+        };
+        let up = matches!(step, Step::Upload(_));
+        let place = plan.place[id].as_ref()?;
+        // (a folder above it couldn't be made: the next pass tries again)
+        let rel = now
+            .here(id)
+            .or_else(|| Some(now.here(place.parent)?.join(&place.name)));
+        let path = now
+            .there(id)
+            .or_else(|| Some(join(&now.there(place.parent)?, &place.name)));
+        let (Some(rel), Some(path)) = (rel, path) else {
+            p.again = true;
+            self.look_again(p, now, id);
+            return None;
+        };
+        if !self.may_try(!up, &path) {
+            p.again = true;
+            self.look_again(p, now, id);
+            return None;
+        }
+        let r = p.facts[id].row.as_ref();
+        if up {
+            let over = now.there[id].as_ref().and_then(|_| there_etag(p, id));
+            if now.there[id].is_some() && over.is_none() {
+                p.again = true;
+                return None;
+            }
+            let known = r.filter(|_| over.is_some()).and_then(|r| r.hash);
+            return Some(Job::Up {
+                id,
+                rel,
+                path,
+                over,
+                known,
+            });
+        }
+        let item = wanted(p, id)?;
+        let known = now.here[id].as_ref().and_then(|_| p.stat(id));
+        // (an older one comes instead of a newer one: perhaps the server was put back to an old state)
+        let old = r.is_some_and(|r| item.mtime < r.mtime);
+        let both = !matches!(step, Step::Download(_));
+        Some(Job::Down {
+            id,
+            rel,
+            path,
+            item,
+            known,
+            both,
+            old,
+        })
+    }
+
+    fn transfer(&mut self, p: &mut Pass, now: &mut Now, jobs: VecDeque<Job>) -> Got<()> {
+        if jobs.is_empty() {
+            return Ok(());
+        }
+        let threads = self.set.threads.clamp(1, 16).min(jobs.len());
+        let queue = Mutex::new(jobs);
+        let (disk, server, stop, say, reserve) = (
+            self.disk.clone(),
+            self.server,
+            self.stop,
+            self.say,
+            self.set.reserve,
+        );
+        let over = AtomicBool::new(false);
+        let full = [AtomicBool::new(false), AtomicBool::new(false)];
+        let mut end = Ok(());
+        std::thread::scope(|s| {
+            let (tx, rx) = mpsc::channel();
+            for _ in 0..threads {
+                let (tx, disk, queue, over, full) = (tx.clone(), &disk, &queue, &over, &full);
+                s.spawn(move || {
+                    loop {
+                        let job = queue.lock().unwrap_or_else(|e| e.into_inner()).pop_front();
+                        let Some(job) = job else { return };
+                        let there = matches!(job, Job::Up { .. });
+                        let r = if over.load(Ordering::Relaxed) || stop.load(Ordering::Relaxed) {
+                            Err(No::Stopped)
+                        } else if full[there as usize].load(Ordering::Relaxed) {
+                            match there {
+                                true => Err(No::Full),
+                                false => Err(No::Local(ErrorKind::StorageFull, String::new())),
+                            }
+                        } else {
+                            let w = Worker {
+                                disk,
+                                server,
+                                stop,
+                                say,
+                                reserve,
+                            };
+                            w.run(&job)
+                        };
+                        match &r {
+                            Err(e) if e.everything() => over.store(true, Ordering::Relaxed),
+                            Err(No::Full) => full[1].store(true, Ordering::Relaxed),
+                            Err(No::Local(
+                                ErrorKind::StorageFull | ErrorKind::QuotaExceeded,
+                                _,
+                            )) if !there => full[0].store(true, Ordering::Relaxed),
+                            _ => {}
+                        }
+                        if tx.send((job, r)).is_err() {
+                            return;
+                        }
+                    }
+                });
+            }
+            drop(tx);
+            for (job, r) in rx {
+                let r = self.transferred(p, now, job, r);
+                if let Err(e) = r {
+                    over.store(true, Ordering::Relaxed);
+                    // (what went wrong first, not what stopped because of it)
+                    if end.is_ok() || end == Err(No::Stopped) {
+                        end = Err(e);
+                    }
+                }
+            }
+        });
+        end
+    }
+
+    fn transferred(&mut self, p: &mut Pass, now: &mut Now, job: Job, r: Got<Done>) -> Got<()> {
+        let (id, rel, path, up) = match &job {
+            Job::Up { id, rel, path, .. } => (*id, rel, path, true),
+            Job::Down { id, rel, path, .. } => (*id, rel, path, false),
+        };
+        let done = match r {
+            Ok(d) => d,
+            Err(e) if e.everything() => return Err(e),
+            Err(e) => {
+                p.again = true;
+                self.look_again(p, now, id);
+                let busy = matches!(
+                    e,
+                    No::Local(ErrorKind::ResourceBusy | ErrorKind::NotFound, _)
+                );
+                if !busy && !matches!(e, No::Changed | No::NotFound) {
+                    self.fail(!up, path);
+                    self.why_not(path, e);
+                }
+                return Ok(());
+            }
+        };
+        self.failed.remove(&(!up, path.clone()));
+        self.said.retain(|s| s.0 != *path);
+        let name = path.rsplit('/').next().unwrap_or(path).to_string();
+        let (new, side) = match done {
+            Done::Up(stat, hash, made) => {
+                let new = now.there[id].is_none();
+                let old = p.facts[id].item.take();
+                let can = old
+                    .as_ref()
+                    .map(|i| i.can)
+                    .or(p.facts[id].row.as_ref().map(|r| r.can));
+                if new {
+                    let up = p.f.nodes[id].at(Side::Here).map(|a| a.parent);
+                    let up = now.here[id].as_ref().map(|h| h.0).or(up).unwrap_or(ROOT);
+                    now.there[id] = Some((up, name.clone()));
+                }
+                let parent = now.there[id].as_ref().expect("just put there").0;
+                let f = &mut p.facts[id];
+                (f.stat, f.hash) = (Some(stat), Some(hash));
+                let item = Item {
+                    name,
+                    dir: false,
+                    id: made.id,
+                    etag: made.etag,
+                    size: stat.size,
+                    mtime: stat.seconds(),
+                    hash: Some(hash),
+                    can: can.unwrap_or(plan::Can {
+                        add: false,
+                        ..plan::Can::ALL
+                    }),
+                    mount: self.mount_there(p, parent),
+                    away: false,
+                    sealed: false,
+                };
+                p.f.nodes[id].can = item.can;
+                p.facts[id].item = Some(item);
+                (self.say)(Event::Uploaded {
+                    path: path.clone(),
+                    new,
+                });
+                (new, Side::Here)
+            }
+            Done::Down(stat, hash, copy) => {
+                let new = now.here[id].is_none();
+                if new {
+                    let up = now.there[id].as_ref().map_or(ROOT, |t| t.0);
+                    now.here[id] = Some((up, rel.file_name().unwrap_or_default().to_owned()));
+                }
+                let f = &mut p.facts[id];
+                (f.stat, f.hash) = (Some(stat), Some(hash));
+                if let Some(c) = copy {
+                    (self.say)(Event::KeptBoth(
+                        path.clone(),
+                        c.to_string_lossy().into_owned(),
+                    ));
+                }
+                (self.say)(Event::Downloaded(path.clone()));
+                if f.item.is_none()
+                    && let Job::Down { item, .. } = job
+                {
+                    p.facts[id].item = Some(item);
+                }
+                (new, Side::There)
+            }
+        };
+        let had = p.facts[id].row.is_some();
+        self.settle(p, now, id)?;
+        if had && let Some(r) = p.facts[id].row.clone() {
+            let kind = if new { Kind::Add } else { Kind::Edit };
+            self.note(kind, side, &r, &now.there(id).unwrap_or_default(), None);
+        }
+        Ok(())
+    }
+
+    // ---------------------------------------------------------------- deletes
+
+    /// All of `top` that's on that side now, itself first.
+    fn all_in(p: &Pass, now: &Now, side: Side, top: Id) -> Vec<Id> {
+        let mut kids: HashMap<Id, Vec<Id>> = HashMap::new();
+        for id in 1..p.f.nodes.len() {
+            let up = match side {
+                Side::Here => now.here[id].as_ref().map(|h| h.0),
+                Side::There => now.there[id].as_ref().map(|t| t.0),
+            };
+            if let Some(up) = up {
+                kids.entry(up).or_default().push(id);
+            }
+        }
+        let (mut out, mut at) = (vec![top], 0);
+        while at < out.len() {
+            out.extend(kids.get(&out[at]).into_iter().flatten());
+            at += 1;
+        }
+        out
+    }
+
+    fn forget_all(&mut self, p: &mut Pass, now: &Now, side: Side, ids: &[Id]) -> Got<()> {
+        for id in ids {
+            if let Some(r) = p.facts[*id].row.take() {
+                let path = match side {
+                    Side::Here => now.here(*id).map(|h| h.to_string_lossy().into_owned()),
+                    Side::There => now.there(*id),
+                };
+                self.note(
+                    Kind::Delete,
+                    side.other(),
+                    &r,
+                    &path.unwrap_or_default(),
+                    None,
+                );
+                self.store.forget(r.key).map_err(broken)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn delete_here(&mut self, p: &mut Pass, now: &Now, plan: &Plan, top: Id) -> Got<()> {
+        let all = Self::all_in(p, now, Side::Here, top);
+        // (something that lives on couldn't be moved out of it)
+        if all.iter().any(|id| plan.place[*id].is_some()) {
+            return Err(No::Changed);
+        }
+        let Some(rel) = now.here(top) else {
+            return Ok(());
+        };
+        let known: HashMap<PathBuf, Id> = all
+            .iter()
+            .filter_map(|id| Some((now.here(*id)?, *id)))
+            .collect();
+        let mut clean = true;
+        let mut todo = vec![top];
+        while let Some(id) = todo.pop() {
+            let at = now.here(id).ok_or(No::Changed)?;
+            if !p.f.nodes[id].dir {
+                self.still(p, id, &self.disk.stat(&at)?)?;
+                continue;
+            }
+            for f in self.disk.list(&at)? {
+                match known.get(&at.join(&f.name)) {
+                    Some(k) if (f.what == What::Dir) == p.f.nodes[*k].dir => todo.push(*k),
+                    None if is_part(&f.name) => self.disk.remove_part(&at.join(&f.name))?,
+                    // (a leftover that never syncs, or something new: it stays, and so does the folder)
+                    _ => clean = false,
+                }
+            }
+        }
+        if clean {
+            self.disk.trash(&rel)?;
+            (self.say)(Event::Deleted(
+                Side::Here,
+                rel.to_string_lossy().into_owned(),
+            ));
+            return self.forget_all(p, now, Side::Here, &all);
+        }
+        for id in all.into_iter().rev() {
+            let Some(at) = now.here(id) else { continue };
+            if p.f.nodes[id].dir {
+                // (stays when something's in it)
+                let _ = self.disk.remove_empty(&at);
+            } else {
+                self.still(p, id, &self.disk.stat(&at)?)?;
+                self.disk.trash(&at)?;
+                (self.say)(Event::Deleted(
+                    Side::Here,
+                    at.to_string_lossy().into_owned(),
+                ));
+            }
+            self.forget_all(p, now, Side::Here, &[id])?;
+        }
+        Ok(())
+    }
+
+    /// Is it still the file that the plan was made for?
+    fn still(&self, p: &Pass, id: Id, is: &Stat) -> Got<()> {
+        let was = p.stat(id).ok_or(No::Changed)?;
+        let ino = !self.disk.steady || was.ino == is.ino;
+        match was.size == is.size && was.mtime == is.mtime && ino {
+            true => Ok(()),
+            false => Err(No::Changed),
+        }
+    }
+
+    fn delete_there(&mut self, p: &mut Pass, now: &Now, plan: &Plan, top: Id) -> Got<()> {
+        let all = Self::all_in(p, now, Side::There, top);
+        if all.iter().any(|id| plan.place[*id].is_some()) {
+            return Err(No::Changed);
+        }
+        let Some(path) = now.there(top) else {
+            return Ok(());
+        };
+        let etag = match p.f.nodes[top].dir {
+            true => {
+                // (the server can't be told "only this version" of a folder: it's asked right before. With things in it
+                // that aren't known it isn't deleted at all)
+                let known = p
+                    .listed
+                    .get(&top)
+                    .map(|l| l.0.clone())
+                    .or(p.facts[top].row.as_ref().map(|r| r.etag.clone()));
+                let is = self.server.look(&path)?.etag;
+                if known.is_none_or(|k| k.is_empty() || k != is) {
+                    return Err(No::Changed);
+                }
+                None
+            }
+            false => Some(there_etag(p, top).ok_or(No::Changed)?),
+        };
+        let gone = match p.about.trash {
+            true => self.server.delete(&path, etag.as_deref()),
+            false => self.set_aside(&path, etag.as_deref()),
+        };
+        match gone {
+            // (somebody else did, too)
+            Ok(()) | Err(No::NotFound) => {}
+            Err(e) => return Err(e),
+        }
+        (self.say)(Event::Deleted(Side::There, path));
+        self.forget_all(p, now, Side::There, &all)
+    }
+
+    /// A server without a trash would delete for good: there it goes into a folder of its own.
+    fn set_aside(&self, path: &str, etag: Option<&str>) -> Got<()> {
+        let day = crate::local::now_text();
+        let (day, time) = day.split_once('T').unwrap_or((&day, ""));
+        let mut to = String::new();
+        for part in [crate::scope::DELETED, day] {
+            to = join(&to, part);
+            match self.server.make_dir(&to) {
+                Ok(_) | Err(No::Changed) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        let name = path.rsplit('/').next().unwrap_or(path);
+        for n in 0..100 {
+            let name = match n {
+                0 => name.to_string(),
+                1 => format!("{} {name}", time.replace(':', "-")),
+                n => format!("{} {n} {name}", time.replace(':', "-")),
+            };
+            match self.server.rename(path, &join(&to, &name), etag) {
+                // (taken there, or another version by now)
+                Err(No::Changed)
+                    if self
+                        .server
+                        .look(path)
+                        .is_ok_and(|i| etag.is_none_or(|e| e == i.etag)) => {}
+                r => return r,
+            }
+        }
+        Err(No::Changed)
+    }
+}
+
+/// The version there that's to be fetched.
+fn wanted(p: &Pass, id: Id) -> Option<Item> {
+    p.facts[id].item.clone().or_else(|| {
+        let r = p.facts[id].row.as_ref()?;
+        Some(Item {
+            name: r.name.clone(),
+            dir: false,
+            id: r.id,
+            etag: r.etag.clone(),
+            size: r.stat.size,
+            mtime: r.mtime,
+            hash: r.hash,
+            can: r.can,
+            mount: r.mount.clone(),
+            away: false,
+            sealed: false,
+        })
+    })
+}
+
+/// One name for each version, so a later run can go on with it.
+fn part_name(i: &Item) -> String {
+    let tag = &Sha1::digest(i.etag.as_bytes())[..6];
+    let tag: String = tag.iter().map(|b| format!("{b:02x}")).collect();
+    format!("{}-{tag}", i.id)
+}
+
+/// The version there that's known.
+fn there_etag(p: &Pass, id: Id) -> Option<String> {
+    let f = &p.facts[id];
+    let e = f
+        .item
+        .as_ref()
+        .map(|i| &i.etag)
+        .or(f.row.as_ref().map(|r| &r.etag))?;
+    (!e.is_empty()).then(|| e.clone())
+}
+
+/// "a.txt" -> "a (moving 3f2a).txt": a name for a moment, and one that can be understood if it stays
+fn aside(name: &str, dir: bool) -> String {
+    let n = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.subsec_nanos());
+    match name.rsplit_once('.') {
+        Some((stem, ext)) if !dir && !stem.is_empty() => format!("{stem} (moving {n:x}).{ext}"),
+        _ => format!("{name} (moving {n:x})"),
+    }
+}
+
+fn is_part(name: &std::ffi::OsStr) -> bool {
+    let n = name.to_string_lossy();
+    n.starts_with(crate::scope::PART) && n.ends_with(".part")
+}
+
+fn before_boot(m: &std::fs::Metadata) -> bool {
+    let up = std::fs::read_to_string("/proc/uptime").ok();
+    let up = up.and_then(|u| u.split(' ').next()?.parse::<f64>().ok());
+    let age = m.modified().ok().and_then(|t| t.elapsed().ok());
+    match (up, age) {
+        (Some(up), Some(age)) => age.as_secs_f64() >= up,
+        _ => true,
+    }
+}
+
+/// Moves one file, on a thread of its own.
+struct Worker<'a> {
+    disk: &'a Disk,
+    server: &'a dyn Server,
+    stop: &'a AtomicBool,
+    say: &'a (dyn Fn(Event) + Sync),
+    reserve: u64,
+}
+
+impl Worker<'_> {
+    fn stopped(&self) -> bool {
+        self.stop.load(Ordering::Relaxed)
+    }
+
+    fn run(&self, job: &Job) -> Got<Done> {
+        match job {
+            Job::Up {
+                rel,
+                path,
+                over,
+                known,
+                ..
+            } => self.up(rel, path, over.as_deref(), *known),
+            Job::Down {
+                rel,
+                path,
+                item,
+                known,
+                both,
+                old,
+                ..
+            } => self.down(rel, path, item, *known, *both, *old),
+        }
+    }
+
+    /// Says how far a big one is, every few percent.
+    fn far<'b>(&'b self, up: bool, path: &'b str, size: u64) -> impl Fn(u64) -> bool + Sync + 'b {
+        let (from, last) = (Instant::now(), std::sync::atomic::AtomicU64::new(0));
+        move |n| {
+            let percent = (n * 100).checked_div(size).unwrap_or(100).min(100);
+            if size >= BIG && percent >= last.load(Ordering::Relaxed) + 5 && percent < 100 {
+                last.store(percent, Ordering::Relaxed);
+                let left = from.elapsed().as_secs_f64() / n as f64 * (size - n.min(size)) as f64;
+                (self.say)(Event::Progress {
+                    up,
+                    path: path.into(),
+                    percent: percent as u8,
+                    left: Some(left as u64),
+                });
+            }
+            !self.stopped()
+        }
+    }
+
+    fn up(&self, rel: &Path, path: &str, over: Option<&str>, known: Option<Hash>) -> Got<Done> {
+        self.disk.way(rel)?;
+        let (hash, stat) = self.disk.hash(rel, &|| self.stopped())?;
+        if let Some(over) = over.filter(|_| known == Some(hash)) {
+            // (written over with the very same: the server has that already)
+            let i = self.server.look(path)?;
+            return match i.etag == over {
+                true => Ok(Done::Up(
+                    stat,
+                    hash,
+                    crate::server::Made {
+                        id: i.id,
+                        etag: i.etag,
+                    },
+                )),
+                false => Err(No::Changed),
+            };
+        }
+        let file = File::open(self.disk.full(rel))?;
+        if Stat::of(&file.metadata()?) != stat {
+            return Err(changing().into());
+        }
+        let far = self.far(true, path, stat.size);
+        let made = self.server.put(Upload {
+            path,
+            over,
+            file,
+            size: stat.size,
+            mtime: stat.seconds(),
+            hash,
+            far: &far,
+        })?;
+        Ok(Done::Up(stat, hash, made))
+    }
+
+    fn down(
+        &self,
+        rel: &Path,
+        path: &str,
+        item: &Item,
+        known: Option<Stat>,
+        both: bool,
+        old: bool,
+    ) -> Got<Done> {
+        self.disk.way(rel)?;
+        let part = self.disk.part(rel, &part_name(item));
+        let full = self.disk.full(&part);
+        let far = self.far(false, path, item.size);
+        let mut tries = 0;
+        let hash = loop {
+            let had = std::fs::symlink_metadata(&full)
+                .ok()
+                // (after a power cut its end may be nothing but zeros. With a sum that would show)
+                .filter(|m| m.is_file() && (item.hash.is_some() || !before_boot(m)))
+                .map_or(0, |m| m.len());
+            let free = self.disk.free(rel).unwrap_or(u64::MAX);
+            if item.size.saturating_sub(had).saturating_add(self.reserve) > free {
+                return Err(No::Local(ErrorKind::StorageFull, String::new()));
+            }
+            let had = if had <= item.size && !item.etag.is_empty() {
+                had
+            } else {
+                0
+            };
+            let mut f = File::options().create(true).append(true).open(&full)?;
+            f.set_len(had)?;
+            if had < item.size || item.size == 0 {
+                let got = self.server.get(path, &item.etag, had, &mut f, &far);
+                match got {
+                    // (this one can't go on in the middle, or the piece is of no use)
+                    Err(No::Refused(..)) if had > 0 && tries == 0 => {
+                        tries += 1;
+                        f.set_len(0)?;
+                        continue;
+                    }
+                    Err(e @ (No::Changed | No::NotFound | No::Denied(_))) => {
+                        let _ = std::fs::remove_file(&full);
+                        return Err(e);
+                    }
+                    r => r?,
+                }
+            }
+            f.flush()?;
+            drop(f);
+            let hash = hash_of(&mut File::open(&full)?, &|| self.stopped())?;
+            let long = std::fs::symlink_metadata(&full)?.len();
+            // (a sum that some program told the server wrongly would be wrong forever: the second time it counts as it is)
+            if long == item.size && (item.hash.is_none_or(|h| h == hash) || tries >= 2) {
+                break hash;
+            }
+            std::fs::remove_file(&full)?;
+            tries += 1;
+            if tries > 2 {
+                return Err(No::Offline("a download came out wrong".into()));
+            }
+        };
+        if both && let Some(k) = known {
+            let (mine, stat) = match self.disk.hash(rel, &|| self.stopped()) {
+                Ok(x) => x,
+                Err(e) => {
+                    let _ = std::fs::remove_file(&full);
+                    return Err(e.into());
+                }
+            };
+            if mine == hash && (stat.size, stat.mtime) == (k.size, k.mtime) {
+                let _ = std::fs::remove_file(&full);
+                return Ok(Done::Down(stat, hash, None));
+            }
+        }
+        // (nothing known may be replaced when both changed: what's there gets another name)
+        let known = known.filter(|_| !both);
+        match self.disk.put(&part, rel, known, item.mtime, old) {
+            Ok(Put::Done(s)) => Ok(Done::Down(s, hash, None)),
+            Ok(Put::Kept(s, copy)) => Ok(Done::Down(s, hash, Some(copy))),
+            Err(e) if is_changing(&e) => Err(No::Changed),
+            Err(e) => Err(e.into()),
+        }
+    }
+}

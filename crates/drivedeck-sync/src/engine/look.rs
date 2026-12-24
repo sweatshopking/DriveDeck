@@ -1,0 +1,677 @@
+//! Finds out what changed on each side since both were last the same.
+
+use super::*;
+use crate::local::{Found, What, is_changing};
+use crate::plan::Place;
+use crate::scope::PART;
+use std::collections::VecDeque;
+use std::path::Path;
+
+/// Something that wasn't there before, or not here: it may have come from somewhere else.
+struct New<T> {
+    parent: Id,
+    name: String,
+    path: String,
+    dir: bool,
+    how: In,
+    what: T,
+}
+
+impl Engine<'_> {
+    // ---------------------------------------------------------------- this computer
+
+    pub(super) fn look_here(&mut self, p: &mut Pass, dirty: Option<HashSet<PathBuf>>) -> Got<()> {
+        if !self.disk.root.is_dir() {
+            // (made only when nothing was ever in it: otherwise something's wrong with the drive)
+            if p.f.nodes.len() > 1 {
+                return Err(No::Local(
+                    std::io::ErrorKind::NotFound,
+                    format!("{} isn't there", self.disk.root.display()),
+                ));
+            }
+            std::fs::create_dir_all(&self.disk.root)?;
+        }
+        let kids = p.kids();
+        let mut missing: HashSet<Id> = HashSet::new();
+        let mut news: Vec<New<(OsString, Stat)>> = Vec::new();
+        // (folder, and whether those in it are to be looked at as well)
+        let mut todo: VecDeque<(Id, bool)> = VecDeque::new();
+        match &dirty {
+            None => todo.push_back((ROOT, true)),
+            Some(some) => {
+                let by_path: HashMap<PathBuf, Id> = (0..p.f.nodes.len())
+                    .filter(|i| p.f.nodes[*i].dir)
+                    .map(|i| (p.disk_path(i), i))
+                    .collect();
+                let mut ids: Vec<Id> = some
+                    .iter()
+                    .filter_map(|d| by_path.get(d).copied())
+                    .collect();
+                ids.sort_unstable();
+                todo.extend(ids.into_iter().map(|i| (i, false)));
+            }
+        }
+        let mut seen: HashSet<Id> = HashSet::new();
+        loop {
+            while let Some((id, deep)) = todo.pop_front() {
+                if self.stopped() {
+                    return Err(No::Stopped);
+                }
+                // (one that's gone was dirty for that)
+                if matches!(p.f.nodes[id].here, Seen::Gone | Seen::Unknown) || !seen.insert(id) {
+                    continue;
+                }
+                self.look_in(p, &kids, id, deep, &mut todo, &mut missing, &mut news);
+            }
+            // what's new may be what's missing elsewhere
+            let mut found = false;
+            let by_ino: HashMap<u64, Id> = missing
+                .iter()
+                .filter_map(|i| Some((p.facts[*i].row.as_ref()?.stat.ino, *i)))
+                .collect();
+            for n in std::mem::take(&mut news) {
+                let (disk, stat) = &n.what;
+                let was = by_ino.get(&stat.ino).copied().filter(|i| {
+                    let r = p.facts[*i].row.as_ref().expect("missing ones have a row");
+                    self.disk.steady
+                        && missing.contains(i)
+                        && r.dir == n.dir
+                        && (n.dir || r.stat.size == stat.size && r.stat.mtime == stat.mtime)
+                });
+                let Some(id) = was else {
+                    news.push(n);
+                    continue;
+                };
+                found = true;
+                missing.remove(&id);
+                if n.dir {
+                    for x in Pass::below(&kids, id) {
+                        if missing.remove(&x) {
+                            p.f.nodes[x].here = Seen::Same;
+                        }
+                    }
+                    todo.push_back((id, true));
+                }
+                p.facts[id].disk = Some(disk.clone());
+                p.facts[id].stat = Some(*stat);
+                p.f.nodes[id].here = Seen::At {
+                    place: Place {
+                        parent: n.parent,
+                        name: n.name,
+                    },
+                    changed: false,
+                };
+            }
+            if found || !todo.is_empty() {
+                continue;
+            }
+            if news.is_empty() {
+                break;
+            }
+            for n in std::mem::take(&mut news) {
+                let (disk, stat) = n.what;
+                let id = p.add(n.dir);
+                p.facts[id].disk = Some(disk);
+                p.facts[id].stat = Some(stat);
+                p.f.nodes[id].here = Seen::At {
+                    place: Place {
+                        parent: n.parent,
+                        name: n.name,
+                    },
+                    changed: !n.dir,
+                };
+                if n.dir {
+                    todo.push_back((id, true));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[allow(clippy::too_many_arguments)] // (they all belong to the one loop above)
+    fn look_in(
+        &mut self,
+        p: &mut Pass,
+        kids: &HashMap<Id, HashMap<String, Id>>,
+        id: Id,
+        deep: bool,
+        todo: &mut VecDeque<(Id, bool)>,
+        missing: &mut HashSet<Id>,
+        news: &mut Vec<New<(OsString, Stat)>>,
+    ) {
+        let rel = p.disk_path(id);
+        let path = p.f.path(Side::Here, id).unwrap_or_default();
+        let how = self.how(&path);
+        if let Some(w) = self.watch {
+            w(&rel);
+        }
+        let leave = |p: &mut Pass, missing: &mut HashSet<Id>, id: Id| {
+            for x in Pass::below(kids, id) {
+                missing.remove(&x);
+                p.f.nodes[x].here = Seen::Unknown;
+            }
+        };
+        let list = self
+            .disk
+            .list(&rel)
+            .and_then(|l| match self.leftovers(p, id, &rel, &l)? {
+                true => self.disk.list(&rel),
+                false => Ok(l),
+            });
+        let list = match list {
+            Ok(l) => l,
+            Err(e) => {
+                leave(p, missing, id);
+                // (it may be gone or away by now: the next look tells. One that may not be read stays as it is)
+                p.unsure[0] |= e.kind() != std::io::ErrorKind::PermissionDenied;
+                (self.say)(Event::Trouble(format!(
+                    "Unable to read the folder {path}: {e}"
+                )));
+                return;
+            }
+        };
+        if id != ROOT && self.scope.nosync && list.iter().any(|f| f.name == ".nosync") {
+            return leave(p, missing, id);
+        }
+        let none = HashMap::new();
+        let was = kids.get(&id).unwrap_or(&none);
+        let (mut here, mut left_out) = (HashSet::new(), false);
+        for f in &list {
+            let Some(raw) = f.name.to_str() else {
+                self.blocked(&join(&path, &f.name.to_string_lossy()), Block::BadName);
+                left_out = true;
+                continue;
+            };
+            let name = nfc(raw);
+            if name.starts_with(PART) {
+                continue;
+            }
+            let full = join(&path, &name);
+            let dir = f.what == What::Dir;
+            let inside = match f.what {
+                What::Other => In::No,
+                What::Dir => self.scope.folder(&full),
+                What::File if self.scope.file(&full, f.stat.size, how) => In::Yes,
+                What::File => In::No,
+            };
+            if inside == In::No {
+                left_out = true;
+                continue;
+            }
+            if !here.insert(name.clone()) {
+                // (é written as one letter and as two: on the server they're one name)
+                self.blocked(&full, Block::SameName);
+                left_out = true;
+                continue;
+            }
+            let known = was.get(&name).copied().filter(|k| p.f.nodes[*k].dir == dir);
+            // (already found somewhere else, moved: then this is another one)
+            let known = known.filter(|k| p.f.nodes[*k].here == Seen::Same);
+            let Some(kid) = known else {
+                if was.contains_key(&name) {
+                    here.remove(&name);
+                }
+                if !p.about.takes(&name) {
+                    self.blocked(&full, Block::BadName);
+                    left_out = true;
+                    continue;
+                }
+                if !dir && self.settling(&f.stat) {
+                    p.again = true;
+                    left_out = true;
+                    continue;
+                }
+                news.push(New {
+                    parent: id,
+                    name,
+                    path: full,
+                    dir,
+                    how: inside,
+                    what: (f.name.clone(), f.stat),
+                });
+                continue;
+            };
+            p.facts[kid].disk = Some(f.name.clone());
+            let own = (raw != name).then(|| f.name.clone());
+            if let Some(mut r) = p.facts[kid].row.clone().filter(|r| r.disk != own) {
+                r.disk = own;
+                if !p.dry {
+                    let _ = self.keep(p, &r);
+                }
+                p.facts[kid].row = Some(r);
+            }
+            if dir {
+                p.facts[kid].stat = Some(f.stat);
+                if deep {
+                    todo.push_back((kid, true));
+                }
+                continue;
+            }
+            let r = p.facts[kid].row.clone().expect("it was there before");
+            if r.stat.like(&f.stat, self.disk.steady) {
+                continue;
+            }
+            if self.settling(&f.stat) {
+                p.f.nodes[kid].here = Seen::Unknown;
+                p.again = true;
+                continue;
+            }
+            let mut changed = true;
+            if r.stat.size == f.stat.size && r.hash.is_some() {
+                // (only touched, or written over with the same)
+                match self.disk.hash(&rel.join(&f.name), &|| self.stopped()) {
+                    Ok((h, s)) => {
+                        changed = Some(h) != r.hash;
+                        p.facts[kid].hash = Some(h);
+                        p.facts[kid].stat = Some(s);
+                    }
+                    Err(e) => {
+                        p.f.nodes[kid].here = Seen::Unknown;
+                        p.again |= is_changing(&e);
+                        continue;
+                    }
+                }
+            } else {
+                p.facts[kid].stat = Some(f.stat);
+            }
+            if changed {
+                p.f.nodes[kid].here = Seen::At {
+                    place: Place { parent: id, name },
+                    changed: true,
+                };
+            } else if let Some(s) = p.facts[kid].stat {
+                let r = Row { stat: s, ..r };
+                if !p.dry {
+                    let _ = self.keep(p, &r);
+                }
+                p.facts[kid].row = Some(r);
+            }
+        }
+        for (name, kid) in was {
+            if !here.contains(name) && p.f.nodes[*kid].here == Seen::Same {
+                for x in Pass::below(kids, *kid) {
+                    if p.f.nodes[x].here == Seen::Same {
+                        p.f.nodes[x].here = Seen::Gone;
+                        missing.insert(x);
+                    }
+                }
+            }
+        }
+        // (a new folder that only holds things that never sync isn't made on the server)
+        if left_out && here.is_empty() && p.f.nodes[id].base.is_none() && id != ROOT {
+            p.f.nodes[id].here = Seen::Unknown;
+        }
+    }
+
+    /// Finds what an earlier run couldn't finish. true: some of it is back under its name.
+    fn leftovers(
+        &self,
+        p: &mut Pass,
+        dir: Id,
+        rel: &Path,
+        list: &[Found],
+    ) -> std::io::Result<bool> {
+        let mut any = false;
+        for f in list.iter().filter(|f| f.what == What::File) {
+            let Some(name) = f.name.to_str().and_then(|n| n.strip_prefix(PART)) else {
+                continue;
+            };
+            let at = rel.join(&f.name);
+            if name.ends_with(".part") {
+                p.parts.push((dir, at));
+                continue;
+            }
+            if p.dry {
+                continue;
+            }
+            let id = name.split('-').next().and_then(|n| n.parse::<i64>().ok());
+            let was = p
+                .facts
+                .iter()
+                .position(|f| f.row.as_ref().is_some_and(|r| Some(r.id) == id));
+            let was = was.map(|i| (p.disk_path(i), p.facts[i].row.as_ref().and_then(|r| r.hash)));
+            let was = was.filter(|w| w.0.parent() == Some(rel));
+            self.disk
+                .leftover(&at, was.as_ref().map(|w| (w.0.as_path(), w.1)))?;
+            any = true;
+        }
+        Ok(any)
+    }
+
+    fn settling(&self, s: &Stat) -> bool {
+        let age = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos() as i64)
+            .saturating_sub(s.mtime);
+        (0..self.set.settle.as_nanos() as i64).contains(&age)
+    }
+
+    fn how(&self, path: &str) -> In {
+        match path.is_empty() {
+            true => self.scope.top(),
+            false => self.scope.folder(path),
+        }
+    }
+
+    // ---------------------------------------------------------------- the server
+
+    pub(super) fn look_there(&mut self, p: &mut Pass) -> Got<()> {
+        let kids = p.kids();
+        let mut missing: HashSet<Id> = HashSet::new();
+        let mut news: Vec<New<Item>> = Vec::new();
+        let top = self.store.about("top").map_err(broken)?;
+        let mut todo: VecDeque<Id> = VecDeque::new();
+        if top.is_empty() || self.server.look("")?.etag != top {
+            todo.push_back(ROOT);
+        }
+        loop {
+            while let Some(id) = todo.pop_front() {
+                if self.stopped() {
+                    return Err(No::Stopped);
+                }
+                self.list_there(p, &kids, id, &mut todo, &mut missing, &mut news)?;
+            }
+            let mut found = false;
+            let by_id: HashMap<i64, Id> = missing
+                .iter()
+                .filter_map(|i| Some((p.facts[*i].row.as_ref()?.id, *i)))
+                .collect();
+            for n in std::mem::take(&mut news) {
+                let was = by_id.get(&n.what.id).copied();
+                match was.filter(|i| missing.contains(i) && p.f.nodes[*i].dir == n.dir) {
+                    Some(id) => {
+                        found = true;
+                        self.found_there(p, &kids, id, n, &mut todo, &mut missing);
+                    }
+                    None => news.push(n),
+                }
+            }
+            if found || !todo.is_empty() {
+                continue;
+            }
+            // another one where one was before: deleted and made again, or put in place by some program
+            for n in std::mem::take(&mut news) {
+                let was = kids.get(&n.parent).and_then(|k| k.get(&n.name)).copied();
+                match was.filter(|i| missing.contains(i) && p.f.nodes[*i].dir == n.dir) {
+                    Some(id) => {
+                        found = true;
+                        self.found_there(p, &kids, id, n, &mut todo, &mut missing);
+                    }
+                    None => news.push(n),
+                }
+            }
+            if found {
+                continue;
+            }
+            if news.is_empty() {
+                break;
+            }
+            let mut mine: HashMap<(Id, String, bool), Id> = HashMap::new();
+            for (id, n) in p.f.nodes.iter().enumerate() {
+                if let (None, Seen::At { place, .. }, Seen::Gone) = (&n.base, &n.here, &n.there) {
+                    mine.insert((place.parent, place.name.clone(), n.dir), id);
+                }
+            }
+            for n in std::mem::take(&mut news) {
+                // (new on both sides, with the same name: one node)
+                let id = mine.get(&(n.parent, n.name.clone(), n.dir)).copied();
+                let id = id.unwrap_or_else(|| p.add(n.dir));
+                p.f.nodes[id].there = Seen::At {
+                    place: Place {
+                        parent: n.parent,
+                        name: n.name,
+                    },
+                    changed: !n.dir,
+                };
+                p.f.nodes[id].can = n.what.can;
+                p.f.nodes[id].mount = self.mounted(p, n.parent, &n.what);
+                p.facts[id].item = Some(n.what);
+                if n.dir {
+                    todo.push_back(id);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether it's the very folder at which something is mounted, not one inside.
+    fn mounted(&self, p: &Pass, parent: Id, i: &Item) -> bool {
+        !i.mount.is_empty() && (parent == ROOT || self.mount_of(p, parent) != i.mount)
+    }
+
+    fn mount_of(&self, p: &Pass, id: Id) -> String {
+        let f = &p.facts[id];
+        let own = f.item.as_ref().map(|i| i.mount.clone());
+        own.or(f.row.as_ref().map(|r| r.mount.clone()))
+            .unwrap_or_default()
+    }
+
+    /// A known one, at another place or with another number.
+    fn found_there(
+        &self,
+        p: &mut Pass,
+        kids: &HashMap<Id, HashMap<String, Id>>,
+        id: Id,
+        n: New<Item>,
+        todo: &mut VecDeque<Id>,
+        missing: &mut HashSet<Id>,
+    ) {
+        let r = p.facts[id].row.clone().expect("it was there before");
+        missing.remove(&id);
+        if n.dir {
+            for x in Pass::below(kids, id) {
+                if missing.remove(&x) {
+                    p.f.nodes[x].there = Seen::Same;
+                }
+            }
+            if r.etag.is_empty() || r.etag != n.what.etag {
+                todo.push_back(id);
+            }
+        }
+        let changed = !n.dir && !same_content(&r, &n.what);
+        p.f.nodes[id].there = Seen::At {
+            place: Place {
+                parent: n.parent,
+                name: n.name,
+            },
+            changed,
+        };
+        p.f.nodes[id].can = n.what.can;
+        p.f.nodes[id].mount = self.mounted(p, n.parent, &n.what);
+        p.facts[id].item = Some(n.what);
+    }
+
+    fn list_there(
+        &mut self,
+        p: &mut Pass,
+        kids: &HashMap<Id, HashMap<String, Id>>,
+        id: Id,
+        todo: &mut VecDeque<Id>,
+        missing: &mut HashSet<Id>,
+        news: &mut Vec<New<Item>>,
+    ) -> Got<()> {
+        let path = p.f.path(Side::There, id).unwrap_or_default();
+        let how = self.how(&path);
+        let list = match self.server.list(&path) {
+            Ok(l) if !l.me.away => l,
+            Err(e) if id == ROOT || e.everything() => return Err(e),
+            r => {
+                // (a refusal is for good, as far as anyone can tell; everything else may pass)
+                let tries = self.failed.get(&(true, path.clone())).map_or(0, |f| f.0);
+                p.unsure[1] |= !matches!(r, Err(No::Denied(_))) && tries < 5;
+                p.again = true;
+                for x in Pass::below(kids, id) {
+                    missing.remove(&x);
+                    p.f.nodes[x].there = Seen::Unknown;
+                }
+                if !self.failed_before(true, &path) {
+                    (self.say)(Event::Trouble(format!(
+                        "Unable to look into the folder {path} on the server for now"
+                    )));
+                }
+                self.fail(true, &path);
+                return Ok(());
+            }
+        };
+        self.failed.remove(&(true, path.clone()));
+        let none = HashMap::new();
+        let was = kids.get(&id).unwrap_or(&none);
+        let (mut there, mut extra, mut all) = (HashSet::new(), false, Vec::new());
+        let own_mount = if id == ROOT {
+            String::new()
+        } else {
+            list.me.mount.clone()
+        };
+        for i in list.items {
+            let full = join(&path, &i.name);
+            let inside = match i.dir {
+                _ if i.sealed => In::No,
+                true if i.mount == "external"
+                    && own_mount != "external"
+                    && !self.scope.storage(&full) =>
+                {
+                    In::No
+                }
+                true => self.scope.folder(&full),
+                false if self.scope.file(&full, i.size, how) => In::Yes,
+                false => In::No,
+            };
+            if inside == In::No {
+                extra = true;
+                continue;
+            }
+            if i.name != nfc(&i.name) {
+                // (some storages outside keep é as two letters: asked for as one, it isn't found)
+                self.blocked(&full, Block::BadName);
+                extra = true;
+                continue;
+            }
+            let known = was
+                .get(&i.name)
+                .copied()
+                .filter(|k| p.f.nodes[*k].dir == i.dir && p.f.nodes[*k].there == Seen::Same);
+            if i.away {
+                // (a storage that isn't there right now: what was in it isn't gone)
+                there.insert(i.name.clone());
+                extra = true;
+                for x in known.into_iter().flat_map(|k| Pass::below(kids, k)) {
+                    p.f.nodes[x].there = Seen::Unknown;
+                }
+                continue;
+            }
+            all.push((i.name.clone(), i.id, i.etag.clone()));
+            let same = known.filter(|k| p.facts[*k].row.as_ref().is_some_and(|r| r.id == i.id));
+            let Some(kid) = same else {
+                news.push(New {
+                    parent: id,
+                    name: i.name.clone(),
+                    path: full,
+                    dir: i.dir,
+                    how: inside,
+                    what: i,
+                });
+                continue;
+            };
+            there.insert(i.name.clone());
+            let r = p.facts[kid].row.as_ref().expect("it was there before");
+            if i.dir {
+                if r.etag.is_empty() || r.etag != i.etag {
+                    todo.push_back(kid);
+                }
+            } else if !same_content(r, &i) {
+                p.f.nodes[kid].there = Seen::At {
+                    place: Place {
+                        parent: id,
+                        name: i.name.clone(),
+                    },
+                    changed: true,
+                };
+            }
+            p.f.nodes[kid].can = i.can;
+            p.f.nodes[kid].mount = self.mounted(p, id, &i);
+            p.facts[kid].item = Some(i);
+        }
+        p.f.nodes[id].extra = extra;
+        for (name, kid) in was {
+            if !there.contains(name) && p.f.nodes[*kid].there == Seen::Same {
+                for x in Pass::below(kids, *kid) {
+                    if p.f.nodes[x].there == Seen::Same {
+                        p.f.nodes[x].there = Seen::Gone;
+                        missing.insert(x);
+                    }
+                }
+            }
+        }
+        p.listed.insert(id, (list.me.etag, all));
+        Ok(())
+    }
+
+    // ---------------------------------------------------------------- both
+
+    /// Where both sides have new content, says whether it's the same, if that can be told without fetching it.
+    pub(super) fn compare(&mut self, p: &mut Pass) -> Got<()> {
+        for id in 1..p.f.nodes.len() {
+            let n = &p.f.nodes[id];
+            let new = |s: &Seen| matches!(s, Seen::At { changed: true, .. });
+            if n.dir || !new(&n.here) || !new(&n.there) {
+                continue;
+            }
+            let (Some(stat), Some(item)) = (p.stat(id), p.facts[id].item.clone()) else {
+                continue;
+            };
+            let alike = if stat.size != item.size {
+                Some(false)
+            } else if stat.size == 0 {
+                Some(true)
+            } else if let Some(h) = item.hash {
+                match self.disk.hash(&p.disk_path(id), &|| self.stopped()) {
+                    Ok((mine, s)) => {
+                        p.facts[id].hash = Some(mine);
+                        p.facts[id].stat = Some(s);
+                        Some(mine == h)
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {
+                        return Err(No::Stopped);
+                    }
+                    Err(_) => {
+                        p.f.nodes[id].here = Seen::Unknown;
+                        p.again = true;
+                        continue;
+                    }
+                }
+            } else if stat.seconds() == item.mtime && item.mtime > 0 && n.base.is_none() {
+                // (size and date: that's what Nextcloud's own program goes by, too. Without a sum there's no more)
+                Some(true)
+            } else {
+                None
+            };
+            p.f.nodes[id].alike = alike;
+        }
+        Ok(())
+    }
+
+    fn failed_before(&self, there: bool, path: &str) -> bool {
+        self.failed.contains_key(&(there, path.to_string()))
+    }
+
+    /// Each time it fails it waits longer: a minute, two, four, up to an hour.
+    pub(super) fn fail(&mut self, there: bool, path: &str) {
+        let f = self
+            .failed
+            .entry((there, path.to_string()))
+            .or_insert((0, Instant::now()));
+        f.0 += 1;
+        f.1 = Instant::now() + Duration::from_secs(60 << (f.0 - 1).min(6));
+    }
+
+    pub(super) fn may_try(&self, there: bool, path: &str) -> bool {
+        self.failed
+            .get(&(there, path.to_string()))
+            .is_none_or(|f| Instant::now() >= f.1)
+    }
+}
+
+/// Another ETag with the same content: only something about the file changed, not the file.
+fn same_content(r: &Row, i: &Item) -> bool {
+    r.etag == i.etag || r.stat.size == i.size && r.hash.is_some() && r.hash == i.hash
+}

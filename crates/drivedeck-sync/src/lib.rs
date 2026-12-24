@@ -5,7 +5,9 @@
 //! last the same on both; `engine` puts them together.
 
 pub mod dav;
+pub mod engine;
 pub mod local;
 pub mod plan;
 pub mod scope;
 pub mod server;
+pub mod store;

@@ -759,4 +759,4 @@ fn emptied(f: &Forest, side: Side) -> Option<Id> {
 }
 
 #[cfg(test)]
-mod tests;
+pub mod tests;
