@@ -387,7 +387,7 @@ msgstr "Schemalagd sluttid"
 
 #: ui/app.slint:1973
 msgid "Use 24-hour times. The window can cross midnight (for example 23:00 to 07:00 for overnight only). \"Sync now\" still works outside it for an hour. Needs the tray icon running."
-msgstr "Använd 24-timmarsformat. Tidsintervallet kan passera midnatt (till exempel 23:00–07:00 endast på natten). \"Synka nu\" fungerar ändå i en timme utanför intervallet. Ikonen i systemfältet måste vara igång."
+msgstr "Använd 24-timmarsformat. Tidsintervallet kan passera midnatt (till exempel 23:00–07:00 endast på natten). ”Synka nu” fungerar ändå i en timme utanför intervallet. Ikonen i systemfältet måste vara igång."
 
 #: ui/app.slint:1978
 msgid "Speed limit"
@@ -623,7 +623,7 @@ msgstr "↺ Återställ till standardvärdet"
 
 #: ui/app.slint:2332
 msgid "No setting matches \""
-msgstr "Ingen inställning matchar \""
+msgstr "Ingen inställning matchar ”"
 
 #: ui/app.slint:2339
 msgid "Show all settings in use"
@@ -819,7 +819,7 @@ msgstr "Stoppa synkroniseringen när jag avslutar ikonen i systemfältet"
 
 #: ui/app.slint:2692
 msgid "\"Quit\" in the tray icon's menu then stops syncing too. It starts again the next time the app opens or you log in."
-msgstr "Då stoppar även \"Avsluta\" i menyn för ikonen i systemfältet synkroniseringen. Den startar igen nästa gång appen öppnas eller du loggar in."
+msgstr "Då stoppar även ”Avsluta” i menyn för ikonen i systemfältet synkroniseringen. Den startar igen nästa gång appen öppnas eller du loggar in."
 
 #: ui/app.slint:2695
 msgid "Pause syncing on a metered network"
@@ -835,7 +835,7 @@ msgstr "Pausa synkroniseringen när strömsparläget är på"
 
 #: ui/app.slint:2712
 msgid "Syncing carries on by itself afterwards. \"Sync now\" still syncs for an hour if you need it to."
-msgstr "Synkroniseringen fortsätter automatiskt efteråt. \"Synka nu\" synkroniserar fortfarande i en timme om du behöver det."
+msgstr "Synkroniseringen fortsätter automatiskt efteråt. ”Synka nu” synkroniserar fortfarande i en timme om du behöver det."
 
 #: ui/app.slint:2715
 msgid "Save screenshots to OneDrive"
@@ -891,7 +891,7 @@ msgstr "Meddela mig när en ny version finns"
 
 #: ui/app.slint:2791
 msgid "Looks at this app's page on GitHub once a day. Nothing is downloaded or installed until you press Update now."
-msgstr "Tittar på appens sida på GitHub en gång om dagen. Inget laddas ned eller installeras förrän du trycker på \"Uppdatera nu\"."
+msgstr "Tittar på appens sida på GitHub en gång om dagen. Inget laddas ned eller installeras förrän du trycker på ”Uppdatera nu”."
 
 #: ui/app.slint:2797 ui/app.slint:4190
 msgid "Version "
@@ -899,7 +899,7 @@ msgstr "Version "
 
 #: ui/app.slint:2797
 msgid " is out."
-msgstr " finns."
+msgstr " finns nu."
 
 #: ui/app.slint:2802 ui/app.slint:4196
 msgid "Update now"
@@ -1249,7 +1249,7 @@ msgstr "Inställningar och konton"
 
 #: ui/app.slint:4190
 msgid " of this app is out."
-msgstr " av appen finns."
+msgstr " finns nu."
 
 #: ui/app.slint:4275
 msgid "Not synced ("
@@ -1341,7 +1341,7 @@ msgstr "Återställ"
 
 #: ui/app.slint:4671
 msgid "\"Open\" saves a copy of that version and opens it, without changing anything. \"Restore\" makes it the current version everywhere; the version it replaces is kept here too, so nothing is lost."
-msgstr "\"Öppna\" sparar en kopia av den versionen och öppnar den utan att ändra något. \"Återställ\" gör den till aktuell version överallt. Även versionen den ersätter sparas här, så inget går förlorat."
+msgstr "”Öppna” sparar en kopia av den versionen och öppnar den utan att ändra något. ”Återställ” gör den till aktuell version överallt. Även versionen den ersätter sparas här, så inget går förlorat."
 
 #: ui/app.slint:4680
 msgid "Invite people by email"
@@ -1405,7 +1405,7 @@ msgstr "Sluta dela med "
 
 #: ui/app.slint:4805
 msgid "Stopping a link makes it stop working for everyone who has it. Stopping a person's access takes the file away from their \"Shared\" list. Access that comes from a folder above can only be changed on that folder."
-msgstr "Om du stoppar en länk slutar den fungera för alla som har den. Om du tar bort en persons åtkomst försvinner filen från personens lista \"Delat\". Åtkomst som kommer från en överordnad mapp kan bara ändras i den mappen."
+msgstr "Om du stoppar en länk slutar den fungera för alla som har den. Om du tar bort en persons åtkomst försvinner filen från personens lista ”Delat”. Åtkomst som kommer från en överordnad mapp kan bara ändras i den mappen."
 
 #: ui/app.slint:4824
 msgid "Send invitation"
@@ -1529,25 +1529,25 @@ msgid "{} isn't a folder."
 msgstr "{} är inte en mapp."
 
 msgid "Your {} folder overlaps the OneDrive folder for account \"{}\" ({})."
-msgstr "Mappen {} överlappar OneDrive-mappen för kontot \"{}\" ({})."
+msgstr "Mappen {} överlappar OneDrive-mappen för kontot ”{}” ({})."
 
 msgid "This account only downloads, so nothing here would be backed up. Change its direction under Options first."
 msgstr "Det här kontot hämtar bara filer, så inget här skulle säkerhetskopieras. Ändra först synkriktningen under Alternativ."
 
 msgid "\"{}\" can't be backed up into this account ({})."
-msgstr "\"{}\" kan inte säkerhetskopieras till det här kontot ({})."
+msgstr "”{}” kan inte säkerhetskopieras till det här kontot ({})."
 
 msgid "This account only syncs the folders you chose, and \"{}\" isn't one of them. Make an empty folder called \"{}\" in {}, tick it under Folders and apply, then back up again."
-msgstr "Det här kontot synkar bara mapparna du har valt, och \"{}\" är inte en av dem. Skapa en tom mapp med namnet \"{}\" i {}, markera den under Mappar och verkställ, och säkerhetskopiera sedan igen."
+msgstr "Det här kontot synkar bara mapparna du har valt, och ”{}” är inte en av dem. Skapa en tom mapp med namnet ”{}” i {}, markera den under Mappar och verkställ, och säkerhetskopiera sedan igen."
 
 msgid "{} is already where {} is backed up, so {} can't go there too. Rename one of the two folders first."
 msgstr "I {} säkerhetskopieras redan {}, så {} kan inte också hamna där. Byt först namn på en av de två mapparna."
 
 msgid "There's a symbolic link called \"{}\" in your OneDrive folder. Resolve or rename it before backing up this folder."
-msgstr "Det finns en symbolisk länk med namnet \"{}\" i din OneDrive-mapp. Ta bort länken eller byt namn på den innan du säkerhetskopierar mappen."
+msgstr "Det finns en symbolisk länk med namnet ”{}” i din OneDrive-mapp. Ta bort länken eller byt namn på den innan du säkerhetskopierar mappen."
 
 msgid "There's a file called \"{}\" in your OneDrive folder. Rename it first."
-msgstr "Det finns en fil med namnet \"{}\" i din OneDrive-mapp. Byt namn på den först."
+msgstr "Det finns en fil med namnet ”{}” i din OneDrive-mapp. Byt namn på den först."
 
 msgid "The suffix for {} is too long to make a collision-safe name."
 msgstr "Suffixet för {} är för långt för att skapa ett namn som inte krockar med andra."
@@ -1622,10 +1622,10 @@ msgid "The destination filesystem changed while preparing the backup. No files w
 msgstr "Målets filsystem ändrades medan säkerhetskopieringen förbereddes. Inga filer flyttades."
 
 msgid "Stopped at \"{}\": {}. Everything moved so far is in {}; the rest is still in {}."
-msgstr "Stoppade vid \"{}\": {}. Allt som hittills flyttats finns i {}; resten finns fortfarande i {}."
+msgstr "Stoppade vid ”{}”: {}. Allt som hittills flyttats finns i {}; resten finns fortfarande i {}."
 
 msgid "Stopped at \"{}\": {}. Your {} folder is still in {}; completed copies are in {}."
-msgstr "Stoppade vid \"{}\": {}. Din {}-mapp finns fortfarande i {}; färdiga kopior finns i {}."
+msgstr "Stoppade vid ”{}”: {}. Din {}-mapp finns fortfarande i {}; färdiga kopior finns i {}."
 
 msgid "Everything was moved, but {} couldn't be replaced: {}"
 msgstr "Allt flyttades, men {} kunde inte ersättas: {}"
@@ -1712,10 +1712,10 @@ msgid "There's no Trash to move it to on this computer, so it was left as it is.
 msgstr "Det finns ingen papperskorg att flytta den till på den här datorn, så den lämnades som den är. Ta bort den själv om du är säker."
 
 msgid "The file extension is too long to make a Keep Both copy safely."
-msgstr "Filändelsen är för lång för att skapa en kopia med \"Behåll båda\" på ett säkert sätt."
+msgstr "Filändelsen är för lång för att skapa en kopia med ”Behåll båda” på ett säkert sätt."
 
 msgid "The filename is too long to make a Keep Both copy safely."
-msgstr "Filnamnet är för långt för att skapa en kopia med \"Behåll båda\" på ett säkert sätt."
+msgstr "Filnamnet är för långt för att skapa en kopia med ”Behåll båda” på ett säkert sätt."
 
 msgid "That copy isn't there any more."
 msgstr "Den kopian finns inte längre."
@@ -1727,10 +1727,10 @@ msgid "Couldn't replace it: {}"
 msgstr "Det gick inte att ersätta den: {}"
 
 msgid "\"{}\" is now this computer's version. OneDrive's version stays in its version history."
-msgstr "\"{}\" är nu den här datorns version. OneDrives version finns kvar i versionshistoriken."
+msgstr "”{}” är nu den här datorns version. OneDrives version finns kvar i versionshistoriken."
 
 msgid "Kept OneDrive's version of \"{}\". This computer's copy is in the Trash."
-msgstr "Behöll OneDrives version av \"{}\". Den här datorns kopia ligger i papperskorgen."
+msgstr "Behöll OneDrives version av ”{}”. Den här datorns kopia ligger i papperskorgen."
 
 msgid "Couldn't rename it: {}"
 msgstr "Det gick inte att byta namn på den: {}"
@@ -1739,7 +1739,7 @@ msgid "Couldn't find an unused name for the local copy after 10,000 attempts."
 msgstr "Det gick inte att hitta ett ledigt namn för den lokala kopian efter 10 000 försök."
 
 msgid "Kept both: this computer's version is \"{}\"."
-msgstr "Båda behölls: den här datorns version är \"{}\"."
+msgstr "Båda behölls: den här datorns version är ”{}”."
 
 msgid "That isn't a full path to a program."
 msgstr "Det är inte en fullständig sökväg till ett program."
@@ -1962,7 +1962,7 @@ msgid "The OneDrive Client for Linux isn't installed."
 msgstr "OneDrive Client for Linux är inte installerad."
 
 msgid "The OneDrive client you chose ({}) isn't there any more. Choose it again in About, or press \"Find it automatically\"."
-msgstr "OneDrive-klienten du valde ({}) finns inte längre. Välj den igen under Om, eller tryck på \"Hitta den automatiskt\"."
+msgstr "OneDrive-klienten du valde ({}) finns inte längre. Välj den igen under Om, eller tryck på ”Hitta den automatiskt”."
 
 msgid "The tray icon is running."
 msgstr "Ikonen i systemfältet är igång."
@@ -1974,22 +1974,22 @@ msgid "No accounts are set up yet."
 msgstr "Inga konton har lagts till än."
 
 msgid "LibreOffice is installed, and \"Keep my file dates\" is off for {}: after a document uploads, LibreOffice may warn that someone else changed it. Turn it on in each account's Advanced > Transfers, or with \"Keep my file dates\" under Check for problems."
-msgstr "LibreOffice är installerat och \"Behåll mina fildatum\" är av för {}: när ett dokument har laddats upp kan LibreOffice varna för att någon annan har ändrat det. Slå på det under Avancerat > Överföringar för varje konto, eller med \"Behåll mina fildatum\" under Sök efter problem."
+msgstr "LibreOffice är installerat och ”Behåll mina fildatum” är av för {}: när ett dokument har laddats upp kan LibreOffice varna för att någon annan har ändrat det. Slå på det under Avancerat > Överföringar för varje konto, eller med ”Behåll mina fildatum” under Sök efter problem."
 
 msgid "{}: {}"
 msgstr "{}: {}"
 
 msgid "{}: its first sync hasn't finished and the client's own notifications are on. If syncing stops partway, the client can show a notification for every file it hadn't downloaded yet (thousands, for a big OneDrive). Turn off \"Show desktop notifications for synced files\" in Options until the first sync is done."
-msgstr "{}: den första synkroniseringen är inte klar och klientens egna aviseringar är på. Om synkroniseringen stannar halvvägs kan klienten visa en avisering för varje fil som inte har laddats ned än (tusentals för en stor OneDrive). Stäng av \"Visa skrivbordsaviseringar för synkroniserade filer\" under Alternativ tills den första synkroniseringen är klar."
+msgstr "{}: den första synkroniseringen är inte klar och klientens egna aviseringar är på. Om synkroniseringen stannar halvvägs kan klienten visa en avisering för varje fil som inte har laddats ned än (tusentals för en stor OneDrive). Stäng av ”Visa skrivbordsaviseringar för synkroniserade filer” under Alternativ tills den första synkroniseringen är klar."
 
 msgid "{}: ran out of folder watches; some changes aren't noticed."
 msgstr "{}: gränsen för bevakade mappar är nådd, så vissa ändringar upptäcks inte."
 
 msgid "{}: its OneDrive folder is on another drive ({}), and its service (set up outside this app) doesn't wait for that drive. If the drive isn't there, the client sees an empty folder and may delete your files online. Add \"BindsTo={}\" and \"After={}\" to the [Unit] part of that file, or let this app manage the service."
-msgstr "{}: OneDrive-mappen ligger på en annan enhet ({}), och tjänsten (inställd utanför den här appen) väntar inte på den enheten. Om enheten saknas ser klienten en tom mapp och kan ta bort dina filer online. Lägg till \"BindsTo={}\" och \"After={}\" i filens [Unit]-del, eller låt den här appen hantera tjänsten."
+msgstr "{}: OneDrive-mappen ligger på en annan enhet ({}), och tjänsten (inställd utanför den här appen) väntar inte på den enheten. Om enheten saknas ser klienten en tom mapp och kan ta bort dina filer online. Lägg till ”BindsTo={}” och ”After={}” i filens [Unit]-del, eller låt den här appen hantera tjänsten."
 
 msgid "{}: its service file (set up outside this app) doesn't list exit status {} in RestartPreventExitStatus, so after the client asks for a full resync it is started again and again. Add \"RestartPreventExitStatus={}\" to that file, or let this app manage the service."
-msgstr "{}: tjänstfilen (inställd utanför den här appen) anger inte slutstatus {} i RestartPreventExitStatus, så när klienten ber om en fullständig omsynkronisering startas den om och om igen. Lägg till \"RestartPreventExitStatus={}\" i filen, eller låt den här appen hantera tjänsten."
+msgstr "{}: tjänstfilen (inställd utanför den här appen) anger inte slutstatus {} i RestartPreventExitStatus, så när klienten ber om en fullständig omsynkronisering startas den om och om igen. Lägg till ”RestartPreventExitStatus={}” i filen, eller låt den här appen hantera tjänsten."
 
 msgid "{}: only {} free on its drive."
 msgstr "{}: bara {} ledigt på enheten."
@@ -2010,7 +2010,7 @@ msgid "Yesterday"
 msgstr "I går"
 
 msgid "\"{}\" isn't an email address."
-msgstr "\"{}\" är inte en e-postadress."
+msgstr "”{}” är inte en e-postadress."
 
 msgid "Type at least one email address."
 msgstr "Skriv minst en e-postadress."
@@ -2025,13 +2025,13 @@ msgid "No version history for folders"
 msgstr "Ingen versionshistorik för mappar"
 
 msgid "\"{}\" is a folder. Open a file inside it to see its versions, or the recycle bin online for deleted items."
-msgstr "\"{}\" är en mapp. Öppna en fil i den för att se dess versioner, eller papperskorgen online för borttagna objekt."
+msgstr "”{}” är en mapp. Öppna en fil i den för att se dess versioner, eller papperskorgen online för borttagna objekt."
 
 msgid "Couldn't share it"
 msgstr "Det gick inte att dela"
 
 msgid "That's the whole of \"{}\". Share a file or folder inside it instead."
-msgstr "Det är hela \"{}\". Dela en fil eller mapp i den i stället."
+msgstr "Det är hela ”{}”. Dela en fil eller mapp i den i stället."
 
 msgid "Can view"
 msgstr "Kan visa"
@@ -2061,7 +2061,7 @@ msgid "Restoring…"
 msgstr "Återställer…"
 
 msgid "Restored. This computer gets it at the next sync (\"Sync now\" in the tray icon's menu does it right away)."
-msgstr "Återställd. Den här datorn får den vid nästa synkronisering (\"Synka nu\" i menyn för ikonen i systemfältet gör det direkt)."
+msgstr "Återställd. Den här datorn får den vid nästa synkronisering (”Synka nu” i menyn för ikonen i systemfältet gör det direkt)."
 
 msgid "Sending…"
 msgstr "Skickar…"
@@ -2094,7 +2094,7 @@ msgid "won't upload: this account only downloads"
 msgstr "laddas inte upp: det här kontot laddar bara ned"
 
 msgid "won't upload: left out by \"Never sync folders named\" (Options)"
-msgstr "laddas inte upp: utelämnad av \"Synka aldrig mappar med namnet\" (Alternativ)"
+msgstr "laddas inte upp: utelämnad av ”Synka aldrig mappar med namnet” (Alternativ)"
 
 msgid "won't upload: hidden folders are skipped"
 msgstr "laddas inte upp: dolda mappar hoppas över"
@@ -2103,7 +2103,7 @@ msgid "won't upload: it has a .nosync file"
 msgstr "laddas inte upp: den har en .nosync-fil"
 
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
-msgstr "laddas inte upp: utelämnad av \"Synka inte symboliska länkar\" (Alternativ)"
+msgstr "laddas inte upp: utelämnad av ”Synka inte symboliska länkar” (Alternativ)"
 
 msgid "won't upload: OneDrive doesn't allow this name"
 msgstr "laddas inte upp: OneDrive tillåter inte det här namnet"
@@ -2286,7 +2286,7 @@ msgid "can change, add and delete files in"
 msgstr "kan ändra, lägga till och ta bort filer i"
 
 msgid "{} {} \"{}\".\n{}"
-msgstr "{} {} \"{}\".\n{}"
+msgstr "{} {} ”{}”.\n{}"
 
 msgid "Couldn't create a link"
 msgstr "Det gick inte att skapa en länk"
@@ -2302,8 +2302,8 @@ msgstr "bara på den här datorn"
 
 msgid "1 folder on this computer isn't in OneDrive yet (marked \"only on this computer\"). Tick it to upload it, then press \"Apply changes…\"."
 msgid_plural "{n} folders on this computer aren't in OneDrive yet (marked \"only on this computer\"). Tick the ones to upload, then press \"Apply changes…\"."
-msgstr[0] "1 mapp på den här datorn finns inte i OneDrive än (märkt \"bara på den här datorn\"). Markera den för att ladda upp den och tryck sedan på \"Verkställ ändringar…\"."
-msgstr[1] "{n} mappar på den här datorn finns inte i OneDrive än (märkta \"bara på den här datorn\"). Markera dem du vill ladda upp och tryck sedan på \"Verkställ ändringar…\"."
+msgstr[0] "1 mapp på den här datorn finns inte i OneDrive än (märkt ”bara på den här datorn”). Markera den för att ladda upp den och tryck sedan på ”Verkställ ändringar…”."
+msgstr[1] "{n} mappar på den här datorn finns inte i OneDrive än (märkta ”bara på den här datorn”). Markera dem du vill ladda upp och tryck sedan på ”Verkställ ändringar…”."
 
 msgid "{} — {}"
 msgstr "{} — {}"
@@ -2360,7 +2360,7 @@ msgid "The sync engine needs a full resync. Open Settings to review and apply it
 msgstr "Synkmotorn behöver en fullständig omsynkronisering. Öppna Inställningar för att granska och verkställa den."
 
 msgid "Syncing has stopped making progress, though it is still running. Click the OneDrive icon and choose Sync now to restart it."
-msgstr "Synkroniseringen kommer inte längre framåt, fast den fortfarande är igång. Klicka på OneDrive-ikonen och välj \"Synka nu\" för att starta om den."
+msgstr "Synkroniseringen kommer inte längre framåt, fast den fortfarande är igång. Klicka på OneDrive-ikonen och välj ”Synka nu” för att starta om den."
 
 msgid "Syncing hit an error. Open the tray menu for details."
 msgstr "Ett fel uppstod vid synkroniseringen. Öppna menyn i systemfältet för detaljer."
@@ -2414,24 +2414,24 @@ msgid "Always solid."
 msgstr "Alltid ogenomskinligt."
 
 msgid "The sync service stopped with an error. Try \"Sync now\"."
-msgstr "Synktjänsten stannade med ett fel. Prova \"Synka nu\"."
+msgstr "Synktjänsten stannade med ett fel. Prova ”Synka nu”."
 
 msgid "The sync engine needs a full resync before it can continue. Open the Folders tab and press \"Apply changes…\", or turn on \"Allow full resyncs\" in Options and save."
-msgstr "Synkmotorn behöver en fullständig omsynkronisering innan den kan fortsätta. Öppna fliken Mappar och tryck på \"Verkställ ändringar…\", eller slå på \"Tillåt fullständiga omsynkroniseringar för det här kontot\" under Alternativ och spara."
+msgstr "Synkmotorn behöver en fullständig omsynkronisering innan den kan fortsätta. Öppna fliken Mappar och tryck på ”Verkställ ändringar…”, eller slå på ”Tillåt fullständiga omsynkroniseringar för det här kontot” under Alternativ och spara."
 
 msgid "Microsoft no longer accepts the saved sign-in (this happens after a password change, or when access is revoked). Sign in again to continue."
 msgstr "Microsoft godtar inte längre den sparade inloggningen (det händer efter ett lösenordsbyte eller när åtkomsten har dragits in). Logga in igen för att fortsätta."
 
 msgid "The sync engine is running but has stopped making progress, so changes aren't syncing. Press \"Sync now\" to restart it. If this keeps happening, check your network connection."
-msgstr "Synkmotorn är igång men kommer inte längre framåt, så ändringar synkas inte. Tryck på \"Synka nu\" för att starta om den. Om det fortsätter att hända kontrollerar du nätverksanslutningen."
+msgstr "Synkmotorn är igång men kommer inte längre framåt, så ändringar synkas inte. Tryck på ”Synka nu” för att starta om den. Om det fortsätter att hända kontrollerar du nätverksanslutningen."
 
 msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Your folder is here now: {}"
 msgstr "Enheten med din OneDrive-mapp har en ny plats, så synkroniseringen väntar. Din mapp finns nu här: {}"
 
 msgid "1 folder on this computer isn't in OneDrive yet. With \"Sync everything\" on it uploads at the next sync."
 msgid_plural "{n} folders on this computer aren't in OneDrive yet. With \"Sync everything\" on they upload at the next sync."
-msgstr[0] "1 mapp på den här datorn finns inte i OneDrive än. Med \"Synka allt\" på laddas den upp vid nästa synkronisering."
-msgstr[1] "{n} mappar på den här datorn finns inte i OneDrive än. Med \"Synka allt\" på laddas de upp vid nästa synkronisering."
+msgstr[0] "1 mapp på den här datorn finns inte i OneDrive än. Med ”Synka allt” på laddas den upp vid nästa synkronisering."
+msgstr[1] "{n} mappar på den här datorn finns inte i OneDrive än. Med ”Synka allt” på laddas de upp vid nästa synkronisering."
 
 msgid "Everything in this account"
 msgstr "Allt i det här kontot"
@@ -2464,10 +2464,10 @@ msgid "{} (set by hand)"
 msgstr "{} (inställt för hand)"
 
 msgid "needs \"Treat this computer as the source of truth\" on too"
-msgstr "kräver att även \"Låt den här datorn vara facit\" är på"
+msgstr "kräver att även ”Låt den här datorn vara facit” är på"
 
 msgid "can't be used with Upload only"
-msgstr "kan inte användas med \"Endast uppladdning\""
+msgstr "kan inte användas med ”Endast uppladdning”"
 
 msgid "needs an address"
 msgstr "kräver en adress"
@@ -2479,7 +2479,7 @@ msgid "Couldn't run the client: {}"
 msgstr "Det gick inte att köra klienten: {}"
 
 msgid "Turn on \"Write a log file\" under Advanced and save first. Until then the app reads the system journal instead."
-msgstr "Slå först på \"Skriv en loggfil\" under Avancerat och spara. Till dess läser appen systemjournalen i stället."
+msgstr "Slå först på ”Skriv en loggfil” under Avancerat och spara. Till dess läser appen systemjournalen i stället."
 
 msgid "{} doesn't exist yet. The client creates it when it next writes to the log."
 msgstr "{} finns inte än. Klienten skapar den nästa gång den skriver till loggen."
@@ -2488,7 +2488,7 @@ msgid "Folders to skip: remove the empty entry (two | in a row, or one at an end
 msgstr "Mappar att hoppa över: ta bort den tomma posten (två | i rad, eller ett i början eller slutet)."
 
 msgid "Folders to skip: \".*\" isn't allowed (it would hide all your changes). To skip hidden folders, use \"Don't sync hidden files and folders\"."
-msgstr "Mappar att hoppa över: \".*\" är inte tillåtet (det skulle dölja alla dina ändringar). Använd \"Synka inte dolda filer och mappar\" för att hoppa över dolda mappar."
+msgstr "Mappar att hoppa över: ”.*” är inte tillåtet (det skulle dölja alla dina ändringar). Använd ”Synka inte dolda filer och mappar” för att hoppa över dolda mappar."
 
 msgid "Changes {}'s save folder. Turning this off puts it back."
 msgstr "Ändrar mappen som {} sparar i. Om du stänger av detta återställs den."
@@ -2599,10 +2599,10 @@ msgid "Full resyncs are turned off for this account (Options), so folder choices
 msgstr "Fullständiga omsynkroniseringar är avstängda för det här kontot (Alternativ), så mappvalen är låsta."
 
 msgid "Tick at least one folder, or choose \"Sync everything\"."
-msgstr "Markera minst en mapp, eller välj \"Synka allt\"."
+msgstr "Markera minst en mapp, eller välj ”Synka allt”."
 
 msgid "The sync engine needs a full resync. Press \"Apply changes…\" to review it and run it; your folder choices stay as they are."
-msgstr "Synkmotorn behöver en fullständig omsynkronisering. Tryck på \"Verkställ ändringar…\" för att granska och köra den. Dina mappval förblir som de är."
+msgstr "Synkmotorn behöver en fullständig omsynkronisering. Tryck på ”Verkställ ändringar…” för att granska och köra den. Dina mappval förblir som de är."
 
 msgid "The files directly in {} will sync too: a folder's own files can't be left out while a folder inside it syncs."
 msgstr "Filerna direkt i {} synkas också: en mapps egna filer kan inte utelämnas när en mapp i den synkas."
@@ -2782,7 +2782,7 @@ msgid "Sign-in finished, but setup wasn't fully completed: {}"
 msgstr "Inloggningen är klar, men inställningen slutfördes inte helt: {}"
 
 msgid "That doesn't look like the right address — it should contain \"code=\". Copy the whole address of the blank page you land on after logging in."
-msgstr "Det ser inte ut som rätt adress — den ska innehålla \"code=\". Kopiera hela adressen till den tomma sidan du hamnar på efter inloggningen."
+msgstr "Det ser inte ut som rätt adress — den ska innehålla ”code=”. Kopiera hela adressen till den tomma sidan du hamnar på efter inloggningen."
 
 msgid "Finishing sign-in…"
 msgstr "Slutför inloggningen…"
@@ -2830,7 +2830,7 @@ msgid "In OneDrive: {}"
 msgstr "I OneDrive: {}"
 
 msgid "Backed up to \"{}\""
-msgstr "Säkerhetskopierad till \"{}\""
+msgstr "Säkerhetskopierad till ”{}”"
 
 msgid "Not set up on this computer"
 msgstr "Inte inställd på den här datorn"
@@ -2865,10 +2865,10 @@ msgid "To undo it later, press Stop: your files stay in OneDrive and the folder 
 msgstr "Tryck på Sluta för att ångra det senare: dina filer blir kvar i OneDrive och mappen här blir tom igen, som i Windows."
 
 msgid "OneDrive is on another drive, so the files are copied. Nothing is deleted: your original folder is kept, renamed \"{}\". Once you've checked everything is in OneDrive, delete it yourself to free the space. "
-msgstr "OneDrive ligger på en annan enhet, så filerna kopieras. Inget tas bort: din ursprungliga mapp behålls med det nya namnet \"{}\". När du har kontrollerat att allt finns i OneDrive kan du själv ta bort den för att frigöra utrymme. "
+msgstr "OneDrive ligger på en annan enhet, så filerna kopieras. Inget tas bort: din ursprungliga mapp behålls med det nya namnet ”{}”. När du har kontrollerat att allt finns i OneDrive kan du själv ta bort den för att frigöra utrymme. "
 
 msgid "OneDrive already has this folder: your files join what's there, and any whose name is taken get \"{}\" added."
-msgstr "OneDrive har redan den här mappen: dina filer läggs till det som finns där, och de vars namn är upptaget får \"{}\" tillagt."
+msgstr "OneDrive har redan den här mappen: dina filer läggs till det som finns där, och de vars namn är upptaget får ”{}” tillagt."
 
 msgid "Back up your {} folder"
 msgstr "Säkerhetskopiera din {}-mapp"
@@ -2890,8 +2890,8 @@ msgstr "{} säkerhetskopieras nu till OneDrive."
 
 msgid "1 name was already taken in OneDrive, so it was saved with \"(from …)\" added."
 msgid_plural "{n} names were already taken in OneDrive, so they were saved with \"(from …)\" added."
-msgstr[0] "1 namn var redan upptaget i OneDrive, så filen sparades med tillägget \"(from …)\"."
-msgstr[1] "{n} namn var redan upptagna i OneDrive, så filerna sparades med tillägget \"(from …)\"."
+msgstr[0] "1 namn var redan upptaget i OneDrive, så filen sparades med tillägget ”(from …)”."
+msgstr[1] "{n} namn var redan upptagna i OneDrive, så filerna sparades med tillägget ”(from …)”."
 
 msgid "Your original folder is kept at {}: delete it yourself once you've checked your files in OneDrive."
 msgstr "Din ursprungliga mapp finns kvar i {}: ta bort den själv när du har kontrollerat dina filer i OneDrive."
@@ -2933,7 +2933,7 @@ msgid "The drive isn't there any more. Nothing was changed."
 msgstr "Enheten finns inte längre. Inget ändrades."
 
 msgid "That folder overlaps with \"{}\" ({}). Pick a separate folder."
-msgstr "Den mappen överlappar \"{}\" ({}). Välj en separat mapp."
+msgstr "Den mappen överlappar ”{}” ({}). Välj en separat mapp."
 
 msgid "Couldn't save the new folder in the settings: {}"
 msgstr "Det gick inte att spara den nya mappen i inställningarna: {}"
@@ -3008,7 +3008,7 @@ msgid "The tenant {}."
 msgstr "Klientorganisationen {}."
 
 msgid "You already have an account called \"{}\". Pick a different name."
-msgstr "Du har redan ett konto med namnet \"{}\". Välj ett annat namn."
+msgstr "Du har redan ett konto med namnet ”{}”. Välj ett annat namn."
 
 msgid "Search for and pick a library first."
 msgstr "Sök efter och välj först ett bibliotek."
@@ -3071,7 +3071,7 @@ msgid "The OneDrive client is found automatically again."
 msgstr "OneDrive-klienten hittas automatiskt igen."
 
 msgid "Added. Look for \"DriveDeck for OneDrive\" in your applications menu. Right-clicking a file in Dolphin now also shows a OneDrive menu with \"Copy view-only link\", \"Copy editing link\" and \"View on the OneDrive website\"."
-msgstr "Tillagd. Leta efter \"DriveDeck för OneDrive\" i programmenyn. När du högerklickar på en fil i Dolphin visas nu också en OneDrive-meny med \"Kopiera länk för visning\", \"Kopiera redigeringslänk\" och \"Visa på OneDrive-webbplatsen\"."
+msgstr "Tillagd. Leta efter ”DriveDeck för OneDrive” i programmenyn. När du högerklickar på en fil i Dolphin visas nu också en OneDrive-meny med ”Kopiera länk för visning”, ”Kopiera redigeringslänk” och ”Visa på OneDrive-webbplatsen”."
 
 msgid "Couldn't add it: {}"
 msgstr "Det gick inte att lägga till den: {}"
@@ -3095,7 +3095,7 @@ msgid "Nothing was changed: your computer didn't allow it (the password wasn't a
 msgstr "Inget ändrades: datorn tillät det inte (lösenordet godtogs inte, eller så kunde inget lösenordsfönster visas)."
 
 msgid "Your computer still gets the OneDrive client from the place set up for your previous system version. Click \"{}\" again to switch it to this version and update. You'll see what changes before anything happens."
-msgstr "Datorn hämtar fortfarande OneDrive-klienten från källan som ställdes in för din förra systemversion. Klicka på \"{}\" igen för att byta till den här versionen och uppdatera. Du får se vad som ändras innan något händer."
+msgstr "Datorn hämtar fortfarande OneDrive-klienten från källan som ställdes in för din förra systemversion. Klicka på ”{}” igen för att byta till den här versionen och uppdatera. Du får se vad som ändras innan något händer."
 
 msgid "Couldn't start the installer: {}"
 msgstr "Det gick inte att starta installationsprogrammet: {}"
@@ -3125,7 +3125,7 @@ msgid "Syncing now…"
 msgstr "Synkar nu…"
 
 msgid "\"Keep my file dates\" is on for {}. Syncs that are running restart to pick it up."
-msgstr "\"Behåll mina fildatum\" är på för {}. Synkroniseringar som är igång startas om för att använda det."
+msgstr "”Behåll mina fildatum” är på för {}. Synkroniseringar som är igång startas om för att använda det."
 
 msgid "Couldn't change {}"
 msgstr "Det gick inte att ändra {}"
@@ -3146,7 +3146,7 @@ msgid "Copied to clipboard."
 msgstr "Kopierat till urklipp."
 
 msgid "No clipboard tool found. Use Save as a file instead."
-msgstr "Inget urklippsverktyg hittades. Använd \"Spara som fil\" i stället."
+msgstr "Inget urklippsverktyg hittades. Använd ”Spara som fil” i stället."
 
 msgid "Saved as {}."
 msgstr "Sparad som {}."
@@ -3173,7 +3173,7 @@ msgid "The app's package will then be removed; your computer will ask for your p
 msgstr "Därefter tas appens paket bort. Datorn kommer att be om ditt lösenord."
 
 msgid "Afterwards, remove the \"{}\" package with your software manager."
-msgstr "Ta sedan bort paketet \"{}\" med din programhanterare."
+msgstr "Ta sedan bort paketet ”{}” med din programhanterare."
 
 msgid "This copy isn't installed, so only your settings are removed."
 msgstr "Den här kopian är inte installerad, så bara dina inställningar tas bort."
@@ -3215,10 +3215,10 @@ msgid "Couldn't delete {}: {}. Delete it yourself to finish."
 msgstr "Det gick inte att ta bort {}: {}. Ta bort det själv för att slutföra."
 
 msgid "The package wasn't removed (the password prompt may have been cancelled). Remove \"{}\" with your software manager to finish."
-msgstr "Paketet togs inte bort (lösenordsfrågan kan ha avbrutits). Ta bort \"{}\" med din programhanterare för att slutföra."
+msgstr "Paketet togs inte bort (lösenordsfrågan kan ha avbrutits). Ta bort ”{}” med din programhanterare för att slutföra."
 
 msgid "Remove the \"{}\" package with your software manager to finish."
-msgstr "Ta bort paketet \"{}\" med din programhanterare för att slutföra."
+msgstr "Ta bort paketet ”{}” med din programhanterare för att slutföra."
 
 msgid "DriveDeck updated"
 msgstr "DriveDeck har uppdaterats"
@@ -3431,7 +3431,7 @@ msgid "Folders to skip must match the whole path"
 msgstr "Mappar att hoppa över måste matcha hela sökvägen"
 
 msgid "For moving files to OneDrive, usually with Upload only. Leaves the folders behind."
-msgstr "För att flytta filer till OneDrive, oftast med \"Endast uppladdning\". Mapparna blir kvar."
+msgstr "För att flytta filer till OneDrive, oftast med ”Endast uppladdning”. Mapparna blir kvar."
 
 msgid "Full online check every"
 msgstr "Fullständig kontroll online efter"
@@ -3602,7 +3602,7 @@ msgid "The client can then only download. Uploads and online deletes fail."
 msgstr "Klienten kan då bara ladda ned. Uppladdningar och borttagningar online misslyckas."
 
 msgid "Then \"Projects/Old\" only skips that one folder, and a plain name only skips a folder at the top."
-msgstr "Då hoppar \"Projects/Old\" bara över just den mappen, och ett enkelt namn bara över en mapp på översta nivån."
+msgstr "Då hoppar ”Projects/Old” bara över just den mappen, och ett enkelt namn bara över en mapp på översta nivån."
 
 msgid "Transfer files in this order"
 msgstr "Överför filer i den här ordningen"

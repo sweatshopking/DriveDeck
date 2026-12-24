@@ -1249,7 +1249,7 @@ msgstr "Налаштування й облікові записи"
 
 #: ui/app.slint:4190
 msgid " of this app is out."
-msgstr " цієї програми доступна."
+msgstr " уже доступна."
 
 #: ui/app.slint:4275
 msgid "Not synced ("
@@ -1397,11 +1397,11 @@ msgstr "Зупинити"
 
 #: ui/app.slint:4784
 msgid "Stop sharing"
-msgstr "Припинити спільний доступ"
+msgstr "Закрити доступ"
 
 #: ui/app.slint:4787
 msgid "Stop sharing with "
-msgstr "Припинити спільний доступ для "
+msgstr "Закрити доступ для "
 
 #: ui/app.slint:4805
 msgid "Stopping a link makes it stop working for everyone who has it. Stopping a person's access takes the file away from their \"Shared\" list. Access that comes from a folder above can only be changed on that folder."

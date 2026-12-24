@@ -1249,7 +1249,7 @@ msgstr "Ustawienia i konta"
 
 #: ui/app.slint:4190
 msgid " of this app is out."
-msgstr " tej aplikacji jest dostępna."
+msgstr " jest już dostępna."
 
 #: ui/app.slint:4275
 msgid "Not synced ("

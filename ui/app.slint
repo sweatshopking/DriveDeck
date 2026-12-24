@@ -2339,6 +2339,7 @@ export component AppWindow inherits Window {
                                         }
                                         if root.o-adv-open: VerticalLayout {
                                             spacing: 10px;
+                                            alignment: start;
                                             HorizontalLayout {
                                                 spacing: 8px;
                                                 LineEdit {
@@ -2475,7 +2476,8 @@ export component AppWindow inherits Window {
                                                                     text: row.unit;
                                                                     color: Theme.subtle-text;
                                                                     vertical-alignment: center;
-                                                                    min-width: 52px;
+                                                                    // (whole, also where a language's word is longer)
+                                                                    min-width: max(52px, self.preferred-width);
                                                                 }
                                                             }
                                                             if row.kind == 3: ComboBox {
@@ -3324,7 +3326,8 @@ export component AppWindow inherits Window {
         width: root.width;
         height: root.height;
         Card {
-            width: min(560px, root.width - 40px);
+            // (as wide as its buttons need: their words are longer in some languages)
+            width: min(max(560px, si-buttons.preferred-width + 40px), root.width - 40px);
             height: si-layout.preferred-height;
             background: Theme.dialog;
             border-radius: 14px;
@@ -3350,7 +3353,7 @@ export component AppWindow inherits Window {
                         root.si-submit();
                     }
                 }
-                HorizontalLayout {
+                si-buttons := HorizontalLayout {
                     spacing: 8px;
                     alignment: end;
                     if root.si-has-url && !root.si-done: Button {

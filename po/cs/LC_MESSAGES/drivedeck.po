@@ -1249,7 +1249,7 @@ msgstr "Nastavení a účty"
 
 #: ui/app.slint:4190
 msgid " of this app is out."
-msgstr " této aplikace je k dispozici."
+msgstr " je k dispozici."
 
 #: ui/app.slint:4275
 msgid "Not synced ("
