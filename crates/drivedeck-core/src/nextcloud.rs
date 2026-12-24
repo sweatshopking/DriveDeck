@@ -572,6 +572,22 @@ pub fn address(typed: &str) -> Option<String> {
     fine.then(|| format!("{how}://{}{}", host.to_lowercase(), &rest[host.len()..]))
 }
 
+/// The server at an address as someone typed it. Many at home have no "https://", and few people know: when
+/// none was said and there's nothing at the private one, the open one is tried. (`open_to_all` then says so:
+/// nothing of theirs is sent before they were asked.)
+pub fn look_for(typed: &str) -> Result<Server, NoServer> {
+    let at = address(typed).ok_or_else(|| NoServer::Words(nothing_there()))?;
+    match look_up(&at, None) {
+        Err(NoServer::Words(why)) if !typed.contains("://") => {
+            look_up(&at.replacen("https://", "http://", 1), None).map_err(|e| match e {
+                NoServer::Words(_) => NoServer::Words(why),
+                shown => shown,
+            })
+        }
+        r => r,
+    }
+}
+
 /// Is there a Nextcloud at this address (from `address`)? `certificate`: the one that was said yes to.
 pub fn look_up(at: &str, certificate: Option<&str>) -> Result<Server, NoServer> {
     let host = host_of(at).to_string();

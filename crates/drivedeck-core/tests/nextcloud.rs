@@ -208,6 +208,12 @@ fn signing_in_and_out_as_people_do() {
         }
         let server = found.unwrap();
         println!("{server:?}");
+        // (typed as many would: without what it begins with)
+        match nc::look_for(at.split_once("://").unwrap().1) {
+            Ok(s) => assert_eq!((s.at, s.certificate), (server.at.clone(), None)),
+            Err(nc::NoServer::Certificate(..)) => assert!(at.starts_with("https")),
+            Err(e) => panic!("{e:?}"),
+        }
         assert_eq!(server.open_to_all(), at.starts_with("http://"));
         let s = nc::sign_in(&server, "DriveDeck Photos").unwrap();
         assert!(s.done().unwrap().is_none(), "not yet");
