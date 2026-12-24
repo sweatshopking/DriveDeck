@@ -101,7 +101,7 @@ fn side_by_side(seed: u64) -> bool {
     }
     // all four till none has anything to do any more: a loop never gets there
     let calm = |e: &mut Engine| e.pass(true, false) == Ok(End::Done(false)) && !e.began;
-    let mut rest = |engines: &mut Vec<Engine>| {
+    let rest = |engines: &mut Vec<Engine>| {
         (0..30).any(|_| {
             engines.iter_mut().for_each(|e| {
                 e.failed.clear();

@@ -504,7 +504,8 @@ impl Engine<'_> {
                 // (new on both sides, with the same name: one node)
                 let id = mine.get(&(n.parent, n.name.clone(), n.dir)).copied();
                 let left = p.left.remove(&(n.parent, n.name.clone()));
-                if let (None, true, Some(id)) = (id, n.dir, left) {
+                // (a file with its name can't come where it is: then it counts as what it is, a folder with that name)
+                if let (None, Some(id)) = (id, left) {
                     p.f.nodes[id].here = Seen::At {
                         place: Place {
                             parent: n.parent,

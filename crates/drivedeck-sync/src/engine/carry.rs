@@ -443,23 +443,33 @@ impl Engine<'_> {
                 }
             }
         }
-        // (one that's remembered but wasn't in the list: a delete that has still to be carried out)
-        let mut rows: HashMap<i64, Vec<i64>> = HashMap::new();
-        for r in p.facts.iter().filter_map(|f| f.row.as_ref()) {
-            rows.entry(r.parent).or_default().push(r.id);
+        // (one that's remembered but wasn't in the list: a delete that has still to be carried out. By name, too: what was
+        // taken `apart` is remembered twice for a while)
+        let mut left: HashSet<i64> = HashSet::new();
+        {
+            let mut rows: HashMap<i64, Vec<(i64, &str)>> = HashMap::new();
+            for r in p.facts.iter().filter_map(|f| f.row.as_ref()) {
+                rows.entry(r.parent).or_default().push((r.id, &r.name));
+            }
+            for (id, (_, inside)) in &p.listed {
+                let key = p.facts[*id].row.as_ref().map_or(TOP, |r| r.key);
+                let is: HashSet<(i64, &str)> = inside.iter().map(|x| (x.1, &x.0[..])).collect();
+                if rows
+                    .get(&key)
+                    .into_iter()
+                    .flatten()
+                    .any(|r| !is.contains(r))
+                {
+                    left.insert(key);
+                }
+            }
         }
         for id in order {
             let Some((etag, inside)) = p.listed.get(&id) else {
                 continue;
             };
             let key = p.facts[id].row.as_ref().map_or(TOP, |r| r.key);
-            let ids: HashSet<i64> = inside.iter().map(|x| x.1).collect();
-            let none = rows
-                .get(&key)
-                .into_iter()
-                .flatten()
-                .all(|r| ids.contains(r));
-            let whole = none
+            let whole = !left.contains(&key)
                 && inside.iter().all(|(name, i, e)| {
                     let r = of.get(i).and_then(|k| p.facts[*k].row.as_ref());
                     r.is_some_and(|r| {
@@ -976,17 +986,17 @@ impl Engine<'_> {
     }
 
     /// Whether all of these that were taken for something new elsewhere have arrived there.
-    fn brought_over(p: &Pass, ids: &[Id]) -> Got<()> {
+    fn brought_over(p: &Pass, ids: &[Id]) -> bool {
         let waits = |id| p.twins.get(id).is_some_and(|t| p.facts[*t].row.is_none());
-        match ids.iter().any(waits) {
-            true => Err(No::Changed),
-            false => Ok(()),
-        }
+        !ids.iter().any(waits)
     }
 
     fn delete_here(&mut self, p: &mut Pass, now: &Now, plan: &Plan, top: Id) -> Got<()> {
         let all = Self::all_in(p, now, Side::Here, top);
-        Self::brought_over(p, &all)?;
+        if !Self::brought_over(p, &all) {
+            // (the server is asked for it again each time: it's still remembered)
+            return Ok(());
+        }
         // (something that lives on couldn't be moved out of it)
         if all.iter().any(|id| plan.place[*id].is_some()) {
             return Err(No::Changed);
@@ -1067,7 +1077,10 @@ impl Engine<'_> {
 
     fn delete_there(&mut self, p: &mut Pass, now: &Now, plan: &Plan, top: Id) -> Got<()> {
         let all = Self::all_in(p, now, Side::There, top);
-        Self::brought_over(p, &all)?;
+        if !Self::brought_over(p, &all) {
+            // (the server is asked for it again each time: it's still remembered)
+            return Ok(());
+        }
         if all.iter().any(|id| plan.place[*id].is_some()) {
             return Err(No::Changed);
         }
