@@ -715,7 +715,7 @@ fn patient<T>(go: &dyn Fn() -> bool, work: impl Fn() -> Got<T>) -> Got<T> {
 }
 
 /// In the account's folder.
-const WENT_BACK: &str = "went-back.jsonl";
+pub(super) const WENT_BACK: &str = "went-back.jsonl";
 
 /// At the end of a name for a moment, for what's in the place of another one.
 const LET_GO: &str = " (going back)";

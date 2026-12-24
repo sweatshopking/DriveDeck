@@ -178,6 +178,7 @@ impl Account {
             .map(|r| r.header("OCS-APIRequest", "true"))
             .and_then(|r| send(r, &[]));
         let _ = std::fs::remove_file(self.file());
+        let _ = std::fs::remove_file(self.folder().join(timemachine::WENT_BACK));
         let _ = std::fs::remove_dir(self.folder());
         true
     }
