@@ -634,6 +634,9 @@ pub struct AppSettings {
     /// The see-through window: None follows the desktop (see ui::glass_wanted).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub glass: Option<bool>,
+    /// The size of the interface in percent (scale.rs). None follows the desktop
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub interface_size: Option<u32>,
     /// Quitting the tray icon also stops syncing (until the app starts again)
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub stop_sync_on_quit: bool,
@@ -3963,6 +3966,7 @@ pub fn startup_token() -> Option<String> {
 
 /// Lets a program started from the window (a browser, a file manager) show up in front of it.
 pub fn activate(cmd: &mut Command) -> &mut Command {
+    crate::scale::leave_out(cmd);
     if let Some(t) = ACTIVATION_TOKEN.lock().unwrap().as_deref() {
         cmd.env("XDG_ACTIVATION_TOKEN", t)
             .env("DESKTOP_STARTUP_ID", t);

@@ -3621,8 +3621,8 @@ msgstr "다음"
 msgid "Every photo and video in one place"
 msgstr "모든 사진과 동영상을 한곳에"
 
-msgid "The photos and videos in your OneDrive, by day, month, or year."
-msgstr "OneDrive의 사진과 동영상을 일, 월, 연도별로 봅니다."
+msgid "The photos and videos in your OneDrive and Nextcloud, by day, month, or year."
+msgstr "OneDrive와 Nextcloud의 사진과 동영상을 일, 월, 연도별로 봅니다."
 
 msgid "Found by place, date, or name"
 msgstr "장소, 날짜, 이름으로 찾기"
@@ -3639,8 +3639,8 @@ msgstr "이 컴퓨터에서 그려지는 지도에 모든 사진이 표시됩니
 msgid "Edited without losing the original"
 msgstr "원본을 잃지 않고 편집"
 
-msgid "Light, filters, crop, and drawing. The original is always kept."
-msgstr "밝기, 필터, 자르기, 그리기. 원본은 항상 보관됩니다."
+msgid "Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."
+msgstr "밝기, 자르기, 그리기. 물건을 지우거나 하늘을 바꿀 수 있습니다. 원본은 항상 보관됩니다."
 
 msgid "New: DriveDeck Photos"
 msgstr "새 소식: DriveDeck Photos"
@@ -3792,3 +3792,27 @@ msgstr "같은 이름의 파일이 이미 있습니다."
 
 msgid "The server would have let people change it, so no link was made."
 msgstr "서버 설정상 다른 사람이 변경할 수 있게 되므로 링크를 만들지 않았습니다."
+
+msgid "A setting for the whole computer starts {} at login for everyone who uses it."
+msgstr "컴퓨터 전체 설정이 모든 사용자의 로그인 시 {}을(를) 시작합니다."
+
+msgid "A system service, {}, starts syncing for you when the computer starts."
+msgstr "시스템 서비스 {}이(가) 컴퓨터가 시작될 때 동기화를 시작합니다."
+
+msgid "Whoever looks after this computer may have set this up on purpose, or an older onedrive package left it behind. While it's there, OneDrive keeps syncing even when the account is turned off here."
+msgstr "이 컴퓨터를 관리하는 사람이 일부러 설정했거나 이전 onedrive 패키지가 남긴 것일 수 있습니다. 이것이 있는 동안에는 여기에서 계정을 꺼도 OneDrive가 계속 동기화합니다."
+
+msgid "Homebrew's own service for the client, {}, is switched on (brew services). It syncs your main account by itself. If this app syncs that account too, the same files are synced twice at once: let one of them do it."
+msgstr "클라이언트용 Homebrew 자체 서비스 {}이(가) 켜져 있습니다(brew services). 기본 계정을 스스로 동기화합니다. 이 앱도 그 계정을 동기화하면 같은 파일이 동시에 두 번 동기화됩니다. 둘 중 하나만 하게 하세요."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl."
+msgstr "끄려면 비밀번호가 필요하며 다른 것은 바뀌지 않습니다. systemctl로 다시 켤 수 있습니다."
+
+msgid "Turning it off changes nothing else. It can be switched back on with brew services start."
+msgstr "꺼도 다른 것은 바뀌지 않습니다. brew services start로 다시 켤 수 있습니다."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
+msgstr "끄려면 비밀번호가 필요하며 다른 것은 바뀌지 않습니다. systemctl로, Homebrew의 것은 brew services start로 다시 켤 수 있습니다."
+
+msgid "Interface size"
+msgstr "인터페이스 크기"

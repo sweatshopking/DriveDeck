@@ -2,7 +2,7 @@
 
 ### OneDrive on Linux that just works, in your language.
 
-**The easiest install. The lightest app. And the first OneDrive app for Linux that speaks 11 languages.**
+**The easiest install. The lightest app. And the first OneDrive app for Linux that speaks 15 languages.**
 
 [**⬇ Download the latest version**](https://github.com/sweatshopking/DriveDeck/releases/latest)
 · one file, double-click, done · `.deb` · `.rpm` · AppImage · x86-64 and ARM
@@ -21,7 +21,8 @@ language from your system by itself. Nothing to download, nothing to switch on.
 |---|---|---|---|
 | 🇩🇪 Deutsch | 🇪🇸 Español | 🇫🇷 Français | 🇮🇹 Italiano |
 | 🇧🇷 Português (Brasil) | 🇳🇱 Nederlands | 🇯🇵 日本語 | 🇨🇳 简体中文 |
-| 🇷🇺 Русский | 🇹🇷 Türkçe | 🇰🇷 한국어 | 🇬🇧 English |
+| 🇷🇺 Русский | 🇹🇷 Türkçe | 🇰🇷 한국어 | 🇵🇱 Polski |
+| 🇨🇿 Čeština | 🇺🇦 Українська | 🇸🇪 Svenska | 🇬🇧 English |
 
 - **The whole app, not just the menus.** Settings, tray panel, notifications, error explanations, the
   folder picker, the sharing and version-history windows and the Dolphin right-click actions are all
@@ -96,23 +97,21 @@ sync client, syncing issues should go to the original app, which is linked above
 
 ## New in 1.8.0
 
-- **Drives that come and go.** Unplug the drive with your OneDrive folder and plug it back in, and
-  syncing carries on by itself, even when it was away for only a moment. If your system gives the
-  same drive a new place, DriveDeck finds your folder there and tells you.
-- **Updating the sync engine after a system upgrade.** After you upgrade Ubuntu, Linux Mint, or Debian,
-  the package source of the OneDrive client can still be the one for your old version. DriveDeck now
-  explains that, and offers to switch it for you
+- **Drives that come and go.** Unplug the drive with your OneDrive folder and plug it back in, and syncing
+  carries on by itself, even if your system gives the drive a new place.
+- **Bigger or smaller, just in DriveDeck.** *App settings > Appearance* has an *Interface size*, up to 300%,
+  for the window and the tray's panel. *Automatic* follows your desktop as before
+  ([#10](https://github.com/sweatshopking/DriveDeck/issues/10)).
+- **Help after a system upgrade.** On Ubuntu, Linux Mint, and Debian, DriveDeck notices when the sync
+  engine's package source is still the one for your old version, and offers to switch it
   ([#9](https://github.com/sweatshopking/DriveDeck/issues/9)).
-- **Updates say what went wrong.** When an update can't be installed, *Details* shows what the
-  package manager said, ready to copy into a bug report. An update also finishes when you close the
-  window halfway.
-- **"Waiting for the network" ends sooner:** as soon as OneDrive answers again, not at the next full
-  check.
-- **Ready for DriveDeck Photos,** an optional companion app for the photos and videos in your
-  OneDrive. Once it's out, DriveDeck shows you once what it does and can install it for you. If you
-  don't want it, nothing changes.
-- **For scripts:** `--add-folder` adds one more online folder to what syncs to this computer, with the
-  same checks as the *Folders* tab.
+- **Updates say what went wrong,** in *Details*, ready to copy into a bug report. They also finish when you
+  close the window halfway.
+- **"Waiting for the network" ends sooner:** as soon as OneDrive answers again.
+- **Four more languages:** Polish, Czech, Ukrainian, and Swedish. That makes 15 besides English.
+- **Ready for DriveDeck Photos,** a new app to see, find, and edit the photos and videos in your cloud. It's
+  optional: once it's out, DriveDeck shows you what it does and can install it for you.
+- **For scripts:** `--add-folder` adds one more online folder to what syncs to this computer.
 
 ## New in 1.7.7
 
@@ -228,8 +227,9 @@ the app in your own language.
 - **From the terminal:** `drivedeck --status` (with `--json` for scripts and status bars),
   `--sync-now`, `--print-link <file>` and `--update`.
 - **In your language:** German, Spanish, French, Italian, Portuguese (Brazil), Dutch, Japanese,
-  Chinese (Simplified), Russian, Turkish and Korean, picked from your system's language. The
-  translations are machine-drafted; corrections are welcome (see `po/README.md`).
+  Chinese (Simplified), Russian, Turkish, Korean, Polish, Czech, Ukrainian, and Swedish, picked from
+  your system's language. The translations are machine-drafted; corrections are welcome (see
+  `po/README.md`).
 - **Smaller improvements:** the big-delete notification names the folder and how many items; more of
   the client's own "needs a full resync" wording is recognised; uninstalling on Arch removes the
   right package; a custom service that would restart the client in a loop is pointed out.

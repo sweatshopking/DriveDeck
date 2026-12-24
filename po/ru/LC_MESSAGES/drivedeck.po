@@ -3645,8 +3645,8 @@ msgstr "Далее"
 msgid "Every photo and video in one place"
 msgstr "Все фотографии и видео в одном месте"
 
-msgid "The photos and videos in your OneDrive, by day, month, or year."
-msgstr "Фотографии и видео из вашего OneDrive по дням, месяцам или годам."
+msgid "The photos and videos in your OneDrive and Nextcloud, by day, month, or year."
+msgstr "Фотографии и видео из ваших OneDrive и Nextcloud по дням, месяцам или годам."
 
 msgid "Found by place, date, or name"
 msgstr "Поиск по месту, дате или имени"
@@ -3663,8 +3663,8 @@ msgstr "Все ваши фотографии на карте, которая р�
 msgid "Edited without losing the original"
 msgstr "Правка без потери оригинала"
 
-msgid "Light, filters, crop, and drawing. The original is always kept."
-msgstr "Свет, фильтры, обрезка и рисование. Оригинал всегда сохраняется."
+msgid "Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."
+msgstr "Свет, обрезка и рисование. Уберите лишнее или замените небо. Оригинал всегда сохраняется."
 
 msgid "New: DriveDeck Photos"
 msgstr "Новинка: DriveDeck Photos"
@@ -3816,3 +3816,27 @@ msgstr "Файл с таким именем уже есть."
 
 msgid "The server would have let people change it, so no link was made."
 msgstr "Сервер разрешил бы другим это изменять, поэтому ссылка не создана."
+
+msgid "A setting for the whole computer starts {} at login for everyone who uses it."
+msgstr "Настройка всего компьютера запускает {} при входе в систему у каждого, кто им пользуется."
+
+msgid "A system service, {}, starts syncing for you when the computer starts."
+msgstr "Системная служба {} начинает синхронизацию за вас при включении компьютера."
+
+msgid "Whoever looks after this computer may have set this up on purpose, or an older onedrive package left it behind. While it's there, OneDrive keeps syncing even when the account is turned off here."
+msgstr "Возможно, это намеренно настроил тот, кто обслуживает этот компьютер, или это осталось от старого пакета onedrive. Пока оно есть, OneDrive продолжает синхронизацию, даже если учётная запись здесь отключена."
+
+msgid "Homebrew's own service for the client, {}, is switched on (brew services). It syncs your main account by itself. If this app syncs that account too, the same files are synced twice at once: let one of them do it."
+msgstr "Собственная служба Homebrew для клиента, {}, включена (brew services). Она сама синхронизирует вашу основную учётную запись. Если это приложение тоже её синхронизирует, одни и те же файлы синхронизируются дважды одновременно: пусть это делает что-то одно."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl."
+msgstr "При отключении потребуется ваш пароль, больше ничего не изменится. Включить обратно можно через systemctl."
+
+msgid "Turning it off changes nothing else. It can be switched back on with brew services start."
+msgstr "При отключении больше ничего не изменится. Включить обратно можно командой brew services start."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
+msgstr "При отключении потребуется ваш пароль, больше ничего не изменится. Включить обратно можно через systemctl, а службу Homebrew командой brew services start."
+
+msgid "Interface size"
+msgstr "Размер интерфейса"

@@ -29,6 +29,7 @@ mod photos;
 mod popup;
 mod rename;
 mod runner;
+mod scale;
 mod share;
 #[cfg(feature = "test-driver")]
 mod testdrive;
@@ -81,6 +82,13 @@ fn main() {
     testdrive::take_env();
     let args: Vec<String> = std::env::args().skip(1).collect();
     core::note_program_file();
+    if !matches!(
+        args.first().map(String::as_str),
+        Some("--client" | "--tray")
+    ) {
+        // SAFETY: nothing else runs yet
+        unsafe { scale::begin(core::AppSettings::load().interface_size) };
+    }
     match args.first().map(String::as_str) {
         Some("--client") => run_client(&args[1..]),
         // the sync program of a Nextcloud account, started by systemd like the OneDrive client

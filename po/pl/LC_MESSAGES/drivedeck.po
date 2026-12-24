@@ -1,0 +1,3707 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"POT-Creation-Date: 2026-12-06 19:14+0000\n"
+"PO-Revision-Date: 2026-12-24 06:00+0000\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: pl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: ui/app.slint:492
+msgid "This app needs one more free program, the OneDrive Client for Linux (version 2.5 or newer). It does the actual syncing in the background; this app is the window and tray icon for it."
+msgstr "Ta aplikacja potrzebuje jeszcze jednego bezpłatnego programu: OneDrive Client for Linux (wersja 2.5 lub nowsza). To on synchronizuje pliki w tle, a ta aplikacja udostępnia okno i ikonę w zasobniku."
+
+#: ui/app.slint:503
+msgid "Updating…"
+msgstr "Aktualizowanie…"
+
+#: ui/app.slint:503 ui/app.slint:2899
+msgid "Installing…"
+msgstr "Instalowanie…"
+
+#: ui/app.slint:503
+msgid "Update it for me"
+msgstr "Zaktualizuj za mnie"
+
+#: ui/app.slint:503
+msgid "Install it for me"
+msgstr "Zainstaluj za mnie"
+
+#: ui/app.slint:511
+msgid "Open installation instructions"
+msgstr "Otwórz instrukcję instalacji"
+
+#: ui/app.slint:517
+msgid "Check again"
+msgstr "Sprawdź ponownie"
+
+#: ui/app.slint:524
+msgid "Not now"
+msgstr "Nie teraz"
+
+#: ui/app.slint:539
+msgid "Installed it another way (for example with Homebrew)?"
+msgstr "Zainstalowano go w inny sposób (na przykład przez Homebrew)?"
+
+#: ui/app.slint:544 ui/app.slint:2932 ui/app.slint:3086
+msgid "Checking…"
+msgstr "Sprawdzanie…"
+
+#: ui/app.slint:544
+msgid "Choose it…"
+msgstr "Wskaż go…"
+
+#: ui/app.slint:572
+msgid "Some changes on this computer aren't being noticed"
+msgstr "Niektóre zmiany na tym komputerze nie są wykrywane"
+
+#: ui/app.slint:585
+msgid "Raising it…"
+msgstr "Zwiększanie limitu…"
+
+#: ui/app.slint:585
+msgid "Raise the limit"
+msgstr "Zwiększ limit"
+
+#: ui/app.slint:617
+msgid "Syncing is also set up outside this app"
+msgstr "Synchronizacja jest też skonfigurowana poza tą aplikacją"
+
+#: ui/app.slint:630
+msgid "Turning it off…"
+msgstr "Wyłączanie…"
+
+#: ui/app.slint:630
+msgid "Turn it off"
+msgstr "Wyłącz"
+
+#: ui/app.slint:637
+msgid "Leave it as it is"
+msgstr "Zostaw bez zmian"
+
+#: ui/app.slint:656
+msgid "DriveDeck for OneDrive"
+msgstr "DriveDeck dla OneDrive"
+
+#: ui/app.slint:1010 ui/app.slint:4213
+msgid "Accounts"
+msgstr "Konta"
+
+#: ui/app.slint:1085
+msgid "Add account"
+msgstr "Dodaj konto"
+
+#: ui/app.slint:1097
+msgid "Photos"
+msgstr "Zdjęcia"
+
+#: ui/app.slint:1104 ui/app.slint:2668
+msgid "App settings"
+msgstr "Ustawienia aplikacji"
+
+#: ui/app.slint:1143
+msgid "OK"
+msgstr "OK"
+
+#: ui/app.slint:1269
+msgid "Status"
+msgstr "Stan"
+
+#: ui/app.slint:1269
+msgid "Folders"
+msgstr "Foldery"
+
+#: ui/app.slint:1269
+msgid "Options"
+msgstr "Opcje"
+
+#: ui/app.slint:1269
+msgid "Activity"
+msgstr "Aktywność"
+
+#: ui/app.slint:1290
+msgid "This account isn't signed in"
+msgstr "To konto nie jest zalogowane"
+
+#: ui/app.slint:1293
+msgid "Sign in with your Microsoft account. Your browser will open so you can log in, then you'll come back here automatically."
+msgstr "Zaloguj się na konto Microsoft. Otworzy się przeglądarka, w której możesz się zalogować. Po zakończeniu wrócisz tu automatycznie."
+
+#: ui/app.slint:1298
+msgid "Sign in…"
+msgstr "Zaloguj się…"
+
+#: ui/app.slint:1315 ui/app.slint:2550
+msgid "Name"
+msgstr "Nazwa"
+
+#: ui/app.slint:1320 ui/app.slint:2555
+msgid "Account name"
+msgstr "Nazwa konta"
+
+#: ui/app.slint:1327
+msgid "Rename"
+msgstr "Zmień nazwę"
+
+#: ui/app.slint:1336
+msgid "Type"
+msgstr "Typ"
+
+#: ui/app.slint:1348
+msgid "Folder"
+msgstr "Folder"
+
+#: ui/app.slint:1359 ui/app.slint:3915 ui/app.slint:4650
+msgid "Open"
+msgstr "Otwórz"
+
+#: ui/app.slint:1365 ui/app.slint:3921
+msgid "Open in Photos"
+msgstr "Otwórz w Photos"
+
+#: ui/app.slint:1371
+msgid "Move…"
+msgstr "Przenieś…"
+
+#: ui/app.slint:1378
+msgid "Online ▾"
+msgstr "Online ▾"
+
+#: ui/app.slint:1388 ui/app.slint:4432 ui/app.slint:4450
+msgid "OneDrive website"
+msgstr "Witryna OneDrive"
+
+#: ui/app.slint:1394 ui/app.slint:4438 ui/app.slint:4459
+msgid "Recycle bin"
+msgstr "Kosz"
+
+#: ui/app.slint:1400 ui/app.slint:4444 ui/app.slint:4468
+msgid "Restore your OneDrive"
+msgstr "Przywróć OneDrive"
+
+#: ui/app.slint:1411
+msgid "Last sync"
+msgstr "Ostatnia synchronizacja"
+
+#: ui/app.slint:1424
+msgid "Storage"
+msgstr "Miejsce"
+
+#: ui/app.slint:1463
+msgid "Use the new location…"
+msgstr "Użyj nowego miejsca…"
+
+#: ui/app.slint:1471
+msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
+msgstr "Nic nie jest przenoszone ani kopiowane. OneDrive musi ponownie sprawdzić tam wszystkie pliki, co przy dużej ich liczbie może chwilę potrwać. Najpierw zobaczysz, co zostałoby zrobione."
+
+#: ui/app.slint:1477
+msgid "Delete them online too…"
+msgstr "Usuń je też online…"
+
+#: ui/app.slint:1484
+msgid "Download them again…"
+msgstr "Pobierz je ponownie…"
+
+#: ui/app.slint:1492
+msgid "Downloading them again needs a full resync, which is turned off for this account in Options."
+msgstr "Ponowne pobranie wymaga pełnej ponownej synchronizacji, która jest wyłączona dla tego konta w sekcji Opcje."
+
+#: ui/app.slint:1506 ui/app.slint:1513
+msgid "Background sync"
+msgstr "Synchronizacja w tle"
+
+#: ui/app.slint:1509
+msgid "Keeps this folder in sync all the time, including after you restart."
+msgstr "Ten folder jest stale synchronizowany, także po ponownym uruchomieniu komputera."
+
+#: ui/app.slint:1525 ui/app.slint:4157
+msgid "Sync now"
+msgstr "Synchronizuj teraz"
+
+#: ui/app.slint:1532
+msgid "Sign out"
+msgstr "Wyloguj"
+
+#: ui/app.slint:1549
+msgid "Files changed in two places"
+msgstr "Pliki zmienione w dwóch miejscach"
+
+#: ui/app.slint:1560
+msgid "These files were changed here and online before they could sync, so both versions were kept. Compare them, then choose which to keep."
+msgstr "Te pliki zostały zmienione lokalnie i online, zanim zdążyły się zsynchronizować, dlatego zachowano obie wersje. Porównaj je, a potem wybierz, którą zachować."
+
+#: ui/app.slint:1607
+msgid "Compare"
+msgstr "Porównaj"
+
+#: ui/app.slint:1613
+msgid "Keep… ▾"
+msgstr "Zachowaj… ▾"
+
+#: ui/app.slint:1626
+msgid "Keep this computer's version"
+msgstr "Zachowaj wersję z tego komputera"
+
+#: ui/app.slint:1632
+msgid "Keep the OneDrive version"
+msgstr "Zachowaj wersję z OneDrive"
+
+#: ui/app.slint:1638
+msgid "Keep both"
+msgstr "Zachowaj obie"
+
+#: ui/app.slint:1655
+msgid "Back up this computer's folders"
+msgstr "Utwórz kopię zapasową folderów z tego komputera"
+
+#: ui/app.slint:1658
+msgid "Keep your important folders in OneDrive, so they're backed up and on your other devices. They stay where your apps expect them."
+msgstr "Przechowuj ważne foldery w OneDrive, aby mieć ich kopię zapasową i dostęp do nich na innych urządzeniach. Pozostaną w miejscach używanych przez aplikacje."
+
+#: ui/app.slint:1694
+msgid "✓ Backed up"
+msgstr "✓ Kopia zapasowa gotowa"
+
+#: ui/app.slint:1709
+msgid "Back up…"
+msgstr "Utwórz kopię zapasową…"
+
+#: ui/app.slint:1716
+msgid "Stop…"
+msgstr "Zatrzymaj…"
+
+#: ui/app.slint:1727
+msgid "Also list the other folders in my home folder"
+msgstr "Pokaż też inne foldery z mojego folderu domowego"
+
+#: ui/app.slint:1735
+msgid "Choose a folder…"
+msgstr "Wybierz folder…"
+
+#: ui/app.slint:1749
+msgid "Remove account from this computer…"
+msgstr "Usuń konto z tego komputera…"
+
+#: ui/app.slint:1773
+msgid "Sync everything"
+msgstr "Synchronizuj wszystko"
+
+#: ui/app.slint:1780
+msgid "Every folder in this account is kept on this computer. Untick to choose specific folders."
+msgstr "Wszystkie foldery tego konta są przechowywane na tym komputerze. Odznacz, aby wybrać konkretne foldery."
+
+#: ui/app.slint:1780
+msgid "Only the ticked folders (and everything inside them) are kept on this computer."
+msgstr "Na tym komputerze są przechowywane tylko zaznaczone foldery (i cała ich zawartość)."
+
+#: ui/app.slint:1783
+msgid "Also sync files that sit at the top level (outside any folder)"
+msgstr "Synchronizuj też pliki z głównego poziomu (spoza folderów)"
+
+#: ui/app.slint:1801
+msgid "Loading subfolders for "
+msgstr "Wczytywanie podfolderów: "
+
+#: ui/app.slint:1801
+msgid "Collapse "
+msgstr "Zwiń "
+
+#: ui/app.slint:1801
+msgid "Expand "
+msgstr "Rozwiń "
+
+#. row.inherited: some folders inside are ticked differently from this one
+#: ui/app.slint:1834
+msgid "{} (partly)"
+msgstr "{} (częściowo)"
+
+#: ui/app.slint:1894
+msgid "Reload"
+msgstr "Wczytaj ponownie"
+
+#: ui/app.slint:1900
+msgid "Apply changes…"
+msgstr "Zastosuj zmiany…"
+
+#: ui/app.slint:1923
+msgid "When to sync"
+msgstr "Kiedy synchronizować"
+
+#: ui/app.slint:1928
+msgid "Full check every"
+msgstr "Pełne sprawdzanie"
+
+#: ui/app.slint:1933
+msgid "How often to check for changes"
+msgstr "Jak często sprawdzać zmiany"
+
+#: ui/app.slint:1934
+msgid "5 minutes"
+msgstr "5 minut"
+
+#: ui/app.slint:1934
+msgid "10 minutes"
+msgstr "10 minut"
+
+#: ui/app.slint:1934
+msgid "15 minutes"
+msgstr "15 minut"
+
+#: ui/app.slint:1934
+msgid "30 minutes"
+msgstr "30 minut"
+
+#: ui/app.slint:1934
+msgid "1 hour"
+msgstr "1 godzina"
+
+#: ui/app.slint:1934
+msgid "2 hours"
+msgstr "2 godziny"
+
+#: ui/app.slint:1942
+msgid "Changes on this computer are sent right away, and personal accounts also get online changes instantly. This sets how often a full check runs as well."
+msgstr "Zmiany na tym komputerze są wysyłane od razu, a na kontach osobistych zmiany online pojawiają się natychmiast. To ustawienie określa też częstotliwość pełnego sprawdzenia."
+
+#: ui/app.slint:1947
+msgid "Only sync between"
+msgstr "Synchronizuj tylko między"
+
+#: ui/app.slint:1951
+msgid "Schedule start time"
+msgstr "Godzina rozpoczęcia"
+
+#: ui/app.slint:1958
+msgid "and"
+msgstr "i"
+
+#: ui/app.slint:1962
+msgid "Schedule end time"
+msgstr "Godzina zakończenia"
+
+#: ui/app.slint:1973
+msgid "Use 24-hour times. The window can cross midnight (for example 23:00 to 07:00 for overnight only). \"Sync now\" still works outside it for an hour. Needs the tray icon running."
+msgstr "Użyj formatu 24-godzinnego. Przedział może przechodzić przez północ (np. 23:00–07:00, tylko w nocy). Opcja „Synchronizuj teraz” działa jeszcze przez godzinę poza tym przedziałem. Ikona w zasobniku musi być uruchomiona."
+
+#: ui/app.slint:1978
+msgid "Speed limit"
+msgstr "Limit prędkości"
+
+#: ui/app.slint:1983
+msgid "Sync speed limit"
+msgstr "Limit prędkości synchronizacji"
+
+#: ui/app.slint:1984
+msgid "No limit"
+msgstr "Bez limitu"
+
+#: ui/app.slint:1984
+msgid "1 MB/s"
+msgstr "1 MB/s"
+
+#: ui/app.slint:1984
+msgid "2 MB/s"
+msgstr "2 MB/s"
+
+#: ui/app.slint:1984
+msgid "5 MB/s"
+msgstr "5 MB/s"
+
+#: ui/app.slint:1984
+msgid "10 MB/s"
+msgstr "10 MB/s"
+
+#: ui/app.slint:1984
+msgid "25 MB/s"
+msgstr "25 MB/s"
+
+#: ui/app.slint:1984
+msgid "50 MB/s"
+msgstr "50 MB/s"
+
+#: ui/app.slint:1992
+msgid "Applies to each file being transferred."
+msgstr "Dotyczy każdego przesyłanego pliku."
+
+#: ui/app.slint:1995
+msgid "Connect over IPv4 only"
+msgstr "Łącz się tylko przez IPv4"
+
+#: ui/app.slint:1999
+msgid "Can fix syncing that's slow to start or keeps timing out on some networks."
+msgstr "Może pomóc, gdy synchronizacja wolno się rozpoczyna lub często przekracza limit czasu w niektórych sieciach."
+
+#: ui/app.slint:2009
+msgid "Direction"
+msgstr "Kierunek"
+
+#: ui/app.slint:2012
+msgid "Sync direction"
+msgstr "Kierunek synchronizacji"
+
+#: ui/app.slint:2013
+msgid "Both ways (normal)"
+msgstr "W obie strony (normalnie)"
+
+#: ui/app.slint:2013
+msgid "Download only"
+msgstr "Tylko pobieranie"
+
+#: ui/app.slint:2013
+msgid "Upload only"
+msgstr "Tylko wysyłanie"
+
+#: ui/app.slint:2024
+msgid "Keeps this computer a copy of what's online. Changes you make here aren't sent to OneDrive."
+msgstr "Zachowuje na tym komputerze kopię tego, co jest online. Zmiany wprowadzone tutaj nie są wysyłane do OneDrive."
+
+#: ui/app.slint:2024
+msgid "Sends what you change here to OneDrive, but doesn't download changes made online. Good for backing up this computer."
+msgstr "Wysyła zmiany z tego komputera do OneDrive, ale nie pobiera zmian wprowadzonych online. Przydatne do tworzenia kopii zapasowej tego komputera."
+
+#: ui/app.slint:2024
+msgid "Changes made here go to OneDrive, and changes made online come here."
+msgstr "Zmiany wprowadzone tutaj są wysyłane do OneDrive, a zmiany online trafiają na ten komputer."
+
+#: ui/app.slint:2027
+msgid "Also delete files here that aren't online"
+msgstr "Usuwaj też lokalne pliki, których nie ma online"
+
+#: ui/app.slint:2031
+msgid "This deletes files you put in this folder yourself, since they aren't online. You'll see exactly what would be deleted before anything happens."
+msgstr "Usuwa pliki dodane samodzielnie do tego folderu, których nie ma online. Przed usunięciem zobaczysz dokładnie, co zostanie usunięte."
+
+#: ui/app.slint:2037
+msgid "Keep files online when I delete them here"
+msgstr "Zachowuj pliki online po usunięciu ich tutaj"
+
+#: ui/app.slint:2041
+msgid "Changing the direction is checked first with a dry run, so you can see what would happen."
+msgstr "Zmiana kierunku jest najpierw sprawdzana w przebiegu próbnym, aby pokazać, co by się stało."
+
+#: ui/app.slint:2051
+msgid "Files"
+msgstr "Pliki"
+
+#: ui/app.slint:2054
+msgid "When a file is deleted online, move it to this computer's Trash instead of deleting it"
+msgstr "Po usunięciu pliku online przenieś go do Kosza na tym komputerze zamiast usuwać"
+
+#: ui/app.slint:2058
+msgid "Show desktop notifications for synced files"
+msgstr "Pokazuj powiadomienia o synchronizowanych plikach"
+
+#: ui/app.slint:2062
+msgid "Don't sync hidden files and folders (names starting with a dot) *"
+msgstr "Nie synchronizuj ukrytych plików i folderów (o nazwach zaczynających się od kropki) *"
+
+#: ui/app.slint:2068
+msgid "Never sync files named *"
+msgstr "Nigdy nie synchronizuj plików o nazwie *"
+
+#: ui/app.slint:2072
+msgid "File name patterns to skip"
+msgstr "Wzorce nazw plików do pominięcia"
+
+#: ui/app.slint:2078
+msgid "Separate patterns with | — for example  *.tmp|~*|Thumbs.db"
+msgstr "Oddziel wzorce znakiem | — na przykład  *.tmp|~*|Thumbs.db"
+
+#: ui/app.slint:2083
+msgid "Never sync folders named *"
+msgstr "Nigdy nie synchronizuj folderów o nazwie *"
+
+#: ui/app.slint:2087
+msgid "Folder names or paths to skip"
+msgstr "Nazwy lub ścieżki folderów do pominięcia"
+
+#: ui/app.slint:2092
+msgid "Add developer folders…"
+msgstr "Dodaj foldery programistyczne…"
+
+#: ui/app.slint:2099
+msgid "A name skips every folder called that; a path like Projects/Old skips that folder."
+msgstr "Nazwa pomija każdy folder o tej nazwie; ścieżka, np. Projects/Old, pomija tylko ten folder."
+
+#: ui/app.slint:2102
+msgid "Don't sync symbolic links *"
+msgstr "Nie synchronizuj dowiązań symbolicznych *"
+
+#: ui/app.slint:2106
+msgid "Skip any folder that holds a file named .nosync *"
+msgstr "Pomiń każdy folder zawierający plik o nazwie .nosync *"
+
+#: ui/app.slint:2110
+msgid "Sync shared folders I've added to My files *"
+msgstr "Synchronizuj foldery udostępnione, które dodano do sekcji „Moje pliki” *"
+
+#: ui/app.slint:2121
+msgid "Safety"
+msgstr "Bezpieczeństwo"
+
+#: ui/app.slint:2124
+msgid "Allow full resyncs for this account"
+msgstr "Zezwalaj na pełną ponowną synchronizację tego konta"
+
+#: ui/app.slint:2128
+msgid "Changing which folders sync, or the settings marked *, makes the sync engine rebuild its view of everything (a full resync). You always get a preview of what would be downloaded, uploaded or deleted before anything happens. Turn this off to lock those settings."
+msgstr "Zmiana synchronizowanych folderów lub ustawień oznaczonych * sprawia, że mechanizm synchronizacji od nowa sprawdza wszystkie pliki (pełna ponowna synchronizacja). Zanim cokolwiek się zmieni, zawsze zobaczysz podgląd tego, co zostałoby pobrane, wysłane lub usunięte. Wyłącz tę opcję, aby zablokować te ustawienia."
+
+#: ui/app.slint:2133
+msgid "Stop and ask when more than"
+msgstr "Zatrzymaj i zapytaj, gdy naraz usuwanych jest więcej niż"
+
+#: ui/app.slint:2137
+msgid "Number of deleted items that stops syncing"
+msgstr "Liczba usuniętych elementów zatrzymująca synchronizację"
+
+#: ui/app.slint:2144
+msgid "items are deleted at once"
+msgstr "elementów"
+
+#: ui/app.slint:2152
+msgid "Protects against deleting a lot online by accident, for example when a folder is moved out of OneDrive or a drive goes missing. Items inside deleted folders count too. The client's default is 1000."
+msgstr "Chroni przed przypadkowym usunięciem wielu elementów online, np. po przeniesieniu folderu poza OneDrive lub odłączeniu dysku. Liczą się też elementy w usuniętych folderach. Domyślna wartość klienta to 1000."
+
+#: ui/app.slint:2167
+msgid "Advanced"
+msgstr "Zaawansowane"
+
+#: ui/app.slint:2170
+msgid "Fine-tune the sync engine. Most people never need these."
+msgstr "Dostosuj działanie mechanizmu synchronizacji. Większość osób nie musi tego zmieniać."
+
+#: ui/app.slint:2174
+msgid "Shown"
+msgstr "Widoczne"
+
+#: ui/app.slint:2174
+msgid "Hidden"
+msgstr "Ukryte"
+
+#: ui/app.slint:2175
+msgid "Show advanced settings"
+msgstr "Pokaż ustawienia zaawansowane"
+
+#: ui/app.slint:2184
+msgid "Search advanced settings"
+msgstr "Szukaj w ustawieniach zaawansowanych"
+
+#: ui/app.slint:2185
+msgid "Search settings (threads, timeout, log…)"
+msgstr "Szukaj ustawień (wątki, limity czasu, dziennik…)"
+
+#: ui/app.slint:2252
+msgid "⚠ Can lose data"
+msgstr "⚠ Możliwa utrata danych"
+
+#: ui/app.slint:2256
+msgid "Full resync"
+msgstr "Pełna ponowna synchronizacja"
+
+#: ui/app.slint:2260
+msgid "Sign in again"
+msgstr "Zaloguj się ponownie"
+
+#: ui/app.slint:2269
+msgid "Reset "
+msgstr "Przywróć "
+
+#: ui/app.slint:2269
+msgid " to the default"
+msgstr " do ustawień domyślnych"
+
+#: ui/app.slint:2274
+msgid "↺ Reset to default"
+msgstr "↺ Przywróć domyślne"
+
+#: ui/app.slint:2332
+msgid "No setting matches \""
+msgstr "Brak ustawień pasujących do \""
+
+#: ui/app.slint:2339
+msgid "Show all settings in use"
+msgstr "Pokaż wszystkie używane ustawienia"
+
+#: ui/app.slint:2345
+msgid "Open log folder"
+msgstr "Otwórz folder dziennika"
+
+#: ui/app.slint:2365
+msgid "Save"
+msgstr "Zapisz"
+
+#: ui/app.slint:2382
+msgid "When"
+msgstr "Kiedy"
+
+#: ui/app.slint:2382
+msgid "What"
+msgstr "Co"
+
+#: ui/app.slint:2382
+msgid "File"
+msgstr "Plik"
+
+#: ui/app.slint:2389
+msgid "Recent uploads, downloads and deletions from the sync log."
+msgstr "Ostatnie wysłania, pobrania i usunięcia z dziennika synchronizacji."
+
+#: ui/app.slint:2394 ui/app.slint:3927
+msgid "Show in folder"
+msgstr "Pokaż w folderze"
+
+#: ui/app.slint:2401
+msgid "Refresh"
+msgstr "Odśwież"
+
+#: ui/app.slint:2418
+msgid "Welcome — let's add your OneDrive"
+msgstr "Witaj — dodajmy Twój OneDrive"
+
+#: ui/app.slint:2418
+msgid "Add an account"
+msgstr "Dodaj konto"
+
+#: ui/app.slint:2423
+msgid "What would you like to sync?"
+msgstr "Co chcesz synchronizować?"
+
+#: ui/app.slint:2427 ui/app.slint:4011 ui/app.slint:4133
+msgid "OneDrive"
+msgstr "OneDrive"
+
+#: ui/app.slint:2428
+msgid "A personal Microsoft account (Outlook, Hotmail, Live) or a work or school account."
+msgstr "Osobiste konto Microsoft (Outlook, Hotmail, Live) lub konto służbowe albo szkolne."
+
+#: ui/app.slint:2435
+msgid "SharePoint library"
+msgstr "Biblioteka SharePoint"
+
+#: ui/app.slint:2436
+msgid "A document library from a SharePoint or Teams site. You'll need a work or school account added first."
+msgstr "Biblioteka dokumentów z witryny SharePoint lub Teams. Najpierw dodaj konto służbowe lub szkolne."
+
+#: ui/app.slint:2450
+msgid "1. Find the library"
+msgstr "1. Znajdź bibliotekę"
+
+#: ui/app.slint:2455
+msgid "Using account"
+msgstr "Używane konto"
+
+#: ui/app.slint:2460
+msgid "Work or school account for this library"
+msgstr "Konto służbowe lub szkolne dla tej biblioteki"
+
+#: ui/app.slint:2470
+msgid "Site"
+msgstr "Witryna"
+
+#: ui/app.slint:2475
+msgid "SharePoint site address or name"
+msgstr "Adres lub nazwa witryny SharePoint"
+
+#: ui/app.slint:2478
+msgid "Paste the site's address, or type part of its name"
+msgstr "Wklej adres witryny lub wpisz fragment jej nazwy"
+
+#: ui/app.slint:2484
+msgid "Find"
+msgstr "Znajdź"
+
+#: ui/app.slint:2492
+msgid "Copy the address from your browser while viewing the SharePoint site or library. Leave it empty to list the sites you belong to — only sites this account can already open appear."
+msgstr "Skopiuj adres z przeglądarki podczas przeglądania witryny SharePoint lub biblioteki. Pozostaw puste, aby wyświetlić witryny, do których należysz — pojawią się tylko te, do których to konto ma już dostęp."
+
+#: ui/app.slint:2545
+msgid "2. Where to keep it"
+msgstr "2. Gdzie ją przechowywać"
+
+#: ui/app.slint:2545
+msgid "Name and folder"
+msgstr "Nazwa i folder"
+
+#: ui/app.slint:2557
+msgid "e.g. Personal, Work"
+msgstr "np. Osobiste, Praca"
+
+#: ui/app.slint:2563
+msgid "Local folder"
+msgstr "Folder lokalny"
+
+#: ui/app.slint:2568
+msgid "Local folder for synced files"
+msgstr "Folder lokalny na synchronizowane pliki"
+
+#: ui/app.slint:2572
+msgid "Browse…"
+msgstr "Przeglądaj…"
+
+#: ui/app.slint:2579
+msgid "Best to pick an empty or new folder. Anything already in it will be uploaded."
+msgstr "Najlepiej wybrać pusty lub nowy folder. Jego obecna zawartość zostanie wysłana."
+
+#: ui/app.slint:2584 ui/app.slint:2589
+msgid "Microsoft cloud"
+msgstr "Chmura Microsoft"
+
+#: ui/app.slint:2590
+msgid "Worldwide (normal)"
+msgstr "Ogólnoświatowa (normalna)"
+
+#: ui/app.slint:2590
+msgid "US Government (GCC High)"
+msgstr "Rząd USA (GCC High)"
+
+#: ui/app.slint:2590
+msgid "US Government (DoD)"
+msgstr "Rząd USA (DoD)"
+
+#: ui/app.slint:2590
+msgid "Germany"
+msgstr "Niemcy"
+
+#: ui/app.slint:2590
+msgid "China (21Vianet)"
+msgstr "Chiny (21Vianet)"
+
+#: ui/app.slint:2600
+msgid "Tenant"
+msgstr "Dzierżawa"
+
+#: ui/app.slint:2605
+msgid "Organization tenant"
+msgstr "Dzierżawa organizacji"
+
+#: ui/app.slint:2611
+msgid "Only for government and national cloud accounts. Your IT team can tell you the tenant."
+msgstr "Tylko dla kont w chmurach rządowych i krajowych. Zespół IT poda Ci dzierżawę."
+
+#: ui/app.slint:2621
+msgid "Also install DriveDeck Photos"
+msgstr "Zainstaluj też DriveDeck Photos"
+
+#: ui/app.slint:2626
+msgid "A free app for the photos and videos in your OneDrive: look through them, search and edit them, all on this computer. You can also add it later in App settings."
+msgstr "Bezpłatna aplikacja do zdjęć i filmów z OneDrive: przeglądaj je, wyszukuj i edytuj, a wszystko odbywa się na tym komputerze. Możesz ją też dodać później w ustawieniach aplikacji."
+
+#: ui/app.slint:2634
+msgid "Back"
+msgstr "Wstecz"
+
+#: ui/app.slint:2640
+msgid "Add library"
+msgstr "Dodaj bibliotekę"
+
+#: ui/app.slint:2640
+msgid "Continue and sign in…"
+msgstr "Kontynuuj i zaloguj się…"
+
+#: ui/app.slint:2675
+msgid "Show the tray icon when I log in"
+msgstr "Pokazuj ikonę w zasobniku po zalogowaniu"
+
+#: ui/app.slint:2682
+msgid "Syncing itself keeps running in the background either way. The tray icon shows status and runs sync schedules."
+msgstr "Synchronizacja działa w tle niezależnie od tego. Ikona w zasobniku pokazuje stan i obsługuje harmonogramy synchronizacji."
+
+#: ui/app.slint:2685
+msgid "Stop syncing when I quit the tray icon"
+msgstr "Zatrzymaj synchronizację po zamknięciu ikony w zasobniku"
+
+#: ui/app.slint:2692
+msgid "\"Quit\" in the tray icon's menu then stops syncing too. It starts again the next time the app opens or you log in."
+msgstr "Opcja „Zakończ” w menu ikony zasobnika zatrzymuje też synchronizację. Uruchomi się ponownie przy następnym otwarciu aplikacji lub logowaniu."
+
+#: ui/app.slint:2695
+msgid "Pause syncing on a metered network"
+msgstr "Wstrzymuj synchronizację w sieci taryfowej"
+
+#: ui/app.slint:2702
+msgid "Saves your data allowance on a phone hotspot or a connection you've marked as metered in your network settings."
+msgstr "Oszczędza pakiet danych w hotspocie telefonu lub połączeniu oznaczonym jako taryfowe w ustawieniach sieci."
+
+#: ui/app.slint:2705
+msgid "Pause syncing while power saver is on"
+msgstr "Wstrzymuj synchronizację, gdy włączony jest tryb oszczędzania energii"
+
+#: ui/app.slint:2712
+msgid "Syncing carries on by itself afterwards. \"Sync now\" still syncs for an hour if you need it to."
+msgstr "Synchronizacja wznowi się później automatycznie. Opcja „Synchronizuj teraz” nadal synchronizuje przez godzinę, jeśli tego potrzebujesz."
+
+#: ui/app.slint:2715
+msgid "Save screenshots to OneDrive"
+msgstr "Zapisuj zrzuty ekranu w OneDrive"
+
+#: ui/app.slint:2724
+msgid "Save screenshots in"
+msgstr "Zapisuj zrzuty ekranu w"
+
+#: ui/app.slint:2729
+msgid "OneDrive account for screenshots"
+msgstr "Konto OneDrive dla zrzutów ekranu"
+
+#: ui/app.slint:2738
+msgid "Show sync badges on files in Dolphin, Nemo and Caja"
+msgstr "Pokazuj ikony stanu synchronizacji plików w Dolphin, Nemo i Caja"
+
+#: ui/app.slint:2745
+msgid "A small tick, arrows or warning sign on the files in your OneDrive folders. File manager windows that are already open show them once they're reopened."
+msgstr "Mały znaczek wyboru, strzałki lub ostrzeżenie na plikach w folderach OneDrive. Już otwarte okna menedżera plików pokażą je po ponownym otwarciu."
+
+#: ui/app.slint:2750
+msgid "Adding…"
+msgstr "Dodawanie…"
+
+#: ui/app.slint:2750
+msgid "Add badges to Dolphin…"
+msgstr "Dodaj ikony stanu do Dolphin…"
+
+#: ui/app.slint:2758
+msgid "Dolphin needs a small plugin installed for everyone on this computer, so it asks for your password once."
+msgstr "Dolphin wymaga instalacji małej wtyczki dla wszystkich użytkowników komputera, dlatego raz poprosi o hasło."
+
+#: ui/app.slint:2764
+msgid "Search OneDrive from KRunner (Alt+Space)"
+msgstr "Przeszukuj OneDrive z KRunnera (Alt+spacja)"
+
+#: ui/app.slint:2771
+msgid "Finds files by name or content, including ones that aren't on this computer. While this is on, what you type in KRunner (three letters or more) is sent to Microsoft to look for matches."
+msgstr "Znajduje pliki po nazwie lub treści, także te, których nie ma na tym komputerze. Gdy ta opcja jest włączona, tekst wpisywany w KRunnerze (co najmniej trzy litery) jest wysyłany do Microsoft w celu wyszukania pasujących plików."
+
+#: ui/app.slint:2774
+msgid "Search OneDrive from the GNOME overview"
+msgstr "Przeszukuj OneDrive z podglądu GNOME"
+
+#: ui/app.slint:2781
+msgid "Typing in the overview searches your OneDrive. What you type is sent to Microsoft."
+msgstr "Tekst wpisywany w podglądzie przeszukuje OneDrive. Jest on wysyłany do Microsoft."
+
+#: ui/app.slint:2784
+msgid "Tell me when a new version is out"
+msgstr "Powiadamiaj o nowej wersji"
+
+#: ui/app.slint:2791
+msgid "Looks at this app's page on GitHub once a day. Nothing is downloaded or installed until you press Update now."
+msgstr "Raz dziennie sprawdza stronę tej aplikacji w serwisie GitHub. Nic nie zostanie pobrane ani zainstalowane, dopóki nie klikniesz „Zaktualizuj teraz”."
+
+#: ui/app.slint:2797 ui/app.slint:4190
+msgid "Version "
+msgstr "Wersja "
+
+#: ui/app.slint:2797
+msgid " is out."
+msgstr " jest dostępna."
+
+#: ui/app.slint:2802 ui/app.slint:4196
+msgid "Update now"
+msgstr "Zaktualizuj teraz"
+
+#: ui/app.slint:2818
+msgid "Details"
+msgstr "Szczegóły"
+
+#: ui/app.slint:2844
+msgid "Copy details"
+msgstr "Kopiuj szczegóły"
+
+#: ui/app.slint:2854
+msgid "You can also download the new version from the releases page."
+msgstr "Nową wersję możesz też pobrać ze strony wydań."
+
+#: ui/app.slint:2857
+msgid "Open releases page"
+msgstr "Otwórz stronę wydań"
+
+#: ui/app.slint:2868
+msgid "Add to my applications menu"
+msgstr "Dodaj do menu aplikacji"
+
+#: ui/app.slint:2887
+msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit."
+msgstr "Wszystkie zdjęcia i filmy z OneDrive w jednym miejscu, do przeglądania, wyszukiwania i edycji."
+
+#: ui/app.slint:2893 ui/app.slint:4353
+msgid "Open Photos"
+msgstr "Otwórz Photos"
+
+#: ui/app.slint:2899
+msgid "Install"
+msgstr "Zainstaluj"
+
+#: ui/app.slint:2907 ui/app.slint:3582
+msgid "Remove"
+msgstr "Usuń"
+
+#: ui/app.slint:2923
+msgid "Something not right?"
+msgstr "Coś nie działa?"
+
+#: ui/app.slint:2926
+msgid "Checks the sync engine, the tray icon and every account in one go. The report is for a bug report: it leaves out your file names, email address, user and computer names and sign-in details, and opens so you can read it before sharing."
+msgstr "Sprawdza mechanizm synchronizacji, ikonę w zasobniku i wszystkie konta. Raport służy do zgłoszenia błędu: nie zawiera nazw plików, adresu e-mail, nazw użytkownika ani komputera czy danych logowania. Zanim go udostępnisz, możesz go przeczytać."
+
+#: ui/app.slint:2932
+msgid "Check for problems"
+msgstr "Znajdź problemy"
+
+#: ui/app.slint:2939
+msgid "Make a problem report"
+msgstr "Utwórz raport o problemie"
+
+#: ui/app.slint:2946
+msgid "Report a bug…"
+msgstr "Zgłoś błąd…"
+
+#: ui/app.slint:2961
+msgid "Keep my file dates"
+msgstr "Zachowaj daty moich plików"
+
+#: ui/app.slint:2975
+msgid "Report a bug"
+msgstr "Zgłoś błąd"
+
+#: ui/app.slint:2978
+msgid "This is what will be put in the bug report. Nothing has been sent. Read it, take out anything you don't want to share, then choose how to send it."
+msgstr "To zostanie umieszczone w zgłoszeniu błędu. Nic nie zostało jeszcze wysłane. Przeczytaj treść, usuń wszystko, czego nie chcesz udostępniać, a potem wybierz sposób wysłania."
+
+#: ui/app.slint:2981
+msgid "What were you doing, and what went wrong?"
+msgstr "Co się działo i co poszło nie tak?"
+
+#: ui/app.slint:2991
+msgid "The report (you can edit or delete anything here)"
+msgstr "Raport (możesz tu edytować lub usunąć dowolny fragment)"
+
+#: ui/app.slint:3007
+msgid "Open GitHub issue"
+msgstr "Otwórz zgłoszenie w GitHub"
+
+#: ui/app.slint:3012
+msgid "Copy to clipboard"
+msgstr "Kopiuj do schowka"
+
+#: ui/app.slint:3017
+msgid "Save as a file"
+msgstr "Zapisz jako plik"
+
+#: ui/app.slint:3022 ui/app.slint:3209 ui/app.slint:3271 ui/app.slint:3344
+#: ui/app.slint:3022 ui/app.slint:3209 ui/app.slint:3271 ui/app.slint:3344 ui/app.slint:3478 ui/app.slint:3576 ui/app.slint:3628
+#: ui/app.slint:3022 ui/app.slint:3209 ui/app.slint:3271 ui/app.slint:3344 ui/app.slint:3478 ui/app.slint:3576 ui/app.slint:3628 ui/app.slint:4867
+msgid "Cancel"
+msgstr "Anuluj"
+
+#: ui/app.slint:3034
+msgid "Appearance"
+msgstr "Wygląd"
+
+#: ui/app.slint:3037
+msgid "Colours, light or dark mode, text size and animations follow your desktop's settings."
+msgstr "Kolory, jasny lub ciemny motyw, rozmiar tekstu i animacje są zgodne z ustawieniami pulpitu."
+
+#: ui/app.slint:3042 ui/app.slint:3047
+msgid "Glass effect"
+msgstr "Efekt szkła"
+
+#: ui/app.slint:3048
+msgid "Automatic"
+msgstr "Automatycznie"
+
+#: ui/app.slint:3048
+msgid "On"
+msgstr "Włączony"
+
+#: ui/app.slint:3048
+msgid "Off"
+msgstr "Wyłączony"
+
+#: ui/app.slint:3068
+msgid "About"
+msgstr "Informacje"
+
+#: ui/app.slint:3071
+msgid "DriveDeck for OneDrive "
+msgstr "DriveDeck dla OneDrive "
+
+#: ui/app.slint:3075
+msgid "The easiest, most complete way to use OneDrive on Linux."
+msgstr "Najprostszy i najbardziej kompletny sposób korzystania z OneDrive w systemie Linux."
+
+#: ui/app.slint:3086
+msgid "Choose the client…"
+msgstr "Wskaż klienta…"
+
+#: ui/app.slint:3093
+msgid "Find it automatically"
+msgstr "Znajdź automatycznie"
+
+#: ui/app.slint:3101
+msgid "For a client this app didn't find by itself, for example one installed with Homebrew. Sync services this app set up are switched to the one you choose; the client's own settings aren't changed."
+msgstr "Dla klienta, którego aplikacja nie znalazła sama, na przykład zainstalowanego przez Homebrew. Usługi synchronizacji skonfigurowane przez tę aplikację zostaną przełączone na wskazanego klienta; jego własne ustawienia się nie zmienią."
+
+#: ui/app.slint:3107
+msgid "Free software under the GNU GPL v3. Syncing is done by the OneDrive Client for Linux by abraunegg (GPL v3). Not made by or affiliated with Microsoft. OneDrive is a trademark of Microsoft."
+msgstr "Wolne oprogramowanie na licencji GNU GPL v3. Synchronizację wykonuje OneDrive Client for Linux autorstwa abraunegg (GPL v3). Aplikacja nie jest tworzona przez Microsoft ani z nim powiązana. OneDrive jest znakiem towarowym Microsoft."
+
+#: ui/app.slint:3113
+msgid "Project page"
+msgstr "Strona projektu"
+
+#: ui/app.slint:3119
+msgid "Sync engine (abraunegg/onedrive)"
+msgstr "Mechanizm synchronizacji (abraunegg/onedrive)"
+
+#: ui/app.slint:3132 ui/app.slint:3305 ui/app.slint:3351
+msgid "Uninstall"
+msgstr "Odinstaluj"
+
+#: ui/app.slint:3135
+msgid "Remove this app, and choose whether to keep your OneDrive setup for the command-line client or remove that too. Your synced files always stay on this computer."
+msgstr "Usuń tę aplikację i wybierz, czy zachować konfigurację OneDrive dla klienta wiersza poleceń, czy ją też usunąć. Zsynchronizowane pliki pozostaną na tym komputerze."
+
+#: ui/app.slint:3140
+msgid "Uninstall…"
+msgstr "Odinstaluj…"
+
+#: ui/app.slint:3171
+msgid "Sign in to Microsoft"
+msgstr "Zaloguj się do Microsoft"
+
+#: ui/app.slint:3179
+msgid "Address from the blank sign-in page"
+msgstr "Adres z pustej strony logowania"
+
+#: ui/app.slint:3190
+msgid "Copy link"
+msgstr "Kopiuj link"
+
+#: ui/app.slint:3196
+msgid "Open sign-in page again"
+msgstr "Otwórz ponownie stronę logowania"
+
+#: ui/app.slint:3202
+msgid "Finish sign-in"
+msgstr "Dokończ logowanie"
+
+#: ui/app.slint:3209 ui/app.slint:3369 ui/app.slint:3535 ui/app.slint:4832
+msgid "Close"
+msgstr "Zamknij"
+
+#: ui/app.slint:3263
+msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
+msgstr "Nie można teraz anulować: pliki są kopiowane w bezpieczne miejsce i rozpoczyna się synchronizacja. To okno zamknie się samo po zakończeniu."
+
+#: ui/app.slint:3278
+msgid "Apply"
+msgstr "Zastosuj"
+
+#: ui/app.slint:3311
+msgid "What should happen to your OneDrive setup (sign-ins, chosen folders and options)? Your synced files stay on this computer either way."
+msgstr "Co zrobić z konfiguracją OneDrive (logowaniem, wybranymi folderami i opcjami)? Zsynchronizowane pliki pozostaną na tym komputerze niezależnie od wyboru."
+
+#: ui/app.slint:3315
+msgid "Keep my OneDrive setup"
+msgstr "Zachowaj konfigurację OneDrive"
+
+#: ui/app.slint:3316
+msgid "Only this app is removed. Your accounts keep syncing in the background with the OneDrive Client for Linux, which you can keep using from the command line."
+msgstr "Usunięta zostanie tylko ta aplikacja. Konta będą nadal synchronizowane w tle przez OneDrive Client for Linux. Możesz nadal używać go w wierszu poleceń."
+
+#: ui/app.slint:3324
+msgid "Remove everything"
+msgstr "Usuń wszystko"
+
+#: ui/app.slint:3325
+msgid "Also stop all background syncing, sign out, and delete every OneDrive sync configuration on this computer, including ones made with the command-line client."
+msgstr "Zatrzymaj też synchronizację w tle, wyloguj się i usuń wszystkie konfiguracje synchronizacji OneDrive z tego komputera, także utworzone za pomocą klienta wiersza poleceń."
+
+#: ui/app.slint:3396
+msgid "Move your OneDrive folder"
+msgstr "Przenieś folder OneDrive"
+
+#: ui/app.slint:3400
+msgid "This moves the folder that holds this account's files, now "
+msgstr "To przeniesie folder z plikami tego konta, obecnie "
+
+#: ui/app.slint:3400
+msgid ", to a new place — for example another hard drive with more space. Your files stay in OneDrive the whole time, and nothing is downloaded again."
+msgstr ", w nowe miejsce — na przykład na inny dysk z większą ilością miejsca. Pliki pozostaną w OneDrive przez cały czas i nie będą pobierane ponownie."
+
+#: ui/app.slint:3404
+msgid "What happens after you choose the new place:"
+msgstr "Co się stanie po wybraniu nowego miejsca:"
+
+#: ui/app.slint:3409
+msgid "1. Syncing for this account pauses.\n2. The files go to the new place. On the same drive they're simply moved, which is instant. To another drive they're copied, which can take a while for a big folder.\n3. A check runs to confirm everything matches online (a dry run, nothing changes). Press Apply and syncing carries on from the new place."
+msgstr "1. Synchronizacja tego konta zostanie wstrzymana.\n2. Pliki zostaną przeniesione w nowe miejsce. Na tym samym dysku po prostu zmienią położenie, co zajmie chwilę. Na inny dysk zostaną skopiowane, co może potrwać przy dużym folderze.\n3. Zostanie sprawdzone, czy wszystko zgadza się z zawartością online (przebieg próbny, nic się nie zmienia). Kliknij „Zastosuj”, aby kontynuować synchronizację z nowego miejsca."
+
+#: ui/app.slint:3413
+msgid "Moving to another drive leaves your old folder exactly as it was: nothing is ever deleted for you, so no files can be lost if the copy goes wrong. Once you've checked your files are in the new place, delete the old folder yourself to free up the space. Until then, it isn't synced any more and changes made in it won't reach OneDrive."
+msgstr "Przeniesienie na inny dysk pozostawi stary folder bez zmian: nic nie jest automatycznie usuwane, więc błędy kopiowania nie spowodują utraty plików. Po sprawdzeniu, że pliki są w nowym miejscu, samodzielnie usuń stary folder, aby zwolnić miejsce. Do tego czasu nie będzie synchronizowany, a wprowadzone w nim zmiany nie trafią do OneDrive."
+
+#: ui/app.slint:3418
+msgid "Pick an empty folder to use it as the new OneDrive folder. Pick a folder that already has things in it (like the top of a drive) and a folder named like the current one is made inside it. Make sure the new drive has enough free space and is always connected (mounted automatically)."
+msgstr "Wybierz pusty folder, aby użyć go jako nowego folderu OneDrive. Jeśli wybierzesz folder z zawartością (np. główny folder dysku), zostanie w nim utworzony folder o nazwie takiej jak obecny. Upewnij się, że na nowym dysku jest dość wolnego miejsca i że będzie zawsze podłączony (montowany automatycznie)."
+
+#: ui/app.slint:3430
+msgid "Choose new location…"
+msgstr "Wybierz nowe miejsce…"
+
+#: ui/app.slint:3512
+msgid "All settings in use"
+msgstr "Wszystkie używane ustawienia"
+
+#: ui/app.slint:3516
+msgid "What the sync engine reads from this account's config file, including the defaults for anything not set."
+msgstr "Ustawienia odczytywane przez mechanizm synchronizacji z pliku konfiguracji tego konta, w tym wartości domyślne nieustawionych opcji."
+
+#: ui/app.slint:3561
+msgid "Remove account"
+msgstr "Usuń konto"
+
+#: ui/app.slint:3569
+msgid "Also sign out and delete this account's sync settings"
+msgstr "Wyloguj też to konto i usuń jego ustawienia synchronizacji"
+
+#: ui/app.slint:3619
+msgid "I'll install it myself"
+msgstr "Zainstaluję samodzielnie"
+
+#: ui/app.slint:3660
+msgid "Skip developer folders"
+msgstr "Pomiń foldery programistyczne"
+
+#: ui/app.slint:3664
+msgid ".git"
+msgstr ".git"
+
+#: ui/app.slint:3668
+msgid "node_modules"
+msgstr "node_modules"
+
+#: ui/app.slint:3672
+msgid "target"
+msgstr "target"
+
+#: ui/app.slint:3676
+msgid "__pycache__"
+msgstr "__pycache__"
+
+#: ui/app.slint:3680
+msgid ".venv"
+msgstr ".venv"
+
+#: ui/app.slint:3684
+msgid "venv"
+msgstr "venv"
+
+#: ui/app.slint:3688
+msgid ".gradle"
+msgstr ".gradle"
+
+#: ui/app.slint:3692
+msgid ".idea"
+msgstr ".idea"
+
+#: ui/app.slint:3696
+msgid ".cache"
+msgstr ".cache"
+
+#: ui/app.slint:3700
+msgid "build"
+msgstr "build"
+
+#: ui/app.slint:3704
+msgid "dist"
+msgstr "dist"
+
+#: ui/app.slint:3708
+msgid "build and dist are common folder names too, so select them only if you mean to skip them."
+msgstr "Nazwy build i dist są często używane, więc zaznacz je tylko wtedy, gdy chcesz je pominąć."
+
+#: ui/app.slint:3720
+msgid "Add"
+msgstr "Dodaj"
+
+#: ui/app.slint:3989
+msgid "Show "
+msgstr "Pokaż "
+
+#: ui/app.slint:3989
+msgid " in its folder"
+msgstr " w folderze"
+
+#: ui/app.slint:4166
+msgid "Pause syncing"
+msgstr "Wstrzymaj synchronizację"
+
+#: ui/app.slint:4174
+msgid "Settings and accounts"
+msgstr "Ustawienia i konta"
+
+#: ui/app.slint:4190
+msgid " of this app is out."
+msgstr " jest już dostępna."
+
+#: ui/app.slint:4275
+msgid "Not synced ("
+msgstr "Niezsynchronizowane ("
+
+#: ui/app.slint:4293
+msgid "Syncing now"
+msgstr "Trwa synchronizacja"
+
+#: ui/app.slint:4293
+msgid "Syncing now ("
+msgstr "Trwa synchronizacja ("
+
+#: ui/app.slint:4298
+msgid "No large files are transferring right now."
+msgstr "Obecnie nie są przesyłane żadne duże pliki."
+
+#: ui/app.slint:4312
+msgid "Recent files"
+msgstr "Ostatnie pliki"
+
+#: ui/app.slint:4317
+msgid "Show recent files for account"
+msgstr "Pokaż ostatnie pliki konta"
+
+#: ui/app.slint:4331
+msgid "Nothing has synced recently."
+msgstr "Ostatnio nic nie synchronizowano."
+
+#: ui/app.slint:4359
+msgid "Open folder"
+msgstr "Otwórz folder"
+
+#: ui/app.slint:4373
+msgid "View online"
+msgstr "Pokaż online"
+
+#: ui/app.slint:4390
+msgid "Pause for 1 hour"
+msgstr "Wstrzymaj na 1 godzinę"
+
+#: ui/app.slint:4396
+msgid "Pause for 4 hours"
+msgstr "Wstrzymaj na 4 godziny"
+
+#: ui/app.slint:4402
+msgid "Pause until tomorrow morning"
+msgstr "Wstrzymaj do jutra rano"
+
+#: ui/app.slint:4409
+msgid "Resume syncing"
+msgstr "Wznów synchronizację"
+
+#: ui/app.slint:4498
+msgid "Version history — "
+msgstr "Historia wersji — "
+
+#: ui/app.slint:4498
+msgid "Who has access — "
+msgstr "Kto ma dostęp — "
+
+#: ui/app.slint:4498
+msgid "Share — "
+msgstr "Udostępnij — "
+
+#: ui/app.slint:4558
+msgid "Version history"
+msgstr "Historia wersji"
+
+#: ui/app.slint:4558
+msgid "Who has access"
+msgstr "Kto ma dostęp"
+
+#: ui/app.slint:4558
+msgid "Share with people"
+msgstr "Udostępnij innym"
+
+#: ui/app.slint:4584
+msgid "Getting the saved versions…"
+msgstr "Pobieranie zapisanych wersji…"
+
+#: ui/app.slint:4633
+msgid "Current"
+msgstr "Bieżąca"
+
+#: ui/app.slint:4657 ui/app.slint:4873
+msgid "Restore"
+msgstr "Przywróć"
+
+#: ui/app.slint:4671
+msgid "\"Open\" saves a copy of that version and opens it, without changing anything. \"Restore\" makes it the current version everywhere; the version it replaces is kept here too, so nothing is lost."
+msgstr "Opcja „Otwórz” zapisuje kopię tej wersji i otwiera ją bez wprowadzania zmian. Opcja „Przywróć” ustawia ją jako bieżącą wszędzie; zastępowana wersja również zostaje zachowana, więc nic nie przepada."
+
+#: ui/app.slint:4680
+msgid "Invite people by email"
+msgstr "Zaproś osoby przez e-mail"
+
+#: ui/app.slint:4684
+msgid "Email addresses to invite"
+msgstr "Adresy e-mail do zaproszenia"
+
+#: ui/app.slint:4686
+msgid "name@example.com, another@example.com"
+msgstr "nazwa@example.com, druga@example.com"
+
+#: ui/app.slint:4691
+msgid "Separate addresses with commas. Each person gets an email and signs in to open it. People outside your organization can only be added if your IT team allows it."
+msgstr "Oddziel adresy przecinkami. Każda osoba otrzyma e-mail i zaloguje się, aby otworzyć plik. Osoby spoza organizacji można dodać tylko wtedy, gdy zezwala na to zespół IT."
+
+#: ui/app.slint:4691
+msgid "Separate addresses with commas. Each person gets an email and signs in with a Microsoft account to open it."
+msgstr "Oddziel adresy przecinkami. Każda osoba otrzyma e-mail i zaloguje się za pomocą konta Microsoft, aby otworzyć plik."
+
+#: ui/app.slint:4699 ui/app.slint:4709
+msgid "Can edit"
+msgstr "Może edytować"
+
+#: ui/app.slint:4703
+msgid "They can change it (and add or delete files in a folder)."
+msgstr "Może zmieniać plik (oraz dodawać i usuwać pliki w folderze)."
+
+#: ui/app.slint:4703
+msgid "They can view and download it, but not change it."
+msgstr "Może wyświetlać i pobierać, ale nie zmieniać."
+
+#: ui/app.slint:4713
+msgid "Message (optional)"
+msgstr "Wiadomość (opcjonalnie)"
+
+#: ui/app.slint:4717
+msgid "Invitation message"
+msgstr "Wiadomość do zaproszenia"
+
+#: ui/app.slint:4738
+msgid "It isn't shared: only you can open it."
+msgstr "Nie udostępniono: tylko Ty możesz to otworzyć."
+
+#: ui/app.slint:4778
+msgid "Keep"
+msgstr "Zachowaj"
+
+#: ui/app.slint:4784
+msgid "Stop it"
+msgstr "Zatrzymaj"
+
+#: ui/app.slint:4784
+msgid "Stop sharing"
+msgstr "Zatrzymaj udostępnianie"
+
+#: ui/app.slint:4787
+msgid "Stop sharing with "
+msgstr "Zatrzymaj udostępnianie dla "
+
+#: ui/app.slint:4805
+msgid "Stopping a link makes it stop working for everyone who has it. Stopping a person's access takes the file away from their \"Shared\" list. Access that comes from a folder above can only be changed on that folder."
+msgstr "Wyłączenie linku sprawi, że przestanie działać u wszystkich osób, które go mają. Odebranie dostępu osobie usunie plik z jej listy „Udostępnione”. Dostęp przyznany przez folder nadrzędny można zmienić tylko w tym folderze."
+
+#: ui/app.slint:4824
+msgid "Send invitation"
+msgstr "Wyślij zaproszenie"
+
+#: ui/app.slint:4856
+msgid "Restore this version?"
+msgstr "Przywrócić tę wersję?"
+
+#: ui/app.slint:4860
+msgid "The version from "
+msgstr "Wersja z "
+
+#: ui/app.slint:4860
+msgid " becomes the current one, online and on this computer. The current version is kept in the history, so you can switch back."
+msgstr " stanie się bieżąca online i na tym komputerze. Obecna wersja pozostanie w historii, więc będzie można do niej wrócić."
+
+msgid "needs a full path, starting with / or ~/"
+msgstr "musi być pełną ścieżką zaczynającą się od / lub ~/"
+
+msgid "needs a public https:// address"
+msgstr "musi być publicznym adresem https://"
+
+msgid "needs an IP address, like 0.0.0.0 or 127.0.0.1"
+msgstr "musi być adresem IP, np. 0.0.0.0 lub 127.0.0.1"
+
+msgid "needs a tenant ID (a GUID) or a domain like contoso.onmicrosoft.com"
+msgstr "musi być identyfikatorem dzierżawy (GUID) lub domeną, np. contoso.onmicrosoft.com"
+
+msgid "needs an application ID like d50ca740-c83f-4d1b-b616-12c519384f0c"
+msgstr "musi być identyfikatorem aplikacji, np. d50ca740-c83f-4d1b-b616-12c519384f0c"
+
+msgid "can't contain quotes or line breaks"
+msgstr "nie może zawierać cudzysłowów ani znaków nowej linii"
+
+msgid "needs three digits from 0 to 7, like 700 or 644"
+msgstr "musi składać się z trzech cyfr od 0 do 7, np. 700 lub 644"
+
+msgid "needs a whole number from {} to {}{}"
+msgstr "musi być liczbą całkowitą od {} do {}{}"
+
+msgid "needs a number from {} to {}{}"
+msgstr "musi być liczbą od {} do {}{}"
+
+msgid "isn't one of the choices"
+msgstr "nie jest jedną z dostępnych opcji"
+
+msgid "Couldn't read {}: {}"
+msgstr "Nie można odczytać {}: {}"
+
+msgid "Couldn't update {}: {}"
+msgstr "Nie można zaktualizować {}: {}"
+
+msgid "Couldn't enumerate {}: {}"
+msgstr "Nie można wyliczyć zawartości {}: {}"
+
+msgid "Couldn't inspect {}: {}"
+msgstr "Nie można sprawdzić {}: {}"
+
+msgid "Couldn't find a filesystem for {}."
+msgstr "Nie można znaleźć systemu plików dla {}."
+
+msgid "Couldn't resolve the OneDrive folder {}: {}"
+msgstr "Nie można ustalić położenia folderu OneDrive {}: {}"
+
+msgid "Couldn't check the mounted drive for {}: {}"
+msgstr "Nie można sprawdzić, czy dysk dla {} jest zamontowany: {}"
+
+msgid "Couldn't check whether the drive for {} is mounted."
+msgstr "Nie można sprawdzić, czy dysk dla {} jest zamontowany."
+
+msgid "The drive for {} isn't mounted. Connect it before backing up this folder."
+msgstr "Dysk dla {} nie jest zamontowany. Podłącz go przed utworzeniem kopii zapasowej tego folderu."
+
+msgid "Couldn't check the sync-folder rules in {}: {}"
+msgstr "Nie można sprawdzić reguł folderu synchronizacji w {}: {}"
+
+msgid "Unknown folder."
+msgstr "Nieznany folder."
+
+msgid "This computer doesn't have a {} folder set up."
+msgstr "Na tym komputerze nie skonfigurowano folderu {}."
+
+msgid "{} can't be backed up."
+msgstr "Nie można utworzyć kopii zapasowej {}."
+
+msgid "{} is a hidden folder, where apps keep their own data, so it can't be backed up."
+msgstr "{} to ukryty folder, w którym aplikacje przechowują własne dane, więc nie można utworzyć jego kopii zapasowej."
+
+msgid "{} is your {} folder: back it up with its own button."
+msgstr "{} to Twój folder {}: utwórz jego kopię zapasową jego własnym przyciskiem."
+
+msgid "{} doesn't exist."
+msgstr "{} nie istnieje."
+
+msgid "{} is a whole drive of its own, which can't be moved into OneDrive. Back up a folder on it instead."
+msgstr "{} to cały osobny dysk, którego nie można przenieść do OneDrive. Utwórz zamiast tego kopię zapasową folderu, który się na nim znajduje."
+
+msgid "{} is inside, or holds, {}, which is already backed up."
+msgstr "{} znajduje się w {} lub zawiera ten folder, a on ma już kopię zapasową."
+
+msgid "The OneDrive folder {} isn't available. Connect its drive and try again."
+msgstr "Folder OneDrive {} jest niedostępny. Podłącz dysk i spróbuj ponownie."
+
+msgid "The drive with this account's OneDrive folder ({}) isn't connected. Connect it and try again."
+msgstr "Dysk z folderem OneDrive tego konta ({}) nie jest podłączony. Podłącz go i spróbuj ponownie."
+
+msgid "{} holds your whole home folder, so it can't be backed up. Choose a folder inside it."
+msgstr "{} obejmuje cały folder domowy, więc nie można utworzyć jego kopii zapasowej. Wybierz folder w jego wnętrzu."
+
+msgid "Your {} folder is set to {}, which holds everything in your home folder, so it can't be backed up. Point {} at its own folder in your desktop's settings first."
+msgstr "Folder {} jest ustawiony na {}, który obejmuje cały folder domowy, więc nie można utworzyć jego kopii zapasowej. Najpierw ustaw {} na osobny folder w ustawieniach pulpitu."
+
+msgid "Your {} folder can't be backed up: {}"
+msgstr "Nie można utworzyć kopii zapasowej folderu {}: {}"
+
+msgid "{} is already a link to somewhere else, so it's left alone."
+msgstr "{} jest już dowiązaniem do innego miejsca, więc pozostawiono go bez zmian."
+
+msgid "{} isn't a folder."
+msgstr "{} nie jest folderem."
+
+msgid "Your {} folder overlaps the OneDrive folder for account \"{}\" ({})."
+msgstr "Folder {} pokrywa się z folderem OneDrive konta „{}” ({})."
+
+msgid "This account only downloads, so nothing here would be backed up. Change its direction under Options first."
+msgstr "To konto tylko pobiera pliki, więc nie można tu tworzyć kopii zapasowej. Najpierw zmień kierunek w sekcji Opcje."
+
+msgid "\"{}\" can't be backed up into this account ({})."
+msgstr "Na tym koncie nie można utworzyć kopii zapasowej „{}” ({})."
+
+msgid "This account only syncs the folders you chose, and \"{}\" isn't one of them. Make an empty folder called \"{}\" in {}, tick it under Folders and apply, then back up again."
+msgstr "To konto synchronizuje tylko wybrane foldery, a „{}” do nich nie należy. Utwórz pusty folder o nazwie „{}” w {}, zaznacz go w sekcji Foldery i zastosuj zmiany, a potem ponownie utwórz kopię zapasową."
+
+msgid "{} is already where {} is backed up, so {} can't go there too. Rename one of the two folders first."
+msgstr "W {} jest już kopia zapasowa {}, więc {} nie może też tam trafić. Najpierw zmień nazwę jednego z tych dwóch folderów."
+
+msgid "There's a symbolic link called \"{}\" in your OneDrive folder. Resolve or rename it before backing up this folder."
+msgstr "W folderze OneDrive znajduje się dowiązanie symboliczne „{}”. Usuń je lub zmień jego nazwę przed utworzeniem kopii zapasowej tego folderu."
+
+msgid "There's a file called \"{}\" in your OneDrive folder. Rename it first."
+msgstr "W folderze OneDrive znajduje się plik „{}”. Najpierw zmień jego nazwę."
+
+msgid "The suffix for {} is too long to make a collision-safe name."
+msgstr "Przyrostek dla {} jest zbyt długi, aby utworzyć bezpieczną nazwę bez konfliktów."
+
+msgid "The name for {} is too long to make a collision-safe copy."
+msgstr "Nazwa dla {} jest zbyt długa, aby utworzyć bezpieczną kopię bez konfliktów."
+
+msgid "Couldn't find an unused name for {} after 10,000 attempts."
+msgstr "Nie można znaleźć wolnej nazwy dla {} po 10 000 próbach."
+
+msgid "Couldn't prepare a safe copy: {}"
+msgstr "Nie można przygotować bezpiecznej kopii: {}"
+
+msgid "{} has no usable name"
+msgstr "{} nie ma użytecznej nazwy"
+
+msgid "Copying {} failed (is there enough space?)"
+msgstr "Kopiowanie {} nie powiodło się (czy jest dość miejsca?)"
+
+msgid "The copy was published, but couldn't clean up {}: {}"
+msgstr "Kopia jest gotowa, ale nie można usunąć {}: {}"
+
+msgid "The destination changed during copy ({}); couldn't clean up {}: {}"
+msgstr "Miejsce docelowe zmieniło się podczas kopiowania ({}); nie można usunąć {}: {}"
+
+msgid "Couldn't publish the completed copy: {}"
+msgstr "Nie można umieścić gotowej kopii w miejscu docelowym: {}"
+
+msgid "Couldn't find an unused destination for {} after 10,000 attempts."
+msgstr "Nie można znaleźć wolnego miejsca docelowego dla {} po 10 000 próbach."
+
+msgid "Couldn't protect this account from another operation, so the folder wasn't backed up: {}"
+msgstr "Nie można zabezpieczyć tego konta przed inną operacją, więc nie utworzono kopii zapasowej folderu: {}"
+
+msgid "A one-time sync is running. Wait for it to finish before backing up this folder."
+msgstr "Trwa synchronizacja jednorazowa. Poczekaj na jej zakończenie przed utworzeniem kopii zapasowej tego folderu."
+
+msgid "Couldn't stop the sync engine, so the folder wasn't changed: {}"
+msgstr "Nie można zatrzymać mechanizmu synchronizacji, więc folder nie został zmieniony: {}"
+
+msgid "The folder backup finished, but the sync engine couldn't be restarted: {}"
+msgstr "Tworzenie kopii zapasowej folderu zakończono, ale nie można ponownie uruchomić mechanizmu synchronizacji: {}"
+
+msgid "{}; the sync engine couldn't be restarted: {}"
+msgstr "{}; nie można ponownie uruchomić mechanizmu synchronizacji: {}"
+
+msgid "The source folder changed after the backup was reviewed. Review it again before continuing."
+msgstr "Folder źródłowy zmienił się po sprawdzeniu kopii zapasowej. Sprawdź go ponownie przed kontynuowaniem."
+
+msgid "The OneDrive folder or its mounted drive changed after the backup was reviewed. Connect the right drive and review again."
+msgstr "Folder OneDrive lub zamontowany dysk zmienił się po sprawdzeniu kopii zapasowej. Podłącz właściwy dysk i sprawdź ponownie."
+
+msgid "The source folder has no usable name."
+msgstr "Folder źródłowy nie ma użytecznej nazwy."
+
+msgid "The backup paths changed or overlap. Review the folder backup again."
+msgstr "Ścieżki kopii zapasowej zmieniły się lub nakładają. Sprawdź ponownie folder do skopiowania."
+
+msgid "The OneDrive destination became a symbolic link after review. Resolve it and review the backup again."
+msgstr "Miejsce docelowe OneDrive stało się dowiązaniem symbolicznym po sprawdzeniu. Usuń je i ponownie sprawdź kopię zapasową."
+
+msgid "The OneDrive destination became a file after review. Review the backup again."
+msgstr "Miejsce docelowe OneDrive stało się plikiem po sprawdzeniu. Sprawdź ponownie kopię zapasową."
+
+msgid "The destination filesystem changed after the backup was reviewed. Review the backup again."
+msgstr "System plików miejsca docelowego zmienił się po sprawdzeniu kopii zapasowej. Sprawdź ją ponownie."
+
+msgid "Couldn't create {}: {}"
+msgstr "Nie można utworzyć {}: {}"
+
+msgid "The destination filesystem changed while preparing the backup. No files were moved."
+msgstr "System plików miejsca docelowego zmienił się podczas przygotowywania kopii zapasowej. Nie przeniesiono żadnych plików."
+
+msgid "Stopped at \"{}\": {}. Everything moved so far is in {}; the rest is still in {}."
+msgstr "Zatrzymano przy „{}”: {}. Wszystko, co dotąd przeniesiono, znajduje się w {}; reszta nadal jest w {}."
+
+msgid "Stopped at \"{}\": {}. Your {} folder is still in {}; completed copies are in {}."
+msgstr "Zatrzymano przy „{}”: {}. Folder {} nadal znajduje się w {}; ukończone kopie są w {}."
+
+msgid "Everything was moved, but {} couldn't be replaced: {}"
+msgstr "Wszystko przeniesiono, ale nie można zastąpić {}: {}"
+
+msgid "Everything was copied, but {} couldn't be renamed: {}"
+msgstr "Wszystko skopiowano, ale nie można zmienić nazwy {}: {}"
+
+msgid "Your files are in {}, but the link at {} couldn't be made: {}"
+msgstr "Pliki są w {}, ale nie można utworzyć dowiązania w {}: {}"
+
+msgid "Your files are in {}, but the backup couldn't be recorded: {}"
+msgstr "Pliki są w {}, ale nie można zapisać informacji o kopii zapasowej: {}"
+
+msgid "That folder isn't being backed up."
+msgstr "Kopia zapasowa tego folderu nie jest włączona."
+
+msgid "Couldn't inspect the link: {}"
+msgstr "Nie można sprawdzić dowiązania: {}"
+
+msgid "{} now points somewhere unexpected, so the backup record was kept. Resolve the link before stopping the backup."
+msgstr "{} wskazuje teraz nieoczekiwane miejsce, więc zachowano wpis kopii zapasowej. Usuń dowiązanie przed zatrzymaniem tworzenia kopii."
+
+msgid "Couldn't remove the link: {}"
+msgstr "Nie można usunąć dowiązania: {}"
+
+msgid "Your computer still gets the OneDrive client from the place set up for your previous system version, so it can't update it. This switches that place to the one for {}, then updates the client.\n\nThe old setting is kept as a backup (onedrive.list.bak). Nothing else is changed."
+msgstr "Komputer nadal pobiera klienta OneDrive ze źródła ustawionego dla poprzedniej wersji systemu, więc nie może go zaktualizować. Ta czynność przełączy źródło na to dla {}, a potem zaktualizuje klienta.\n\nStare ustawienie zostanie zachowane jako kopia zapasowa (onedrive.list.bak). Nic innego się nie zmieni."
+
+msgid "This installs the OneDrive client from your system's own software collection, the same place your other programs come from. Your normal software updates keep it up to date."
+msgstr "Instaluje klienta OneDrive z oficjalnego repozytorium programów systemu, z którego pochodzą też inne aplikacje. Zwykłe aktualizacje systemu będą go aktualizować."
+
+msgid "{} comes with an old version of the OneDrive client that its author no longer supports. So this does two things:\n\n• Adds the place the client's author recommends getting it from to your computer's list of software sources. It's like adding a trusted app store.\n• Installs the current version of the client from there.\n\nAfter that, your normal software updates keep it up to date, like any other program."
+msgstr "{} zawiera starą wersję klienta OneDrive, której autor już nie wspiera. Dlatego aplikacja wykona dwie czynności:\n\n• Doda do listy źródeł oprogramowania komputera miejsce zalecane przez autora klienta. To jak dodanie zaufanego sklepu z aplikacjami.\n• Zainstaluje stamtąd aktualną wersję klienta.\n\nPotem zwykłe aktualizacje systemu będą ją aktualizować jak każdy inny program."
+
+msgid "Arch doesn't include the OneDrive client, but the AUR does. The AUR is a collection of install recipes shared by Arch users. This downloads the client's recipe, builds the program on your computer and installs it. Any tools needed to build it are installed first. It takes a few minutes.\n\nYour normal software updates don't cover the AUR, so this app checks for new versions of the client and offers to update it for you."
+msgstr "Arch nie zawiera klienta OneDrive, ale jest on dostępny w AUR. To zbiór przepisów instalacyjnych udostępnianych przez użytkowników Arch. Aplikacja pobierze przepis klienta, zbuduje program na tym komputerze i go zainstaluje. Najpierw zainstaluje też wymagane narzędzia. Zajmie to kilka minut.\n\nZwykłe aktualizacje systemu nie obejmują AUR, więc ta aplikacja sprawdza dostępność nowych wersji klienta i proponuje ich instalację."
+
+msgid "to install the OneDrive client (plus a few small parts it needs)"
+msgstr "aby zainstalować klienta OneDrive (oraz kilka potrzebnych mu składników)"
+
+msgid "to add that software source and install the OneDrive client (plus a few small parts it needs)"
+msgstr "aby dodać to źródło oprogramowania i zainstalować klienta OneDrive (oraz kilka potrzebnych mu składników)"
+
+msgid "to install the build tools and the OneDrive client"
+msgstr "aby zainstalować narzędzia do budowania i klienta OneDrive"
+
+msgid "{}\n\nWhy your password? Installing software changes the whole computer, not just your account, so your computer checks that it's really you. You type it into your computer's own password window, not into this app. Your computer checks it once and then forgets it: it isn't saved, and this app never sees it or sends it anywhere. It's only used {}. Nothing else is changed."
+msgstr "{}\n\nDlaczego potrzebne jest hasło? Instalacja oprogramowania zmienia cały komputer, a nie tylko Twoje konto, dlatego komputer sprawdza, czy to naprawdę Ty. Wpisujesz je w systemowym oknie hasła, a nie w tej aplikacji. Komputer sprawdza je raz, a potem zapomina: hasło nie jest zapisywane, a aplikacja nigdy go nie widzi ani nigdzie nie wysyła. Jest używane tylko {}. Nic innego się nie zmieni."
+
+msgid "The app can install it for you."
+msgstr "Aplikacja może zainstalować go za Ciebie."
+
+msgid "The copy that comes with your system is too old, so the app gets the current version for you."
+msgstr "Wersja dostępna w systemie jest zbyt stara, więc aplikacja pobierze aktualną."
+
+msgid "On Arch it comes from the AUR (install recipes shared by Arch users). The app can build and install it for you."
+msgstr "W Arch klient pochodzi z AUR (przepisów instalacyjnych udostępnianych przez użytkowników Arch). Aplikacja może go zbudować i zainstalować."
+
+msgid "On Fedora Silverblue, Kinoite and other image-based versions: open a terminal and run {} then restart."
+msgstr "W systemach Fedora Silverblue, Kinoite i innych wersjach opartych na obrazach: otwórz terminal, uruchom {} i uruchom komputer ponownie."
+
+msgid "Open a terminal and run {}"
+msgstr "Otwórz terminal i uruchom {}"
+
+msgid "This version of openSUSE only has an old OneDrive client. The instructions show how to get a current one."
+msgstr "Ta wersja openSUSE zawiera tylko starą wersję klienta OneDrive. Instrukcja pokazuje, jak uzyskać aktualną."
+
+msgid "The app can't install it automatically on this version of your system. The instructions show how to install it yourself."
+msgstr "Aplikacja nie może zainstalować go automatycznie w tej wersji systemu. Instrukcja pokazuje, jak zrobić to samodzielnie."
+
+msgid "The instructions cover every major distribution."
+msgstr "Instrukcja obejmuje wszystkie główne dystrybucje."
+
+msgid "Couldn't look in {}: {}"
+msgstr "Nie można sprawdzić {}: {}"
+
+msgid "Stopped looking after {} items, so there may be more copies than shown."
+msgstr "Zatrzymano wyszukiwanie po {} elementach, więc może być więcej kopii."
+
+msgid "{} item(s) couldn't be read, so there may be more copies than shown."
+msgstr "Liczba elementów, których nie można odczytać: {}. Kopii może być więcej, niż pokazano."
+
+msgid "There's no Trash to move it to on this computer, so it was left as it is. Delete it yourself if you're sure."
+msgstr "Na tym komputerze nie ma Kosza, do którego można go przenieść, więc pozostawiono go bez zmian. Jeśli masz pewność, usuń go samodzielnie."
+
+msgid "The file extension is too long to make a Keep Both copy safely."
+msgstr "Rozszerzenie pliku jest zbyt długie, aby bezpiecznie utworzyć kopię z opcją „Zachowaj obie”."
+
+msgid "The filename is too long to make a Keep Both copy safely."
+msgstr "Nazwa pliku jest zbyt długa, aby bezpiecznie utworzyć jego kopię z opcją „Zachowaj obie”."
+
+msgid "That copy isn't there any more."
+msgstr "Tej kopii już nie ma."
+
+msgid "The OneDrive version changed since this list was loaded. Refresh the list and choose again."
+msgstr "Wersja OneDrive zmieniła się od wczytania listy. Odśwież listę i wybierz ponownie."
+
+msgid "Couldn't replace it: {}"
+msgstr "Nie można zastąpić pliku: {}"
+
+msgid "\"{}\" is now this computer's version. OneDrive's version stays in its version history."
+msgstr "„{}” jest teraz wersją z tego komputera. Wersja w OneDrive pozostaje w historii wersji."
+
+msgid "Kept OneDrive's version of \"{}\". This computer's copy is in the Trash."
+msgstr "Zachowano wersję „{}” z OneDrive. Kopia z tego komputera jest w Koszu."
+
+msgid "Couldn't rename it: {}"
+msgstr "Nie można zmienić nazwy pliku: {}"
+
+msgid "Couldn't find an unused name for the local copy after 10,000 attempts."
+msgstr "Nie można znaleźć wolnej nazwy dla kopii lokalnej po 10 000 próbach."
+
+msgid "Kept both: this computer's version is \"{}\"."
+msgstr "Zachowano obie wersje: wersja z tego komputera to „{}”."
+
+msgid "That isn't a full path to a program."
+msgstr "To nie jest pełna ścieżka do programu."
+
+msgid "That is a temporary copy made by the file chooser, not the program itself. Choose it again from its real folder (for Homebrew: /home/linuxbrew/.linuxbrew/bin)."
+msgstr "To tymczasowa kopia utworzona przez okno wyboru plików, a nie sam program. Wskaż go ponownie w jego prawdziwym folderze (dla Homebrew: /home/linuxbrew/.linuxbrew/bin)."
+
+msgid "{} isn't a program this computer can run."
+msgstr "{} nie jest programem, który można uruchomić na tym komputerze."
+
+msgid "{} didn't answer when asked for its version, so it isn't the OneDrive client."
+msgstr "{} nie odpowiedział na pytanie o wersję, więc nie jest to klient OneDrive."
+
+msgid "{} doesn't say it is the OneDrive Client for Linux."
+msgstr "{} nie zgłasza się jako OneDrive Client for Linux."
+
+msgid "That is version {} of the OneDrive client; this app needs 2.5.0 or newer."
+msgstr "To wersja {} klienta OneDrive; ta aplikacja wymaga wersji 2.5.0 lub nowszej."
+
+msgid "{} is damaged ({}) and no copy could be kept ({}), so it isn't replaced"
+msgstr "{} jest uszkodzony ({}) i nie udało się zachować żadnej kopii ({}), więc nie został zastąpiony"
+
+msgid "the OneDrive Client for Linux isn't installed"
+msgstr "OneDrive Client for Linux nie jest zainstalowany"
+
+msgid "{} isn't a regular managed unit file"
+msgstr "{} nie jest zwykłym plikiem jednostki zarządzanym przez aplikację"
+
+msgid "{} already belongs to another unit or account"
+msgstr "{} należy już do innej jednostki lub konta"
+
+msgid "systemd couldn't reload the user unit files: {}"
+msgstr "systemd nie mógł ponownie wczytać plików jednostek użytkownika: {}"
+
+msgid "couldn't identify the current process for the busy marker"
+msgstr "nie można ustalić bieżącego procesu dla znacznika zajętości"
+
+msgid "this account is already in use by another operation"
+msgstr "inne zadanie już używa tego konta"
+
+msgid "The local folder must be a full path, like /home/you/OneDrive."
+msgstr "Folder lokalny musi mieć pełną ścieżkę, np. /home/you/OneDrive."
+
+msgid "The sync engine can't use a folder whose name contains double quotes. Pick or rename a folder without them."
+msgstr "Mechanizm synchronizacji nie może używać folderu, którego nazwa zawiera cudzysłów. Wybierz folder bez cudzysłowów lub zmień jego nazwę."
+
+msgid "Couldn't safely resolve that folder path. Check its parent directories and try again."
+msgstr "Nie można bezpiecznie ustalić ścieżki tego folderu. Sprawdź foldery nadrzędne i spróbuj ponownie."
+
+msgid "Couldn't safely resolve your home folder. Check the home-folder configuration."
+msgstr "Nie można bezpiecznie ustalić ścieżki folderu domowego. Sprawdź jego konfigurację."
+
+msgid "everything in your home folder"
+msgstr "cała zawartość folderu domowego"
+
+msgid "everything on this computer"
+msgstr "cała zawartość tego komputera"
+
+msgid "Syncing {} would upload {}. Pick or create a folder inside your home folder, like {}."
+msgstr "Synchronizacja {} wysłałaby {}. Wybierz folder wewnątrz folderu domowego lub utwórz go, np. {}."
+
+msgid "Couldn't safely resolve the application settings folders."
+msgstr "Nie można bezpiecznie ustalić folderów ustawień aplikacji."
+
+msgid "{} holds your settings. Pick a different folder."
+msgstr "{} zawiera Twoje ustawienia. Wybierz inny folder."
+
+msgid "{} is a system folder. Pick a folder in your home folder or on a drive of your own."
+msgstr "{} jest folderem systemowym. Wybierz folder w folderze domowym lub na własnym dysku."
+
+msgid "{} is a file, not a folder."
+msgstr "{} jest plikiem, a nie folderem."
+
+msgid "{} isn't a folder"
+msgstr "{} nie jest folderem"
+
+msgid "“{}” didn't upload: it's open for editing in SharePoint or Office (by someone else, or by you on another device), which locks it. Your changes are still on this PC. Once it's closed there, press “Sync now” to upload them."
+msgstr "Plik „{}” nie został wysłany: jest otwarty do edycji w SharePoint lub Office (przez kogoś innego albo przez Ciebie na innym urządzeniu), więc jest zablokowany. Zmiany pozostają na tym komputerze. Gdy plik zostanie tam zamknięty, kliknij „Synchronizuj teraz”, aby je wysłać."
+
+msgid "“{}” didn't upload: it's shared with you as read-only, so your changes stay only on this PC."
+msgstr "Plik „{}” nie został wysłany: udostępniono Ci go tylko do odczytu, więc zmiany pozostają wyłącznie na tym komputerze."
+
+msgid "“{}” isn't on this PC: it's shared as view-only, without permission to download. Open it on the OneDrive website instead."
+msgstr "Pliku „{}” nie ma na tym komputerze: udostępniono go tylko do wyświetlania, bez prawa pobierania. Otwórz go w witrynie OneDrive."
+
+msgid "“{}” didn't upload: OneDrive turned it away for now. Your changes are still on this PC. Press “Sync now” to try again."
+msgstr "Plik „{}” nie został wysłany: OneDrive na razie go odrzucił. Zmiany pozostają na tym komputerze. Kliknij „Synchronizuj teraz”, aby spróbować ponownie."
+
+msgid "…and 1 more file."
+msgid_plural "…and {n} more files."
+msgstr[0] "…i jeszcze 1 plik."
+msgstr[1] "…i jeszcze {n} pliki."
+msgstr[2] "…i jeszcze {n} plików."
+
+msgid "{} were deleted on this computer. Syncing stopped before deleting them online too, in case that was a mistake.\nIf it was a mistake, put them back (for example from the Trash) and press “Sync now”. Otherwise choose what to do below."
+msgstr "Na tym komputerze usunięto: {}. Zatrzymano synchronizację przed usunięciem tych elementów także online, na wypadek pomyłki.\nJeśli to pomyłka, przywróć je (na przykład z Kosza) i kliknij „Synchronizuj teraz”. W przeciwnym razie wybierz poniżej, co zrobić."
+
+msgid "“{}” and what was in it ({} items in all)"
+msgstr "„{}” i jego zawartość (łącznie {} elementów)"
+
+msgid "“{}” and what was in it"
+msgstr "„{}” i jego zawartość"
+
+msgid "{} items"
+msgstr "{} elementów"
+
+msgid "Many items"
+msgstr "wiele elementów"
+
+msgid "Couldn't reach Microsoft OneDrive ({}). Check your internet connection; syncing carries on once it's back."
+msgstr "Nie można połączyć się z Microsoft OneDrive ({}). Sprawdź połączenie internetowe; synchronizacja zostanie wznowiona, gdy połączenie wróci."
+
+msgid "Microsoft OneDrive reported an error: {}"
+msgstr "Microsoft OneDrive zgłosił błąd: {}"
+
+msgid "Starting…"
+msgstr "Uruchamianie…"
+
+msgid "Syncing…"
+msgstr "Synchronizowanie…"
+
+msgid "1 file not synced"
+msgid_plural "{n} files not synced"
+msgstr[0] "1 plik nie jest zsynchronizowany"
+msgstr[1] "{n} pliki nie są zsynchronizowane"
+msgstr[2] "{n} plików nie jest zsynchronizowanych"
+
+msgid "Up to date ({})"
+msgstr "Aktualne ({})"
+
+msgid "Up to date"
+msgstr "Aktualne"
+
+msgid "Error"
+msgstr "Błąd"
+
+msgid "Stopped"
+msgstr "Zatrzymano"
+
+msgid "Background sync off"
+msgstr "Synchronizacja w tle wyłączona"
+
+msgid "Paused until {}"
+msgstr "Wstrzymano do {}"
+
+msgid "Paused"
+msgstr "Wstrzymano"
+
+msgid "Paused: {}"
+msgstr "Wstrzymano: {}"
+
+msgid "Paused by schedule until {}"
+msgstr "Wstrzymano zgodnie z harmonogramem do {}"
+
+msgid "Applying changes…"
+msgstr "Zastosowywanie zmian…"
+
+msgid "Signed out"
+msgstr "Wylogowano"
+
+msgid "Needs a full resync"
+msgstr "Wymagana pełna ponowna synchronizacja"
+
+msgid "Stopped to protect your files"
+msgstr "Zatrzymano, aby chronić Twoje pliki"
+
+msgid "Not responding since {}"
+msgstr "Brak odpowiedzi od {}"
+
+msgid "Not responding"
+msgstr "Brak odpowiedzi"
+
+msgid "Waiting for first sync"
+msgstr "Oczekiwanie na pierwszą synchronizację"
+
+msgid "Waiting for the network"
+msgstr "Oczekiwanie na sieć"
+
+msgid "Waiting for the drive"
+msgstr "Oczekiwanie na dysk"
+
+msgid "Couldn't ask for the password: {}"
+msgstr "Nie można poprosić o hasło: {}"
+
+msgid "Nothing was changed (the password window was closed)."
+msgstr "Nic nie zmieniono (zamknięto okno hasła)."
+
+msgid "Nothing was changed: your computer didn't allow it."
+msgstr "Nic nie zmieniono: komputer nie zezwolił na tę czynność."
+
+msgid "That didn't work: {}"
+msgstr "Nie udało się: {}"
+
+msgid "This account is busy with another task. Try again when it has finished."
+msgstr "Inne zadanie używa tego konta. Spróbuj ponownie po jego zakończeniu."
+
+msgid "The drive with this account's OneDrive folder ({}) isn't connected. Syncing starts again by itself when it is back."
+msgstr "Dysk z folderem OneDrive tego konta ({}) nie jest podłączony. Synchronizacja rozpocznie się sama, gdy dysk znów będzie dostępny."
+
+msgid "Couldn't save the sync override: {}"
+msgstr "Nie można zapisać ustawienia synchronizacji: {}"
+
+msgid "Couldn't save the pause setting: {}"
+msgstr "Nie można zapisać ustawienia wstrzymania: {}"
+
+msgid "This folder isn't there yet"
+msgstr "Tego folderu jeszcze nie ma"
+
+msgid "{} doesn't exist yet. It is created when the account first syncs (sign in first), or the drive it lives on isn't connected."
+msgstr "{} jeszcze nie istnieje. Folder powstanie przy pierwszej synchronizacji konta (najpierw się zaloguj) albo dysk, na którym się znajduje, nie jest podłączony."
+
+msgid "OneDrive Client for Linux {} is installed; {} is out."
+msgstr "Zainstalowano OneDrive Client for Linux {}; dostępna jest wersja {}."
+
+msgid "OneDrive Client for Linux {} is installed."
+msgstr "Zainstalowano OneDrive Client for Linux {}."
+
+msgid "OneDrive Client for Linux {} is too old for this app."
+msgstr "OneDrive Client for Linux {} jest zbyt stary dla tej aplikacji."
+
+msgid "The OneDrive Client for Linux isn't installed."
+msgstr "OneDrive Client for Linux nie jest zainstalowany."
+
+msgid "The OneDrive client you chose ({}) isn't there any more. Choose it again in About, or press \"Find it automatically\"."
+msgstr "Wskazanego klienta OneDrive ({}) już nie ma. Wskaż go ponownie w sekcji Informacje lub kliknij „Znajdź automatycznie”."
+
+msgid "The tray icon is running."
+msgstr "Ikona w zasobniku jest uruchomiona."
+
+msgid "The tray icon isn't running, so pauses, schedules and notifications aren't working."
+msgstr "Ikona w zasobniku nie jest uruchomiona, więc wstrzymywanie, harmonogramy i powiadomienia nie działają."
+
+msgid "No accounts are set up yet."
+msgstr "Nie skonfigurowano jeszcze żadnych kont."
+
+msgid "LibreOffice is installed, and \"Keep my file dates\" is off for {}: after a document uploads, LibreOffice may warn that someone else changed it. Turn it on in each account's Advanced > Transfers, or with \"Keep my file dates\" under Check for problems."
+msgstr "LibreOffice jest zainstalowany, a opcja „Zachowaj daty moich plików” jest wyłączona dla: {}. Po wysłaniu dokumentu LibreOffice może ostrzegać, że zmienił go ktoś inny. Włącz tę opcję dla każdego konta w sekcji Zaawansowane > Przesyłanie lub przyciskiem „Zachowaj daty moich plików” pod „Znajdź problemy”."
+
+msgid "{}: {}"
+msgstr "{}: {}"
+
+msgid "{}: its first sync hasn't finished and the client's own notifications are on. If syncing stops partway, the client can show a notification for every file it hadn't downloaded yet (thousands, for a big OneDrive). Turn off \"Show desktop notifications for synced files\" in Options until the first sync is done."
+msgstr "{}: pierwsza synchronizacja jeszcze się nie zakończyła, a własne powiadomienia klienta są włączone. Jeśli synchronizacja zatrzyma się w trakcie, klient może pokazać powiadomienie dla każdego jeszcze niepobranego pliku (tysiące w przypadku dużego OneDrive). Wyłącz „Pokazuj powiadomienia o synchronizowanych plikach” w sekcji Opcje do czasu zakończenia pierwszej synchronizacji."
+
+msgid "{}: ran out of folder watches; some changes aren't noticed."
+msgstr "{}: zabrakło obserwatorów folderów; niektóre zmiany nie są wykrywane."
+
+msgid "{}: its OneDrive folder is on another drive ({}), and its service (set up outside this app) doesn't wait for that drive. If the drive isn't there, the client sees an empty folder and may delete your files online. Add \"BindsTo={}\" and \"After={}\" to the [Unit] part of that file, or let this app manage the service."
+msgstr "{}: folder OneDrive jest na innym dysku ({}), a usługa tego konta (skonfigurowana poza tą aplikacją) nie czeka na ten dysk. Jeśli dysku nie ma, klient widzi pusty folder i może usunąć Twoje pliki online. Dodaj „BindsTo={}” i „After={}” do sekcji [Unit] tego pliku albo pozwól tej aplikacji zarządzać usługą."
+
+msgid "{}: its service file (set up outside this app) doesn't list exit status {} in RestartPreventExitStatus, so after the client asks for a full resync it is started again and again. Add \"RestartPreventExitStatus={}\" to that file, or let this app manage the service."
+msgstr "{}: plik usługi (skonfigurowanej poza tą aplikacją) nie zawiera kodu wyjścia {} w RestartPreventExitStatus, więc gdy klient poprosi o pełną ponowną synchronizację, jest uruchamiany raz za razem. Dodaj „RestartPreventExitStatus={}” do tego pliku albo pozwól tej aplikacji zarządzać usługą."
+
+msgid "{}: only {} free on its drive."
+msgstr "{}: na dysku pozostało tylko {} wolnego miejsca."
+
+msgid "Your OneDrive folders hold {} folders, more than half of Linux's limit on watched folders ({}). Other programs need some too."
+msgstr "Foldery OneDrive zawierają {} folderów, czyli ponad połowę limitu folderów obserwowanych w systemie Linux ({}). Inne programy też potrzebują części tego limitu."
+
+msgid "{} (Homebrew's brew services) also syncs your main account. If this app syncs it too, the same files are synced twice; turn one off."
+msgstr "{} (usługi brew services z Homebrew) też synchronizuje Twoje główne konto. Jeśli ta aplikacja również je synchronizuje, te same pliki są synchronizowane dwukrotnie; wyłącz jedno z nich."
+
+msgid "{} is started outside this app."
+msgstr "{} uruchamia się poza tą aplikacją."
+
+msgid "Today"
+msgstr "Dzisiaj"
+
+msgid "Yesterday"
+msgstr "Wczoraj"
+
+msgid "\"{}\" isn't an email address."
+msgstr "„{}” nie jest adresem e-mail."
+
+msgid "Type at least one email address."
+msgstr "Wpisz co najmniej jeden adres e-mail."
+
+msgid "This version identifier and file extension are too long to save safely."
+msgstr "Ten identyfikator wersji i rozszerzenie pliku są zbyt długie, aby bezpiecznie zapisać plik."
+
+msgid "This file name is too long to save a version copy safely."
+msgstr "Nazwa tego pliku jest zbyt długa, aby bezpiecznie zapisać kopię wersji."
+
+msgid "No version history for folders"
+msgstr "Foldery nie mają historii wersji"
+
+msgid "\"{}\" is a folder. Open a file inside it to see its versions, or the recycle bin online for deleted items."
+msgstr "„{}” jest folderem. Otwórz znajdujący się w nim plik, aby zobaczyć jego wersje, albo przejdź do kosza online, aby wyświetlić usunięte elementy."
+
+msgid "Couldn't share it"
+msgstr "Nie można udostępnić"
+
+msgid "That's the whole of \"{}\". Share a file or folder inside it instead."
+msgstr "To cały folder „{}”. Zamiast tego udostępnij znajdujący się w nim plik lub folder."
+
+msgid "Can view"
+msgstr "Może wyświetlać"
+
+msgid "  ·  until {}"
+msgstr "  ·  do {}"
+
+msgid "  ·  from a folder above"
+msgstr "  ·  z folderu nadrzędnego"
+
+msgid "Checking who has access…"
+msgstr "Sprawdzanie, kto ma dostęp…"
+
+msgid "  ·  saved by {}"
+msgstr "  ·  zapisano przez {}"
+
+msgid "There's only the current version so far. OneDrive keeps older ones as the file changes."
+msgstr "To na razie jedyna wersja. OneDrive przechowuje starsze wersje, gdy plik się zmienia."
+
+msgid "Downloading that version…"
+msgstr "Pobieranie tej wersji…"
+
+msgid "Opened a copy: {}"
+msgstr "Otwarto kopię: {}"
+
+msgid "Restoring…"
+msgstr "Przywracanie…"
+
+msgid "Restored. This computer gets it at the next sync (\"Sync now\" in the tray icon's menu does it right away)."
+msgstr "Przywrócono. Plik trafi na ten komputer podczas następnej synchronizacji (opcja „Synchronizuj teraz” w menu ikony zasobnika zrobi to od razu)."
+
+msgid "Sending…"
+msgstr "Wysyłanie…"
+
+msgid "Invitation sent."
+msgstr "Wysłano zaproszenie."
+
+msgid "{} invitations sent."
+msgstr "Liczba wysłanych zaproszeń: {}."
+
+msgid "the top folder"
+msgstr "folder główny"
+
+msgid "{} or more"
+msgstr "{} lub więcej"
+
+msgid "There are Git repositories in this folder ({}). Syncing their .git folders can damage them, because the files arrive one at a time and out of order. Skip .git folders in Options, or keep repositories outside OneDrive."
+msgstr "W tym folderze znajdują się repozytoria Git ({}). Synchronizacja ich folderów .git może je uszkodzić, ponieważ pliki są przesyłane pojedynczo i w niewłaściwej kolejności. Pomiń foldery .git w sekcji Opcje lub przechowuj repozytoria poza OneDrive."
+
+msgid "This folder is on a Windows drive, and Windows' OneDrive app uses it too. Files that Windows keeps online-only can't be opened from Linux, and the two apps can undo each other's changes. A separate folder for Linux is safer."
+msgstr "Ten folder znajduje się na dysku Windows, którego używa też aplikacja OneDrive dla Windows. Plików dostępnych tylko online w Windows nie można otworzyć w systemie Linux, a obie aplikacje mogą cofać wzajemne zmiany. Bezpieczniej użyć osobnego folderu dla systemu Linux."
+
+msgid "This folder is on a Windows (NTFS) drive. If Windows' OneDrive app also syncs it, files that Windows keeps online-only can't be opened from Linux, and the two apps can undo each other's changes. A separate folder for Linux is safer."
+msgstr "Ten folder znajduje się na dysku Windows (NTFS). Jeśli synchronizuje go też aplikacja OneDrive dla Windows, plików dostępnych tylko online w Windows nie można otworzyć w systemie Linux, a obie aplikacje mogą cofać wzajemne zmiany. Bezpieczniej użyć osobnego folderu dla systemu Linux."
+
+msgid "Couldn't make {}: {}"
+msgstr "Nie można utworzyć {}: {}"
+
+msgid "won't upload: this account only downloads"
+msgstr "nie zostanie wysłany: to konto tylko pobiera pliki"
+
+msgid "won't upload: left out by \"Never sync folders named\" (Options)"
+msgstr "nie zostanie wysłany: pomijany przez „Nigdy nie synchronizuj folderów o nazwie” (Opcje)"
+
+msgid "won't upload: hidden folders are skipped"
+msgstr "nie zostanie wysłany: ukryte foldery są pomijane"
+
+msgid "won't upload: it has a .nosync file"
+msgstr "nie zostanie wysłany: zawiera plik .nosync"
+
+msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
+msgstr "nie zostanie wysłany: pomijany przez „Nie synchronizuj dowiązań symbolicznych” (Opcje)"
+
+msgid "won't upload: OneDrive doesn't allow this name"
+msgstr "nie zostanie wysłany: OneDrive nie zezwala na tę nazwę"
+
+msgid "Updated to version {}."
+msgstr "Zaktualizowano do wersji {}."
+
+msgid "This is the newest version."
+msgstr "To najnowsza wersja."
+
+msgid "This copy can't update itself; the download page is open: {}"
+msgstr "Ta kopia nie może zaktualizować się sama; otwarto stronę pobierania: {}"
+
+msgid "See what it does"
+msgstr "Zobacz, co potrafi"
+
+msgid "Next"
+msgstr "Dalej"
+
+msgid "Every photo and video in one place"
+msgstr "Wszystkie zdjęcia i filmy w jednym miejscu"
+
+msgid "The photos and videos in your OneDrive and Nextcloud, by day, month, or year."
+msgstr "Zdjęcia i filmy z OneDrive i Nextcloud według dnia, miesiąca lub roku."
+
+msgid "Found by place, date, or name"
+msgstr "Wyszukiwanie po miejscu, dacie lub nazwie"
+
+msgid "Type a town, a month, a camera, or a tag. If you turn it on, also what's in the picture, like a dog on a beach."
+msgstr "Wpisz miasto, miesiąc, aparat lub tag. Po włączeniu tej opcji także to, co jest na zdjęciu, na przykład pies na plaży."
+
+msgid "On the map where they were taken"
+msgstr "Na mapie, tam, gdzie je zrobiono"
+
+msgid "All your photos on a map that's drawn on this computer."
+msgstr "Wszystkie zdjęcia na mapie rysowanej na tym komputerze."
+
+msgid "Edited without losing the original"
+msgstr "Edycja bez utraty oryginału"
+
+msgid "Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."
+msgstr "Światło, kadrowanie i rysowanie. Usuń zbędne rzeczy albo wstaw inne niebo. Oryginał jest zawsze zachowywany."
+
+msgid "New: DriveDeck Photos"
+msgstr "Nowość: DriveDeck Photos"
+
+msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit. To install it, open DriveDeck's App settings."
+msgstr "Wszystkie zdjęcia i filmy z OneDrive w jednym miejscu, do przeglądania, wyszukiwania i edycji. Aby zainstalować, otwórz ustawienia aplikacji DriveDeck."
+
+msgid "Couldn't install DriveDeck Photos"
+msgstr "Nie można zainstalować DriveDeck Photos"
+
+msgid "{} The download page is open in your browser instead."
+msgstr "{} Zamiast tego otwarto stronę pobierania w przeglądarce."
+
+msgid "DriveDeck Photos is installed"
+msgstr "Zainstalowano DriveDeck Photos"
+
+msgid "Open it from your applications menu, or from DriveDeck's tray icon."
+msgstr "Otwórz go z menu aplikacji lub ikony DriveDeck w zasobniku."
+
+msgid "Couldn't ask GitHub about the new version."
+msgstr "Nie można sprawdzić nowej wersji w GitHub."
+
+msgid "less than a minute left"
+msgstr "pozostała mniej niż minuta"
+
+msgid "1 min left"
+msgid_plural "{n} min left"
+msgstr[0] "pozostała 1 min"
+msgstr[1] "pozostały {n} min"
+msgstr[2] "pozostało {n} min"
+
+msgid "1 h left"
+msgid_plural "{n} h left"
+msgstr[0] "pozostała 1 godz."
+msgstr[1] "pozostały {n} godz."
+msgstr[2] "pozostało {n} godz."
+
+msgid "1 h {0} min left"
+msgid_plural "{n} h {0} min left"
+msgstr[0] "pozostała 1 godz. {0} min"
+msgstr[1] "pozostały {n} godz. {0} min"
+msgstr[2] "pozostało {n} godz. {0} min"
+
+msgid "No accounts yet"
+msgstr "Brak kont"
+
+msgid "1 account needs attention"
+msgid_plural "{n} accounts need attention"
+msgstr[0] "1 konto wymaga uwagi"
+msgstr[1] "{n} konta wymagają uwagi"
+msgstr[2] "{n} kont wymaga uwagi"
+
+msgid "Syncing 1 large file"
+msgid_plural "Syncing {n} large files"
+msgstr[0] "Synchronizowanie 1 dużego pliku"
+msgstr[1] "Synchronizowanie {n} dużych plików"
+msgstr[2] "Synchronizowanie {n} dużych plików"
+
+msgid "Not syncing right now"
+msgstr "Obecnie nic się nie synchronizuje"
+
+msgid "All accounts"
+msgstr "Wszystkie konta"
+
+msgid "Uploading"
+msgstr "Wysyłanie"
+
+msgid "Downloading"
+msgstr "Pobieranie"
+
+msgid "Uploaded"
+msgstr "Wysłano"
+
+msgid "Downloaded"
+msgstr "Pobrano"
+
+msgid "Deleted"
+msgstr "Usunięto"
+
+msgid "New folder"
+msgstr "Nowy folder"
+
+msgid "{} {}"
+msgstr "{} {}"
+
+msgid "in {}"
+msgstr "w {}"
+
+msgid "Couldn't open OneDrive online"
+msgstr "Nie można otworzyć OneDrive online"
+
+msgid "Checking OneDrive…"
+msgstr "Sprawdzanie OneDrive…"
+
+msgid "Starting a sync…"
+msgstr "Rozpoczynanie synchronizacji…"
+
+msgid "Couldn't start syncing: {}"
+msgstr "Nie można rozpocząć synchronizacji: {}"
+
+msgid "Started {n} account; some couldn't start: {}"
+msgid_plural "Started {n} accounts; some couldn't start: {}"
+msgstr[0] "Uruchomiono {n} konto; niektórych nie udało się uruchomić: {}"
+msgstr[1] "Uruchomiono {n} konta; niektórych nie udało się uruchomić: {}"
+msgstr[2] "Uruchomiono {n} kont; niektórych nie udało się uruchomić: {}"
+
+msgid "Couldn't update every pause setting: {}"
+msgstr "Nie można zaktualizować wszystkich ustawień wstrzymania: {}"
+
+msgid "OneDrive files"
+msgstr "Pliki OneDrive"
+
+msgid "Search your OneDrive, including files that aren't on this computer"
+msgstr "Przeszukuj OneDrive, także pliki, których nie ma na tym komputerze"
+
+msgid "Top of OneDrive"
+msgstr "Główny folder OneDrive"
+
+msgid "Open on the OneDrive website"
+msgstr "Otwórz w witrynie OneDrive"
+
+msgid "That isn't inside any of your OneDrive folders."
+msgstr "To miejsce nie znajduje się w żadnym z Twoich folderów OneDrive."
+
+msgid "Anyone with the link"
+msgstr "Każdy, kto ma link"
+
+msgid "People in your organization with the link"
+msgstr "Każda osoba w Twojej organizacji, która ma link"
+
+msgid "Link copied"
+msgstr "Skopiowano link"
+
+msgid "Sharing link"
+msgstr "Link udostępniania"
+
+msgid "can view"
+msgstr "może wyświetlać"
+
+msgid "can edit"
+msgstr "może edytować"
+
+msgid "can change, add and delete files in"
+msgstr "może zmieniać, dodawać i usuwać pliki w folderze"
+
+msgid "{} {} \"{}\".\n{}"
+msgstr "{} {} „{}”.\n{}"
+
+msgid "Couldn't create a link"
+msgstr "Nie można utworzyć linku"
+
+msgid "Couldn't create a link: {}"
+msgstr "Nie można utworzyć linku: {}"
+
+msgid "Couldn't open it online"
+msgstr "Nie można otworzyć online"
+
+msgid "only on this computer"
+msgstr "tylko na tym komputerze"
+
+msgid "1 folder on this computer isn't in OneDrive yet (marked \"only on this computer\"). Tick it to upload it, then press \"Apply changes…\"."
+msgid_plural "{n} folders on this computer aren't in OneDrive yet (marked \"only on this computer\"). Tick the ones to upload, then press \"Apply changes…\"."
+msgstr[0] "1 folderu na tym komputerze nie ma jeszcze w OneDrive (oznaczenie „tylko na tym komputerze”). Zaznacz go, aby go wysłać, a potem kliknij „Zastosuj zmiany…”."
+msgstr[1] "{n} folderów na tym komputerze nie ma jeszcze w OneDrive (oznaczenie „tylko na tym komputerze”). Zaznacz te, które chcesz wysłać, a potem kliknij „Zastosuj zmiany…”."
+msgstr[2] "{n} folderów na tym komputerze nie ma jeszcze w OneDrive (oznaczenie „tylko na tym komputerze”). Zaznacz te, które chcesz wysłać, a potem kliknij „Zastosuj zmiany…”."
+
+msgid "{} — {}"
+msgstr "{} — {}"
+
+msgid "{}. Open Settings to fix it."
+msgstr "{}. Otwórz Ustawienia, aby to naprawić."
+
+msgid "No accounts yet — open Settings to add one"
+msgstr "Brak kont — otwórz Ustawienia, aby dodać konto"
+
+msgid "Update to version {} now"
+msgstr "Zaktualizuj teraz do wersji {}"
+
+msgid "How to fix this…"
+msgstr "Jak to naprawić…"
+
+msgid "Show activity…"
+msgstr "Pokaż aktywność…"
+
+msgid "For 1 hour"
+msgstr "Na 1 godzinę"
+
+msgid "For 4 hours"
+msgstr "Na 4 godziny"
+
+msgid "Until tomorrow morning"
+msgstr "Do jutra rano"
+
+msgid "Settings and accounts…"
+msgstr "Ustawienia i konta…"
+
+msgid "Quit and stop syncing"
+msgstr "Zakończ i zatrzymaj synchronizację"
+
+msgid "Quit tray icon"
+msgstr "Zamknij ikonę w zasobniku"
+
+msgid "Microsoft needs you to sign in again"
+msgstr "Microsoft wymaga ponownego zalogowania"
+
+msgid "The OneDrive Client for Linux isn't installed"
+msgstr "OneDrive Client for Linux nie jest zainstalowany"
+
+msgid "The OneDrive Client for Linux ({}) is too old"
+msgstr "OneDrive Client for Linux ({}) jest zbyt stary"
+
+msgid "{} were deleted on this computer, so syncing stopped before deleting them online. Click the OneDrive icon to choose what to do."
+msgstr "Na tym komputerze usunięto: {}. Synchronizację zatrzymano przed usunięciem tych elementów online. Kliknij ikonę OneDrive, aby wybrać, co zrobić."
+
+msgid "Microsoft needs you to sign in again. Open the tray menu to fix it."
+msgstr "Microsoft wymaga ponownego zalogowania. Otwórz menu ikony w zasobniku, aby to zrobić."
+
+msgid "The sync engine needs a full resync. Open Settings to review and apply it."
+msgstr "Mechanizm synchronizacji wymaga pełnej ponownej synchronizacji. Otwórz Ustawienia, aby ją przejrzeć i zastosować."
+
+msgid "Syncing has stopped making progress, though it is still running. Click the OneDrive icon and choose Sync now to restart it."
+msgstr "Synchronizacja nadal działa, ale nie postępuje. Kliknij ikonę OneDrive i wybierz „Synchronizuj teraz”, aby ją uruchomić ponownie."
+
+msgid "Syncing hit an error. Open the tray menu for details."
+msgstr "Podczas synchronizacji wystąpił błąd. Szczegóły znajdziesz w menu ikony w zasobniku."
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Open Settings to carry on there."
+msgstr "Dysk z folderem OneDrive ma nową lokalizację, więc synchronizacja czeka. Otwórz Ustawienia, aby kontynuować w nowym miejscu."
+
+msgid "Linux's limit on folders watched for changes ran out, so some changes on this computer won't sync right away. Open Settings to raise it."
+msgstr "Wyczerpano limit systemu Linux na foldery obserwowane pod kątem zmian, więc niektóre zmiany na tym komputerze nie zsynchronizują się od razu. Otwórz Ustawienia, aby go zwiększyć."
+
+msgid "{} is full ({}). New and changed files won't upload until you free up space or get more storage."
+msgstr "Brak miejsca w {} ({}). Nowe i zmienione pliki nie będą wysyłane, dopóki nie zwolnisz miejsca lub nie zwiększysz jego limitu."
+
+msgid "{} is almost full ({}). Free up space or get more storage before uploads stop."
+msgstr "W {} prawie brakuje miejsca ({}). Zwolnij miejsce lub zwiększ jego limit, zanim wysyłanie się zatrzyma."
+
+msgid "OneDrive: a new version is out"
+msgstr "OneDrive: dostępna jest nowa wersja"
+
+msgid "Version {} of this app is available. Click the OneDrive tray icon (or right-click it) and choose Update."
+msgstr "Dostępna jest wersja {} tej aplikacji. Kliknij ikonę OneDrive w zasobniku (lewym lub prawym przyciskiem) i wybierz aktualizację."
+
+msgid "OneDrive: the sync engine has an update"
+msgstr "OneDrive: dostępna jest aktualizacja mechanizmu synchronizacji"
+
+msgid "Version {} of the OneDrive Client for Linux is out (you have {}). Open Settings to update it."
+msgstr "Dostępna jest wersja {} programu OneDrive Client for Linux (masz {}). Otwórz Ustawienia, aby go zaktualizować."
+
+msgid "Preview recovery needs attention"
+msgstr "Przywracanie po podglądzie wymaga uwagi"
+
+msgid "Sync services weren't started because preview settings couldn't be put back: {}"
+msgstr "Nie uruchomiono usług synchronizacji, bo nie udało się przywrócić ustawień sprzed podglądu: {}"
+
+msgid "Microsoft needs you to sign in again."
+msgstr "Microsoft wymaga ponownego zalogowania."
+
+msgid "Glass is on: your desktop blurs what's behind windows, so the window is see-through."
+msgstr "Szkło jest włączone: pulpit rozmywa tło za oknami, więc okno jest przezroczyste."
+
+msgid "Glass is off because your desktop asks for high contrast."
+msgstr "Szkło jest wyłączone, ponieważ pulpit używa wysokiego kontrastu."
+
+msgid "Glass is off: your desktop doesn't blur what's behind windows, so the window stays solid and easy to read. If yours does (Hyprland with blur switched on, for example), choose On."
+msgstr "Szkło jest wyłączone: pulpit nie rozmywa tła za oknami, więc okno pozostaje nieprzezroczyste i czytelne. Jeśli Twój pulpit to robi (np. Hyprland z włączonym rozmyciem), wybierz „Włączony”."
+
+msgid "Always see-through. If the window looks washed out, your desktop doesn't blur behind it: choose Automatic."
+msgstr "Zawsze przezroczyste. Jeśli okno wygląda na wyblakłe, pulpit nie rozmywa tła za nim: wybierz „Automatycznie”."
+
+msgid "Always solid."
+msgstr "Zawsze nieprzezroczyste."
+
+msgid "The sync service stopped with an error. Try \"Sync now\"."
+msgstr "Usługa synchronizacji zatrzymała się z powodu błędu. Spróbuj użyć opcji „Synchronizuj teraz”."
+
+msgid "The sync engine needs a full resync before it can continue. Open the Folders tab and press \"Apply changes…\", or turn on \"Allow full resyncs\" in Options and save."
+msgstr "Mechanizm synchronizacji wymaga pełnej ponownej synchronizacji, zanim będzie mógł kontynuować. Otwórz kartę Foldery i kliknij „Zastosuj zmiany…” albo włącz „Zezwalaj na pełną ponowną synchronizację tego konta” w sekcji Opcje i zapisz."
+
+msgid "Microsoft no longer accepts the saved sign-in (this happens after a password change, or when access is revoked). Sign in again to continue."
+msgstr "Microsoft nie akceptuje już zapisanego logowania (dzieje się tak po zmianie hasła lub cofnięciu dostępu). Zaloguj się ponownie, aby kontynuować."
+
+msgid "The sync engine is running but has stopped making progress, so changes aren't syncing. Press \"Sync now\" to restart it. If this keeps happening, check your network connection."
+msgstr "Mechanizm synchronizacji działa, ale przestał robić postępy, więc zmiany się nie synchronizują. Kliknij „Synchronizuj teraz”, aby uruchomić go ponownie. Jeśli to się powtarza, sprawdź połączenie sieciowe."
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Your folder is here now: {}"
+msgstr "Dysk z folderem OneDrive ma nową lokalizację, więc synchronizacja czeka. Twój folder jest teraz tutaj: {}"
+
+msgid "1 folder on this computer isn't in OneDrive yet. With \"Sync everything\" on it uploads at the next sync."
+msgid_plural "{n} folders on this computer aren't in OneDrive yet. With \"Sync everything\" on they upload at the next sync."
+msgstr[0] "1 folderu na tym komputerze nie ma jeszcze w OneDrive. Gdy włączona jest opcja „Synchronizuj wszystko”, zostanie wysłany podczas następnej synchronizacji."
+msgstr[1] "{n} folderów na tym komputerze nie ma jeszcze w OneDrive. Gdy włączona jest opcja „Synchronizuj wszystko”, zostaną wysłane podczas następnej synchronizacji."
+msgstr[2] "{n} folderów na tym komputerze nie ma jeszcze w OneDrive. Gdy włączona jest opcja „Synchronizuj wszystko”, zostaną wysłane podczas następnej synchronizacji."
+
+msgid "Everything in this account"
+msgstr "Cała zawartość tego konta"
+
+msgid "comes"
+msgstr "zajmuje"
+
+msgid "Newly ticked folders"
+msgstr "Nowo zaznaczone foldery"
+
+msgid "come"
+msgstr "zajmują"
+
+msgid "at least {}"
+msgstr "co najmniej {}"
+
+msgid "{} {} to {}, more than the {} free on this drive. Some files won't fit; free up space or tick less."
+msgstr "{} {} {}, czyli więcej niż {} wolnego miejsca na tym dysku. Niektóre pliki się nie zmieszczą; zwolnij miejsce lub zaznacz mniej folderów."
+
+msgid "{}: {}. Free on this drive: {}."
+msgstr "{}: {}. Wolne miejsce na tym dysku: {}."
+
+msgid "{} of {} used"
+msgstr "Zajęte: {} z {}"
+
+msgid "{} used"
+msgstr "Zajęte: {}"
+
+msgid "{} (set by hand)"
+msgstr "{} (ustawione ręcznie)"
+
+msgid "needs \"Treat this computer as the source of truth\" on too"
+msgstr "wymaga też włączenia „Traktuj ten komputer jako źródło prawdy”"
+
+msgid "can't be used with Upload only"
+msgstr "nie można używać z opcją „Tylko wysyłanie”"
+
+msgid "needs an address"
+msgstr "wymaga adresu"
+
+msgid "couldn't create it: {}"
+msgstr "nie można utworzyć: {}"
+
+msgid "Couldn't run the client: {}"
+msgstr "Nie można uruchomić klienta: {}"
+
+msgid "Turn on \"Write a log file\" under Advanced and save first. Until then the app reads the system journal instead."
+msgstr "Najpierw włącz „Zapisuj plik dziennika” w sekcji Zaawansowane i zapisz. Do tego czasu aplikacja odczytuje dziennik systemowy."
+
+msgid "{} doesn't exist yet. The client creates it when it next writes to the log."
+msgstr "{} jeszcze nie istnieje. Klient utworzy go przy następnym zapisie do dziennika."
+
+msgid "Folders to skip: remove the empty entry (two | in a row, or one at an end)."
+msgstr "Foldery do pominięcia: usuń pusty wpis (dwa znaki | obok siebie lub jeden na początku albo na końcu)."
+
+msgid "Folders to skip: \".*\" isn't allowed (it would hide all your changes). To skip hidden folders, use \"Don't sync hidden files and folders\"."
+msgstr "Foldery do pominięcia: „.*” jest niedozwolone (ukryłoby wszystkie zmiany). Aby pomijać ukryte foldery, użyj opcji „Nie synchronizuj ukrytych plików i folderów”."
+
+msgid "Changes {}'s save folder. Turning this off puts it back."
+msgstr "Zmienia folder zapisu programu {}. Wyłączenie tej opcji przywraca poprzedni."
+
+msgid "No supported screenshot tool was found."
+msgstr "Nie znaleziono obsługiwanego programu do zrzutów ekranu."
+
+msgid "Add a OneDrive account before turning this on."
+msgstr "Zanim to włączysz, dodaj konto OneDrive."
+
+msgid "Couldn't change the screenshot folder: {}"
+msgstr "Nie można zmienić folderu zrzutów ekranu: {}"
+
+msgid "The screenshot folder path contains a character the tool can't save."
+msgstr "Ścieżka folderu zrzutów ekranu zawiera znak, którego program nie może zapisać."
+
+msgid "Couldn't save the setting: {}"
+msgstr "Nie można zapisać ustawienia: {}"
+
+msgid "{}. Couldn't clear the saved setting either: {}"
+msgstr "{}. Nie można też wyczyścić zapisanego ustawienia: {}"
+
+msgid "Screenshots will be saved in {}."
+msgstr "Zrzuty ekranu będą zapisywane w {}."
+
+msgid "Couldn't restore {}: {}"
+msgstr "Nie można przywrócić {}: {}"
+
+msgid "The screenshot tool's save folder was changed since, so it was left as it is."
+msgstr "Folder zapisu programu do zrzutów ekranu został w międzyczasie zmieniony, więc pozostawiono go bez zmian."
+
+msgid "{} changed while DriveDeck was updating it, so it was left as it is."
+msgstr "Plik {} zmienił się, gdy DriveDeck go aktualizował, więc pozostawiono go bez zmian."
+
+msgid "{} isn't a regular file."
+msgstr "{} nie jest zwykłym plikiem."
+
+msgid "Couldn't write {}: {}"
+msgstr "Nie można zapisać {}: {}"
+
+msgid "Schedule times must be two different 24-hour times like 23:00 and 07:00."
+msgstr "Godziny harmonogramu muszą być dwiema różnymi godzinami w formacie 24-godzinnym, np. 23:00 i 07:00."
+
+msgid "The number of items for a big delete {}."
+msgstr "Liczba elementów dla dużego usuwania {}."
+
+msgid "Nothing was saved: fix the settings marked in red under Advanced."
+msgstr "Nic nie zapisano: popraw ustawienia oznaczone na czerwono w sekcji Zaawansowane."
+
+msgid "Couldn't save settings: {}"
+msgstr "Nie można zapisać ustawień: {}"
+
+msgid "Couldn't save: {}"
+msgstr "Nie można zapisać: {}"
+
+msgid "Saved. Sign out and in again for the settings marked † to take effect."
+msgstr "Zapisano. Wyloguj się i zaloguj ponownie, aby ustawienia oznaczone † zaczęły działać."
+
+msgid "Saved."
+msgstr "Zapisano."
+
+msgid "Saved. The sync engine restarts to pick up the changes."
+msgstr "Zapisano. Mechanizm synchronizacji uruchomi się ponownie, aby uwzględnić zmiany."
+
+msgid "Saved, except the settings marked * — they need a full resync, which is turned off for this account."
+msgstr "Zapisano, z wyjątkiem ustawień oznaczonych * — wymagają pełnej ponownej synchronizacji, która jest wyłączona dla tego konta."
+
+msgid "The settings marked * weren't saved: they need a full resync, which is turned off for this account. Check the preview for the new direction."
+msgstr "Nie zapisano ustawień oznaczonych *: wymagają pełnej ponownej synchronizacji, która jest wyłączona dla tego konta. Sprawdź podgląd nowego kierunku."
+
+msgid "Files here that aren't online are deleted, including new files you put in this folder from now on."
+msgstr "Pliki, których nie ma online, zostaną tutaj usunięte, w tym nowe pliki dodawane od teraz do tego folderu."
+
+msgid "Change sync direction"
+msgstr "Zmień kierunek synchronizacji"
+
+msgid "Saved. The settings marked * need a full resync — check the preview."
+msgstr "Zapisano. Ustawienia oznaczone * wymagają pełnej ponownej synchronizacji — sprawdź podgląd."
+
+msgid "Apply file settings"
+msgstr "Zastosuj ustawienia plików"
+
+msgid "Counting everything inside the deleted folders, that's {} items in all."
+msgstr "Licząc całą zawartość usuniętych folderów, to łącznie {} elementów."
+
+msgid "Items deleted online go to the OneDrive recycle bin, where they can be restored for a while."
+msgstr "Elementy usunięte online trafiają do kosza OneDrive, skąd przez pewien czas można je przywrócić."
+
+msgid "Delete them online too"
+msgstr "Usuń je też online"
+
+msgid "Download them again"
+msgstr "Pobierz je ponownie"
+
+msgid "The deleted items are downloaded again from OneDrive."
+msgstr "Usunięte elementy zostaną ponownie pobrane z OneDrive."
+
+msgid "Couldn't read the folder-selection rules: {}"
+msgstr "Nie można odczytać reguł wyboru folderów: {}"
+
+msgid "Sign in to choose folders."
+msgstr "Zaloguj się, aby wybrać foldery."
+
+msgid "Couldn't load folders: {}"
+msgstr "Nie można wczytać folderów: {}"
+
+msgid "Full resyncs are turned off for this account (Options), so folder choices are locked."
+msgstr "Pełna ponowna synchronizacja jest wyłączona dla tego konta (Opcje), więc wybór folderów jest zablokowany."
+
+msgid "Tick at least one folder, or choose \"Sync everything\"."
+msgstr "Zaznacz co najmniej jeden folder lub wybierz „Synchronizuj wszystko”."
+
+msgid "The sync engine needs a full resync. Press \"Apply changes…\" to review it and run it; your folder choices stay as they are."
+msgstr "Mechanizm synchronizacji wymaga pełnej ponownej synchronizacji. Kliknij „Zastosuj zmiany…”, aby ją przejrzeć i uruchomić; wybór folderów się nie zmieni."
+
+msgid "The files directly in {} will sync too: a folder's own files can't be left out while a folder inside it syncs."
+msgstr "Pliki znajdujące się bezpośrednio w {} też będą synchronizowane: nie można pominąć plików samego folderu, gdy synchronizowany jest folder w jego wnętrzu."
+
+msgid "Run the full resync"
+msgstr "Uruchom pełną ponowną synchronizację"
+
+msgid "The folder list was changed outside this window, so nothing was applied. This is how it is now: make your changes again."
+msgstr "Lista folderów została zmieniona poza tym oknem, więc nic nie zastosowano. Tak wygląda teraz: wprowadź zmiany ponownie."
+
+msgid "A new folder's size wasn't known yet, so this was checked first instead of starting straight away."
+msgstr "Rozmiar nowego folderu nie był jeszcze znany, więc najpierw to sprawdzono, zamiast od razu zaczynać."
+
+msgid "Change synced folders"
+msgstr "Zmień synchronizowane foldery"
+
+msgid "Preparing the preview…"
+msgstr "Przygotowywanie podglądu…"
+
+msgid "Checking the sync service…"
+msgstr "Sprawdzanie usługi synchronizacji…"
+
+msgid "Couldn't protect this account from a second sync process, so the preview was not started: {}"
+msgstr "Nie można zabezpieczyć tego konta przed drugim procesem synchronizacji, więc podgląd się nie rozpoczął: {}"
+
+msgid "Couldn't safely prepare the preview because {} couldn't be read: {}"
+msgstr "Nie można bezpiecznie przygotować podglądu, bo nie udało się odczytać {}: {}"
+
+msgid "Adding the folders. You are only adding folders, so there is no dry run first: syncing starts in a moment. Large accounts can take several minutes."
+msgstr "Dodawanie folderów. Tylko dodajesz foldery, więc nie ma wcześniejszego przebiegu próbnego: synchronizacja zaraz się rozpocznie. Przy dużych kontach może to potrwać kilka minut."
+
+msgid "Checking what a full resync would do. Nothing is changed while this runs — it's a dry run. Large accounts can take several minutes."
+msgstr "Sprawdzanie, co zrobiłaby pełna ponowna synchronizacja. W tym czasie nic się nie zmienia — to przebieg próbny. Przy dużych kontach może to potrwać kilka minut."
+
+msgid "Checking what syncing with the deletions would do. Nothing is changed while this runs — it's a dry run."
+msgstr "Sprawdzanie, co zrobiłaby synchronizacja z usunięciami. W tym czasie nic się nie zmienia — to przebieg próbny."
+
+msgid "Checking what syncing with the new settings would do. Nothing is changed while this runs — it's a dry run."
+msgstr "Sprawdzanie, co zrobiłaby synchronizacja z nowymi ustawieniami. W tym czasie nic się nie zmienia — to przebieg próbny."
+
+msgid "Pausing background sync…"
+msgstr "Wstrzymywanie synchronizacji w tle…"
+
+msgid "Preview state disappeared before it could be saved."
+msgstr "Stan podglądu zniknął, zanim można było go zapisać."
+
+msgid "Couldn't safely start the preview because its recovery record couldn't be saved: {}"
+msgstr "Nie można bezpiecznie rozpocząć podglądu, bo nie udało się zapisać danych do jego odzyskania: {}"
+
+msgid "Couldn't pause the sync engine, so no preview was run: {}"
+msgstr "Nie można wstrzymać mechanizmu synchronizacji, więc nie wykonano podglądu: {}"
+
+msgid "Couldn't write the folder list: {}"
+msgstr "Nie można zapisać listy folderów: {}"
+
+msgid "Couldn't write the settings: {}"
+msgstr "Nie można zapisać ustawień: {}"
+
+msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
+msgstr "Sprawdzanie nadal trwa: dysk z folderem OneDrive wolno odpowiada…"
+
+msgid "The drive with your OneDrive folder isn't responding, so nothing was changed. Your previous settings come back when you close this. Check the drive, then try again."
+msgstr "Dysk z folderem OneDrive nie odpowiada, więc nic nie zmieniono. Poprzednie ustawienia wrócą po zamknięciu tego okna. Sprawdź dysk, a potem spróbuj ponownie."
+
+msgid "Couldn't start the sync engine: {}"
+msgstr "Nie można uruchomić mechanizmu synchronizacji: {}"
+
+msgid "Couldn't clear the recovery record: {}"
+msgstr "Nie można wyczyścić danych do odzyskania: {}"
+
+msgid "Couldn't restore preview settings: {}"
+msgstr "Nie można przywrócić ustawień sprzed podglądu: {}"
+
+msgid "Couldn't read the preview recovery record: {}"
+msgstr "Nie można odczytać danych do odzyskania po podglądzie: {}"
+
+msgid "The preview recovery record is damaged: {}"
+msgstr "Dane do odzyskania po podglądzie są uszkodzone: {}"
+
+msgid "Couldn't clear the committed preview record: {}"
+msgstr "Nie można wyczyścić zapisu zatwierdzonego podglądu: {}"
+
+msgid "Restoring the previous settings…"
+msgstr "Przywracanie poprzednich ustawień…"
+
+msgid "Cancelling…"
+msgstr "Anulowanie…"
+
+msgid "Making a safety copy, then starting…"
+msgstr "Tworzenie kopii bezpieczeństwa, a potem rozpoczęcie…"
+
+msgid "Starting sync…"
+msgstr "Rozpoczynanie synchronizacji…"
+
+msgid "Resync started."
+msgstr "Rozpoczęto ponowną synchronizację."
+
+msgid "The account disappeared and preview settings couldn't be restored: {}"
+msgstr "Konto zniknęło i nie można przywrócić ustawień sprzed podglądu: {}"
+
+msgid "The recovery record couldn't be committed: {}; the sync job was stopped"
+msgstr "Nie można zatwierdzić danych do odzyskania: {}; zadanie synchronizacji zatrzymano"
+
+msgid "The sync job started, but its recovery state couldn't be saved or stopped: {}; {}. Restart this app to retry recovery. No other sync operation will start for this account in this session."
+msgstr "Zadanie synchronizacji rozpoczęto, ale nie udało się zapisać jego stanu odzyskiwania ani go zatrzymać: {}; {}. Uruchom tę aplikację ponownie, aby ponowić odzyskiwanie. W tej sesji nie rozpocznie się żadna inna operacja synchronizacji tego konta."
+
+msgid "{}. The recovery record couldn't be refreshed, so syncing remains paused: {}"
+msgstr "{}. Nie można odświeżyć danych do odzyskania, więc synchronizacja pozostaje wstrzymana: {}"
+
+msgid "{}. Preview settings couldn't be fully restored; syncing remains paused. {}"
+msgstr "{}. Nie można w pełni przywrócić ustawień sprzed podglądu; synchronizacja pozostaje wstrzymana. {}"
+
+msgid "{}. The previous sync service couldn't be restarted: {}"
+msgstr "{}. Nie można ponownie uruchomić poprzedniej usługi synchronizacji: {}"
+
+msgid "Preparing sign-in…"
+msgstr "Przygotowywanie logowania…"
+
+msgid "Opening the Microsoft sign-in page in your browser…\n\nLog in and approve access. This window updates by itself when you're done."
+msgstr "Otwieranie strony logowania Microsoft w przeglądarce…\n\nZaloguj się i zatwierdź dostęp. To okno zaktualizuje się samo po zakończeniu."
+
+msgid "Couldn't protect this account from a second sync process, so sign-in was not started: {}"
+msgstr "Nie można zabezpieczyć tego konta przed drugim procesem synchronizacji, więc logowanie się nie rozpoczęło: {}"
+
+msgid "Couldn't stop the sync engine before signing in: {}"
+msgstr "Nie można zatrzymać mechanizmu synchronizacji przed logowaniem: {}"
+
+msgid "The sign-in was cancelled, but the previously running sync engine couldn't be restarted: {}"
+msgstr "Logowanie anulowano, ale nie można ponownie uruchomić działającego wcześniej mechanizmu synchronizacji: {}"
+
+msgid "Couldn't start the sign-in process: {}. The previously running sync engine also couldn't be restarted: {}"
+msgstr "Nie można uruchomić procesu logowania: {}. Nie można też ponownie uruchomić działającego wcześniej mechanizmu synchronizacji: {}"
+
+msgid "Couldn't start the sign-in process: {}"
+msgstr "Nie można uruchomić procesu logowania: {}"
+
+msgid "The sign-in window closed, but the previously running sync engine couldn't be restarted: {}"
+msgstr "Okno logowania zamknięto, ale nie można ponownie uruchomić działającego wcześniej mechanizmu synchronizacji: {}"
+
+msgid "This account's settings folder was removed during sign-in. Add the account again to sign in."
+msgstr "Folder ustawień tego konta został usunięty podczas logowania. Dodaj konto ponownie, aby się zalogować."
+
+msgid "Your browser couldn't hand the sign-in back automatically.\n\nAfter you log in you'll end up on a blank page. Copy that page's full address from the address bar and paste it below."
+msgstr "Przeglądarka nie mogła automatycznie przekazać logowania.\n\nPo zalogowaniu pojawi się pusta strona. Skopiuj jej pełny adres z paska adresu i wklej go poniżej."
+
+msgid "Signed in. Your files will start syncing in a moment."
+msgstr "Zalogowano. Synchronizacja plików zaraz się rozpocznie."
+
+msgid "Signed in."
+msgstr "Zalogowano."
+
+msgid "The sign-in didn't finish."
+msgstr "Logowanie nie zostało ukończone."
+
+msgid "Sign-in didn't complete.\n\n{}"
+msgstr "Logowanie nie zostało ukończone.\n\n{}"
+
+msgid "Sign-in failed, and the previously running sync engine couldn't be restarted: {}"
+msgstr "Logowanie nie powiodło się i nie można ponownie uruchomić działającego wcześniej mechanizmu synchronizacji: {}"
+
+msgid "Microsoft didn't accept the sign-in. Please try again, and make sure you finish logging in in the browser."
+msgstr "Microsoft nie przyjął logowania. Spróbuj ponownie i dokończ logowanie w przeglądarce."
+
+msgid "The sign-in timed out. Please try again."
+msgstr "Upłynął limit czasu logowania. Spróbuj ponownie."
+
+msgid "Microsoft reported a problem: {}"
+msgstr "Microsoft zgłosił problem: {}"
+
+msgid "Couldn't reach Microsoft. Check your internet connection and try again."
+msgstr "Nie można połączyć się z Microsoft. Sprawdź połączenie internetowe i spróbuj ponownie."
+
+msgid "Sync was enabled, but the tray couldn't be set to start at login: {}"
+msgstr "Synchronizację włączono, ale nie można ustawić uruchamiania ikony w zasobniku po zalogowaniu: {}"
+
+msgid "Sign-in finished, but setup wasn't fully completed: {}"
+msgstr "Logowanie zakończono, ale konfiguracja nie została w pełni ukończona: {}"
+
+msgid "That doesn't look like the right address — it should contain \"code=\". Copy the whole address of the blank page you land on after logging in."
+msgstr "To nie wygląda na właściwy adres — powinien zawierać „code=”. Skopiuj cały adres pustej strony, która pojawia się po zalogowaniu."
+
+msgid "Finishing sign-in…"
+msgstr "Kończenie logowania…"
+
+msgid "Couldn't find this account's settings folder: {}"
+msgstr "Nie można znaleźć folderu ustawień tego konta: {}"
+
+msgid "Couldn't protect this account from another sync operation: {}"
+msgstr "Nie można zabezpieczyć tego konta przed inną operacją synchronizacji: {}"
+
+msgid "Couldn't stop background syncing, so you weren't signed out: {}"
+msgstr "Nie można zatrzymać synchronizacji w tle, więc nie wylogowano: {}"
+
+msgid "Couldn't remove the saved sign-in: {}"
+msgstr "Nie można usunąć zapisanego logowania: {}"
+
+msgid "Signed out. Your files are still on this computer."
+msgstr "Wylogowano. Pliki pozostały na tym komputerze."
+
+msgid "Signed out. Your files are still on this computer. (The sync engine reported: {})"
+msgstr "Wylogowano. Pliki pozostały na tym komputerze. (Komunikat mechanizmu synchronizacji: {})"
+
+msgid "The account was left intact because its sync service couldn't be stopped: {}"
+msgstr "Konto pozostawiono bez zmian, bo nie można zatrzymać jego usługi synchronizacji: {}"
+
+msgid "The service stopped, but couldn't remove {}: {}"
+msgstr "Usługa się zatrzymała, ale nie można usunąć {}: {}"
+
+msgid "The service stopped, but systemd couldn't reload its units: {}"
+msgstr "Usługa się zatrzymała, ale systemd nie mógł ponownie wczytać jednostek: {}"
+
+msgid "Couldn't delete {}: {}"
+msgstr "Nie można usunąć {}: {}"
+
+msgid "Add and sign in to a work or school OneDrive account first. Its sign-in is reused to reach SharePoint."
+msgstr "Najpierw dodaj konto służbowe lub szkolne OneDrive i zaloguj się na nie. Jego logowanie służy też do dostępu do SharePoint."
+
+msgid "Choose a folder to sync into"
+msgstr "Wybierz folder do synchronizacji"
+
+msgid "{}  ·  this computer's copy from {}"
+msgstr "{}  ·  kopia z tego komputera z {}"
+
+msgid "In OneDrive: {}"
+msgstr "W OneDrive: {}"
+
+msgid "Backed up to \"{}\""
+msgstr "Kopia zapasowa w „{}”"
+
+msgid "Not set up on this computer"
+msgstr "Nieskonfigurowany na tym komputerze"
+
+msgid "Set to your whole home folder, so it can't be backed up"
+msgstr "Ustawiony na cały folder domowy, więc nie można utworzyć jego kopii zapasowej"
+
+msgid "Choose a folder to back up to OneDrive"
+msgstr "Wybierz folder do utworzenia kopii zapasowej w OneDrive"
+
+msgid "No folder chooser is available on this desktop."
+msgstr "Na tym pulpicie nie jest dostępne okno wyboru folderu."
+
+msgid "Looking at your {} folder…"
+msgstr "Sprawdzanie folderu {}…"
+
+msgid "1 file"
+msgid_plural "{n} files"
+msgstr[0] "1 plik"
+msgstr[1] "{n} pliki"
+msgstr[2] "{n} plików"
+
+msgid "Your {} folder ({}) moves into OneDrive, at {}, and everything in it uploads: {}, {}. Your apps keep finding it in the same place."
+msgstr "Folder {} ({}) zostanie przeniesiony do OneDrive, do {}, a cała jego zawartość zostanie wysłana: {}, {}. Aplikacje nadal znajdą go w tym samym miejscu."
+
+msgid "OneDrive is on the same drive, so the move is instant."
+msgstr "OneDrive jest na tym samym dysku, więc przeniesienie jest natychmiastowe."
+
+msgid "The desktop shows the new place after you next log in."
+msgstr "Pulpit pokaże nowe miejsce po następnym zalogowaniu."
+
+msgid "To undo it later, press Stop: your files stay in OneDrive and the folder here starts empty again, as on Windows."
+msgstr "Aby cofnąć to później, kliknij „Zatrzymaj”: pliki zostaną w OneDrive, a folder tutaj znów będzie pusty, tak jak w Windows."
+
+msgid "OneDrive is on another drive, so the files are copied. Nothing is deleted: your original folder is kept, renamed \"{}\". Once you've checked everything is in OneDrive, delete it yourself to free the space. "
+msgstr "OneDrive jest na innym dysku, więc pliki zostaną skopiowane. Nic nie zostanie usunięte: oryginalny folder pozostanie pod nazwą „{}”. Po sprawdzeniu, że wszystko jest w OneDrive, usuń go samodzielnie, aby zwolnić miejsce. "
+
+msgid "OneDrive already has this folder: your files join what's there, and any whose name is taken get \"{}\" added."
+msgstr "OneDrive ma już ten folder: Twoje pliki dołączą do istniejących, a do tych, których nazwa jest zajęta, zostanie dodane „{}”."
+
+msgid "Back up your {} folder"
+msgstr "Utwórz kopię zapasową folderu {}"
+
+msgid "Stop backing up {}?"
+msgstr "Zatrzymać tworzenie kopii zapasowej folderu {}?"
+
+msgid "Your files stay in OneDrive, at {}, and keep syncing there. Your {} folder on this computer starts empty again, and new files you put in it won't be backed up."
+msgstr "Pliki pozostaną w OneDrive, w {}, i nadal będą się tam synchronizować. Folder {} na tym komputerze znów będzie pusty, a nowe pliki, które do niego dodasz, nie będą miały kopii zapasowej."
+
+msgid "Nothing is moved back or deleted. To have the files here again, move them from {} yourself."
+msgstr "Nic nie jest przenoszone z powrotem ani usuwane. Aby znów mieć pliki tutaj, przenieś je samodzielnie z {}."
+
+msgid "Stop backing up"
+msgstr "Zatrzymaj tworzenie kopii"
+
+msgid "{} is now backed up to OneDrive."
+msgstr "Folder {} ma teraz kopię zapasową w OneDrive."
+
+msgid "1 name was already taken in OneDrive, so it was saved with \"(from …)\" added."
+msgid_plural "{n} names were already taken in OneDrive, so they were saved with \"(from …)\" added."
+msgstr[0] "1 nazwa była już zajęta w OneDrive, więc plik zapisano z dopiskiem „(from …)”."
+msgstr[1] "{n} nazwy były już zajęte w OneDrive, więc pliki zapisano z dopiskiem „(from …)”."
+msgstr[2] "{n} nazw było już zajętych w OneDrive, więc pliki zapisano z dopiskiem „(from …)”."
+
+msgid "Your original folder is kept at {}: delete it yourself once you've checked your files in OneDrive."
+msgstr "Oryginalny folder pozostał w {}: usuń go samodzielnie po sprawdzeniu plików w OneDrive."
+
+msgid "The desktop's folder setting couldn't be updated ({}); the link at the old place still works."
+msgstr "Nie można zaktualizować ustawienia folderu na pulpicie ({}); dowiązanie w starym miejscu nadal działa."
+
+msgid "Stopped. Your files are still in OneDrive at {}."
+msgstr "Zatrzymano. Pliki nadal są w OneDrive w {}."
+
+msgid "Couldn't inspect the selected folder {}: {}"
+msgstr "Nie można sprawdzić wybranego folderu {}: {}"
+
+msgid "Couldn't clear the empty destination {}: {}"
+msgstr "Nie można usunąć pustego miejsca docelowego {}: {}"
+
+msgid "The destination {} changed after review."
+msgstr "Miejsce docelowe {} zmieniło się po sprawdzeniu."
+
+msgid "Copying to {} failed (is there enough space?). The original remains in {}."
+msgstr "Kopiowanie do {} nie powiodło się (czy jest dość miejsca?). Oryginał pozostał w {}."
+
+msgid "Choose where to move the OneDrive folder"
+msgstr "Wybierz, dokąd przenieść folder OneDrive"
+
+msgid "No folder chooser is available on this desktop, so the folder can't be moved from here."
+msgstr "Na tym pulpicie nie jest dostępne okno wyboru folderu, więc nie można stąd przenieść folderu."
+
+msgid "Screenshots"
+msgstr "Zrzuty ekranu"
+
+msgid "These still point to the old place: {}. Turn each of them off and on again."
+msgstr "Te elementy nadal wskazują stare miejsce: {}. Wyłącz i ponownie włącz każdy z nich."
+
+msgid "Checking the folder at its new location…"
+msgstr "Sprawdzanie folderu w nowym miejscu…"
+
+msgid "The drive isn't there any more. Nothing was changed."
+msgstr "Dysku już nie ma. Nic nie zmieniono."
+
+msgid "That folder overlaps with \"{}\" ({}). Pick a separate folder."
+msgstr "Ten folder pokrywa się z „{}” ({}). Wybierz osobny folder."
+
+msgid "Couldn't save the new folder in the settings: {}"
+msgstr "Nie można zapisać nowego folderu w ustawieniach: {}"
+
+msgid "Your OneDrive folder's new location is saved. The sync engine needs a full resync to carry on there — check the preview."
+msgstr "Zapisano nowe miejsce folderu OneDrive. Mechanizm synchronizacji wymaga tam pełnej ponownej synchronizacji — sprawdź podgląd."
+
+msgid "Carry on at the new location"
+msgstr "Kontynuuj w nowym miejscu"
+
+msgid "Your files are already in the new folder, so little or nothing should need to transfer."
+msgstr "Pliki są już w nowym folderze, więc trzeba będzie przesłać niewiele lub nic."
+
+msgid "Couldn't safely resolve the selected destination folder."
+msgstr "Nie można bezpiecznie ustalić wybranego folderu docelowego."
+
+msgid "{} is a symbolic link. Move the actual sync folder or choose a new folder in Options first."
+msgstr "{} jest dowiązaniem symbolicznym. Przenieś rzeczywisty folder synchronizacji lub najpierw wybierz nowy folder w sekcji Opcje."
+
+msgid "{} isn't there (is its drive connected?), so there's nothing to move."
+msgstr "{} nie istnieje (czy dysk jest podłączony?), więc nie ma czego przenosić."
+
+msgid "{} already exists and isn't empty. Pick an empty folder."
+msgstr "{} już istnieje i nie jest pusty. Wybierz pusty folder."
+
+msgid "Moving the folder to {}… The sync engine is paused meanwhile."
+msgstr "Przenoszenie folderu do {}… Mechanizm synchronizacji jest w tym czasie wstrzymany."
+
+msgid "Couldn't stop the sync engine: {}"
+msgstr "Nie można zatrzymać mechanizmu synchronizacji: {}"
+
+msgid "Couldn't recheck {}: {}"
+msgstr "Nie można ponownie sprawdzić {}: {}"
+
+msgid "The current sync folder changed while the destination was being reviewed. Refresh and try again."
+msgstr "Bieżący folder synchronizacji zmienił się podczas sprawdzania miejsca docelowego. Odśwież i spróbuj ponownie."
+
+msgid "The destination drive changed while the folder move was being reviewed. Connect the intended drive and try again."
+msgstr "Dysk docelowy zmienił się podczas sprawdzania przeniesienia folderu. Podłącz właściwy dysk i spróbuj ponownie."
+
+msgid "Couldn't move the folder: {}"
+msgstr "Nie można przenieść folderu: {}"
+
+msgid "Couldn't save the new folder in the settings: {}; rollback also failed: {}"
+msgstr "Nie można zapisać nowego folderu w ustawieniach: {}; nie udało się też cofnąć zmian: {}"
+
+msgid "The folder operation finished, but the sync engine couldn't be restarted: {}"
+msgstr "Operację na folderze zakończono, ale nie można ponownie uruchomić mechanizmu synchronizacji: {}"
+
+msgid "Folder moved. The sync engine needs a full resync to carry on there — check the preview."
+msgstr "Folder przeniesiono. Mechanizm synchronizacji wymaga tam pełnej ponownej synchronizacji — sprawdź podgląd."
+
+msgid "Folder copied. Your old folder ({}) was left untouched and is no longer synced: once you've checked your files in the new place, delete it yourself to free the space. Next, check the preview to carry on syncing."
+msgstr "Folder skopiowano. Stary folder ({}) pozostał nietknięty i nie jest już synchronizowany: po sprawdzeniu plików w nowym miejscu usuń go samodzielnie, aby zwolnić miejsce. Następnie sprawdź podgląd, aby kontynuować synchronizację."
+
+msgid "Finish moving the folder"
+msgstr "Dokończ przenoszenie folderu"
+
+msgid "Add and sign in to a work or school account first."
+msgstr "Najpierw dodaj konto służbowe lub szkolne i zaloguj się na nie."
+
+msgid "Checking the OneDrive client…"
+msgstr "Sprawdzanie klienta OneDrive…"
+
+msgid "Give the account a name and pick a local folder."
+msgstr "Nadaj kontu nazwę i wybierz folder lokalny."
+
+msgid "A national cloud account needs your organisation's tenant (ask its IT team)."
+msgstr "Konto w chmurze krajowej wymaga dzierżawy organizacji (zapytaj zespół IT)."
+
+msgid "The tenant {}."
+msgstr "Dzierżawa {}."
+
+msgid "You already have an account called \"{}\". Pick a different name."
+msgstr "Masz już konto o nazwie „{}”. Wybierz inną nazwę."
+
+msgid "Search for and pick a library first."
+msgstr "Najpierw wyszukaj i wybierz bibliotekę."
+
+msgid "Couldn't copy the sign-in: {}"
+msgstr "Nie można skopiować logowania: {}"
+
+msgid "Created the account but couldn't find it again — try reopening the app."
+msgstr "Konto utworzono, ale nie można go ponownie znaleźć — spróbuj otworzyć aplikację jeszcze raz."
+
+msgid "Couldn't create the autostart folder: {}"
+msgstr "Nie można utworzyć folderu autostartu: {}"
+
+msgid "OneDrive sync status"
+msgstr "Stan synchronizacji OneDrive"
+
+msgid "Couldn't save the autostart setting: {}"
+msgstr "Nie można zapisać ustawienia autostartu: {}"
+
+msgid "Couldn't remove {}: {}"
+msgstr "Nie można usunąć {}: {}"
+
+msgid "Removed. Your photos stay where they are."
+msgstr "Usunięto. Zdjęcia pozostały na swoim miejscu."
+
+msgid "Couldn't remove it: {}"
+msgstr "Nie można usunąć: {}"
+
+msgid "Checking the sync engine…"
+msgstr "Sprawdzanie mechanizmu synchronizacji…"
+
+msgid " Chosen by you."
+msgstr " Wybrany przez Ciebie."
+
+msgid " The one you chose ({}) isn't there any more."
+msgstr " Wybranego przez Ciebie klienta ({}) już nie ma."
+
+msgid " The one you chose ({}) isn't there any more, so this one is used."
+msgstr " Wybranego przez Ciebie klienta ({}) już nie ma, więc używany jest ten."
+
+msgid "Sync engine: OneDrive Client for Linux {} ({})"
+msgstr "Mechanizm synchronizacji: OneDrive Client for Linux {} ({})"
+
+msgid "Sync engine: OneDrive Client for Linux {} ({}) — too old, please update it."
+msgstr "Mechanizm synchronizacji: OneDrive Client for Linux {} ({}) — zbyt stary, zaktualizuj go."
+
+msgid "Sync engine: the OneDrive Client for Linux isn't installed."
+msgstr "Mechanizm synchronizacji: OneDrive Client for Linux nie jest zainstalowany."
+
+msgid "Choose the OneDrive client (the program called onedrive)"
+msgstr "Wskaż klienta OneDrive (program o nazwie onedrive)"
+
+msgid "Using the OneDrive client {} from {}. Sync services set up by this app now use it."
+msgstr "Używany jest klient OneDrive {} z {}. Korzystają z niego teraz usługi synchronizacji skonfigurowane przez tę aplikację."
+
+msgid "No file chooser is available on this desktop."
+msgstr "Na tym pulpicie nie jest dostępne okno wyboru pliku."
+
+msgid "The OneDrive client is found automatically again."
+msgstr "Klient OneDrive jest znów wyszukiwany automatycznie."
+
+msgid "Added. Look for \"DriveDeck for OneDrive\" in your applications menu. Right-clicking a file in Dolphin now also shows a OneDrive menu with \"Copy view-only link\", \"Copy editing link\" and \"View on the OneDrive website\"."
+msgstr "Dodano. Poszukaj „DriveDeck dla OneDrive” w menu aplikacji. Kliknięcie pliku prawym przyciskiem w Dolphin pokazuje teraz także menu OneDrive z opcjami „Kopiuj link tylko do wyświetlania”, „Kopiuj link do edycji” i „Zobacz w witrynie OneDrive”."
+
+msgid "Couldn't add it: {}"
+msgstr "Nie można dodać: {}"
+
+msgid "Found the OneDrive client ({}). You're ready to sync."
+msgstr "Znaleziono klienta OneDrive ({}). Możesz zacząć synchronizację."
+
+msgid "The others were turned off, but {} wasn't: {}"
+msgstr "Pozostałe wyłączono, ale nie {}: {}"
+
+msgid "Your OneDrive Client for Linux ({}) is too old"
+msgstr "Twój OneDrive Client for Linux ({}) jest zbyt stary"
+
+msgid "From the client's authors: {}"
+msgstr "Od autorów klienta: {}"
+
+msgid "Your computer will ask for your password…"
+msgstr "Komputer poprosi o hasło…"
+
+msgid "Nothing was changed: your computer didn't allow it (the password wasn't accepted, or no password window could be shown)."
+msgstr "Nic nie zmieniono: komputer nie zezwolił na tę czynność (hasła nie przyjęto lub nie można było pokazać okna hasła)."
+
+msgid "Your computer still gets the OneDrive client from the place set up for your previous system version. Click \"{}\" again to switch it to this version and update. You'll see what changes before anything happens."
+msgstr "Komputer nadal pobiera klienta OneDrive ze źródła ustawionego dla poprzedniej wersji systemu. Kliknij ponownie „{}”, aby przełączyć je na tę wersję i zaktualizować. Zobaczysz, co się zmieni, zanim cokolwiek się stanie."
+
+msgid "Couldn't start the installer: {}"
+msgstr "Nie można uruchomić instalatora: {}"
+
+msgid "The OneDrive client is updated to {}."
+msgstr "Klienta OneDrive zaktualizowano do {}."
+
+msgid "The OneDrive client is installed. You're ready to sync."
+msgstr "Klient OneDrive jest zainstalowany. Możesz zacząć synchronizację."
+
+msgid "It finished, but the OneDrive client still isn't working. The instructions show how to install it by hand."
+msgstr "Instalacja się zakończyła, ale klient OneDrive nadal nie działa. Instrukcja pokazuje, jak zainstalować go ręcznie."
+
+msgid "Couldn't open OneDrive settings"
+msgstr "Nie można otworzyć ustawień OneDrive"
+
+msgid "The window couldn't open ({})."
+msgstr "Nie można otworzyć okna ({})."
+
+msgid "Couldn't save the account name: {}"
+msgstr "Nie można zapisać nazwy konta: {}"
+
+msgid "Renamed."
+msgstr "Zmieniono nazwę."
+
+msgid "Syncing now…"
+msgstr "Synchronizowanie…"
+
+msgid "\"Keep my file dates\" is on for {}. Syncs that are running restart to pick it up."
+msgstr "Opcja „Zachowaj daty moich plików” jest włączona dla: {}. Trwające synchronizacje uruchomią się ponownie, aby ją uwzględnić."
+
+msgid "Couldn't change {}"
+msgstr "Nie można zmienić {}"
+
+msgid "Saved as {}. It opens now: read it before sharing it."
+msgstr "Zapisano jako {}. Raport zaraz się otworzy: przeczytaj go przed udostępnieniem."
+
+msgid "The full report was copied to your clipboard. Paste it below the line in the GitHub issue."
+msgstr "Pełny raport skopiowano do schowka. Wklej go pod linią w zgłoszeniu GitHub."
+
+msgid "No clipboard tool found. The report was saved as {}. Attach it to the GitHub issue."
+msgstr "Nie znaleziono narzędzia schowka. Raport zapisano jako {}. Dołącz go do zgłoszenia GitHub."
+
+msgid "Nothing is sent until you submit the issue in your browser."
+msgstr "Nic nie zostanie wysłane, dopóki nie prześlesz zgłoszenia w przeglądarce."
+
+msgid "Copied to clipboard."
+msgstr "Skopiowano do schowka."
+
+msgid "No clipboard tool found. Use Save as a file instead."
+msgstr "Nie znaleziono narzędzia schowka. Użyj zamiast tego opcji „Zapisz jako plik”."
+
+msgid "Saved as {}."
+msgstr "Zapisano jako {}."
+
+msgid "Couldn't remove {}"
+msgstr "Nie można usunąć {}"
+
+msgid "Added. Close every Dolphin window and open it again to see the badges."
+msgstr "Dodano. Zamknij wszystkie okna Dolphin i otwórz je ponownie, aby zobaczyć ikony stanu."
+
+msgid "Couldn't copy details to the clipboard."
+msgstr "Nie można skopiować szczegółów do schowka."
+
+msgid "Once it's installed, this note goes away by itself."
+msgstr "Po zainstalowaniu ta informacja zniknie sama."
+
+msgid "Couldn't save that: {}"
+msgstr "Nie można tego zapisać: {}"
+
+msgid "The app file {} will be deleted."
+msgstr "Plik aplikacji {} zostanie usunięty."
+
+msgid "The app's package will then be removed; your computer will ask for your password."
+msgstr "Następnie zostanie usunięty pakiet aplikacji; komputer poprosi o hasło."
+
+msgid "Afterwards, remove the \"{}\" package with your software manager."
+msgstr "Potem usuń pakiet „{}” za pomocą menedżera oprogramowania."
+
+msgid "This copy isn't installed, so only your settings are removed."
+msgstr "Ta kopia nie jest zainstalowana, więc usunięte zostaną tylko ustawienia."
+
+msgid "The tray icon didn't close. Log out and back in once this is done to be sure it's gone."
+msgstr "Ikona w zasobniku się nie zamknęła. Po zakończeniu wyloguj się i zaloguj ponownie, aby mieć pewność, że zniknęła."
+
+msgid "Your accounts keep syncing in the background with the OneDrive Client for Linux."
+msgstr "Konta nadal będą synchronizowane w tle przez OneDrive Client for Linux."
+
+msgid "{} was left untouched because its settings folder couldn't be checked: {}"
+msgstr "{}: pozostawiono bez zmian, bo nie można sprawdzić folderu ustawień: {}"
+
+msgid "{} was left untouched because its one-time sync job couldn't be stopped: {}"
+msgstr "{}: pozostawiono bez zmian, bo nie można zatrzymać zadania synchronizacji jednorazowej: {}"
+
+msgid "{} was left untouched because its sync service couldn't be stopped: {}"
+msgstr "{}: pozostawiono bez zmian, bo nie można zatrzymać usługi synchronizacji: {}"
+
+msgid "{} was stopped, but its service couldn't be disabled. Its files and service were left intact: {}"
+msgstr "{}: zatrzymano, ale nie można wyłączyć usługi. Pliki i usługę pozostawiono bez zmian: {}"
+
+msgid "{} was stopped, but its service file couldn't be removed. Its account files were left intact: {}"
+msgstr "{}: zatrzymano, ale nie można usunąć pliku usługi. Pliki konta pozostawiono bez zmian: {}"
+
+msgid "{} was stopped and disabled, but its custom service file at {} was left in place."
+msgstr "{}: zatrzymano i wyłączono, ale własny plik usługi w {} pozostawiono na miejscu."
+
+msgid "{}: signed out and its sync settings removed. The files in {} are still there."
+msgstr "{}: wylogowano i usunięto ustawienia synchronizacji. Pliki w {} pozostały."
+
+msgid "{} also holds files that aren't the OneDrive client's, so they and the folder were kept."
+msgstr "{} zawiera też pliki, które nie należą do klienta OneDrive, więc zachowano je wraz z folderem."
+
+msgid "The account services were removed, but systemd couldn't reload its unit list: {}"
+msgstr "Usługi kont usunięto, ale systemd nie mógł ponownie wczytać listy jednostek: {}"
+
+msgid "Couldn't delete {}: {}. Delete it yourself to finish."
+msgstr "Nie można usunąć {}: {}. Aby dokończyć, usuń ten element samodzielnie."
+
+msgid "The package wasn't removed (the password prompt may have been cancelled). Remove \"{}\" with your software manager to finish."
+msgstr "Pakietu nie usunięto (być może anulowano monit o hasło). Aby dokończyć, usuń „{}” za pomocą menedżera oprogramowania."
+
+msgid "Remove the \"{}\" package with your software manager to finish."
+msgstr "Aby dokończyć, usuń pakiet „{}” za pomocą menedżera oprogramowania."
+
+msgid "DriveDeck updated"
+msgstr "Zaktualizowano DriveDeck"
+
+msgid "Version {} is installed. The tray icon restarts on it by itself; reopen any DriveDeck window that was open."
+msgstr "Zainstalowano wersję {}. Ikona w zasobniku sama uruchomi się w nowej wersji; otwórz ponownie okna DriveDeck, które były otwarte."
+
+msgid "Couldn't update DriveDeck"
+msgstr "Nie można zaktualizować DriveDeck"
+
+msgid "The release doesn't list a checksum for {}, so it wasn't installed."
+msgstr "Wydanie nie zawiera sumy kontrolnej dla {}, więc go nie zainstalowano."
+
+msgid "Couldn't download the update: {}"
+msgstr "Nie można pobrać aktualizacji: {}"
+
+msgid "The download didn't match the release's checksum, so it wasn't installed."
+msgstr "Pobrany plik nie zgadza się z sumą kontrolną wydania, więc go nie zainstalowano."
+
+msgid "Couldn't put the new version in place: {}"
+msgstr "Nie można umieścić nowej wersji na miejscu: {}"
+
+msgid "The package manager couldn't install version {}."
+msgstr "Menedżer pakietów nie mógł zainstalować wersji {}."
+
+msgid "Microsoft sent an unexpected reply. Try again later."
+msgstr "Microsoft odesłał nieoczekiwaną odpowiedź. Spróbuj ponownie później."
+
+msgid "The file is empty."
+msgstr "Plik jest pusty."
+
+msgid "The file changed meanwhile. Try again."
+msgstr "Plik się w międzyczasie zmienił. Spróbuj ponownie."
+
+msgid "Couldn't save it: {}"
+msgstr "Nie można jej zapisać: {}"
+
+msgid "{} isn't plain UTF-8 text, so it wasn't changed. Edit it by hand, or save it as UTF-8 and try again."
+msgstr "{} nie jest zwykłym tekstem UTF-8, więc nie został zmieniony. Edytuj go ręcznie albo zapisz jako UTF-8 i spróbuj ponownie."
+
+msgid "{} (Microsoft says: {})"
+msgstr "{} (odpowiedź Microsoft: {})"
+
+msgid "Microsoft no longer accepts this sign-in. Open Settings and sign in again."
+msgstr "Microsoft nie akceptuje już tego logowania. Otwórz Ustawienia i zaloguj się ponownie."
+
+msgid "This account doesn't have permission to do that. Check that you have access to this file or site."
+msgstr "To konto nie ma uprawnień do wykonania tej czynności. Sprawdź, czy masz dostęp do tego pliku lub witryny."
+
+msgid "That item could not be found in OneDrive. It may have been moved or deleted."
+msgstr "Nie znaleziono tego elementu w OneDrive. Mógł zostać przeniesiony lub usunięty."
+
+msgid "OneDrive changed while this was running. Refresh and try again."
+msgstr "OneDrive zmienił się w trakcie tej operacji. Odśwież i spróbuj ponownie."
+
+msgid "That item is locked. Close it elsewhere or try again later."
+msgstr "Ten element jest zablokowany. Zamknij go w innym miejscu lub spróbuj ponownie później."
+
+msgid "Microsoft is busy right now. Try again in a minute."
+msgstr "Microsoft jest teraz zajęty. Spróbuj ponownie za chwilę."
+
+msgid "Your OneDrive storage is full. Free up space or get more storage, then try again."
+msgstr "Brakuje miejsca w OneDrive. Zwolnij miejsce lub zwiększ dostępny limit, a potem spróbuj ponownie."
+
+msgid "Microsoft is having a problem right now. Try again later."
+msgstr "Wystąpił problem po stronie Microsoft. Spróbuj ponownie później."
+
+msgid "Microsoft couldn't complete that request. Try again later."
+msgstr "Microsoft nie może teraz zrealizować tego żądania. Spróbuj ponownie później."
+
+msgid "Microsoft sent an unexpected reply ({}). Try again later."
+msgstr "Microsoft odesłał nieoczekiwaną odpowiedź ({}). Spróbuj ponownie później."
+
+msgid "Azure Germany closed on October 29, 2021. Migrate this account to a supported Microsoft cloud and select that cloud here."
+msgstr "Azure Germany zostało zamknięte 29 października 2021 r. Przenieś to konto do obsługiwanej chmury Microsoft i wybierz ją tutaj."
+
+msgid "This account isn't signed in."
+msgstr "To konto nie jest zalogowane."
+
+msgid "Microsoft repeated a page while listing items. Try again later."
+msgstr "Microsoft powtórzył stronę podczas wyświetlania elementów. Spróbuj ponownie później."
+
+msgid "Microsoft sent too many pages for this list. Try again later."
+msgstr "Microsoft odesłał zbyt wiele stron z wynikami tej listy. Spróbuj ponownie później."
+
+msgid "OneDrive didn't return a web address."
+msgstr "OneDrive nie zwrócił adresu witryny."
+
+msgid "Couldn't check libraries on {}: {}"
+msgstr "Nie można sprawdzić bibliotek w {}: {}"
+
+msgid "Microsoft returned a library without an ID."
+msgstr "Microsoft zwrócił bibliotekę bez identyfikatora."
+
+msgid "That doesn't look like a SharePoint address. Copy it from your browser's address bar — it starts with https://"
+msgstr "To nie wygląda na adres SharePoint. Skopiuj go z paska adresu przeglądarki — zaczyna się od https://"
+
+msgid "Couldn't open that site with this account: {}"
+msgstr "Nie można otworzyć tej witryny za pomocą tego konta: {}"
+
+msgid "Microsoft didn't return the site."
+msgstr "Microsoft nie zwrócił witryny."
+
+msgid "{} already exists and isn't a regular file."
+msgstr "{} już istnieje i nie jest zwykłym plikiem."
+
+msgid "Couldn't find where to save that version."
+msgstr "Nie można znaleźć miejsca, w którym dałoby się zapisać tę wersję."
+
+msgid "Couldn't allocate a temporary file for that version download."
+msgstr "Nie można utworzyć pliku tymczasowego do pobrania tej wersji."
+
+msgid "The download stopped: {}"
+msgstr "Pobieranie zatrzymano: {}"
+
+msgid "Couldn't finish saving that version: {}"
+msgstr "Nie można dokończyć zapisywania tej wersji: {}"
+
+msgid "Someone"
+msgstr "Ktoś"
+
+msgid "Couldn't check what kind of account this is, so no link was made: {}"
+msgstr "Nie można sprawdzić typu konta, więc nie utworzono linku: {}"
+
+msgid "0 means never. Too low cuts off large transfers."
+msgstr "0 oznacza nigdy. Zbyt niska wartość przerywa przesyłanie dużych plików."
+
+msgid "0 syncs files of any size."
+msgstr "0 synchronizuje pliki dowolnego rozmiaru."
+
+msgid "10 to 60 MB, in steps of 5. Bigger pieces can be faster on fast, steady connections."
+msgstr "Od 10 do 60 MB, co 5. Większe części mogą być szybsze na szybkich i stabilnych łączach."
+
+msgid "600 means only you can read them."
+msgstr "600 oznacza, że tylko Ty możesz je czytać."
+
+msgid "700 means only you can open them."
+msgstr "700 oznacza, że tylko Ty możesz je otwierać."
+
+msgid "Add the OneDrive folder to the file manager's sidebar"
+msgstr "Dodaj folder OneDrive do panelu bocznego menedżera plików"
+
+msgid "After an upload the client normally changes the file's date on this computer to the time it reached OneDrive, so LibreOffice and other editors warn that someone else changed the file. This sends your own date with every upload instead, so it stays as it was. Small files upload a little slower."
+msgstr "Po wysłaniu pliku klient zwykle zmienia jego datę na tym komputerze na czas dotarcia do OneDrive, więc LibreOffice i inne edytory ostrzegają, że plik zmienił ktoś inny. Ta opcja przy każdym wysłaniu przesyła Twoją własną datę, dzięki czemu się nie zmienia. Małe pliki wysyłają się nieco wolniej."
+
+msgid "Also delete the emptied folders"
+msgstr "Usuwaj też opróżnione foldery"
+
+msgid "Always sync files at the top of the OneDrive folder"
+msgstr "Zawsze synchronizuj pliki z głównego poziomu folderu OneDrive"
+
+msgid "Application ID"
+msgstr "Identyfikator aplikacji"
+
+msgid "As found"
+msgstr "W kolejności znalezienia"
+
+msgid "Ask for read-only access"
+msgstr "Proś tylko o dostęp do odczytu"
+
+msgid "By name, A to Z"
+msgstr "Według nazwy, od A do Z"
+
+msgid "By name, Z to A"
+msgstr "Według nazwy, od Z do A"
+
+msgid "Can fix transfers that stall on some networks and proxies."
+msgstr "Może pomóc, gdy przesyłanie zacina się w niektórych sieciach i na serwerach proxy."
+
+msgid "Counted in sync checks (set under When to sync). Lower catches missed online changes sooner but uses more data."
+msgstr "Liczone w sprawdzeniach synchronizacji (ustawianych w sekcji Kiedy synchronizować). Niższa wartość szybciej wychwytuje pominięte zmiany online, ale zużywa więcej danych."
+
+msgid "Delete files here after they upload"
+msgstr "Usuwaj pliki tutaj po ich wysłaniu"
+
+msgid "Delete permanently online (skip the OneDrive recycle bin)"
+msgstr "Usuwaj trwale online (z pominięciem kosza OneDrive)"
+
+msgid "Don't check downloads"
+msgstr "Nie sprawdzaj pobranych plików"
+
+msgid "Don't check for new client versions"
+msgstr "Nie sprawdzaj nowych wersji klienta"
+
+msgid "Don't check uploads"
+msgstr "Nie sprawdzaj wysłanych plików"
+
+msgid "Don't get instant online changes"
+msgstr "Nie odbieraj zmian online natychmiast"
+
+msgid "Don't set permissions on downloaded files"
+msgstr "Nie ustawiaj uprawnień pobranych plików"
+
+msgid "Don't sync files larger than"
+msgstr "Nie synchronizuj plików większych niż"
+
+msgid "Don't sync if the drive isn't mounted"
+msgstr "Nie synchronizuj, jeśli dysk nie jest zamontowany"
+
+msgid "Downloads stop rather than fill the disk."
+msgstr "Pobieranie zatrzyma się, zanim zapełni dysk."
+
+msgid "Drop idle connections after"
+msgstr "Zamykaj połączenia bezczynne dłużej niż"
+
+msgid "Files transferred at once"
+msgstr "Liczba plików przesyłanych jednocześnie"
+
+msgid "Folders to skip must match the whole path"
+msgstr "Foldery do pominięcia muszą pasować do całej ścieżki"
+
+msgid "For moving files to OneDrive, usually with Upload only. Leaves the folders behind."
+msgstr "Do przenoszenia plików do OneDrive, zwykle z opcją „Tylko wysyłanie”. Foldery pozostają."
+
+msgid "Full online check every"
+msgstr "Pełne sprawdzenie online co"
+
+msgid "Get online changes through a webhook"
+msgstr "Odbieraj zmiany online przez webhook"
+
+msgid "Give up connecting after"
+msgstr "Przerwij łączenie, jeśli trwa dłużej niż"
+
+msgid "Give up on any single request after"
+msgstr "Przerwij każde żądanie trwające dłużej niż"
+
+msgid "Give up when no data arrives for"
+msgstr "Przerwij, gdy dane nie napływają przez"
+
+msgid "Helps with apps that save on every keystroke (Obsidian and other note apps)."
+msgstr "Pomaga przy aplikacjach, które zapisują po każdym naciśnięciu klawisza (Obsidian i inne aplikacje do notatek)."
+
+msgid "Identify as"
+msgstr "Przedstawiaj się jako"
+
+msgid "In addition to the system journal the app already reads."
+msgstr "Oprócz dziennika systemowego, który aplikacja już odczytuje."
+
+msgid "Items deleted here can't be restored online afterwards."
+msgstr "Elementów usuniętych tutaj nie można potem przywrócić online."
+
+msgid "Items online that aren't on this computer are deleted online instead of downloaded. Check with a dry run first."
+msgstr "Elementy online, których nie ma na tym komputerze, zostaną usunięte online zamiast pobrane. Najpierw sprawdź to w przebiegu próbnym."
+
+msgid "Keep SharePoint's changed copy as a new version"
+msgstr "Zachowaj kopię zmienioną przez SharePoint jako nową wersję"
+
+msgid "Keep this much disk space free"
+msgstr "Pozostaw tyle wolnego miejsca na dysku"
+
+msgid "Largest first"
+msgstr "Od największych"
+
+msgid "Leave empty for the app's own folder (~/.local/share/drivedeck/logs)."
+msgstr "Pozostaw puste, aby użyć własnego folderu aplikacji (~/.local/share/drivedeck/logs)."
+
+msgid "Leave empty for the client's own name, which Microsoft throttles least."
+msgstr "Pozostaw puste, aby użyć własnej nazwy klienta, którą Microsoft ogranicza najmniej."
+
+msgid "Leaves permissions to the folder (needed on drives that don't support Linux permissions, like NTFS or exFAT)."
+msgstr "Pozostawia uprawnienia folderowi (potrzebne na dyskach bez obsługi uprawnień systemu Linux, takich jak NTFS lub exFAT)."
+
+msgid "Listen on address"
+msgstr "Nasłuchuj na adresie"
+
+msgid "Listen on port"
+msgstr "Nasłuchuj na porcie"
+
+msgid "Log all network traffic"
+msgstr "Zapisuj w dzienniku cały ruch sieciowy"
+
+msgid "Log folder"
+msgstr "Folder dziennika"
+
+msgid "Log routine checks only every"
+msgstr "Zapisuj w dzienniku rutynowe sprawdzenia tylko co"
+
+msgid "Log the speed of each transfer"
+msgstr "Zapisuj w dzienniku prędkość każdego przesyłania"
+
+msgid "Logging"
+msgstr "Dziennik"
+
+msgid "Lower this if a router or firewall cuts connections that sit idle."
+msgstr "Zmniejsz tę wartość, jeśli router lub zapora zrywa bezczynne połączenia."
+
+msgid "MB"
+msgstr "MB"
+
+msgid "Make OneDrive match this computer exactly"
+msgstr "Dopasuj OneDrive dokładnie do tego komputera"
+
+msgid "More than 8 rarely helps and can get you throttled by Microsoft."
+msgstr "Więcej niż 8 rzadko pomaga i może spowodować ograniczenie prędkości przez Microsoft."
+
+msgid "Needs a public https address that forwards to this computer. Instant online changes usually make this unnecessary."
+msgstr "Wymaga publicznego adresu https, który przekierowuje do tego komputera. Dzięki natychmiastowym zmianom online zwykle nie jest to potrzebne."
+
+msgid "Network"
+msgstr "Sieć"
+
+msgid "Normally a clashing local file is kept under a new name. With this on, its changes are lost."
+msgstr "Zwykle kolidujący plik lokalny jest zachowywany pod nową nazwą. Po włączeniu tej opcji jego zmiany przepadną."
+
+msgid "Notify about every file synced"
+msgstr "Powiadamiaj o każdym zsynchronizowanym pliku"
+
+msgid "Online changes are then picked up at each sync check instead."
+msgstr "Zmiany online są wtedy odbierane podczas każdego sprawdzenia synchronizacji."
+
+msgid "Only for SharePoint libraries that change files after upload, which makes every check fail."
+msgstr "Tylko dla bibliotek SharePoint, które zmieniają pliki po wysłaniu, przez co każde sprawdzenie kończy się niepowodzeniem."
+
+msgid "Only for government or national cloud accounts."
+msgstr "Tylko dla kont w chmurach rządowych lub krajowych."
+
+msgid "Only for reporting a problem. The log then holds sign-in tokens: don't share it without removing them."
+msgstr "Tylko do zgłaszania problemów. Dziennik zawiera wtedy tokeny logowania: nie udostępniaj go bez ich usunięcia."
+
+msgid "Only if your organisation registered its own app for the client."
+msgstr "Tylko jeśli Twoja organizacja zarejestrowała własną aplikację dla klienta."
+
+msgid "Only when SharePoint reports the wrong size for files, so good downloads get thrown away."
+msgstr "Tylko gdy SharePoint podaje niewłaściwy rozmiar plików, przez co prawidłowo pobrane pliki są odrzucane."
+
+msgid "Overwrite local files on a conflict instead of keeping a copy"
+msgstr "Przy konflikcie nadpisuj pliki lokalne zamiast zachowywać kopię"
+
+msgid "Permissions for new files"
+msgstr "Uprawnienia nowych plików"
+
+msgid "Permissions for new folders"
+msgstr "Uprawnienia nowych folderów"
+
+msgid "Public address"
+msgstr "Adres publiczny"
+
+msgid "Put an empty file named .nosync in the mount point while the drive is unplugged. If it's ever visible, syncing stops instead of deleting everything online."
+msgstr "Gdy dysk jest odłączony, umieść w punkcie montowania pusty plik o nazwie .nosync. Jeśli kiedykolwiek będzie widoczny, synchronizacja się zatrzyma, zamiast usunąć wszystko online."
+
+msgid "Quiets the log when nothing is changing."
+msgstr "Wycisza dziennik, gdy nic się nie zmienia."
+
+msgid "Record who created and last changed each file"
+msgstr "Zapisuj, kto utworzył i ostatnio zmienił każdy plik"
+
+msgid "Remember server addresses for"
+msgstr "Pamiętaj adresy serwerów przez"
+
+msgid "Renew the subscription every"
+msgstr "Odnawiaj subskrypcję co"
+
+msgid "Required for a national cloud; otherwise only if your organisation asks."
+msgstr "Wymagane w chmurze krajowej; w innych przypadkach tylko na prośbę organizacji."
+
+msgid "Retry a failed subscription after"
+msgstr "Ponów nieudaną subskrypcję za"
+
+msgid "SharePoint rewrites Office, PDF and HTML files after upload. Normally the client puts your original back."
+msgstr "SharePoint przepisuje pliki Office, PDF i HTML po wysłaniu. Zwykle klient przywraca Twój oryginał."
+
+msgid "Sign-in"
+msgstr "Logowanie"
+
+msgid "Smallest first"
+msgstr "Od najmniejszych"
+
+msgid "Stop and ask when this many items are deleted at once"
+msgstr "Zatrzymaj i zapytaj, gdy naraz usuwanych jest tyle elementów"
+
+msgid "Stored in the file's extended attributes (user.onedrive.createdBy, user.onedrive.lastModifiedBy)."
+msgstr "Zapisywane w rozszerzonych atrybutach pliku (user.onedrive.createdBy, user.onedrive.lastModifiedBy)."
+
+msgid "Subscription lasts"
+msgstr "Czas trwania subskrypcji"
+
+msgid "Syncing"
+msgstr "Synchronizacja"
+
+msgid "The client can then only download. Uploads and online deletes fail."
+msgstr "Klient może wtedy tylko pobierać. Wysyłanie i usuwanie online się nie powiedzie."
+
+msgid "Then \"Projects/Old\" only skips that one folder, and a plain name only skips a folder at the top."
+msgstr "Wtedy „Projects/Old” pomija tylko ten jeden folder, a sama nazwa pomija tylko folder na głównym poziomie."
+
+msgid "Transfer files in this order"
+msgstr "Kolejność przesyłania plików"
+
+msgid "Transfers"
+msgstr "Przesyłanie"
+
+msgid "Trash folder"
+msgstr "Folder Kosza"
+
+msgid "Treat this computer as the source of truth"
+msgstr "Traktuj ten komputer jako źródło prawdy"
+
+msgid "Upload large files in pieces of"
+msgstr "Wysyłaj duże pliki w częściach po"
+
+msgid "Use HTTP/1.1 only"
+msgstr "Używaj tylko HTTP/1.1"
+
+msgid "Wait"
+msgstr "Czas oczekiwania"
+
+msgid "Wait before sending changes from busy apps"
+msgstr "Czekaj z wysyłaniem zmian z często zapisujących aplikacji"
+
+msgid "Webhooks"
+msgstr "Webhooki"
+
+msgid "When only some folders are chosen, files sitting directly in the OneDrive folder still sync."
+msgstr "Gdy wybrano tylko niektóre foldery, pliki leżące bezpośrednio w folderze OneDrive nadal się synchronizują."
+
+msgid "When the same item differs here and online, this computer's copy wins instead of OneDrive's."
+msgstr "Gdy ten sam element różni się tutaj i online, pierwszeństwo ma kopia z tego komputera, a nie z OneDrive."
+
+msgid "Where files deleted online go on this computer."
+msgstr "Dokąd na tym komputerze trafiają pliki usunięte online."
+
+msgid "With a OneDrive folder icon where the file manager supports it."
+msgstr "Z ikoną folderu OneDrive, jeśli menedżer plików ją obsługuje."
+
+msgid "Write a log file"
+msgstr "Zapisuj plik dziennika"
+
+msgid "checks"
+msgstr "sprawdzeń"
+
+msgid "items"
+msgstr "elementów"
+
+msgid "seconds"
+msgstr "sekund"
+
+msgid "Desktop"
+msgstr "Pulpit"
+
+msgid "Documents"
+msgstr "Dokumenty"
+
+msgid "Music"
+msgstr "Muzyka"
+
+msgid "Pictures"
+msgstr "Obrazy"
+
+msgid "Videos"
+msgstr "Wideo"
+
+msgid "A setting for the whole computer starts {} at login for everyone who uses it."
+msgstr "Ustawienie całego komputera uruchamia {} przy logowaniu każdej osoby, która z niego korzysta."
+
+msgid "A system service, {}, starts syncing for you when the computer starts."
+msgstr "Usługa systemowa {} zaczyna synchronizację za Ciebie przy uruchomieniu komputera."
+
+msgid "Whoever looks after this computer may have set this up on purpose, or an older onedrive package left it behind. While it's there, OneDrive keeps syncing even when the account is turned off here."
+msgstr "Mogła to celowo ustawić osoba, która zajmuje się tym komputerem, albo zostawił to starszy pakiet onedrive. Dopóki to jest, OneDrive synchronizuje dalej, nawet gdy konto jest tutaj wyłączone."
+
+msgid "Homebrew's own service for the client, {}, is switched on (brew services). It syncs your main account by itself. If this app syncs that account too, the same files are synced twice at once: let one of them do it."
+msgstr "Własna usługa Homebrew dla klienta, {}, jest włączona (brew services). Sama synchronizuje Twoje główne konto. Jeśli ta aplikacja też je synchronizuje, te same pliki są synchronizowane dwa razy naraz: niech robi to tylko jedno z nich."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl."
+msgstr "Wyłączenie wymaga podania hasła i nic więcej nie zmienia. Można to włączyć z powrotem poleceniem systemctl."
+
+msgid "Turning it off changes nothing else. It can be switched back on with brew services start."
+msgstr "Wyłączenie nic więcej nie zmienia. Można to włączyć z powrotem poleceniem brew services start."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
+msgstr "Wyłączenie wymaga podania hasła i nic więcej nie zmienia. Można to włączyć z powrotem poleceniem systemctl, a usługę Homebrew poleceniem brew services start."
+
+msgid "Interface size"
+msgstr "Rozmiar interfejsu"
