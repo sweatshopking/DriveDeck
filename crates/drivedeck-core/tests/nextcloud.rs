@@ -38,6 +38,7 @@ fn no<T: std::fmt::Debug>(r: Result<T, No>) -> u16 {
 #[ignore]
 fn files_come_go_and_come_back() {
     let (a, d) = at();
+    assert!(a.find(&["999999999".into()]).unwrap().is_empty());
     let can = a.can().unwrap();
     assert!(can.bin && can.versions && can.links, "{can:?}");
     let top = fresh(&a, "files");

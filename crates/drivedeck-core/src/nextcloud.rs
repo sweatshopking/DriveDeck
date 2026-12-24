@@ -950,6 +950,8 @@ fn read_list(from: impl BufRead, each: &mut dyn FnMut(Said)) -> Got<()> {
                 if let Some(k) = key(&open) {
                     some.insert(k, String::new());
                 }
+                // (a list with nothing in it is one too)
+                whole |= open.len() == 1 && open[0] == "multistatus";
                 open.pop();
             }
             Event::Text(t) => text.push_str(&t.decode().map_err(|_| strange())?),
@@ -1846,6 +1848,8 @@ mod tests {
                 "{cut}"
             );
         }
+        let none = br#"<?xml version="1.0"?><d:multistatus xmlns:d="DAV:"/>"#;
+        read_list(&none[..], &mut |_| panic!("nothing is in it")).unwrap();
         assert!(read_list(&b"<html><body>Sign in</body></html>"[..], &mut |_| {}).is_err());
     }
 
