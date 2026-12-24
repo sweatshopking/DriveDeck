@@ -425,6 +425,16 @@ impl<'a> Engine<'a> {
     /// `force`: deletes any number. `dry`: only says what it would do.
     pub fn pass(&mut self, force: bool, dry: bool) -> Got<End> {
         self.same_rules(dry)?;
+        if !dry {
+            let (kept, done) = self.disk.look_after();
+            for (name, copy) in kept {
+                let text = |p: PathBuf| p.to_string_lossy().into_owned();
+                (self.say)(Event::KeptBoth(text(name), text(copy)));
+            }
+            if let Some(d) = &mut self.dirty {
+                d.extend(done);
+            }
+        }
         // (nothing new anywhere: one small question is all it takes)
         let top = self.store.about("top").map_err(broken)?;
         let idle = self.dirty.as_ref().is_some_and(HashSet::is_empty);

@@ -98,11 +98,87 @@ fn what_an_open_file_gets_after_it_was_replaced_is_somewhere() {
         drop(open);
         e.dirty = None;
         assert!(super::settle(e));
-        let bin = local(&drivedeck_core::core::data_home().join("Trash/files"));
         let is = |t: &Option<Vec<u8>>| t.as_deref() == Some(&b"typed for an hour"[..]);
+        let l = local(root);
+        let copy = l.iter().find(|(_, t)| is(t)).expect("nowhere any more");
         assert!(
-            local(root).values().any(is) || bin.values().any(is),
-            "nowhere any more"
+            copy.0.contains("notes-") && copy.0.ends_with(".db"),
+            "{}",
+            copy.0
         );
+        // (and nothing hidden is left)
+        let hidden = |f: std::io::Result<fs::DirEntry>| {
+            f.unwrap()
+                .file_name()
+                .to_string_lossy()
+                .starts_with(".~dd-")
+        };
+        assert!(!fs::read_dir(root).unwrap().any(hidden));
+    });
+}
+
+/// Deleted here, and something that never syncs got the number of the deleted file (ext4 gives them out again at once).
+#[test]
+fn a_delete_isnt_held_back_by_a_reused_number() {
+    // (other tests that run beside it may get the number first, and some drives never give one out again)
+    if !(0..30).any(|_| deleted_and_given_out()) {
+        println!("nothing was tried: no number was given out again");
+    }
+}
+
+/// Whether the number was given out again.
+fn deleted_and_given_out() -> bool {
+    use std::os::unix::fs::MetadataExt;
+    // (on a real drive: beside this program)
+    let me = std::env::current_exe().unwrap();
+    let dir = me.with_file_name(format!("dd-number-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    let root = dir.join("files");
+    fs::create_dir_all(&root).unwrap();
+    let (s, stop) = (made_up(|_, _| None), AtomicBool::new(false));
+    let say = |_: Event| {};
+    let mut e = engine(&dir, &s, &stop, &say);
+    fs::write(root.join("a.txt"), "a").unwrap();
+    fs::write(root.join("b.txt"), "b").unwrap();
+    assert!(super::settle(&mut e));
+    let ino = fs::metadata(root.join("a.txt")).unwrap().ino();
+    fs::remove_file(root.join("a.txt")).unwrap();
+    // (what's never synced: a name that isn't text)
+    use std::os::unix::ffi::OsStrExt;
+    let odd = |n: u8| root.join(std::ffi::OsStr::from_bytes(&[b'x', 0xff, b'a' + n]));
+    let n = (0..20).find(|n| {
+        fs::write(odd(*n), "something else").unwrap();
+        fs::metadata(odd(*n)).unwrap().ino() == ino
+    });
+    for _ in 0..3 {
+        e.dirty = None;
+        let _ = e.pass(true, false);
+    }
+    let left = online(&s, "a.txt");
+    let _ = fs::remove_dir_all(&dir);
+    assert!(n.is_none() || left.is_none(), "still online ({n:?})");
+    n.is_some()
+}
+
+/// Only read by whoever has it open: there's nothing to keep.
+#[test]
+fn a_replaced_file_that_was_only_read_leaves_nothing() {
+    with(|root, s, e| {
+        fs::write(root.join("film"), "one").unwrap();
+        assert!(super::settle(e));
+        let open = fs::File::open(root.join("film")).unwrap();
+        let id = s.on().find("film").unwrap();
+        s.on().write(id, b"two".to_vec(), 2_000_000_000, true);
+        assert!(super::settle(e));
+        assert_eq!(fs::read_dir(root).unwrap().count(), 2);
+        // (the program ends, and this one was started anew meanwhile)
+        drop(open);
+        e.disk = Arc::new(Disk::new(root));
+        e.dirty = None;
+        assert!(super::settle(e));
+        e.dirty = None;
+        assert!(super::settle(e));
+        assert_eq!(fs::read_dir(root).unwrap().count(), 1);
+        assert_eq!(fs::read(root.join("film")).unwrap(), b"two");
     });
 }

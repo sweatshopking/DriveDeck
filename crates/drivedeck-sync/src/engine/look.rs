@@ -18,6 +18,9 @@ struct New<T> {
     drive: bool,
 }
 
+/// Three days, in billionths of a second.
+const DAYS: i64 = 3 * 86_400 * 1_000_000_000;
+
 impl Engine<'_> {
     // ---------------------------------------------------------------- this computer
 
@@ -183,8 +186,9 @@ impl Engine<'_> {
             }
             // (a second name of the same file, a hard link, doesn't matter as long as the first is there)
             let own = p.disk_path(id);
-            if let Some(at) = mark.and_then(|m| self.stuck.get(&m))
+            if let (Some(at), Some(r)) = (mark.and_then(|m| self.stuck.get(&m)), &p.facts[id].row)
                 && *at != own
+                && disk.still(&r.stat, at)
                 && (p.f.nodes[id].here == Seen::Gone
                     || !disk.stat(&own).is_ok_and(|s| Some(disk.mark(&s)) == mark))
             {
@@ -474,11 +478,23 @@ impl Engine<'_> {
         let mut any = false;
         for f in list.iter().filter(|f| f.what == What::File) {
             // (only this account's own: another one may sync the same folder)
-            let name = f.name.to_str().and_then(|n| n.strip_prefix(PART));
-            let Some(name) = name.and_then(|n| n.strip_prefix(&self.disk.own)) else {
+            let Some(name) = f.name.to_str().and_then(|n| n.strip_prefix(PART)) else {
                 continue;
             };
             let at = rel.join(&f.name);
+            let Some(name) = name.strip_prefix(&self.disk.own) else {
+                // (whoever it was hasn't come back for it in days: it may be the only one of an edit)
+                let half = [".swap", ".old", ".open"].iter().any(|e| name.ends_with(e));
+                let age = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0, |d| d.as_nanos() as i64)
+                    .saturating_sub(f.stat.ctime);
+                if half && age > DAYS && !p.dry {
+                    self.disk.leftover(&at, None)?;
+                    any = true;
+                }
+                continue;
+            };
             if name.ends_with(".part") {
                 p.parts.push((dir, at));
                 continue;
@@ -493,6 +509,11 @@ impl Engine<'_> {
                 .position(|f| f.row.as_ref().is_some_and(|r| Some(r.id) == id));
             let was = was.map(|i| (p.disk_path(i), p.facts[i].row.as_ref().and_then(|r| r.hash)));
             let was = was.filter(|w| w.0.parent() == Some(rel));
+            if name.ends_with(".open") {
+                let name = was.map_or(rel.join("recovered"), |w| w.0);
+                self.disk.expect(at, name);
+                continue;
+            }
             self.disk
                 .leftover(&at, was.as_ref().map(|w| (w.0.as_path(), w.1)))?;
             any = true;

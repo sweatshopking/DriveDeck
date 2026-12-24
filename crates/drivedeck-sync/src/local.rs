@@ -10,6 +10,7 @@ use std::io::{self, Read, Write};
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Component, Path, PathBuf};
+use std::sync::Mutex;
 
 pub type Hash = [u8; 20];
 
@@ -74,6 +75,8 @@ pub struct Disk {
     /// What this account's half-finished files start with, after `PART`
     pub own: String,
     host: String,
+    /// Replaced files that some program still has open, and the names they had
+    open: Mutex<Vec<(PathBuf, PathBuf)>>,
 }
 
 /// What became of a file that was to be put in place.
@@ -91,6 +94,7 @@ impl Disk {
             steady: steady(root),
             own: String::new(),
             host: host(),
+            open: Mutex::default(),
         }
     }
 
@@ -136,8 +140,18 @@ impl Disk {
             return Err(io::Error::last_os_error());
         }
         let kind = st.f_type as u32;
+        // (ext4 and btrfs: the same for as long as the drive has its files, and another one for a clone's snapshot. Elsewhere
+        // it's only where the drive is plugged in)
+        let of = match kind {
+            // SAFETY: fsid_t is two plain numbers
+            0xEF53 | 0x9123_683E => unsafe {
+                std::mem::transmute::<libc::fsid_t, [u32; 2]>(st.f_fsid)
+            },
+            _ => [0, 0],
+        };
+        let of = format!("{:x}{:08x}", of[0], of[1]);
         Ok(match self.steady {
-            true => format!("{kind:x} {}", self.stat(Path::new(""))?.ino),
+            true => format!("{kind:x} {of} {}", self.stat(Path::new(""))?.ino),
             false => format!("{kind:x}"),
         })
     }
@@ -147,6 +161,24 @@ impl Disk {
         match self.steady {
             true => s.ino,
             false => (s.mtime as u64).rotate_left(20) ^ s.size,
+        }
+    }
+
+    /// Whether that's what `r` was about, under another name. (A number is given out again as soon as its file is deleted.)
+    pub fn still(&self, r: &Stat, at: &Path) -> bool {
+        let Ok(m) = fs::symlink_metadata(self.full(at)) else {
+            return false;
+        };
+        let is = Stat::of(&m);
+        if self.mark(&is) != self.mark(r) {
+            return false;
+        }
+        // (made after the other was last seen: it's a new one)
+        let born = m.created().ok();
+        let born = born.and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
+        match born.filter(|_| self.steady && r.ctime > 0) {
+            Some(b) => b.as_nanos() as i64 <= r.ctime,
+            None => true,
         }
     }
 
@@ -335,8 +367,17 @@ impl Disk {
             let copy = self.copy_name(rel, &out)?;
             return Ok(Put::Kept(now, copy));
         }
-        // (whoever has it open can go on writing to what's in the trash, and nowhere else)
-        if old || in_use(&out) {
+        // (whoever has it open goes on writing to it: `look_after` sees what comes of that)
+        if in_use(&out) {
+            let was = Stat::of(&was);
+            let stem = part.file_stem().unwrap_or_default().to_string_lossy();
+            let name = format!("{stem}-{:x}-{:x}.open", was.mtime, was.size);
+            if noreplace(&out, &out.with_file_name(&name)).is_ok() {
+                self.expect(rel.with_file_name(name), rel.to_path_buf());
+                return Ok(Put::Done(now));
+            }
+        }
+        if old {
             return match trash(&out, to.file_name().unwrap_or_default(), &to) {
                 Ok(()) => Ok(Put::Done(now)),
                 Err(_) => Ok(Put::Kept(now, self.copy_name(rel, &out)?)),
@@ -344,6 +385,51 @@ impl Disk {
         }
         fs::remove_file(&out)?;
         Ok(Put::Done(now))
+    }
+
+    /// A replaced file that a program may still write to (".open"), and the name it had.
+    pub fn expect(&self, at: PathBuf, name: PathBuf) {
+        let mut all = self.open.lock().unwrap_or_else(|e| e.into_inner());
+        if !all.iter().any(|o| o.0 == at) {
+            all.push((at, name));
+        }
+    }
+
+    /// Replaced files that were written to since then get a name of their own beside the new one; those that nobody has
+    /// open any more go to the trash. Tells of the first ones, and in which folders something was done.
+    pub fn look_after(&self) -> (Vec<(PathBuf, PathBuf)>, Vec<PathBuf>) {
+        let (mut kept, mut done) = (Vec::new(), Vec::new());
+        let mut all = self.open.lock().unwrap_or_else(|e| e.into_inner());
+        all.retain(|(at, name)| {
+            // (gone, or its folder has another name by now: then it's found when that's looked at)
+            let (Ok(()), Ok(is)) = (self.way(at), self.stat(at)) else {
+                return false;
+            };
+            let from = self.full(at);
+            // (asked before the look at its date: nobody can open it again)
+            let open = in_use(&from);
+            let Ok(is) = (if open { Ok(is) } else { self.stat(at) }) else {
+                return false;
+            };
+            let end = format!("-{:x}-{:x}.open", is.mtime, is.size);
+            let same = at.to_string_lossy().ends_with(&end);
+            let went = match (same, open) {
+                (true, true) => return true,
+                (true, false) => trash(
+                    &from,
+                    name.file_name().unwrap_or_default(),
+                    &self.full(name),
+                ),
+                (false, _) => self
+                    .copy_name(name, &from)
+                    .map(|copy| kept.push((name.clone(), copy))),
+            };
+            if went.is_ok() {
+                done.extend(at.parent().map(Path::to_path_buf));
+            }
+            went.is_err()
+        });
+        (kept, done)
     }
 
     /// What a power cut in the middle of `put` left behind: "ID-TAG.swap" or "ID-TAG.old", perhaps with something in it
