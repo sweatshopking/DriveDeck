@@ -96,13 +96,17 @@ try:
 
     step("a shared folder that may only be read")
     BEN.ask("DELETE", "Only read")
-    # (the server remembers the name for a moment, and calls the next one "Only read (2)")
-    time.sleep(3)
     assert BEN.ask("MKCOL", "Only read")[0] == 201 and BEN.ask("PUT", "Only read/a.txt", b"ben's")[0] == 201
     c = http.client.HTTPConnection("127.0.0.1", PORT)
     c.request("POST", "/ocs/v2.php/apps/files_sharing/api/v1/shares", "path=/Only read&shareType=0&shareWith=anna&permissions=1",
         {"Authorization": BEN.key, "OCS-APIRequest": "true", "Content-Type": "application/x-www-form-urlencoded"})
-    assert c.getresponse().status == 200
+    r = c.getresponse()
+    assert r.status == 200
+    # (the server may remember an earlier one, and call it "Only read (2)")
+    name = r.read().decode().split("<file_target>/")[1].split("<")[0]
+    if name != "Only read":
+        host = f"http://127.0.0.1:{PORT}/remote.php/dav/files/anna"
+        assert ANNA.ask("MOVE", name, Destination=f"{host}/Only%20read")[0] == 201
     b = computer("read", ANNA, "Only read")
     b.sync()
     assert b.here() == {"Only read/a.txt": b"ben's"}, b.tail()
