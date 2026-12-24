@@ -1873,6 +1873,23 @@ impl AccountInfo {
     pub fn nextcloud(&self) -> Result<Nextcloud, String> {
         nextcloud_account(&self.confdir).ok_or_else(|| drivedeck_core::nextcloud::words(401))
     }
+    pub fn service(&self) -> &'static str {
+        match self.is_nextcloud() {
+            true => "Nextcloud",
+            false => "OneDrive",
+        }
+    }
+    /// The heading of a notification about it.
+    pub fn title(&self) -> String {
+        format!("{}: {}", self.service(), self.name)
+    }
+    /// A text about OneDrive, for this account.
+    pub fn words(&self, text: String) -> String {
+        match self.is_nextcloud() {
+            true => about_nextcloud(&text),
+            false => text,
+        }
+    }
     /// Takes the sign-in to its Nextcloud off this computer, unless DriveDeck Photos needs it: then it's only
     /// not synced any more.
     pub fn forget_sign_in(&self) {
@@ -1892,6 +1909,34 @@ impl AccountInfo {
 }
 
 pub use drivedeck_core::nextcloud::Account as Nextcloud;
+
+/// A text about OneDrive, already in the person's language, for an account on Nextcloud. What's in a path or in quotes is
+/// a name and stays: someone's folder may well be called OneDrive.
+pub fn about_nextcloud(text: &str) -> String {
+    if !text.contains("OneDrive") {
+        return text.to_string();
+    }
+    let text = text.replace("Microsoft OneDrive", "OneDrive");
+    let is_name = |w: &str| {
+        let after = w.split_once("OneDrive").map_or("", |(_, r)| r);
+        w.contains('/')
+            || (w
+                .trim_start_matches('(')
+                .starts_with(['"', '“', '„', '«', '‘', '「'])
+                && !after.starts_with(' '))
+    };
+    let (mut out, mut run) = (String::new(), String::new());
+    for w in text.split_inclusive(char::is_whitespace) {
+        if is_name(w.trim_end()) {
+            out.push_str(&drivedeck_core::nextcloud::named(&run));
+            run.clear();
+            out.push_str(w);
+        } else {
+            run.push_str(w);
+        }
+    }
+    out + &drivedeck_core::nextcloud::named(&run)
+}
 
 /// Is that the settings folder of a Nextcloud account? Those are all in one place, which DriveDeck Photos knows, too.
 pub fn is_nextcloud(confdir: &Path) -> bool {
@@ -2546,6 +2591,8 @@ pub enum BlockReason {
     /// No room on this computer
     DiskFull,
     TooBig,
+    /// Someone has it open or locked on the server
+    InUse,
     /// A link where a file or folder was
     Link,
 }
@@ -2556,7 +2603,7 @@ fn left_alone(msg: &str) -> Option<LogEvent> {
     Some(LogEvent::Blocked {
         path: path.trim().to_string(),
         reason: match why {
-            "locked" => BlockReason::Locked,
+            "locked" => BlockReason::InUse,
             "read-only" => BlockReason::ReadOnly,
             "name" => BlockReason::Name,
             "same-name" => BlockReason::SameName,
@@ -2634,6 +2681,7 @@ impl BlockReason {
             BlockReason::ServerFull => "Didn't upload: no room left online",
             BlockReason::DiskFull => "Not downloaded: no room left on this PC",
             BlockReason::TooBig => "Didn't upload: too big for the server",
+            BlockReason::InUse => "Didn't upload: in use on the server",
             BlockReason::Link => "Doesn't sync: it's a link to somewhere else now",
         }
     }
@@ -2705,6 +2753,10 @@ pub fn blocked_text(list: &[Blocked]) -> String {
             ),
             BlockReason::TooBig => crate::tr!(
                 "“{}” didn't upload: it's bigger than the server takes at once. Ask whoever looks after the server.",
+                name
+            ),
+            BlockReason::InUse => crate::tr!(
+                "“{}” didn't upload: someone is using it on the server just now. Your changes are still on this PC, and they're sent once it's free.",
                 name
             ),
             BlockReason::Link => crate::tr!(
@@ -2890,6 +2942,8 @@ const DELETING_ONLINE: &str = "Deleting item from Microsoft OneDrive: ";
 pub struct BigDelete {
     pub path: Option<String>,
     pub count: Option<u64>,
+    /// The other way round: gone from the server, and still here (our own program for Nextcloud stops for that too)
+    pub here: bool,
 }
 
 /// Reads the newest big delete's details from `journalctl --reverse` lines (newest first).
@@ -2905,6 +2959,10 @@ fn big_delete_from(newest_first: &[String]) -> BigDelete {
             if let Some(n) = msg.strip_prefix(BIG_DELETE_COUNT) {
                 out.count = n.trim().parse().ok();
             }
+        } else if let Some(p) = msg.strip_prefix(drivedeck_sync::lines::WOULD_DELETE_HERE) {
+            out.path = Some(p.trim().to_string());
+            out.here = true;
+            break;
         } else if let Some(p) = msg.strip_prefix(DELETING_ONLINE) {
             // the item it was about to delete, logged just before the count
             let p = p.trim();
@@ -2918,8 +2976,9 @@ fn big_delete_from(newest_first: &[String]) -> BigDelete {
 /// Details of the newest big delete in the unit's log.
 pub fn big_delete(unit: &str) -> BigDelete {
     let pattern = format!(
-        "{}|{}",
+        "{}|{}|{}",
         regex_escape(BIG_DELETE_COUNT.trim_end()),
+        regex_escape(drivedeck_sync::lines::WOULD_DELETE_HERE.trim_end()),
         for_both(&regex_escape(DELETING_ONLINE.trim_end()))
     );
     journal_grep(unit, &pattern, &["-n", "20", "--reverse"])
@@ -2929,6 +2988,12 @@ pub fn big_delete(unit: &str) -> BigDelete {
 
 /// Plain words for a big delete the client stopped for.
 pub fn big_delete_text(b: &BigDelete) -> String {
+    if b.here {
+        return crate::tr!(
+            "{} are gone from the server. Syncing stopped before deleting them on this computer too, in case that was a mistake.\nChoose what to do below.",
+            big_delete_what(b)
+        );
+    }
     crate::tr!(
         "{} were deleted on this computer. Syncing stopped before deleting them online too, in case that was a mistake.\nIf it was a mistake, put them back (for example from the Trash) and press “Sync now”. Otherwise choose what to do below.",
         big_delete_what(b)

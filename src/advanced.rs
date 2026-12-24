@@ -760,8 +760,21 @@ pub const SPECS: &[Spec] = &[
     ),
 ];
 
+/// What our own program for Nextcloud knows. (The rest is about Microsoft's servers, or never needed there.)
+const NEXTCLOUD: [&str; 6] = [
+    "classify_as_big_delete",
+    "sync_root_files",
+    "skip_dir_strict_match",
+    "skip_size",
+    "space_reservation",
+    "threads",
+];
+
 /// Whether the option applies to this kind of account ("personal", "business", "sharepoint").
 pub fn applies(s: &Spec, kind: &str) -> bool {
+    if kind == "nextcloud" {
+        return NEXTCLOUD.contains(&s.key);
+    }
     match s.scope {
         Scope::All => true,
         Scope::Work => kind == "business" || kind == "sharepoint",

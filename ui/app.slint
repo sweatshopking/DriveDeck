@@ -83,6 +83,13 @@ export struct FolderRow {
 // The look, matched to the desktop: light/dark and the accent colour follow the desktop's own
 // settings (Palette picks up the accent by itself), and `glass` makes the window see-through so
 // the desktop can blur what's behind it. ui.rs only turns glass on where the desktop does that.
+// Texts about OneDrive, for an account on Nextcloud: nearly all that's said of one is so for the other
+export global Words {
+    in property <bool> nextcloud;
+    pure callback of(string, bool) -> string;
+    of(text, nextcloud) => { text }
+}
+
 export global Theme {
     in property <bool> dark;
     in property <bool> glass;
@@ -885,6 +892,8 @@ export component AppWindow inherits Window {
     callback sign-out();
     callback remove-account();
     in property <bool> s-big-delete;
+    // it's gone online, not here
+    in property <bool> s-big-delete-here;
     in property <bool> s-allow-resync;
     // where the folder is now, when its drive has a new place
     in property <string> s-drive-moved;
@@ -1425,7 +1434,7 @@ export component AppWindow inherits Window {
                                     y: (parent.height - self.height) / 2;
                                 }
                                 Text {
-                                    text: root.s-status;
+                                    text: Words.of(root.s-status, Words.nextcloud);
                                     font-size: 12px;
                                     font-weight: 600;
                                     vertical-alignment: center;
@@ -1462,7 +1471,7 @@ export component AppWindow inherits Window {
                                             text: @tr("This account isn't signed in");
                                         }
                                         Hint {
-                                            text: @tr("Sign in with your Microsoft account. Your browser will open so you can log in, then you'll come back here automatically.");
+                                            text: Words.nextcloud ? @tr("Sign in on your server's own page. Your browser will open so you can log in, then you'll come back here automatically.") : @tr("Sign in with your Microsoft account. Your browser will open so you can log in, then you'll come back here automatically.");
                                         }
                                         HorizontalLayout {
                                             alignment: start;
@@ -1557,7 +1566,7 @@ export component AppWindow inherits Window {
                                                 width: 0;
                                                 Menu {
                                                     MenuItem {
-                                                        title: @tr("OneDrive website");
+                                                        title: Words.of(@tr("OneDrive website"), Words.nextcloud);
                                                         activated => {
                                                             root.open-online-page(0);
                                                         }
@@ -1569,7 +1578,7 @@ export component AppWindow inherits Window {
                                                         }
                                                     }
                                                     if root.s-personal: MenuItem {
-                                                        title: @tr("Restore your OneDrive");
+                                                        title: Words.of(@tr("Restore your OneDrive"), Words.nextcloud);
                                                         activated => {
                                                             root.open-online-page(2);
                                                         }
@@ -1615,17 +1624,17 @@ export component AppWindow inherits Window {
                                             }
                                         }
                                         if root.s-error != "": Text {
-                                            text: root.s-error;
+                                            text: Words.of(root.s-error, Words.nextcloud);
                                             color: Theme.problem;
                                             wrap: word-wrap;
                                         }
                                         if root.s-folder-notes != "": Text {
-                                            text: root.s-folder-notes;
+                                            text: Words.of(root.s-folder-notes, Words.nextcloud);
                                             color: Theme.warn;
                                             wrap: word-wrap;
                                         }
                                         if root.s-drive-moved != "": Text {
-                                            text: root.s-drive-moved;
+                                            text: Words.of(root.s-drive-moved, Words.nextcloud);
                                             color: Theme.warn;
                                             wrap: word-wrap;
                                         }
@@ -1640,20 +1649,20 @@ export component AppWindow inherits Window {
                                             }
                                         }
                                         if root.s-drive-moved != "": Hint {
-                                            text: @tr("Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do.");
+                                            text: Words.of(@tr("Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."), Words.nextcloud);
                                         }
                                         if root.s-big-delete: HorizontalLayout {
                                             spacing: 8px;
                                             alignment: start;
                                             Button {
-                                                text: @tr("Delete them online too…");
+                                                text: root.s-big-delete-here ? @tr("Delete them here too…") : @tr("Delete them online too…");
                                                 enabled: !root.s-busy;
                                                 clicked => {
                                                     root.big-delete-online();
                                                 }
                                             }
                                             Button {
-                                                text: @tr("Download them again…");
+                                                text: root.s-big-delete-here ? @tr("Put them back online…") : @tr("Download them again…");
                                                 enabled: !root.s-busy && root.s-allow-resync;
                                                 clicked => {
                                                     root.big-delete-restore();
@@ -1661,7 +1670,7 @@ export component AppWindow inherits Window {
                                             }
                                         }
                                         if root.s-big-delete && !root.s-allow-resync: Hint {
-                                            text: @tr("Downloading them again needs a full resync, which is turned off for this account in Options.");
+                                            text: root.s-big-delete-here ? @tr("Putting them back needs a full resync, which is turned off for this account in Options.") : @tr("Downloading them again needs a full resync, which is turned off for this account in Options.");
                                         }
                                     }
                                 }
@@ -1801,7 +1810,7 @@ export component AppWindow inherits Window {
                                                             }
                                                         }
                                                         MenuItem {
-                                                            title: @tr("Keep the OneDrive version");
+                                                            title: Words.of(@tr("Keep the OneDrive version"), Words.nextcloud);
                                                             activated => {
                                                                 root.c-settle(i, 1);
                                                             }
@@ -1827,7 +1836,7 @@ export component AppWindow inherits Window {
                                             text: @tr("Back up this computer's folders");
                                         }
                                         Hint {
-                                            text: @tr("Keep your important folders in OneDrive, so they're backed up and on your other devices. They stay where your apps expect them.");
+                                            text: Words.of(@tr("Keep your important folders in OneDrive, so they're backed up and on your other devices. They stay where your apps expect them."), Words.nextcloud);
                                         }
                                         for b[i] in root.b-rows: Rectangle {
                                             height: 52px;
@@ -1931,7 +1940,7 @@ export component AppWindow inherits Window {
                                     }
                                 }
                                 if root.s-msg != "": Hint {
-                                    text: root.s-msg;
+                                    text: Words.of(root.s-msg, Words.nextcloud);
                                 }
                             }
                         }
@@ -2039,13 +2048,13 @@ export component AppWindow inherits Window {
                                 vertical-stretch: 1;
                             }
                             if root.f-local != "": Text {
-                                text: root.f-local;
+                                text: Words.of(root.f-local, Words.nextcloud);
                                 color: Theme.accent;
                                 wrap: word-wrap;
                                 font-size: 12px;
                             }
                             if root.f-space != "": Text {
-                                text: root.f-space;
+                                text: Words.of(root.f-space, Words.nextcloud);
                                 color: root.f-space-warn ? Theme.warn : Theme.subtle-text;
                                 wrap: word-wrap;
                                 font-size: 12px;
@@ -2058,7 +2067,7 @@ export component AppWindow inherits Window {
                                     height: 22px;
                                 }
                                 Hint {
-                                    text: root.f-msg;
+                                    text: Words.of(root.f-msg, Words.nextcloud);
                                     horizontal-stretch: 1;
                                     vertical-alignment: center;
                                 }
@@ -2094,7 +2103,7 @@ export component AppWindow inherits Window {
                                         Heading {
                                             text: @tr("When to sync");
                                         }
-                                        HorizontalLayout {
+                                        if !Words.nextcloud: HorizontalLayout {
                                             spacing: 8px;
                                             Text {
                                                 text: @tr("Full check every");
@@ -2111,7 +2120,7 @@ export component AppWindow inherits Window {
                                             }
                                         }
                                         Hint {
-                                            text: @tr("Changes on this computer are sent right away, and personal accounts also get online changes instantly. This sets how often a full check runs as well.");
+                                            text: Words.nextcloud ? @tr("Changes on this computer are sent right away, and changes online arrive within a minute.") : @tr("Changes on this computer are sent right away, and personal accounts also get online changes instantly. This sets how often a full check runs as well.");
                                         }
                                         HorizontalLayout {
                                             spacing: 8px;
@@ -2161,13 +2170,13 @@ export component AppWindow inherits Window {
                                             }
                                         }
                                         Hint {
-                                            text: @tr("Applies to each file being transferred.");
+                                            text: Words.nextcloud ? @tr("For all files together.") : @tr("Applies to each file being transferred.");
                                         }
-                                        CheckBox {
+                                        if !Words.nextcloud: CheckBox {
                                             text: @tr("Connect over IPv4 only");
                                             checked <=> root.o-ipv4;
                                         }
-                                        Hint {
+                                        if !Words.nextcloud: Hint {
                                             text: @tr("Can fix syncing that's slow to start or keeps timing out on some networks.");
                                         }
                                     }
@@ -2193,9 +2202,9 @@ export component AppWindow inherits Window {
                                             }
                                         }
                                         Hint {
-                                            text: root.o-direction == 1 ? @tr("Keeps this computer a copy of what's online. Changes you make here aren't sent to OneDrive.") : root.o-direction == 2 ? @tr("Sends what you change here to OneDrive, but doesn't download changes made online. Good for backing up this computer.") : @tr("Changes made here go to OneDrive, and changes made online come here.");
+                                            text: Words.of(root.o-direction == 1 ? @tr("Keeps this computer a copy of what's online. Changes you make here aren't sent to OneDrive.") : root.o-direction == 2 ? @tr("Sends what you change here to OneDrive, but doesn't download changes made online. Good for backing up this computer.") : @tr("Changes made here go to OneDrive, and changes made online come here."), Words.nextcloud);
                                         }
-                                        if root.o-direction == 1: CheckBox {
+                                        if root.o-direction == 1 && !Words.nextcloud: CheckBox {
                                             text: @tr("Also delete files here that aren't online");
                                             checked <=> root.o-cleanup;
                                         }
@@ -2222,11 +2231,14 @@ export component AppWindow inherits Window {
                                         Heading {
                                             text: @tr("Files");
                                         }
-                                        CheckBox {
+                                        if Words.nextcloud: Hint {
+                                            text: @tr("Files deleted online go to this computer's Trash. Symbolic links aren't synced.");
+                                        }
+                                        if !Words.nextcloud: CheckBox {
                                             text: @tr("When a file is deleted online, move it to this computer's Trash instead of deleting it");
                                             checked <=> root.o-recycle;
                                         }
-                                        CheckBox {
+                                        if !Words.nextcloud: CheckBox {
                                             text: @tr("Show desktop notifications for synced files");
                                             checked <=> root.o-notify;
                                         }
@@ -2270,7 +2282,7 @@ export component AppWindow inherits Window {
                                         Hint {
                                             text: @tr("A name skips every folder called that; a path like Projects/Old skips that folder.");
                                         }
-                                        CheckBox {
+                                        if !Words.nextcloud: CheckBox {
                                             text: @tr("Don't sync symbolic links *");
                                             checked <=> root.o-skip-symlinks;
                                         }
@@ -2321,7 +2333,7 @@ export component AppWindow inherits Window {
                                             }
                                         }
                                         Hint {
-                                            text: @tr("Protects against deleting a lot online by accident, for example when a folder is moved out of OneDrive or a drive goes missing. Items inside deleted folders count too. The client's default is 1000.");
+                                            text: Words.of(@tr("Protects against deleting a lot online by accident, for example when a folder is moved out of OneDrive or a drive goes missing. Items inside deleted folders count too. The client's default is 1000."), Words.nextcloud);
                                         }
                                     }
                                 }
@@ -2531,7 +2543,7 @@ export component AppWindow inherits Window {
                                 HorizontalLayout {
                                     spacing: 10px;
                                     Hint {
-                                        text: root.o-msg;
+                                        text: Words.of(root.o-msg, Words.nextcloud);
                                         horizontal-stretch: 1;
                                         vertical-alignment: center;
                                     }
@@ -3487,7 +3499,7 @@ export component AppWindow inherits Window {
                 padding: 20px;
                 spacing: 10px;
                 Heading {
-                    text: root.p-title;
+                    text: Words.of(root.p-title, Words.nextcloud);
                     font-size: 16px;
                 }
                 if root.p-busy: HorizontalLayout {
@@ -3498,18 +3510,18 @@ export component AppWindow inherits Window {
                         height: 22px;
                     }
                     Text {
-                        text: root.p-live;
+                        text: Words.of(root.p-live, Words.nextcloud);
                         overflow: elide;
                         horizontal-stretch: 1;
                         vertical-alignment: center;
                     }
                 }
                 Text {
-                    text: root.p-text;
+                    text: Words.of(root.p-text, Words.nextcloud);
                     wrap: word-wrap;
                 }
                 if root.p-warn != "": Text {
-                    text: root.p-warn;
+                    text: Words.of(root.p-warn, Words.nextcloud);
                     wrap: word-wrap;
                     color: Theme.problem;
                 }
@@ -3584,11 +3596,11 @@ export component AppWindow inherits Window {
                 if root.u-result == "": VerticalLayout {
                     spacing: 10px;
                     Text {
-                        text: @tr("What should happen to your OneDrive setup (sign-ins, chosen folders and options)? Your synced files stay on this computer either way.");
+                        text: Words.of(@tr("What should happen to your OneDrive setup (sign-ins, chosen folders and options)? Your synced files stay on this computer either way."), Words.nextcloud);
                         wrap: word-wrap;
                     }
                     UninstallChoice {
-                        title: @tr("Keep my OneDrive setup");
+                        title: Words.of(@tr("Keep my OneDrive setup"), Words.nextcloud);
                         detail: @tr("Only this app is removed. Your accounts keep syncing in the background with the OneDrive Client for Linux, which you can keep using from the command line.");
                         selected: root.u-keep-setup;
                         enabled: !root.u-busy;
@@ -3669,11 +3681,11 @@ export component AppWindow inherits Window {
                 padding: 20px;
                 spacing: 10px;
                 Heading {
-                    text: @tr("Move your OneDrive folder");
+                    text: Words.of(@tr("Move your OneDrive folder"), Words.nextcloud);
                     font-size: 16px;
                 }
                 Text {
-                    text: @tr("This moves the folder that holds this account's files, now ") + root.mv-from + @tr(", to a new place — for example another hard drive with more space. Your files stay in OneDrive the whole time, and nothing is downloaded again.");
+                    text: Words.of(@tr("This moves the folder that holds this account's files, now ") + root.mv-from + @tr(", to a new place — for example another hard drive with more space. Your files stay in OneDrive the whole time, and nothing is downloaded again."), Words.nextcloud);
                     wrap: word-wrap;
                 }
                 Text {
@@ -3686,12 +3698,12 @@ export component AppWindow inherits Window {
                     wrap: word-wrap;
                 }
                 Text {
-                    text: @tr("Moving to another drive leaves your old folder exactly as it was: nothing is ever deleted for you, so no files can be lost if the copy goes wrong. Once you've checked your files are in the new place, delete the old folder yourself to free up the space. Until then, it isn't synced any more and changes made in it won't reach OneDrive.");
+                    text: Words.of(@tr("Moving to another drive leaves your old folder exactly as it was: nothing is ever deleted for you, so no files can be lost if the copy goes wrong. Once you've checked your files are in the new place, delete the old folder yourself to free up the space. Until then, it isn't synced any more and changes made in it won't reach OneDrive."), Words.nextcloud);
                     wrap: word-wrap;
                     color: Theme.warn;
                 }
                 Hint {
-                    text: @tr("Pick an empty folder to use it as the new OneDrive folder. Pick a folder that already has things in it (like the top of a drive) and a folder named like the current one is made inside it. Make sure the new drive has enough free space and is always connected (mounted automatically).");
+                    text: Words.of(@tr("Pick an empty folder to use it as the new OneDrive folder. Pick a folder that already has things in it (like the top of a drive) and a folder named like the current one is made inside it. Make sure the new drive has enough free space and is always connected (mounted automatically)."), Words.nextcloud);
                 }
                 HorizontalLayout {
                     spacing: 8px;
@@ -3730,15 +3742,15 @@ export component AppWindow inherits Window {
                 padding: 20px;
                 spacing: 10px;
                 Heading {
-                    text: root.bk-title;
+                    text: Words.of(root.bk-title, Words.nextcloud);
                     font-size: 16px;
                 }
                 Text {
-                    text: root.bk-text;
+                    text: Words.of(root.bk-text, Words.nextcloud);
                     wrap: word-wrap;
                 }
                 if root.bk-warn != "": Text {
-                    text: root.bk-warn;
+                    text: Words.of(root.bk-warn, Words.nextcloud);
                     wrap: word-wrap;
                     color: Theme.warn;
                 }
@@ -3758,7 +3770,7 @@ export component AppWindow inherits Window {
                         }
                     }
                     Button {
-                        text: root.bk-action;
+                        text: Words.of(root.bk-action, Words.nextcloud);
                         primary: true;
                         enabled: !root.b-busy;
                         clicked => {
@@ -3838,7 +3850,7 @@ export component AppWindow inherits Window {
                     font-size: 16px;
                 }
                 Text {
-                    text: root.r-text;
+                    text: Words.of(root.r-text, Words.nextcloud);
                     wrap: word-wrap;
                 }
                 CheckBox {
@@ -4014,6 +4026,7 @@ export struct PanelAccount {
     status: string,
     tone: int, // as in AccountRow
     personal: bool, // has "Restore your OneDrive"
+    nextcloud: bool,
 }
 
 export struct PanelFile {
@@ -4705,7 +4718,7 @@ export component PopupPanel inherits Window {
             Menu {
                 // one account: its pages; several: a menu per account
                 if root.accounts.length == 1: MenuItem {
-                    title: @tr("OneDrive website");
+                    title: Words.of(@tr("OneDrive website"), root.accounts[0].nextcloud);
                     activated => {
                         root.view-online(0, 0);
                     }
@@ -4723,7 +4736,7 @@ export component PopupPanel inherits Window {
                     }
                 }
                 if root.accounts.length > 1: Menu {
-                    title: @tr("OneDrive website");
+                    title: @tr("Open the website");
                     for a[i] in root.accounts: MenuItem {
                         title: a.name;
                         activated => {
@@ -4953,18 +4966,18 @@ export component FileWindow inherits Window {
                 padding: 14px;
                 spacing: 10px;
                 Text {
-                    text: @tr("Invite people by email");
+                    text: Words.nextcloud ? @tr("Share with people") : @tr("Invite people by email");
                     font-weight: 600;
                 }
                 LineEdit {
-                    accessible-label: @tr("Email addresses to invite");
+                    accessible-label: Words.nextcloud ? @tr("People to share with") : @tr("Email addresses to invite");
                     text <=> root.emails;
-                    placeholder-text: @tr("name@example.com, another@example.com");
+                    placeholder-text: Words.nextcloud ? @tr("anna, name@example.com") : @tr("name@example.com, another@example.com");
                     input-type: text;
                     enabled: !root.busy;
                 }
                 Hint {
-                    text: root.is-work ? @tr("Separate addresses with commas. Each person gets an email and signs in to open it. People outside your organization can only be added if your IT team allows it.") : @tr("Separate addresses with commas. Each person gets an email and signs in with a Microsoft account to open it.");
+                    text: Words.nextcloud ? @tr("Names or email addresses of people on your server, separated by commas. Anyone else gets an email with a link, if your server sends email.") : root.is-work ? @tr("Separate addresses with commas. Each person gets an email and signs in to open it. People outside your organization can only be added if your IT team allows it.") : @tr("Separate addresses with commas. Each person gets an email and signs in with a Microsoft account to open it.");
                 }
                 HorizontalLayout {
                     spacing: 10px;
@@ -5090,7 +5103,7 @@ export component FileWindow inherits Window {
                 height: 20px;
             }
             Text {
-                text: root.msg;
+                text: Words.of(root.msg, Words.nextcloud);
                 wrap: word-wrap;
                 horizontal-stretch: 1;
                 vertical-alignment: center;

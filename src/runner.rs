@@ -152,13 +152,6 @@ fn decode_id(id: &str) -> (&str, Option<&Path>) {
     }
 }
 
-fn service(info: &AccountInfo) -> &'static str {
-    match info.is_nextcloud() {
-        true => "Nextcloud",
-        false => "OneDrive",
-    }
-}
-
 fn top_of(info: &AccountInfo) -> String {
     match info.is_nextcloud() {
         true => crate::tr!("Top of Nextcloud"),
@@ -178,7 +171,7 @@ fn to_match(info: &AccountInfo, hit: &graph::Hit, rank: usize, query: &str) -> M
     };
     let mut props = HashMap::new();
     props.insert("subtext".to_string(), text_value(subtext));
-    props.insert("category".to_string(), text_value(service(info)));
+    props.insert("category".to_string(), text_value(info.service()));
     (
         encode_id(&hit.web_url, local.as_deref()),
         hit.name.clone(),
@@ -391,7 +384,7 @@ fn local_match(info: &AccountInfo, path: &Path, folder: bool, rank: usize) -> Ma
     };
     let mut props = HashMap::new();
     props.insert("subtext".to_string(), text_value(subtext));
-    props.insert("category".to_string(), text_value(service(info)));
+    props.insert("category".to_string(), text_value(info.service()));
     (
         encode_id("", Some(path)),
         name.clone(),

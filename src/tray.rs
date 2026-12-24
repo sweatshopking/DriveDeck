@@ -334,7 +334,7 @@ impl Tray {
         a.last_error = None;
         thread::spawn(move || {
             if let Err(e) = core::sync_now(&info) {
-                share::notify(&format!("OneDrive: {}", info.name), &e);
+                share::notify(&info.title(), &info.words(e));
             }
         });
     }
@@ -348,7 +348,7 @@ impl Tray {
         a.last_error = None;
         thread::spawn(move || {
             if let Err(e) = core::pause(&info, secs) {
-                share::notify(&format!("OneDrive: {}", info.name), &e);
+                share::notify(&info.title(), &info.words(e));
             }
         });
     }
@@ -1617,12 +1617,12 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
             })
             .collect();
 
-        let looked_moved: Vec<(std::path::PathBuf, String, bool)> = infos
+        let looked_moved: Vec<(std::path::PathBuf, AccountInfo, bool)> = infos
             .iter()
             .zip(&observations)
             .map(|(i, o)| {
                 let moved = !o.2 && core::moved_folder(i).is_some();
-                (i.confdir.clone(), i.name.clone(), moved)
+                (i.confdir.clone(), i.clone(), moved)
             })
             .collect();
 
@@ -1785,14 +1785,14 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
         }
         had_stalls = !stalls.is_empty();
         // tell the user when an account newly needs attention
-        let phases: Vec<(String, String, Phase, Option<String>, bool)> = handle
+        let phases: Vec<(String, AccountInfo, Phase, Option<String>, bool)> = handle
             .update(|t: &mut Tray| {
                 t.accs
                     .iter()
                     .map(|a| {
                         (
                             a.info.key(),
-                            a.info.name.clone(),
+                            a.info.clone(),
                             a.status().phase,
                             a.info.unit.clone(),
                             a.unit.retrying,
@@ -1804,7 +1804,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
         let present_phase_keys = phases.iter().map(|(key, ..)| key.clone()).collect();
         prune_phase_history(&mut last_phase, &present_phase_keys);
         error_watch.forget_except(&present_phase_keys);
-        for (key, name, phase, unit, retrying) in &phases {
+        for (key, info, phase, unit, retrying) in &phases {
             if *phase == Phase::BigDelete
                 && *retrying
                 && let Some(u) = unit
@@ -1833,16 +1833,26 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                 && *phase != Phase::Error
                 && before.is_some_and(|b| bad(*phase) && !bad(b));
             if big_delete_news || newly_bad || error_news {
-                let what = match (phase, unit) {
-                    (Phase::BigDelete, Some(u)) => core::big_delete_what(&core::big_delete(u)),
-                    _ => String::new(),
+                let big = match (phase, unit) {
+                    (Phase::BigDelete, Some(u)) => core::big_delete(u),
+                    _ => Default::default(),
                 };
-                let big_delete_body = crate::tr!(
-                    "{} were deleted on this computer, so syncing stopped before deleting them online. Click the OneDrive icon to choose what to do.",
-                    what
-                );
+                let what = core::big_delete_what(&big);
+                let big_delete_body = match big.here {
+                    false => crate::tr!(
+                        "{} were deleted on this computer, so syncing stopped before deleting them online. Click the OneDrive icon to choose what to do.",
+                        what
+                    ),
+                    true => crate::tr!(
+                        "{} are gone from the server, so syncing stopped before deleting them on this computer. Click the OneDrive icon to choose what to do.",
+                        what
+                    ),
+                };
                 let body = match phase {
                     Phase::BigDelete => big_delete_body,
+                    Phase::SignedOut if info.is_nextcloud() => crate::tr!(
+                        "The Nextcloud server needs you to sign in again. Open the tray menu to fix it."
+                    ),
                     Phase::SignedOut => crate::tr!(
                         "Microsoft needs you to sign in again. Open the tray menu to fix it."
                     ),
@@ -1854,32 +1864,32 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                     ),
                     _ => crate::tr!("Syncing hit an error. Open the tray menu for details."),
                 };
-                share::notify(&format!("OneDrive: {name}"), &body);
+                share::notify(&info.title(), &body);
             }
         }
         // tell the user about each file that newly couldn't sync (not ones from before the tray started)
-        let fresh: Vec<(String, Vec<core::Blocked>)> = handle
+        let fresh: Vec<(AccountInfo, Vec<core::Blocked>)> = handle
             .update(|t: &mut Tray| {
                 t.accs
                     .iter_mut()
                     .filter(|a| !a.fresh_blocked.is_empty())
-                    .map(|a| (a.info.name.clone(), std::mem::take(&mut a.fresh_blocked)))
+                    .map(|a| (a.info.clone(), std::mem::take(&mut a.fresh_blocked)))
                     .collect()
             })
             .unwrap_or_default();
-        for (name, list) in fresh {
-            share::notify(&format!("OneDrive: {name}"), &core::blocked_text(&list));
+        for (info, list) in fresh {
+            share::notify(&info.title(), &info.words(core::blocked_text(&list)));
         }
         // a drive that has a new place (said once, till it's back or put right)
-        for (key, name, there) in &looked_moved {
+        for (key, info, there) in &looked_moved {
             if !*there {
                 told_moved.remove(key);
             } else if told_moved.insert(key.clone()) {
                 share::notify(
-                    &format!("OneDrive: {name}"),
-                    &crate::tr!(
+                    &info.title(),
+                    &info.words(crate::tr!(
                         "The drive with your OneDrive folder has a new location, so syncing is waiting. Open Settings to carry on there."
-                    ),
+                    )),
                 );
             }
         }
@@ -1888,14 +1898,14 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                 t.accs
                     .iter_mut()
                     .filter_map(|a| {
-                        std::mem::take(&mut a.fresh_watch_limit).then(|| a.info.name.clone())
+                        std::mem::take(&mut a.fresh_watch_limit).then(|| a.info.title())
                     })
                     .collect()
             })
             .unwrap_or_default();
-        for name in out_of_watches {
+        for title in out_of_watches {
             share::notify(
-                &format!("OneDrive: {name}"),
+                &title,
                 &crate::tr!(
                     "Linux's limit on folders watched for changes ran out, so some changes on this computer won't sync right away. Open Settings to raise it."
                 ),
@@ -1984,7 +1994,7 @@ fn check_storage() {
             ),
             _ => continue,
         };
-        share::notify(&format!("OneDrive: {}", info.name), &body);
+        share::notify(&info.title(), &body);
     }
 }
 

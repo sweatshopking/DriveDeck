@@ -10,7 +10,7 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use crate::core::{self, AccountInfo};
 use crate::graph::{self, Version};
 use crate::service::Online;
-use crate::ui::{AccessRow, FileWindow, Theme, VersionRow};
+use crate::ui::{AccessRow, FileWindow, Theme, VersionRow, Words};
 
 const VERSION_CACHE_FILES: usize = 50;
 const VERSION_CACHE_BYTES: u64 = 512 * 1024 * 1024;
@@ -84,6 +84,20 @@ fn parse_emails(text: &str) -> Result<Vec<String>, String> {
         return Err(crate::tr!("Type at least one email address."));
     }
     Ok(out)
+}
+
+/// Names or addresses, separated by commas. (A name may have a space in it.)
+fn parse_people(text: &str) -> Result<Vec<String>, String> {
+    let mut out: Vec<String> = Vec::new();
+    for part in text.split([',', ';', '\n']).map(str::trim) {
+        if !part.is_empty() && !out.iter().any(|p| p.eq_ignore_ascii_case(part)) {
+            out.push(part.to_string());
+        }
+    }
+    match out.is_empty() {
+        true => Err(crate::tr!("Type at least one name or email address.")),
+        false => Ok(out),
+    }
 }
 
 /// Where an opened old version is saved: "Report (23 Oct 2026 1405, 3f2a9c01).docx" in the app's cache.
@@ -221,6 +235,8 @@ pub fn run(mode: Mode, path: &Path) {
             return;
         }
     };
+    ui.global::<Words>().on_of(crate::ui::words_of);
+    ui.global::<Words>().set_nextcloud(acc.is_nextcloud());
     crate::i18n::select_bundled();
     let _ = slint::set_xdg_app_id(core::APP_ID);
     {
@@ -504,7 +520,12 @@ fn share(ui: &FileWindow, weak: &slint::Weak<FileWindow>, acc: AccountInfo, rel:
     let weak2 = weak.clone();
     ui.on_send(move || {
         let Some(ui) = weak2.upgrade() else { return };
-        let emails = match parse_emails(&ui.get_emails()) {
+        let (typed, nextcloud) = (ui.get_emails(), acc.is_nextcloud());
+        let emails = match nextcloud {
+            true => parse_people(&typed),
+            false => parse_emails(&typed),
+        };
+        let emails = match emails {
             Ok(e) => e,
             Err(e) => return say(&ui, 2, e),
         };
@@ -525,7 +546,9 @@ fn share(ui: &FileWindow, weak: &slint::Weak<FileWindow>, acc: AccountInfo, rel:
                         say(
                             ui,
                             0,
-                            if count == 1 {
+                            if nextcloud {
+                                crate::tr!("Shared.")
+                            } else if count == 1 {
                                 crate::tr!("Invitation sent.")
                             } else {
                                 crate::tr!("{} invitations sent.", count)

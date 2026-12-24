@@ -870,6 +870,14 @@ fn apply_snapshot(ctx: &Shared, snap: Snapshot) {
     }
 }
 
+/// For the windows' own texts.
+pub fn words_of(text: SharedString, nextcloud: bool) -> SharedString {
+    match nextcloud {
+        true => core::about_nextcloud(&text).into(),
+        false => text,
+    }
+}
+
 fn show_status(c: &Ctx, i: usize) {
     let (a, s) = (&c.accounts[i], &c.statuses[i]);
     let prefs = c.settings.prefs(&a.confdir);
@@ -878,6 +886,7 @@ fn show_status(c: &Ctx, i: usize) {
     ui.set_s_folder(ss(a.sync_dir.to_string_lossy()));
     ui.set_mv_from(ss(a.sync_dir.to_string_lossy()));
     ui.set_s_personal(a.kind == "personal");
+    ui.global::<Words>().set_nextcloud(a.is_nextcloud());
     ui.set_s_status(ss(s.text(&prefs)));
     ui.set_f_resync_needed(needs_resync(c));
     ui.set_s_tone(tone(s));
@@ -891,6 +900,9 @@ fn show_status(c: &Ctx, i: usize) {
         }),
         Phase::NeedsResync => crate::tr!(
             "The sync engine needs a full resync before it can continue. Open the Folders tab and press \"Apply changes…\", or turn on \"Allow full resyncs\" in Options and save."
+        ),
+        Phase::SignedOut if a.signed_in && a.is_nextcloud() => crate::tr!(
+            "The server no longer accepts the saved sign-in (this happens after a password change, or when it's taken off the server's list of devices). Sign in again to continue."
         ),
         Phase::SignedOut if a.signed_in => crate::tr!(
             "Microsoft no longer accepts the saved sign-in (this happens after a password change, or when access is revoked). Sign in again to continue."
@@ -911,6 +923,7 @@ fn show_status(c: &Ctx, i: usize) {
     ui.set_s_signed_in(a.signed_in && s.phase != Phase::SignedOut);
     ui.set_s_bg_enabled(s.unit.enabled);
     ui.set_s_big_delete(s.phase == Phase::BigDelete);
+    ui.set_s_big_delete_here(s.big_delete.as_ref().is_some_and(|b| b.here));
     ui.set_s_drive_moved(ss(match c.moved.get(i) {
         Some(Some(p)) => crate::tr!(
             "The drive with your OneDrive folder has a new location, so syncing is waiting. Your folder is here now: {}",
@@ -1219,7 +1232,10 @@ fn adv_specs_fresh(acc: &AccountInfo) -> Vec<&'static advanced::Spec> {
     let client = core::client_numbers_cached();
     let specs: Vec<&'static advanced::Spec> = advanced::SPECS
         .iter()
-        .filter(|s| advanced::applies(s, &acc.kind) && core::client_knows(s.key, client))
+        .filter(|s| {
+            advanced::applies(s, &acc.kind)
+                && (acc.is_nextcloud() || core::client_knows(s.key, client))
+        })
         .collect();
     ADV_SHOWN.with(|a| *a.borrow_mut() = (acc.key(), specs.clone()));
     specs
@@ -2357,14 +2373,20 @@ fn big_delete_choose(ctx: &Shared, delete_online: bool) {
         };
         if !ClientConfig::load(&acc.confdir).get_bool("permanent_delete") {
             note.push(' ');
-            note.push_str(&crate::tr!(
-                "Items deleted online go to the OneDrive recycle bin, where they can be restored for a while."
-            ));
+            note.push_str(&match big.here {
+                false => crate::tr!(
+                    "Items deleted online go to the OneDrive recycle bin, where they can be restored for a while."
+                ),
+                true => crate::tr!("Items deleted here go to this computer's Trash."),
+            });
         }
         start_preview(
             ctx,
             &acc,
-            &crate::tr!("Delete them online too"),
+            &match big.here {
+                false => crate::tr!("Delete them online too"),
+                true => crate::tr!("Delete them here too"),
+            },
             PreviewChange {
                 busy: None,
                 sync_list: None,
@@ -2379,7 +2401,10 @@ fn big_delete_choose(ctx: &Shared, delete_online: bool) {
         start_preview(
             ctx,
             &acc,
-            &crate::tr!("Download them again"),
+            &match big.here {
+                false => crate::tr!("Download them again"),
+                true => crate::tr!("Put them back online"),
+            },
             PreviewChange {
                 busy: None,
                 sync_list: None,
@@ -2387,7 +2412,10 @@ fn big_delete_choose(ctx: &Shared, delete_online: bool) {
                 mode: PreviewMode::Resync,
                 dry_run: true,
                 checks: None,
-                note: crate::tr!("The deleted items are downloaded again from OneDrive."),
+                note: match big.here {
+                    false => crate::tr!("The deleted items are downloaded again from OneDrive."),
+                    true => crate::tr!("What's on this computer is uploaded again."),
+                },
             },
         );
     }
@@ -7872,6 +7900,7 @@ pub fn run(account: Option<String>) {
             std::process::exit(1);
         }
     };
+    ui.global::<Words>().on_of(words_of);
     crate::i18n::select_bundled();
     // Matches the .desktop file name, so desktops show our icon and group the window correctly.
     // Slint only accepts this once its backend exists (after AppWindow::new) and before the

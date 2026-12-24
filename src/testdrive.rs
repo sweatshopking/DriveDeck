@@ -217,6 +217,7 @@ impl Driven for PopupPanel {
             status: status.into(),
             tone,
             personal: name == "Personal",
+            nextcloud: false,
         };
         self.set_accounts(ModelRc::new(VecModel::from(vec![
             acc("Personal", "Up to date (09:41)", 0),
@@ -509,6 +510,8 @@ fn set(ui: &AppWindow, k: &str, v: &str) -> bool {
         "photos_offer" => ui.set_photos_offer(b),
         "add_folder" => ui.set_add_folder(s),
         "add_query" => ui.set_add_query(s),
+        "add_server" => ui.set_add_server(s),
+        "add_known_index" => ui.set_add_known_index(i),
         "add_from_index" => ui.set_add_from_index(i),
         "s_name" => ui.set_s_name(s),
         "s_status" => ui.set_s_status(s),
@@ -596,6 +599,7 @@ fn call(ui: &AppWindow, name: &str, n: Option<i32>) -> bool {
         "si_submit" => ui.invoke_si_submit(),
         "si_copy_url" => ui.invoke_si_copy_url(),
         "si_close" => ui.invoke_si_close(),
+        "si_go_on" => ui.invoke_si_go_on(),
         "f_sync_all_toggled" => ui.invoke_f_sync_all_toggled(),
         "f_root_toggled" => ui.invoke_f_root_toggled(),
         "f_expand" => ui.invoke_f_expand(n),

@@ -18,6 +18,7 @@ pub const BIG_DELETE_HERE: &str =
 pub const COUNT: &str = "ERROR: The total number of items being deleted is: ";
 const DELETING: &str = "Deleting item from Nextcloud: ";
 const DELETED: &str = "Successfully deleted item from Nextcloud: ";
+pub const WOULD_DELETE_HERE: &str = "Would delete here: ";
 /// One thing that doesn't sync: "Left alone (why): path"
 pub const LEFT: &str = "Left alone (";
 
@@ -154,7 +155,7 @@ pub fn too_many(there: bool, path: &str, count: usize) -> Vec<String> {
             format!("{BIG_DELETE}: nothing was deleted. To let it go ahead use --force"),
         ],
         false => vec![
-            format!("Would delete here: {path}"),
+            format!("{WOULD_DELETE_HERE}{path}"),
             format!("{COUNT}{count}"),
             format!("{BIG_DELETE_HERE}: nothing was deleted. To let it go ahead use --force"),
         ],

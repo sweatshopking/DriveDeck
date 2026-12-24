@@ -12,7 +12,7 @@ use std::time::Duration;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::core::{self, AccountInfo, AppSettings, FileActivity, Phase, Status, Transfer};
-use crate::ui::{PanelAccount, PanelFile, PopupPanel, Theme};
+use crate::ui::{PanelAccount, PanelFile, PopupPanel, Theme, Words};
 
 /// Recent files kept per account, and in the list
 const RECENT_MAX: usize = 200;
@@ -188,6 +188,7 @@ fn apply(ui: &PopupPanel, data: Data) {
                 status: ss(s.text(&data.settings.prefs(&i.confdir))),
                 tone: crate::ui::tone(s),
                 personal: i.kind == "personal",
+                nextcloud: i.is_nextcloud(),
             })
             .collect();
         update_model(&st.account_model, accounts);
@@ -794,7 +795,9 @@ fn view_online(info: AccountInfo, page: crate::graph::WebPage) {
         let url = crate::service::Online::of(&info).and_then(|o| o.page(page));
         match url {
             Ok(u) => core::run_detached("xdg-open", &[&u]),
-            Err(e) => crate::share::notify(&crate::tr!("Couldn't open OneDrive online"), &e),
+            Err(e) => {
+                crate::share::notify(&info.words(crate::tr!("Couldn't open OneDrive online")), &e)
+            }
         }
     }));
 }
@@ -1086,6 +1089,7 @@ pub fn run(at: Option<(i32, i32)>) {
             std::process::exit(1);
         }
     };
+    ui.global::<Words>().on_of(crate::ui::words_of);
     crate::i18n::select_bundled();
     if let Err(e) = slint::set_xdg_app_id(core::APP_ID) {
         eprintln!("couldn't set the application id: {e}");
