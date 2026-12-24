@@ -5,8 +5,9 @@ use crate::local::Hash;
 use crate::plan::Can;
 use crate::server::*;
 use sha1::{Digest, Sha1};
-use std::io::{Read, Seek, SeekFrom, Write};
+use std::io::{ErrorKind, Read, Seek, SeekFrom, Write};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 use ureq::http::{Response, StatusCode};
 use ureq::{Agent, Body, SendBody};
@@ -56,6 +57,8 @@ pub struct Dav {
     pub user: String,
     pub speed: Speed,
     pub piece: u64,
+    /// Whether something in front of the server only lets small pieces through
+    small: AtomicBool,
 }
 
 /// A name as part of an address.
@@ -81,10 +84,16 @@ fn unhex(s: &str) -> Option<Hash> {
     b?.try_into().ok()
 }
 
+/// How the words start when the other end hung up in the middle.
+const CUT: &str = "it was cut off: ";
+
 fn offline(e: ureq::Error) -> No {
     match e {
         ureq::Error::Io(e) => match e.get_ref().and_then(|e| e.downcast_ref::<Ours>()) {
             Some(Ours(no)) => no.clone(),
+            None if matches!(e.kind(), ErrorKind::BrokenPipe | ErrorKind::ConnectionReset) => {
+                No::Offline(format!("{CUT}{e}"))
+            }
             None => No::Offline(e.to_string()),
         },
         e => No::Offline(e.to_string()),
@@ -351,7 +360,12 @@ impl Dav {
         let mut r = self.send(
             "PROPFIND",
             url,
-            &[("Depth", depth), ("Content-Type", "application/xml")],
+            &[
+                ("Depth", depth),
+                // (not every proxy passes on what comes without its length)
+                ("Content-Length", &ASK.len().to_string()),
+                ("Content-Type", "application/xml"),
+            ],
             SendBody::from_reader(&mut ASK.as_bytes()),
         )?;
         let odd = || No::Offline("the answer isn't from a Nextcloud server".into());
@@ -648,17 +662,25 @@ impl Server for Dav {
             .piece
             .max(PIECE.min(self.piece))
             .max(up.size.div_ceil(9_000));
+        let less = up.size > LEAST && up.size / LEAST < 9_000;
+        if less && self.small.load(Ordering::Relaxed) {
+            piece = LEAST;
+        }
         loop {
             let r = match up.size <= piece {
                 true => self.one_piece(&mut up),
                 false => self.pieces(&mut up, piece),
             };
-            // (something in front of the server takes less at once)
             match r {
-                Err(No::TooBig) if piece > LEAST && up.size > LEAST && up.size / LEAST < 9_000 => {
-                    piece = LEAST
+                // (something in front of the server takes less at once. Some say so, and some just hang up)
+                Err(No::TooBig) if piece > LEAST && less => piece = LEAST,
+                Err(No::Offline(w)) if w.starts_with(CUT) && piece > LEAST && less => piece = LEAST,
+                r => {
+                    if r.is_ok() && piece == LEAST {
+                        self.small.store(true, Ordering::Relaxed);
+                    }
+                    return r;
                 }
-                r => return r,
             }
         }
     }
@@ -698,6 +720,7 @@ impl Dav {
             user: user.into(),
             speed: Speed::default(),
             piece: PIECE,
+            small: AtomicBool::new(false),
         }
     }
 
@@ -710,6 +733,7 @@ impl Dav {
             user: a.user.clone(),
             speed: Speed::default(),
             piece: PIECE,
+            small: AtomicBool::new(false),
         }
     }
 }

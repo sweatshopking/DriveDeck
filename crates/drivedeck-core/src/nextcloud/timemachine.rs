@@ -61,6 +61,8 @@ pub enum Do {
     Clear,
     /// It was in the recycle bin then, with all that's in it.
     BinAgain,
+    /// The same, but something in it wasn't: it gets another name till that's out of it.
+    LetGo,
     /// It isn't in the recycle bin any more.
     Gone,
     /// The server didn't keep a version from before then.
@@ -81,17 +83,23 @@ impl Step {
         !matches!(self.what, Do::Gone | Do::NoVersion)
     }
 
+    /// Whether it's worth showing.
+    pub fn told(&self) -> bool {
+        self.what != Do::LetGo
+    }
+
     /// First what's in the way, then what comes back, folders before what's in them.
     fn order(&self) -> (u8, isize) {
         let deep = self.path.matches('/').count() as isize;
         match self.what {
             Do::SetAside(_) => (0, deep),
-            Do::BringBack => (1, deep),
-            Do::MoveBack(_) => (2, deep),
-            Do::Older(_) => (3, deep),
-            Do::Clear => (4, -deep),
-            Do::BinAgain => (5, -deep),
-            Do::Gone | Do::NoVersion => (6, deep),
+            Do::LetGo => (1, -deep),
+            Do::BinAgain => (2, -deep),
+            Do::BringBack => (3, deep),
+            Do::MoveBack(_) => (4, deep),
+            Do::Older(_) => (5, deep),
+            Do::Clear => (6, -deep),
+            Do::Gone | Do::NoVersion => (7, deep),
         }
     }
 }
@@ -354,7 +362,13 @@ impl Account {
             false => Vec::new(),
         };
         let (mut out, mut back): (Vec<Step>, Vec<Step>) = Default::default();
-        for w in was {
+        // (where those are now that were somewhere then)
+        let old: Vec<&String> = was
+            .iter()
+            .filter(|w| w.path.is_some())
+            .filter_map(|w| now.get(&w.id))
+            .collect();
+        for w in &was {
             if !(b.go)() {
                 break;
             }
@@ -369,7 +383,10 @@ impl Account {
             let Some(then) = &w.path else {
                 if let Some(is) = is.filter(|p| ours(p)) {
                     match self.one(is) {
-                        Ok(_) if w.binned => add(is, Do::BinAgain),
+                        Ok(_) if w.binned => match old.iter().any(|p| *p != is && within(p, is)) {
+                            true => add(is, Do::LetGo),
+                            false => add(is, Do::BinAgain),
+                        },
                         Ok(e) if e.folder => add(is, Do::Clear),
                         Ok(_) => add(&format!("{}/{is}", b.aside), Do::SetAside(is.clone())),
                         Err(e) if e.status == 404 => {}
@@ -448,7 +465,8 @@ impl Account {
             // (nothing more comes of it: now it's told what didn't work)
             let more = round < 7 && (round < 2 || did_some);
             did_some = false;
-            let (mut left, mut waits): (usize, Vec<String>) = Default::default();
+            let (mut left, mut waits, mut stays): (usize, Vec<String>, Vec<String>) =
+                Default::default();
             for s in patient(b.go, || self.way_back(events, b))? {
                 if !(b.go)() {
                     return Ok(());
@@ -460,12 +478,19 @@ impl Account {
                 // (the folder it belongs in has yet to come back itself)
                 let up = s.path.rsplit_once('/').map_or("", |x| x.0);
                 let back = matches!(s.what, Do::MoveBack(_));
-                let did = match back && more && waits.iter().any(|w| within(up, w)) {
+                // (or something in it has yet to get out)
+                let wait = back && waits.iter().any(|w| within(up, w))
+                    || s.what == Do::BinAgain && stays.iter().any(|w| within(w, &s.path));
+                let did = match more && wait {
                     true => Ok(false),
                     false => patient(b.go, || self.step(&s, round)),
                 };
-                if back && !matches!(did, Ok(true)) {
-                    waits.push(s.path.clone());
+                if !matches!(did, Ok(true)) {
+                    match &s.what {
+                        Do::MoveBack(_) => waits.push(s.path.clone()),
+                        Do::SetAside(from) => stays.push(from.clone()),
+                        _ => {}
+                    }
                 }
                 match did {
                     // (in the way of each other, or changed meanwhile: once more)
@@ -478,7 +503,7 @@ impl Account {
                         left += usize::from(s.works());
                         did_some |= r == Ok(true);
                         // (a folder that's still in use isn't worth a word)
-                        if (&s.what, &r) != (&Do::Clear, &Ok(false)) {
+                        if s.told() && (&s.what, &r) != (&Do::Clear, &Ok(false)) {
                             say(&s, r.map(|_| ()));
                         }
                         told.insert(s);
@@ -528,6 +553,8 @@ impl Account {
                 }
             }
             Do::BinAgain => self.delete(&s.path, "").map(|_| true),
+            Do::LetGo if s.path.ends_with(LET_GO) => Ok(true),
+            Do::LetGo => self.put_at(&s.path, &format!("{}{LET_GO}", s.path), true),
             Do::Gone | Do::NoVersion => Ok(true),
         }
     }

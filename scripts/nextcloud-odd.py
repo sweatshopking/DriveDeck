@@ -35,8 +35,10 @@ class Proxy(http.server.BaseHTTPRequestHandler):
 
     def pass_on(self):
         size = int(self.headers.get("Content-Length") or 0)
-        if size > MOST:
-            self.send_response(413)
+        # (some want to know how much comes)
+        blind = self.headers.get("Transfer-Encoding")
+        if size > MOST or blind:
+            self.send_response(411 if blind else 413)
             self.send_header("Content-Length", "0")
             self.send_header("Connection", "close")
             self.end_headers()
@@ -48,6 +50,8 @@ class Proxy(http.server.BaseHTTPRequestHandler):
         c.request(self.command, self.path.removeprefix("/cloud"), body, head)
         r = c.getresponse()
         data = r.read()
+        if os.environ.get("SHOW"):
+            print("       ", self.command, self.path[:150], size, r.status, len(data), flush=True)
         self.send_response(r.status)
         for k, v in r.getheaders():
             if k.lower() not in ("transfer-encoding", "content-length", "connection"):
@@ -69,7 +73,7 @@ def computer(name, server, *top, **config):
 
 ANNA, BEN = (Server(f"http://127.0.0.1:{PORT}", who) for who in ("anna", "ben"))
 try:
-    step("in a folder of its host, behind a proxy that takes 6 MB at most")
+    step("in a folder of its host, behind a proxy that takes 6 MB at most, and nothing without its length")
     proxy = http.server.ThreadingHTTPServer(("127.0.0.1", 18080), Proxy)
     threading.Thread(target=proxy.serve_forever, daemon=True).start()
     occ("config:system:set", "overwritewebroot", "--value=/cloud")

@@ -51,7 +51,7 @@ fn row(s: &Step) -> BackRow {
         Do::Older(_) => crate::tr!("Older version"),
         Do::SetAside(_) => crate::tr!("Newer, set aside"),
         Do::Clear => crate::tr!("Newer folder"),
-        Do::BinAgain => crate::tr!("Back to the recycle bin"),
+        Do::BinAgain | Do::LetGo => crate::tr!("Back to the recycle bin"),
         Do::Gone => crate::tr!("Gone for good"),
         Do::NoVersion => crate::tr!("No version from then"),
     };
@@ -198,6 +198,7 @@ fn search(
                 }
                 Ok(Some(x)) => x,
             };
+            let steps: Vec<Step> = steps.into_iter().filter(Step::told).collect();
             let works = steps.iter().filter(|s| s.works()).count();
             let lost = steps.len() - works;
             ui.set_works(works as i32);
