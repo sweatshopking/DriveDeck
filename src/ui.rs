@@ -3715,7 +3715,7 @@ fn start_preview_ready(
                     })
                 });
             }
-            let mut cmd = core::client_command();
+            let mut cmd = core::sync_command(&confdir);
             cmd.arg("--confdir")
                 .arg(&confdir)
                 .args(change.mode.client_args())
@@ -5094,7 +5094,7 @@ fn sign_out(ctx: &Shared) {
             }
             // people often sign out because the sign-in is broken, so a client that can't
             // log out cleanly doesn't stop the saved sign-in from being removed
-            let logout = core::client_command()
+            let logout = core::sync_command(&acc.confdir)
                 .arg("--confdir")
                 .arg(&acc.confdir)
                 .arg("--logout")

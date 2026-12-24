@@ -57,7 +57,7 @@ pub fn is_id(id: &str) -> bool {
 }
 
 /// Where the accounts are kept, for both apps.
-fn dir() -> PathBuf {
+pub fn dir() -> PathBuf {
     crate::core::app_dir().join("nextcloud")
 }
 

@@ -1300,7 +1300,7 @@ pub fn systemd_quote(s: &str) -> String {
 
 /// Writes (or rewrites) the user unit we manage for an account.
 pub fn write_managed_unit(unit: &str, name: &str, confdir: &Path) -> std::io::Result<()> {
-    let client = client_binary().ok_or_else(|| {
+    let (client, first) = sync_program(confdir).ok_or_else(|| {
         std::io::Error::new(
             std::io::ErrorKind::NotFound,
             crate::tr!("the OneDrive Client for Linux isn't installed"),
@@ -1334,7 +1334,7 @@ pub fn write_managed_unit(unit: &str, name: &str, confdir: &Path) -> std::io::Re
     }
     let body = format!(
         "[Unit]\n\
-         Description=OneDrive sync ({})\n\
+         Description={} sync ({})\n\
          Documentation=https://github.com/sweatshopking/DriveDeck\n\
          After=network-online.target\n\
          Wants=network-online.target\n\
@@ -1342,19 +1342,21 @@ pub fn write_managed_unit(unit: &str, name: &str, confdir: &Path) -> std::io::Re
          {}{MANAGED_MARK}\n\
          \n\
          [Service]\n\
-         ExecStart={} --monitor --confdir {}\n\
+         {}\n\
          Restart=on-failure\n\
          RestartSec=10\n\
-         RestartPreventExitStatus=126 78\n\
+         RestartPreventExitStatus=126 78{}\n\
          TimeoutStopSec=90\n\
          \n\
          [Install]\n\
          WantedBy=default.target\n",
+        if first.is_empty() { "OneDrive" } else { "Nextcloud" },
         unit_text(name),
         condition_line(&client),
         drive_guard_lines(confdir, previous_guard.as_deref()),
-        systemd_quote(&client.to_string_lossy()),
-        systemd_quote(&confdir.to_string_lossy()),
+        exec_line(&client, first, confdir),
+        // (it waits for the person then: `drivedeck_sync::run::WAITS`)
+        if first.is_empty() { "" } else { " 77" },
     );
     atomic_write(&path, body.as_bytes())?;
     let (ok, err) = systemctl(&["daemon-reload"]);
@@ -1742,9 +1744,6 @@ fn condition_line(program: &Path) -> String {
 /// /usr/local/bin to /usr/bin), and converts units from versions that ran it through this app.
 /// Returns the units it restarted.
 pub fn repair_managed_units() -> Vec<String> {
-    let Some(client) = client_binary() else {
-        return Vec::new(); // nothing to point them at; they skip quietly until the client is installed
-    };
     let Ok(rd) = fs::read_dir(user_unit_dir()) else {
         return Vec::new();
     };
@@ -1760,11 +1759,10 @@ pub fn repair_managed_units() -> Vec<String> {
         let Some(confdir) = confdir_from_exec(&text) else {
             continue;
         };
-        let exec = format!(
-            "ExecStart={} --monitor --confdir {}",
-            systemd_quote(&client.to_string_lossy()),
-            systemd_quote(&confdir.to_string_lossy())
-        );
+        let Some((client, first)) = sync_program(&confdir) else {
+            continue; // nothing to point it at; it skips quietly until the client is installed
+        };
+        let exec = exec_line(&client, first, &confdir);
         let previous = crate::driveguard::from_unit(&text);
         let guard = drive_guard_lines(&confdir, previous.as_deref());
         let mut new = Vec::new();
@@ -1837,15 +1835,82 @@ impl AccountInfo {
     pub fn key(&self) -> String {
         self.confdir.to_string_lossy().to_string()
     }
+    pub fn is_nextcloud(&self) -> bool {
+        is_nextcloud(&self.confdir)
+    }
+    /// How its server is asked. (Read each time: DriveDeck Photos may have signed it in again.)
+    pub fn nextcloud(&self) -> Result<Nextcloud, String> {
+        nextcloud_account(&self.confdir)
+            .ok_or_else(|| drivedeck_core::nextcloud::words(401))
+    }
     pub fn kind_label(&self) -> &'static str {
         match self.kind.as_str() {
             "sharepoint" => "SharePoint library",
             "business" => "Work or school",
             "personal" => "Personal",
+            "nextcloud" => "Nextcloud",
             _ => "OneDrive",
         }
     }
 }
+
+pub use drivedeck_core::nextcloud::Account as Nextcloud;
+
+/// Is that the settings folder of a Nextcloud account? Those are all in one place, which DriveDeck Photos knows, too.
+pub fn is_nextcloud(confdir: &Path) -> bool {
+    confdir.parent() == Some(&drivedeck_core::nextcloud::dir())
+}
+
+pub fn nextcloud_account(confdir: &Path) -> Option<Nextcloud> {
+    drivedeck_core::nextcloud::accounts()
+        .into_iter()
+        .find(|a| a.folder() == confdir)
+}
+
+/// The settings folders of the Nextcloud accounts that sync. (One that only DriveDeck Photos uses has no `config`.)
+fn nextcloud_confdirs() -> Vec<PathBuf> {
+    fs::read_dir(drivedeck_core::nextcloud::dir())
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.join("config").exists())
+        .collect()
+}
+
+/// The program that syncs an account, with what comes before its options: the OneDrive client, or for a Nextcloud
+/// account this app itself. None: the client isn't installed.
+pub fn sync_program(confdir: &Path) -> Option<(PathBuf, &'static [&'static str])> {
+    match is_nextcloud(confdir) {
+        true => Some((self_command(), &["--nextcloud-engine"])),
+        false => client_binary().map(|c| (c, &[][..])),
+    }
+}
+
+/// `sync_program`, ready for more options. Both take the same ones.
+pub fn sync_command(confdir: &Path) -> Command {
+    if !is_nextcloud(confdir) {
+        return client_command();
+    }
+    let mut c = Command::new(self_command());
+    c.arg("--nextcloud-engine");
+    c
+}
+
+fn exec_line(program: &Path, first: &[&str], confdir: &Path) -> String {
+    let first: String = first.iter().map(|f| format!(" {f}")).collect();
+    format!(
+        "ExecStart={}{first} --monitor --confdir {}",
+        systemd_quote(&program.to_string_lossy()),
+        systemd_quote(&confdir.to_string_lossy())
+    )
+}
+
+/// The names of the services that sync accounts.
+fn is_sync_unit(name: &str) -> bool {
+    (name.starts_with("onedrive") || name.starts_with(NEXTCLOUD_UNIT)) && name.ends_with(".service")
+}
+const NEXTCLOUD_UNIT: &str = "drivedeck-nextcloud";
 
 fn units_in(dir: &Path) -> Vec<(String, String)> {
     let Ok(rd) = fs::read_dir(dir) else {
@@ -1854,7 +1919,7 @@ fn units_in(dir: &Path) -> Vec<(String, String)> {
     rd.flatten()
         .filter_map(|e| {
             let n = e.file_name().to_string_lossy().to_string();
-            (n.starts_with("onedrive") && n.ends_with(".service") && !n.contains('@'))
+            (is_sync_unit(&n) && !n.contains('@'))
                 .then(|| (n, fs::read_to_string(e.path()).unwrap_or_default()))
         })
         .collect()
@@ -2132,6 +2197,7 @@ pub(crate) fn discover_with_states_and_units(
             }
         }
     }
+    confdirs.extend(nextcloud_confdirs());
     for dir in confdirs {
         query_units.insert(resync_unit(&dir));
         query_units.insert(legacy_resync_unit(&dir));
@@ -2174,6 +2240,11 @@ pub(crate) fn discover_with_states_and_units(
             }
         }
     }
+    for p in nextcloud_confdirs() {
+        by_dir.entry(p).or_insert((None, false, None));
+    }
+    // (its folder was removed, and only the service of it is left)
+    by_dir.retain(|p, _| !is_nextcloud(p) || p.join("config").exists());
 
     let mut out: Vec<AccountInfo> = by_dir
         .into_iter()
@@ -2182,8 +2253,11 @@ pub(crate) fn discover_with_states_and_units(
             let cfg = ClientConfig::load(&confdir);
             let prefs = settings.prefs(&confdir);
             let drive_id = cfg.get("drive_id").filter(|s| !s.is_empty());
+            let cloud = is_nextcloud(&confdir);
             let kind = prefs.kind.clone().unwrap_or_else(|| {
-                if drive_id.is_some() {
+                if cloud {
+                    "nextcloud".into()
+                } else if drive_id.is_some() {
                     "sharepoint".into()
                 } else {
                     String::new()
@@ -2195,7 +2269,9 @@ pub(crate) fn discover_with_states_and_units(
                 .to_string_lossy()
                 .to_string();
             let name = prefs.name.clone().or(desc).unwrap_or_else(|| {
-                if base == "onedrive" {
+                if cloud {
+                    "Nextcloud".into()
+                } else if base == "onedrive" {
                     match kind.as_str() {
                         "personal" => "Personal".into(),
                         "business" => "Work or school".into(),
@@ -2211,7 +2287,9 @@ pub(crate) fn discover_with_states_and_units(
             AccountInfo {
                 name,
                 sync_dir: cfg.sync_dir(),
-                signed_in: confdir.join("refresh_token").exists(),
+                signed_in: confdir
+                    .join(if cloud { "account.json" } else { "refresh_token" })
+                    .exists(),
                 confdir,
                 unit,
                 managed,
@@ -2244,6 +2322,11 @@ const CLIENT_FILES: &[&str] = &[
     ".sync_list.hash",
     "business_shared_items",
     ".business_shared_items.hash",
+    // our own program's, for Nextcloud (the sign-in belongs to `Nextcloud::sign_out`)
+    "sync.sqlite3",
+    "sync.sqlite3.damaged",
+    "history.sqlite3",
+    "sync.lock",
 ];
 
 fn is_client_file(name: &str) -> bool {
@@ -2314,7 +2397,9 @@ pub fn ensure_unit(acc: &AccountInfo) -> std::io::Result<String> {
         .unwrap_or_default()
         .to_string_lossy()
         .to_string();
-    let stem = if base == "onedrive" {
+    let stem = if acc.is_nextcloud() {
+        format!("{NEXTCLOUD_UNIT}-{}", slug(&acc.name))
+    } else if base == "onedrive" {
         "onedrive".to_string()
     } else {
         format!("onedrive-{}", slug(base.trim_start_matches("onedrive")))
@@ -2408,6 +2493,40 @@ pub enum BlockReason {
     NoDownload,
     /// OneDrive turned the upload away for now
     NotNow,
+    // from here on only our own program for Nextcloud says so
+    /// The server doesn't allow such a name
+    Name,
+    /// Two names that are the same on this drive or on the server
+    SameName,
+    /// Changed on both sides, and only one direction syncs
+    BothChanged,
+    /// No room for the account on the server
+    ServerFull,
+    /// No room on this computer
+    DiskFull,
+    TooBig,
+    /// A link where a file or folder was
+    Link,
+}
+
+/// "Left alone (why): path"
+fn left_alone(msg: &str) -> Option<LogEvent> {
+    let (why, path) = drivedeck_sync::lines::left_alone(msg)?;
+    Some(LogEvent::Blocked {
+        path: path.trim().to_string(),
+        reason: match why {
+            "locked" => BlockReason::Locked,
+            "read-only" => BlockReason::ReadOnly,
+            "name" => BlockReason::Name,
+            "same-name" => BlockReason::SameName,
+            "both-changed" => BlockReason::BothChanged,
+            "server-full" => BlockReason::ServerFull,
+            "disk-full" => BlockReason::DiskFull,
+            "too-big" => BlockReason::TooBig,
+            "link" => BlockReason::Link,
+            _ => BlockReason::NotNow,
+        },
+    })
 }
 
 /// The client's messages for a single file it couldn't sync, and why.
@@ -2468,6 +2587,13 @@ impl BlockReason {
             BlockReason::ReadOnly => "Didn't upload: shared with you read-only",
             BlockReason::NoDownload => "Not downloaded: view-only",
             BlockReason::NotNow => "Didn't upload: OneDrive turned it away for now",
+            BlockReason::Name => "Didn't upload: the server doesn't allow this name",
+            BlockReason::SameName => "Doesn't sync: another one has the same name",
+            BlockReason::BothChanged => "Doesn't sync: changed here and online",
+            BlockReason::ServerFull => "Didn't upload: no room left online",
+            BlockReason::DiskFull => "Not downloaded: no room left on this PC",
+            BlockReason::TooBig => "Didn't upload: too big for the server",
+            BlockReason::Link => "Doesn't sync: it's a link to somewhere else now",
         }
     }
 
@@ -2514,6 +2640,34 @@ pub fn blocked_text(list: &[Blocked]) -> String {
             ),
             BlockReason::NotNow => crate::tr!(
                 "“{}” didn't upload: OneDrive turned it away for now. Your changes are still on this PC. Press “Sync now” to try again.",
+                name
+            ),
+            BlockReason::Name => crate::tr!(
+                "“{}” didn't upload: the server doesn't allow this name. Rename it and it syncs.",
+                name
+            ),
+            BlockReason::SameName => crate::tr!(
+                "“{}” doesn't sync: another file or folder has the same name there, or one that differs only in how it's written. Rename one of them.",
+                name
+            ),
+            BlockReason::BothChanged => crate::tr!(
+                "“{}” changed on this PC and online, and this account only syncs one way. Both stay as they are.",
+                name
+            ),
+            BlockReason::ServerFull => crate::tr!(
+                "“{}” didn't upload: there's no room left online. It's still on this PC.",
+                name
+            ),
+            BlockReason::DiskFull => crate::tr!(
+                "“{}” wasn't downloaded: there's no room left on this PC.",
+                name
+            ),
+            BlockReason::TooBig => crate::tr!(
+                "“{}” didn't upload: it's bigger than the server takes at once. Ask whoever looks after the server.",
+                name
+            ),
+            BlockReason::Link => crate::tr!(
+                "“{}” is a link to another place now, and links don't sync. What was in it is still online.",
                 name
             ),
         });
@@ -2646,7 +2800,7 @@ const FILE_LINE_PREFIXES: [&str; 10] = [
 pub fn account_files(unit: &str, max: usize) -> (Vec<FileActivity>, Vec<Transfer>) {
     let pattern = FILE_LINE_PREFIXES
         .iter()
-        .map(|p| regex_escape(p.trim_end()))
+        .map(|p| for_both(&regex_escape(p.trim_end())))
         .collect::<Vec<_>>()
         .join("|");
     // newest first with -n, then turned around; plenty more than `max`, as transfers and
@@ -2704,7 +2858,8 @@ fn big_delete_from(newest_first: &[String]) -> BigDelete {
         let Some((_, msg)) = split_journal_line(line) else {
             continue;
         };
-        let msg = msg.trim();
+        let msg = drivedeck_sync::lines::as_onedrive(msg.trim());
+        let msg = msg.as_ref();
         if out.count.is_none() {
             if let Some(n) = msg.strip_prefix(BIG_DELETE_COUNT) {
                 out.count = n.trim().parse().ok();
@@ -2724,7 +2879,7 @@ pub fn big_delete(unit: &str) -> BigDelete {
     let pattern = format!(
         "{}|{}",
         regex_escape(BIG_DELETE_COUNT.trim_end()),
-        regex_escape(DELETING_ONLINE.trim_end())
+        for_both(&regex_escape(DELETING_ONLINE.trim_end()))
     );
     journal_grep(unit, &pattern, &["-n", "20", "--reverse"])
         .map(|lines| big_delete_from(&lines))
@@ -2768,8 +2923,17 @@ pub fn shown_path(path: &str) -> String {
     }
 }
 
+/// A pattern for a line of the OneDrive client that finds our own program's, too.
+fn for_both(pattern: &str) -> String {
+    pattern.replace("Microsoft OneDrive", "(Microsoft OneDrive|Nextcloud)")
+}
+
 pub fn parse_log(msg: &str) -> Option<LogEvent> {
-    let msg = msg.trim();
+    let msg = drivedeck_sync::lines::as_onedrive(msg.trim());
+    let msg = msg.as_ref();
+    if let Some(e) = left_alone(msg) {
+        return Some(e);
+    }
     if msg.starts_with("Starting a sync with Microsoft OneDrive") {
         return Some(LogEvent::Syncing);
     }
@@ -2801,6 +2965,7 @@ pub fn parse_log(msg: &str) -> Option<LogEvent> {
     if msg.contains("An attempt to remove a large volume of data from OneDrive has been detected")
         || msg.starts_with(BIG_DELETE_COUNT)
         || msg.starts_with("ERROR: To delete a large volume of data use --force")
+        || msg.starts_with(drivedeck_sync::lines::BIG_DELETE_HERE)
     {
         return Some(LogEvent::BigDelete);
     }
@@ -2942,7 +3107,7 @@ pub fn icon_theme_path() -> Option<PathBuf> {
 /// Falls back to a plain tail on systems whose journalctl lacks --grep.
 pub fn journal_status_lines(unit: &str) -> Vec<String> {
     // (the network lines too: "can't reach Microsoft" and "reached it again", issue #5)
-    let pattern = "Reading configuration file: |Starting a sync|Sync with Microsoft OneDrive is complete|ERROR|Error Message:|Unable to |--resync|--reauth|requires authentication|re-authenticate|re-authorise|invalid_grant|Cannot connect to the Microsoft OneDrive Service|not reachable at this time|Successfully reached the Microsoft OneDrive Service|signal.s. from WebSocket handler";
+    let pattern = &for_both("Reading configuration file: |Starting a sync|Sync with Microsoft OneDrive is complete|ERROR|Error Message:|Unable to |--resync|--reauth|requires authentication|re-authenticate|re-authorise|invalid_grant|Cannot connect to the Microsoft OneDrive Service|not reachable at this time|Successfully reached the Microsoft OneDrive Service|signal.s. from WebSocket handler");
     let out = Command::new("journalctl")
         .args([
             "--user",
@@ -2993,6 +3158,8 @@ pub fn blocked_files(unit: &str) -> Vec<Blocked> {
         pattern.push('|');
         pattern.push_str(&regex_escape(prefix.trim_end()));
     }
+    pattern.push('|');
+    pattern.push_str(&regex_escape(drivedeck_sync::lines::LEFT));
     let Some(lines) = journal_grep(unit, &pattern, &["-n", "200", "--reverse"]) else {
         return Vec::new();
     };
