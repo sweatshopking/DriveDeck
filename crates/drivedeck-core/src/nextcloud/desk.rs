@@ -84,16 +84,32 @@ fn listed(v: Value) -> Vec<Value> {
 }
 
 /// Which kind of share it's found under (0 someone on this server, 4 an e-mail address, 6 someone on another
-/// server), and what it's called there.
-fn found_exactly(v: &Value, typed: &str) -> Option<(u64, String)> {
-    ["users", "emails", "remotes"].iter().find_map(|of| {
-        v["exact"][of].as_array()?.iter().find_map(|p| {
-            let to = p["value"]["shareWith"].as_str()?;
-            let kind = p["value"]["shareType"].as_u64()?;
+/// server), and what it's called there. An error: more than one person here goes by that name.
+fn found_exactly(v: &Value, typed: &str) -> Result<Option<(u64, String)>, ()> {
+    let same = |to: &str| to.eq_ignore_ascii_case(typed);
+    for of in ["users", "emails", "remotes"] {
+        let mut all: Vec<(u64, &str)> = v["exact"][of]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|p| {
+                let to = p["value"]["shareWith"].as_str()?;
+                Some((p["value"]["shareType"].as_u64()?, to))
+            })
             // (an address that someone here has is theirs, whatever they're called)
-            (kind == 0 || to.eq_ignore_ascii_case(typed)).then(|| (kind, to.to_string()))
-        })
-    })
+            .filter(|(kind, to)| *kind == 0 || same(to))
+            .collect();
+        all.sort();
+        all.dedup();
+        // (what someone signs in with is theirs alone, and any number of people can be called Ben)
+        let found = all.iter().find(|(_, to)| same(to)).or(all.first());
+        match found {
+            Some((_, to)) if all.len() > 1 && !same(to) => return Err(()),
+            Some((kind, to)) => return Ok(Some((*kind, to.to_string()))),
+            None => {}
+        }
+    }
+    Ok(None)
 }
 
 impl Account {
@@ -307,6 +323,14 @@ impl Account {
             enc(typed)
         );
         let found = found_exactly(&self.ocs(Method::GET, &look, &[])?, typed);
+        let found = found.map_err(|_| No {
+            status: 409,
+            wait: None,
+            words: tr!(
+                "More than one person on the server is called \"{}\". Type the name they sign in with, or their e-mail address.",
+                typed
+            ),
+        })?;
         let (kind, to) = match found {
             Some(f) => f,
             None if typed.contains('@') => (4, typed.to_string()),
@@ -470,14 +494,19 @@ mod tests {
         }});
         assert_eq!(
             found_exactly(&v, "ben@example.com"),
-            Some((0, "ben".into()))
+            Ok(Some((0, "ben".into())))
         );
         let v = json!({"exact": {"users": [], "remotes": [{"value": {"shareType": 6, "shareWith": "x@other.example"}}]}});
-        assert_eq!(found_exactly(&v, "y@other.example"), None);
+        assert_eq!(found_exactly(&v, "y@other.example"), Ok(None));
         assert_eq!(
             found_exactly(&v, "X@other.example"),
-            Some((6, "x@other.example".into()))
+            Ok(Some((6, "x@other.example".into())))
         );
+        // (two people with the same name: nobody is picked by chance)
+        let v = json!({"exact": {"users": [
+            {"value": {"shareType": 0, "shareWith": "ben2"}}, {"value": {"shareType": 0, "shareWith": "ben"}}]}});
+        assert_eq!(found_exactly(&v, "Ben K"), Err(()));
+        assert_eq!(found_exactly(&v, "Ben2"), Ok(Some((0, "ben2".into()))));
     }
 
     #[test]

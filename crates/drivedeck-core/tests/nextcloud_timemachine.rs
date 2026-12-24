@@ -167,7 +167,8 @@ fn everything_is_as_it_was() {
             let events = a
                 .events(to, &|| true)
                 .unwrap()
-                .expect("the Activity app is on");
+                .expect("the Activity app is on")
+                .events;
             let back = Back {
                 to,
                 ahead: 0,
@@ -211,4 +212,64 @@ fn everything_is_as_it_was() {
             }
         }
     }
+}
+
+/// On a server without its apps for the recycle bin and for versions:
+///     for a in files_trashbin files_versions; do scripts/nextcloud-server.sh occ 34 app:disable $a; done
+#[test]
+#[ignore = "needs a throwaway Nextcloud without a recycle bin and versions"]
+fn without_a_bin_or_versions() {
+    let a = account();
+    let top = format!("Bare {}", now());
+    let at = |p: &str| format!("{top}/{p}");
+    let wait = || std::thread::sleep(Duration::from_millis(2100));
+    a.make_folder(&top).unwrap();
+    for p in ["gone.txt", "changed.txt", "moved.txt"] {
+        a.put(&at(p), b"then", Over::Nothing, now() - 9000).unwrap();
+    }
+    wait();
+    let to = now();
+    wait();
+    a.delete(&at("gone.txt"), "").unwrap();
+    let etag = a.one(&at("changed.txt")).unwrap().etag;
+    a.put(&at("changed.txt"), b"now", Over::This(&etag), now())
+        .unwrap();
+    a.move_to(&at("moved.txt"), "", &at("elsewhere.txt"))
+        .unwrap();
+    a.put(&at("new.txt"), b"new", Over::Nothing, now()).unwrap();
+    let events = a.events(to, &|| true).unwrap().unwrap().events;
+    let aside = format!("{top} newer");
+    let back = Back {
+        to,
+        ahead: 0,
+        inside: &top,
+        aside: &aside,
+        date: &|_| None,
+        go: &|| true,
+    };
+    let mut cant = Vec::new();
+    a.go_back(&events, &back, &mut |s, r| {
+        r.unwrap();
+        if !s.works() {
+            cant.push((s.path.clone(), s.what.clone()));
+        }
+    })
+    .unwrap();
+    // (told of what can't come back, and the rest is as it was)
+    cant.sort_by(|a, b| a.0.cmp(&b.0));
+    let want = vec![
+        (at("changed.txt"), Do::NoVersion),
+        (at("gone.txt"), Do::Gone),
+    ];
+    assert_eq!(cant, want);
+    let is: Vec<_> = all(&a, &top).into_iter().collect();
+    let want = vec![
+        (at("changed.txt"), Some(b"now".to_vec())),
+        (at("moved.txt"), Some(b"then".to_vec())),
+    ];
+    assert_eq!(is, want);
+    let new = format!("{aside}/{}", at("new.txt"));
+    assert_eq!(a.part(&new, 0, 3).unwrap(), b"new");
+    a.delete(&top, "").unwrap();
+    a.delete(&aside, "").unwrap();
 }

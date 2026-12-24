@@ -198,6 +198,10 @@ fn start(
                 is
             };
             if !current {
+                // (signed in just as it was cancelled: the server needn't keep that)
+                if let Ok(Some(a)) = r {
+                    std::thread::spawn(move || a.give_up());
+                }
                 return;
             }
             let ui = ctx.borrow().ui();
@@ -341,9 +345,11 @@ pub(super) fn again(ctx: &Shared, acc: &AccountInfo) {
         },
         move |_, a| {
             if a.folder() != confdir {
+                let name = a.name.clone();
+                std::thread::spawn(move || a.give_up());
                 return Err(crate::tr!(
                     "You signed in as {}, which is another account than this one. Sign out on the server's page first, and try again.",
-                    a.name
+                    name
                 ));
             }
             a.keep()

@@ -26,6 +26,7 @@ struct Found {
     inside: String,
     aside: String,
     events: Vec<Event>,
+    only_since: Option<i64>,
 }
 
 pub fn open(confdir: &Path) {
@@ -180,7 +181,7 @@ fn search(
         let r = acc.ahead().and_then(|ahead| {
             let to = to + ahead;
             let events = acc.events(to, &go)?;
-            let Some(events) = events else {
+            let Some(heard) = events else {
                 return Ok(None);
             };
             let f = Found {
@@ -188,9 +189,14 @@ fn search(
                 ahead,
                 inside,
                 aside: crate::tr!("Newer than {}", when),
-                events,
+                events: heard.events,
+                only_since: heard.only_since.map(|t| t - ahead),
             };
             let steps = with(&acc, &f, &go, |b| acc.way_back(&f.events, b))?;
+            // (a folder that never was one: a slip in its name isn't "nothing changed")
+            if steps.is_empty() && !f.inside.is_empty() {
+                acc.one(&f.inside)?;
+            }
             Ok(Some((f, steps)))
         });
         let stopped = !go();
@@ -214,11 +220,16 @@ fn search(
                 works,
                 f.aside
             )));
+            let since = f.only_since;
             *found.lock().unwrap_or_else(|e| e.into_inner()) = Some(f);
-            match (works, lost) {
-                (0, 0) => say(&ui, 0, crate::tr!("Nothing changed since then.")),
-                (_, 0) => say(&ui, 3, crate::tr!("{} changes", works)),
-                _ => say(&ui, 3, crate::tr!("{} changes. {} files can't come back: the server didn't keep them.", works, lost)),
+            let text = match (works, lost) {
+                (0, 0) => crate::tr!("Nothing changed since then."),
+                (_, 0) => crate::tr!("{} changes", works),
+                _ => crate::tr!("{} changes. {} files can't come back: the server didn't keep them.", works, lost),
+            };
+            match since.and_then(|t| Local.timestamp_opt(t, 0).earliest()) {
+                Some(t) => say(&ui, 2, format!("{text} {}", crate::tr!("The server only remembers what was done since {}. Earlier changes stay as they are.", t.format(TIME)))),
+                None => say(&ui, if works + lost == 0 { 0 } else { 3 }, text),
             }
         });
     });
