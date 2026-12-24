@@ -5355,6 +5355,7 @@ ActiveEnterTimestampMonotonic=150
             "\u{201c}Documents/Old projects\u{201d} and what was in it (1532 items in all) were deleted"
         ));
         let t = big_delete_text(&BigDelete {
+            here: false,
             path: None,
             count: Some(1532),
         });

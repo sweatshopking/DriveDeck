@@ -101,7 +101,7 @@ fn a_real_server() {
     let mut small = server("anna").unwrap();
     small.piece = LEAST;
     let big: Vec<u8> = (0..LEAST as usize * 2 + 7)
-        .map(|n| (n * n >> 7) as u8)
+        .map(|n| ((n * n) >> 7) as u8)
         .collect();
     let b = format!("{top}/big");
     let made = send(&small, &b, None, &big).unwrap();

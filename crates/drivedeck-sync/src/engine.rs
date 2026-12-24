@@ -155,6 +155,9 @@ pub struct Engine<'a> {
     unfinished: HashSet<PathBuf>,
 }
 
+/// One thing in a folder on the server: its name, number, and etag
+type There = (String, i64, String);
+
 /// What a pass works with.
 struct Pass {
     f: Forest,
@@ -162,7 +165,7 @@ struct Pass {
     /// Row number to node
     key: HashMap<i64, Id>,
     /// Folders listed on the server in this pass, with what was in them
-    listed: HashMap<Id, (String, Vec<(String, i64, String)>)>,
+    listed: HashMap<Id, (String, Vec<There>)>,
     /// Something couldn't be looked at that may well be there in a moment
     unsure: [bool; 2],
     /// Known ones that nobody could say anything about, as their folder on the server couldn't be looked into
@@ -309,7 +312,7 @@ impl<'a> Engine<'a> {
         let about = self.meet(dry)?;
         let mut p = self.load(about, dry)?;
         // (what's done from here on is found by the next look)
-        let dirty = std::mem::replace(&mut self.dirty, Some(HashSet::new()));
+        let dirty = self.dirty.replace(HashSet::new());
         let dirty = dirty.map(|d| &d | &self.unfinished);
         self.joining = self.store.about("joined").map_err(broken)?.is_empty();
         let r = self.inner(&mut p, dirty, force, dry);

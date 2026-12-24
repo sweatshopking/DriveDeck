@@ -61,7 +61,7 @@ impl Story {
             };
             if free(t, &p) {
                 self.fresh += 1;
-                let c = (what % 2 == 0).then_some(self.fresh);
+                let c = what.is_multiple_of(2).then_some(self.fresh);
                 t.insert(self.next, (p, c));
                 self.next += 1;
             }
@@ -191,10 +191,10 @@ fn forest(
         f.nodes[at].base = Some(b);
     }
     let mut roll = dice.map(|d| move || d.roll(3));
-    for at in 1..f.nodes.len() {
+    for (at, who) in who.iter().enumerate().skip(1) {
         if let (Some(a), Some(b)) = (
-            who[at][0].and_then(|i| here.get(&i)),
-            who[at][1].and_then(|i| there.get(&i)),
+            who[0].and_then(|i| here.get(&i)),
+            who[1].and_then(|i| there.get(&i)),
         ) {
             let told = roll.as_mut().is_none_or(|r| r() != 0);
             f.nodes[at].alike = told.then_some(a.1 == b.1);
@@ -265,12 +265,12 @@ impl Doing {
                 Step::Upload(id) => {
                     let c = self.side[0][id].1;
                     // (what it goes over is known)
-                    assert!(self.side[1].get(id).is_none() || !f.nodes[*id].changed(Side::There));
+                    assert!(!self.side[1].contains_key(id) || !f.nodes[*id].changed(Side::There));
                     self.put(1, *id, plan.place[*id].clone().unwrap(), c);
                 }
                 Step::Download(id) => {
                     let c = self.side[1][id].1;
-                    assert!(self.side[0].get(id).is_none() || !f.nodes[*id].changed(Side::Here));
+                    assert!(!self.side[0].contains_key(id) || !f.nodes[*id].changed(Side::Here));
                     self.put(0, *id, plan.place[*id].clone().unwrap(), c);
                 }
                 Step::Compare(id) | Step::KeepBoth(id) => {

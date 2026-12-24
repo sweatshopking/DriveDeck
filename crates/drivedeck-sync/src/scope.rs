@@ -202,7 +202,7 @@ impl Scope {
             return false;
         }
         match (folder, &self.picks) {
-            (In::Yes, _) => dir != "" || self.picks.is_none() || self.top_files || self.all(),
+            (In::Yes, _) => !dir.is_empty() || self.picks.is_none() || self.top_files || self.all(),
             (In::Through, Some(picks)) => picks.iter().any(|r| r != "*" && Self::matches(r, path)),
             _ => false,
         }

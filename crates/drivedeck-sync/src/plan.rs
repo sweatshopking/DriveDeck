@@ -4,6 +4,7 @@
 //! Files and folders are nodes, not paths: a renamed folder is the same node in another place, and what's in it
 //! hasn't moved at all.
 
+use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
 
 /// A node's number in a `Forest`.
@@ -279,10 +280,10 @@ impl Work<'_> {
     fn choose(&mut self) {
         self.alive[ROOT] = true;
         let cut = self.cut_off();
-        for id in 1..self.f.nodes.len() {
+        for (id, cut) in cut.into_iter().enumerate().skip(1) {
             let n = &self.f.nodes[id];
             self.place[id] = self.wanted(id);
-            self.alive[id] = if n.unknown() || n.base.is_none() || cut[id] {
+            self.alive[id] = if n.unknown() || n.base.is_none() || cut {
                 true
             } else {
                 match (&n.here, &n.there) {
@@ -436,11 +437,13 @@ impl Work<'_> {
         order.sort_unstable();
         for (_, id) in order {
             let want = self.place[id].clone().expect("alive ones have a place");
-            let key = self.key(&want);
-            if !taken.contains_key(&key) {
-                taken.insert(key, id);
-                continue;
-            }
+            let other = match taken.entry(self.key(&want)) {
+                Entry::Vacant(free) => {
+                    free.insert(id);
+                    continue;
+                }
+                Entry::Occupied(other) => *other.get(),
+            };
             let n = &self.f.nodes[id];
             if n.at(Side::There) == Some(&want) {
                 // (the server has both "A" and "a": only one of them can be on this drive)
@@ -450,7 +453,6 @@ impl Work<'_> {
             if self.rules.guest {
                 // (another name would be news to the other service, and what it makes of it news to this one: that need
                 // not end. So both wait for the person.)
-                let other = taken[&key];
                 let o = &self.f.nodes[other];
                 let settled = o.at(Side::Here) == Some(&want) && o.at(Side::There) == Some(&want);
                 for (x, wait) in [(id, true), (other, !settled)] {
@@ -465,9 +467,8 @@ impl Work<'_> {
                     parent: want.parent,
                     name: numbered(&want.name, k, n.dir),
                 };
-                let key = self.key(&place);
-                if !taken.contains_key(&key) {
-                    taken.insert(key, id);
+                if let Entry::Vacant(free) = taken.entry(self.key(&place)) {
+                    free.insert(id);
                     self.place[id] = Some(place);
                     break;
                 }

@@ -443,7 +443,11 @@ impl Account {
     ) -> Got<()> {
         let mut told: std::collections::HashSet<Step> = Default::default();
         // (what comes back can hold more to do, and one thing can be in another's way: a few rounds)
+        let mut did_some = true;
         for round in 0..8 {
+            // (nothing more comes of it: now it's told what didn't work)
+            let more = round < 7 && (round < 2 || did_some);
+            did_some = false;
             let (mut left, mut waits): (usize, Vec<String>) = Default::default();
             for s in patient(b.go, || self.way_back(events, b))? {
                 if !(b.go)() {
@@ -456,7 +460,7 @@ impl Account {
                 // (the folder it belongs in has yet to come back itself)
                 let up = s.path.rsplit_once('/').map_or("", |x| x.0);
                 let back = matches!(s.what, Do::MoveBack(_));
-                let did = match back && round < 7 && waits.iter().any(|w| within(up, w)) {
+                let did = match back && more && waits.iter().any(|w| within(up, w)) {
                     true => Ok(false),
                     false => patient(b.go, || self.step(&s, round)),
                 };
@@ -465,19 +469,23 @@ impl Account {
                 }
                 match did {
                     // (in the way of each other, or changed meanwhile: once more)
-                    Ok(false) if round < 7 => left += 1,
-                    Err(e) if [404, 409, 412].contains(&e.status) && round < 7 => left += 1,
+                    Ok(false) if more => left += 1,
+                    Err(e) if [404, 409, 412].contains(&e.status) && more => left += 1,
                     Err(e) if e.status == 0 || e.status == 401 || e.wait.is_some() => {
                         return Err(e);
                     }
                     r => {
                         left += usize::from(s.works());
-                        say(&s, r.map(|_| ()));
+                        did_some |= r == Ok(true);
+                        // (a folder that's still in use isn't worth a word)
+                        if (&s.what, &r) != (&Do::Clear, &Ok(false)) {
+                            say(&s, r.map(|_| ()));
+                        }
                         told.insert(s);
                     }
                 }
             }
-            if left == 0 {
+            if left == 0 || !more {
                 break;
             }
         }
@@ -507,10 +515,10 @@ impl Account {
             Do::Older(v) => self.older(s, v).map(|_| true),
             Do::Clear => {
                 // (the server can't be told "only if it's still empty", but what's deleted goes into the recycle bin)
-                if self.list(&s.path)?.1.is_empty() {
-                    self.delete(&s.path, "")?;
+                match self.list(&s.path)?.1.is_empty() {
+                    true => self.delete(&s.path, "").map(|_| true),
+                    false => Ok(false),
                 }
-                Ok(true)
             }
             Do::BinAgain => self.delete(&s.path, "").map(|_| true),
             Do::Gone | Do::NoVersion => Ok(true),

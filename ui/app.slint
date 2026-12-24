@@ -1331,7 +1331,7 @@ export component AppWindow inherits Window {
                     }
                 }
             }
-            if root.client-problem != "": VerticalLayout {
+            if root.client-problem != "" && !(root.current == -1 && root.add-mode == 3): VerticalLayout {
                 padding: 12px;
                 padding-bottom: 0px;
                 ClientBanner {

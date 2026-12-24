@@ -46,7 +46,7 @@ type Files = BTreeMap<String, Option<Vec<u8>>>;
 fn all(a: &Account, top: &str) -> Files {
     let (mut out, mut todo) = (BTreeMap::new(), vec![top.to_string()]);
     while !todo.is_empty() {
-        let some: Vec<String> = todo.drain(..).collect();
+        let some: Vec<String> = std::mem::take(&mut todo);
         let look = |at: &String| {
             let read = |e: &nextcloud::Entry| match e.size {
                 0 => Vec::new(),

@@ -156,11 +156,14 @@ impl Shelf {
     }
 }
 
+/// Whether something goes wrong before (true) or after a request of this kind
+type Mood = Box<dyn Fn(bool, &str) -> Option<No> + Send + Sync>;
+
 struct Made0 {
     shelf: Mutex<Shelf>,
     about: Mutex<About>,
     /// Called before and after each request; what it answers happens instead
-    mood: Box<dyn Fn(bool, &str) -> Option<No> + Send + Sync>,
+    mood: Mood,
     asked: std::sync::atomic::AtomicUsize,
 }
 
@@ -636,7 +639,7 @@ fn story(seed: u64, quiet: bool) {
         let mut e = engine(&dir, &*server, &stop, &say);
         e.set.settle = Duration::from_millis(3 * (seed % 2));
         // (what's careful about a second service in the folder does no harm without one)
-        e.set.rules.guest = seed % 3 == 0;
+        e.set.rules.guest = seed.is_multiple_of(3);
         e.set.patience = Duration::ZERO;
         e
     };
@@ -645,7 +648,7 @@ fn story(seed: u64, quiet: bool) {
         .unwrap_or_else(|e| e.into_inner())
         .dice
         .roll(4);
-    if seed % 3 == 0 {
+    if seed.is_multiple_of(3) {
         // (who wrote é how is hard enough to follow without a guest)
         people.lock().unwrap_or_else(|e| e.into_inner()).names = &NAMES[..6];
     }
