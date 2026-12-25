@@ -314,21 +314,26 @@ fn go(ui: &BackWindow, acc: &Account, found: &Arc<Mutex<Option<Found>>>, stop: &
                 std::thread::sleep(Duration::from_millis(100));
             }
         }
-        let r = with(&acc, &f, &go, |b| {
-            acc.go_back(&f.events, b, &mut |s, r| {
-                match r {
-                    Ok(()) if s.works() => done += 1,
-                    Ok(()) => bad.push(row(s)),
-                    Err(e) => bad.push(BackRow {
-                        what: ss(e.words),
-                        trouble: true,
-                        ..row(s)
-                    }),
-                }
-                let path = s.path.clone();
-                let _ = weak.upgrade_in_event_loop(move |ui| {
-                    say(&ui, 3, format!("{done} / {}  {path}", all.max(done)));
-                });
+        // (the window may have been open for hours, and others go on working)
+        let heard = acc.events(f.to, &go);
+        let r = heard.and_then(|h| {
+            with(&acc, &f, &go, |b| {
+                let events = h.as_ref().map_or(&f.events[..], |h| &h.events[..]);
+                acc.go_back(events, b, &mut |s, r| {
+                    match r {
+                        Ok(()) if s.works() => done += 1,
+                        Ok(()) => bad.push(row(s)),
+                        Err(e) => bad.push(BackRow {
+                            what: ss(e.words),
+                            trouble: true,
+                            ..row(s)
+                        }),
+                    }
+                    let path = s.path.clone();
+                    let _ = weak.upgrade_in_event_loop(move |ui| {
+                        say(&ui, 3, format!("{done} / {}  {path}", all.max(done)));
+                    });
+                })
             })
         });
         let stopped = !go();
@@ -833,7 +838,8 @@ mod reader10 {
     use std::io::{BufRead, BufReader, Read, Write};
 
     /// Two files that got other names an hour ago. Each move takes the server a while. (names: now, then, id)
-    fn server(user: String) -> String {
+    /// `late`: once the first list of what was done is given, somebody renames a third one.
+    fn server(user: String, late: bool) -> (String, Arc<Mutex<Vec<(String, &'static str)>>>) {
         let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let at = format!("http://{}", l.local_addr().unwrap());
         let files = Arc::new(Mutex::new(vec![
@@ -842,6 +848,10 @@ mod reader10 {
         ]));
         // (what the server tells: when, id, from, to)
         let ago = chrono::Utc::now() - chrono::Duration::minutes(30);
+        let given = files.clone();
+        if late {
+            files.lock().unwrap().push(("c.txt".to_string(), "9"));
+        }
         let told = Arc::new(Mutex::new(vec![
             (ago, "7", "a.txt".to_string(), "new a.txt".to_string()),
             (ago, "8", "b.txt".to_string(), "new b.txt".to_string()),
@@ -917,8 +927,17 @@ mod reader10 {
                             _ if q[1].contains("/activity/files")
                                 && q[1].ends_with("since=0&format=json") =>
                             {
-                                let told = told.lock().unwrap();
-                                let all = told.iter().enumerate().rev().map(|(n, (when, id, from, to))| {
+                                let mut told = told.lock().unwrap();
+                                let before = told.clone();
+                                let mut files = files.lock().unwrap();
+                                if let Some(f) =
+                                    files.iter_mut().find(|f| f.0 == "c.txt" && told.len() == 2)
+                                {
+                                    f.0 = "new c.txt".into();
+                                    let now = chrono::Utc::now();
+                                    told.push((now, "9", "c.txt".into(), "new c.txt".into()));
+                                }
+                                let all = before.iter().enumerate().rev().map(|(n, (when, id, from, to))| {
                                     serde_json::json!({"activity_id": n + 1, "datetime": when.to_rfc3339(), "type": "file_changed",
                                         "objects": {*id: format!("/{to}")},
                                         "subject_rich": ["", {
@@ -952,7 +971,7 @@ mod reader10 {
                 });
             }
         });
-        at
+        (at, given)
     }
 
     /// Going back is stopped after the first of two files: "Stopped halfway. Do it again to go on. To undo it, go back to
@@ -965,8 +984,38 @@ mod reader10 {
             run(Path::new(&dir));
             return;
         }
-        let user = format!("reader10-{}", std::process::id());
-        let at = server(user.clone());
+        let out = window(
+            "half",
+            false,
+            "call pick 0\ncall look\nuntil busy false 10\ndump rows\ncall go\nwait 3.6\ncall stop\nuntil msg halfway 10\ndump msg\n\
+             wait 3\ncall look\nuntil busy false 10\ndump rows\ncall go\nuntil msg Done 20\ndump msg\nquit\n",
+        )
+        .0;
+        let times: Vec<&str> = out
+            .lines()
+            .filter_map(|l| Some(l.split_once("go back to ")?.1.trim_end_matches('.')))
+            .collect();
+        assert_eq!(times.len(), 2, "the setup");
+        assert_eq!(times[0], times[1], "what undoes all of it");
+    }
+
+    /// The window shows what would change, and somebody renames one more file before "Go back" is pressed: that's undone, too.
+    #[test]
+    fn what_was_done_after_the_list_was_shown_is_undone_too() {
+        let (out, files) = window(
+            "late",
+            true,
+            "call pick 0\ncall look\nuntil busy false 10\nwait 1\ncall go\nuntil msg Done 25\ndump msg\nquit\n",
+        );
+        let mut names: Vec<String> = files.into_iter().map(|f| f.0).collect();
+        names.sort();
+        assert_eq!(names, ["a.txt", "b.txt", "c.txt"], "{out}");
+    }
+
+    /// Runs a copy of this program that opens the window and does what the script says.
+    fn window(name: &str, late: bool, script_: &str) -> (String, Vec<(String, &'static str)>) {
+        let user = format!("reader10-{name}-{}", std::process::id());
+        let (at, files) = server(user.clone(), late);
         let dir = nextcloud::dir().join(&user);
         std::fs::create_dir_all(&dir).unwrap();
         let sign_in =
@@ -977,13 +1026,8 @@ mod reader10 {
         let _ = std::fs::remove_dir_all(&dir);
         acc.keep().unwrap();
         let script = std::env::temp_dir().join(format!("{user}.script"));
-        std::fs::write(
-            &script,
-            "call pick 0\ncall look\nuntil busy false 10\ndump rows\ncall go\nwait 3.6\ncall stop\nuntil msg halfway 10\ndump msg\n\
-             wait 3\ncall look\nuntil busy false 10\ndump rows\ncall go\nuntil msg Done 20\ndump msg\nquit\n",
-        )
-        .unwrap();
-        let screen = format!(":{}", 90 + std::process::id() % 400);
+        std::fs::write(&script, script_).unwrap();
+        let screen = format!(":{}", 90 + late as u32 + std::process::id() % 400);
         let mut x = std::process::Command::new("Xvfb")
             .args([&screen, "-screen", "0", "900x800x24"])
             .stderr(std::process::Stdio::null())
@@ -991,7 +1035,11 @@ mod reader10 {
             .unwrap();
         std::thread::sleep(Duration::from_secs(1));
         let out = std::process::Command::new(std::env::current_exe().unwrap())
-            .args(["backwin::reader10", "--nocapture", "--test-threads=1"])
+            .args([
+                "the_time_to_undo_it_is_still_the_right_one",
+                "--nocapture",
+                "--test-threads=1",
+            ])
             .env("READER10", acc.folder())
             .env("LODG_TEST_SCRIPT", &script)
             .env("DISPLAY", &screen)
@@ -1004,11 +1052,7 @@ mod reader10 {
         let _ = std::fs::remove_file(script);
         let out = String::from_utf8_lossy(&out.unwrap().stdout).into_owned();
         println!("{out}");
-        let times: Vec<&str> = out
-            .lines()
-            .filter_map(|l| Some(l.split_once("go back to ")?.1.trim_end_matches('.')))
-            .collect();
-        assert_eq!(times.len(), 2, "the setup");
-        assert_eq!(times[0], times[1], "what undoes all of it");
+        let files = files.lock().unwrap().clone();
+        (out, files)
     }
 }
