@@ -303,6 +303,7 @@ fn go(ui: &BackWindow, acc: &Account, found: &Arc<Mutex<Option<Found>>>, stop: &
     stop.store(false, Ordering::Relaxed);
     let half = HALF.lock().unwrap_or_else(|e| e.into_inner()).take();
     let half = half.filter(|h| (h.0, &h.1) == (f.to - f.ahead, &f.inside));
+    let again = half.is_some();
     let begin = half.map_or_else(|| exact(Local::now()), |h| h.2);
     let (acc, stop, weak) = (acc.clone(), stop.clone(), ui.as_weak());
     std::thread::spawn(move || {
@@ -341,7 +342,8 @@ fn go(ui: &BackWindow, acc: &Account, found: &Arc<Mutex<Option<Found>>>, stop: &
             ui.set_busy(false);
             ui.set_going(false);
             let left = bad.len();
-            if r.is_err() || stopped || left > 0 {
+            // (one that did nothing has nothing to undo)
+            if (done > 0 || again) && (r.is_err() || stopped || left > 0) {
                 let half = (f.to - f.ahead, f.inside, begin.clone());
                 *HALF.lock().unwrap_or_else(|e| e.into_inner()) = Some(half);
             }
@@ -1054,5 +1056,164 @@ mod reader10 {
         println!("{out}");
         let files = files.lock().unwrap().clone();
         (out, files)
+    }
+}
+
+#[cfg(test)]
+mod reader11 {
+    use super::*;
+    use drivedeck_core::nextcloud;
+    use std::io::{BufRead, BufReader, Read, Write};
+
+    /// "a.txt" got another name half an hour ago. As long as `no`, the server won't move it (a rule of its own, say).
+    fn server(user: String, no: Arc<AtomicBool>) -> String {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let at = format!("http://{}", l.local_addr().unwrap());
+        let name = Arc::new(Mutex::new("new a.txt".to_string()));
+        std::thread::spawn(move || {
+            for c in l.incoming().flatten() {
+                let (name, user, no) = (name.clone(), user.clone(), no.clone());
+                std::thread::spawn(move || {
+                    let mut r = BufReader::new(c.try_clone().unwrap());
+                    let mut c = c;
+                    loop {
+                        let (mut first, mut long) = (String::new(), 0);
+                        if r.read_line(&mut first).unwrap_or(0) == 0 {
+                            return;
+                        }
+                        loop {
+                            let mut l = String::new();
+                            r.read_line(&mut l).unwrap();
+                            if l.trim().is_empty() {
+                                break;
+                            }
+                            if let Some(n) = l.to_lowercase().strip_prefix("content-length:") {
+                                long = n.trim().parse().unwrap();
+                            }
+                        }
+                        r.read_exact(&mut vec![0; long]).unwrap();
+                        let q: Vec<&str> = first.split(' ').collect();
+                        let root = format!("/remote.php/dav/files/{user}/");
+                        let one = |name: &str, id: &str| {
+                            let kind = if name.is_empty() {
+                                "<d:collection/>"
+                            } else {
+                                ""
+                            };
+                            format!(
+                                r#"<d:response><d:href>{root}{}</d:href><d:propstat><d:prop><d:getlastmodified>Thu, 10 Dec 2026 00:00:00 GMT</d:getlastmodified><d:resourcetype>{kind}</d:resourcetype><oc:fileid>{id}</oc:fileid></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"#,
+                                name.replace(' ', "%20")
+                            )
+                        };
+                        let is = name.lock().unwrap().clone();
+                        let path = q[1].strip_prefix(&root).map(|p| p.replace("%20", " "));
+                        let list = |s: String| {
+                            let s = format!(
+                                r#"<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:oc="o">{s}</d:multistatus>"#
+                            );
+                            (207, s)
+                        };
+                        let ago = chrono::Utc::now() - chrono::Duration::minutes(30);
+                        let told = serde_json::json!({"ocs": {"data": [{"activity_id": 1, "datetime": ago.to_rfc3339(),
+                            "type": "file_changed", "objects": {"7": "/new a.txt"}, "subject_rich": ["", {
+                                "newfile": {"type": "file", "id": "7", "path": "new a.txt"},
+                                "oldfile": {"type": "file", "id": "7", "path": "a.txt"}}]}]}});
+                        let (n, body) = match (q[0], path) {
+                            ("SEARCH", _) => list(one(&is, "7")),
+                            ("PROPFIND", Some(p)) if p.is_empty() => {
+                                list(one("", "1") + &one(&is, "7"))
+                            }
+                            ("PROPFIND", Some(p)) if p == is => list(one(&is, "7")),
+                            ("MOVE", _) if no.load(Ordering::Relaxed) => (403, String::new()),
+                            ("MOVE", _) => {
+                                *name.lock().unwrap() = "a.txt".into();
+                                (201, String::new())
+                            }
+                            _ if q[1].contains("/activity/f") => (200, told.to_string()),
+                            _ if q[1].contains("status.php") || q[1].contains("/ocs/") => {
+                                (200, r#"{"ocs":{"data":[]}}"#.into())
+                            }
+                            _ => (404, String::new()),
+                        };
+                        let long = body.len();
+                        let _ = write!(c, "HTTP/1.1 {n} X\r\nContent-Length: {long}\r\n\r\n{body}");
+                    }
+                });
+            }
+        });
+        at
+    }
+
+    /// Going back does nothing at all the first time, as the server refuses it. Later on (people worked on meanwhile) it's done
+    /// again, and works. The time to undo it is right before that: the first one also takes away all that was done in between.
+    /// (Needs Xvfb.)
+    #[test]
+    fn the_time_to_undo_it_isnt_that_of_a_try_that_did_nothing() {
+        if let Some(dir) = std::env::var_os("READER11") {
+            crate::testdrive::take_env();
+            run(Path::new(&dir));
+            return;
+        }
+        let user = format!("reader11-{}", std::process::id());
+        let no = Arc::new(AtomicBool::new(true));
+        let at = server(user.clone(), no.clone());
+        let dir = nextcloud::dir().join(&user);
+        std::fs::create_dir_all(&dir).unwrap();
+        let sign_in =
+            serde_json::json!({"server": at, "login": user, "user": user, "password": "x"});
+        std::fs::write(dir.join("account.json"), sign_in.to_string()).unwrap();
+        let acc = nextcloud::accounts().into_iter().find(|a| a.server == at);
+        let acc = acc.unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        acc.keep().unwrap();
+        let script = std::env::temp_dir().join(format!("{user}.script"));
+        std::fs::write(
+            &script,
+            "call pick 0\ncall look\nuntil busy false 10\ncall go\nuntil msg undo 30\ndump msg\nwait 12\n\
+             call look\nuntil busy false 10\ncall go\nuntil msg Done. 20\ndump msg\nquit\n",
+        )
+        .unwrap();
+        let screen = format!(":{}", 500 + std::process::id() % 400);
+        let mut x = std::process::Command::new("Xvfb")
+            .args([&screen, "-screen", "0", "900x800x24"])
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        std::thread::sleep(Duration::from_secs(1));
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "the_time_to_undo_it_isnt",
+                "--nocapture",
+                "--test-threads=1",
+            ])
+            .env("READER11", acc.folder())
+            .env("LODG_TEST_SCRIPT", &script)
+            .env("DISPLAY", &screen)
+            .env_remove("WAYLAND_DISPLAY")
+            .env("SLINT_BACKEND", "winit-software")
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        // (the server gives in some seconds after the first try has told of its end)
+        let mut out = String::new();
+        for l in BufReader::new(child.stdout.take().unwrap()).lines() {
+            let l = l.unwrap_or_default();
+            if l.contains("go back to ") {
+                no.store(false, Ordering::Relaxed);
+            }
+            out += &format!("{l}\n");
+        }
+        let _ = child.wait();
+        let _ = x.kill();
+        let _ = x.wait();
+        let _ = std::fs::remove_dir_all(acc.folder());
+        let _ = std::fs::remove_file(script);
+        println!("{out}");
+        let times: Vec<&str> = out
+            .lines()
+            .filter_map(|l| Some(l.split_once("go back to ")?.1.trim_end_matches('.')))
+            .collect();
+        assert_eq!(times.len(), 2, "the setup");
+        assert_ne!(times[0], times[1], "nothing was done at the first");
     }
 }

@@ -362,7 +362,12 @@ fn load_access(weak: &slint::Weak<FileWindow>, acc: &AccountInfo, rel: &str) {
                     say(ui, 3, "");
                     ACCESS.with(|l| *l.borrow_mut() = list);
                 }
-                Err(e) => say(ui, 2, e),
+                Err(e) => {
+                    // (what was there may be what was just ended)
+                    ui.set_access_rows(Default::default());
+                    ACCESS.with(|l| l.borrow_mut().clear());
+                    say(ui, 2, e)
+                }
             }
         },
     );

@@ -435,10 +435,13 @@ impl Account {
     pub fn versions(&self, path: &str) -> Got<Vec<Version>> {
         let now = self.one(path)?;
         // (the file is there: so what's missing is the server's app for that)
-        let mut all = match self.versions_of(&now.id) {
-            Err(e) if matches!(e.status, 404 | 405 | 501) => Vec::new(),
-            r => r?,
-        };
+        let mut all = self.versions_of(&now.id).map_err(|e| match e.status {
+            404 | 405 | 501 => No {
+                words: tr!("This server doesn't keep earlier versions of files."),
+                ..e
+            },
+            _ => e,
+        })?;
         let listed = all.iter().position(|(t, _)| *t == now.modified);
         let present = match listed {
             Some(i) => all.remove(i),

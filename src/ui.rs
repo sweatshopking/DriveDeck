@@ -289,8 +289,14 @@ impl Tree {
         let below = format!("{path}/");
         let below = self.selected.iter().filter(|s| s.starts_with(&below));
         let keep: Vec<String> = below.filter(|s| apart(s)).cloned().collect();
+        let out = self
+            .excluded
+            .iter()
+            .filter(|(e, _)| at_and_above(e).any(|p| keep.iter().any(|k| k == p)));
+        let out: Vec<(String, String)> = out.map(|(e, r)| (e.clone(), r.clone())).collect();
         self.drop_rules_under(path);
         self.selected.extend(keep);
+        self.excluded.extend(out);
         // inside a folder that is left out: bring back only the way down to this one, leaving out its other neighbours
         // (when a folder's list isn't known the whole folder comes back, which is the safe side)
         while let Some(out) = self.excluded_above(path) {
@@ -5651,8 +5657,11 @@ fn conflict_open(ctx: &Shared, i: usize) {
 /// Whether a Nextcloud syncs this file, by itself or beside a OneDrive. Then the other version may have come from there, and
 /// OneDrive's history needn't have it.
 fn with_nextcloud(accounts: &[AccountInfo], file: &Path) -> bool {
+    // (one may get to the same folder by way of a link)
+    let real = |p: &Path| fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    let file = file.parent().map(real).unwrap_or_default();
     let mut all = accounts.iter().filter(|a| a.is_nextcloud());
-    all.any(|a| file.starts_with(&a.sync_dir))
+    all.any(|a| file.starts_with(real(&a.sync_dir)))
 }
 
 fn conflict_settle(ctx: &Shared, i: usize, choice: i32) {
@@ -10296,5 +10305,72 @@ mod reader10 {
             &[one],
             Path::new("/home/me/Files/Docs/a.txt")
         ));
+    }
+}
+
+#[cfg(test)]
+mod reader11 {
+    use super::*;
+    use drivedeck_sync::scope::{In, Scope};
+
+    /// As in `reader10`, but on the drive "Invoices" is ticked without "Invoices/Old" (a big one). Then the folder around the
+    /// drive is ticked. "Old" mustn't begin to sync for that.
+    #[test]
+    fn ticking_the_folder_around_a_storage_keeps_what_was_left_out_in_it() {
+        let mut t = Tree::from_rules(vec![
+            "!/Work/NAS/Invoices/Old/*".into(),
+            "/Work/NAS/Invoices".into(),
+        ]);
+        t.apart.insert("/Work/NAS".into());
+        let syncs = |t: &Tree| {
+            let dir = std::env::temp_dir().join(format!("reader11-{}", std::process::id()));
+            fs::create_dir_all(&dir).unwrap();
+            core::write_sync_list(&dir, &t.rule_lines()).unwrap();
+            let s = Scope::load(&dir).unwrap();
+            let _ = fs::remove_dir_all(&dir);
+            ["Work/NAS/Invoices", "Work/NAS/Invoices/Old"].map(|p| s.folder_in(p, Some("Work/NAS")))
+        };
+        assert_eq!(syncs(&t), [In::Yes, In::No]);
+        t.click_row("/Work", false);
+        println!("{:?}, only adds: {}", t.rule_lines(), t.only_adds());
+        assert_eq!(syncs(&t), [In::Yes, In::No]);
+    }
+
+    /// The Nextcloud syncs the same folder by way of a link (a folder on another drive, say).
+    #[test]
+    fn the_other_version_goes_to_the_trash_where_a_nextcloud_syncs_by_a_link() {
+        let dir = std::env::temp_dir().join(format!("reader11-link-{}", std::process::id()));
+        fs::create_dir_all(dir.join("drive/OneDrive")).unwrap();
+        std::os::unix::fs::symlink(dir.join("drive/OneDrive"), dir.join("Files")).unwrap();
+        fs::write(dir.join("drive/OneDrive/a.txt"), "a").unwrap();
+        let next = AccountInfo {
+            name: "Home".into(),
+            sync_dir: dir.join("Files"),
+            confdir: drivedeck_core::nextcloud::dir().join("me"),
+            unit: None,
+            managed: true,
+            signed_in: true,
+            drive_id: None,
+            kind: "nextcloud".into(),
+        };
+        let is = with_nextcloud(&[next], &dir.join("drive/OneDrive/a.txt"));
+        let _ = fs::remove_dir_all(&dir);
+        assert!(is);
+    }
+
+    /// "2023 to 2024.xlsx" couldn't sync and was deleted since. What waits in the folder "2023" is still not synced: the sync
+    /// program said so once, and won't again.
+    #[test]
+    fn what_is_settled_takes_nothing_else_off_the_list() {
+        let mut list = Vec::new();
+        for l in [
+            "Left alone (locked): 2023/tax.ods",
+            "Left alone (locked): 2023 to 2024.xlsx",
+            "Nothing left to do for: 2023 to 2024.xlsx",
+        ] {
+            core::track_blocked(&mut list, &core::parse_log(l).unwrap());
+        }
+        let left: Vec<&str> = list.iter().map(|b| &b.path[..]).collect();
+        assert_eq!(left, ["2023/tax.ods"]);
     }
 }
