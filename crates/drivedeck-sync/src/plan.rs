@@ -97,6 +97,8 @@ pub struct Node {
     pub blind: bool,
     /// Here, and there: it only has the name it has for a moment, as this program was interrupted, and belongs there
     pub meant: [Option<Place>; 2],
+    /// Its name, when it's remembered without one, as another one has taken it
+    pub right: Option<String>,
 }
 
 impl Node {
@@ -172,6 +174,7 @@ impl Forest {
                 swapped: false,
                 blind: false,
                 meant: [None, None],
+                right: None,
             }],
         }
     }
@@ -190,6 +193,36 @@ impl Forest {
         }
         names.reverse();
         Some(names.join("/"))
+    }
+
+    /// Folders that seem to be inside each other on that side: one of them was moved, and where the other one is by now
+    /// nobody could see. Then nobody can say anything about any of them. true: that was so.
+    pub fn untie(&mut self, side: Side) -> bool {
+        // (0: not looked at, 1: on this way, 2: it leads to the top)
+        let mut seen = vec![0u8; self.nodes.len()];
+        seen[ROOT] = 2;
+        let mut any = false;
+        for id in 1..self.nodes.len() {
+            let (mut way, mut at) = (Vec::new(), id);
+            while seen[at] == 0 {
+                seen[at] = 1;
+                way.push(at);
+                at = self.nodes[at].at(side).map_or(ROOT, |p| p.parent);
+            }
+            if seen[at] == 1 {
+                any = true;
+                let ring = way.iter().position(|x| *x == at).unwrap_or(0);
+                for x in &way[ring..] {
+                    let n = &mut self.nodes[*x];
+                    match side {
+                        Side::Here => n.here = Seen::Unknown,
+                        Side::There => n.there = Seen::Unknown,
+                    }
+                }
+            }
+            way.into_iter().for_each(|x| seen[x] = 2);
+        }
+        any
     }
 
     /// In a drive of its own that ignores capital letters.
@@ -403,7 +436,20 @@ impl Work<'_> {
         }
     }
 
+    /// (one that's only left on one side can't go without a name)
     fn wanted(&self, id: Id) -> Option<Place> {
+        let mut to = self.wants(id)?;
+        let n = &self.f.nodes[id];
+        if to.name.starts_with('/')
+            && n.there == Seen::Gone
+            && let Some(name) = &n.right
+        {
+            to.name.clone_from(name);
+        }
+        Some(to)
+    }
+
+    fn wants(&self, id: Id) -> Option<Place> {
         let n = &self.f.nodes[id];
         if n.there == Seen::Unknown || n.here == Seen::Unknown {
             return n.base.clone();
@@ -498,7 +544,7 @@ impl Work<'_> {
 
     fn key(&self, p: &Place) -> (Id, String) {
         let name = match self.rules.one_case || self.blind && self.f.on_a_blind_one(p.parent) {
-            true => p.name.to_lowercase(),
+            true => crate::names::fold(&p.name),
             false => p.name.clone(),
         };
         (p.parent, name)
@@ -555,7 +601,7 @@ impl Work<'_> {
             for k in 2.. {
                 let place = Place {
                     parent: want.parent,
-                    name: numbered(&want.name, k, n.dir),
+                    name: crate::names::marked_text(&want.name, &format!(" ({k})"), n.dir),
                 };
                 if let Entry::Vacant(free) = taken.entry(self.key(&place)) {
                     free.insert(id);
@@ -852,14 +898,6 @@ impl Work<'_> {
 
     fn goes(&self, side: Side, id: Id) -> bool {
         !self.alive[id] && self.f.nodes[id].at(side).is_some()
-    }
-}
-
-/// "a.txt" -> "a (2).txt"
-fn numbered(name: &str, k: usize, dir: bool) -> String {
-    match name.rsplit_once('.') {
-        Some((stem, ext)) if !dir && !stem.is_empty() => format!("{stem} ({k}).{ext}"),
-        _ => format!("{name} ({k})"),
     }
 }
 

@@ -111,7 +111,7 @@ fn rest(e: &mut Engine, w: &Watch) -> bool {
             Ok(End::Done(_)) => {}
             r => panic!("{r:?}"),
         }
-        e.failed.clear();
+        e.waits.all_now();
         e.said.clear();
     }
     false
@@ -130,6 +130,9 @@ fn long_story(seed: u64, k: Kind) {
         cut: Vec::new(),
         was: HashMap::new(),
         n: 0,
+        online: false,
+        between: false,
+        by: HashMap::new(),
         log: Log::default(),
         names: names(6),
     };
@@ -212,7 +215,7 @@ fn long_story(seed: u64, k: Kind) {
                 e.dirty, e.unfinished
             ));
             if p.dice.roll(2) == 0 {
-                e.failed.clear();
+                e.waits.all_now();
             }
             hear(&mut e, &w);
         }

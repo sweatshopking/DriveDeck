@@ -501,6 +501,9 @@ fn scrub_names(s: &str) -> String {
     s.lines()
         .map(|l| {
             // (our own sync program's words come before the name, or around it)
+            if let Some(l) = drivedeck_sync::lines::nameless(l) {
+                return l;
+            }
             let folder = ["look into", "read"].map(|w| format!("Unable to {w} the folder "));
             let folder = folder.iter().find_map(|w| Some(l.find(&w[..])? + w.len()));
             match (folder, l.find(": ./").or_else(|| l.find(": /"))) {
@@ -1227,5 +1230,33 @@ mod reader3 {
         };
         let p = Private::of(&[info]);
         assert_eq!(p.scrub("✓ HR: Up to date"), "✓ Account 1: Up to date");
+    }
+}
+
+#[cfg(test)]
+mod reader4 {
+    use super::*;
+
+    /// The lines for a report are looked up by words like "ERROR", which a file's name can have, too.
+    #[test]
+    fn a_report_leaves_out_files_that_our_own_program_names() {
+        let p = Private {
+            paths: vec![],
+            words: vec![],
+        };
+        // (as the OneDrive client writes it)
+        assert!(
+            !p.scrub("Uploading new file: ./Smith divorce/ERROR.txt ... done")
+                .contains("Smith")
+        );
+        for l in [
+            "Uploading new file: Smith divorce/ERROR.txt ... done",
+            "Downloading file: Smith divorce/ERROR.txt ... done",
+            "Left alone (locked): Smith divorce/ERROR.txt",
+        ] {
+            let s = p.scrub(l);
+            println!("{s}");
+            assert!(!s.contains("Smith"), "{s}");
+        }
     }
 }

@@ -231,7 +231,8 @@ fn clear_name_numbered(c: &Conflict, n: u64) -> Result<PathBuf, String> {
     Ok(dir.join(format!("{}{suffix}", &stem[..end])))
 }
 
-pub fn settle(c: &Conflict, choice: Choice) -> Result<String, String> {
+/// `nextcloud`: which service it's about. (Not every Nextcloud keeps versions.)
+pub fn settle(c: &Conflict, choice: Choice, nextcloud: bool) -> Result<String, String> {
     if identity(&c.copy) != c.copy_identity || c.copy_identity.is_none() {
         return Err(crate::tr!("That copy isn't there any more."));
     }
@@ -245,6 +246,19 @@ pub fn settle(c: &Conflict, choice: Choice) -> Result<String, String> {
             .map_or_else(String::new, |n| n.to_string_lossy().to_string())
     };
     match choice {
+        Choice::KeepMine if nextcloud && c.original_identity.is_some() => {
+            // (both have a name at any time: one that's gone for a moment looks deleted)
+            let swapped = drivedeck_sync::local::exchange(&c.copy, &c.original).is_ok();
+            to_trash(if swapped { &c.copy } else { &c.original })?;
+            if !swapped {
+                fs::rename(&c.copy, &c.original)
+                    .map_err(|e| crate::tr!("Couldn't replace it: {}", e))?;
+            }
+            Ok(crate::tr!(
+                "\"{}\" is now this computer's version. The other one is in the Trash.",
+                name(&c.original)
+            ))
+        }
         Choice::KeepMine => {
             // the version being replaced stays in OneDrive's version history
             fs::rename(&c.copy, &c.original)
@@ -311,7 +325,7 @@ mod tests {
         assert_eq!(note, None);
         assert_eq!(found.len(), 1);
         assert!(found[0].modified.is_some());
-        let msg = settle(&found[0], Choice::KeepBoth).unwrap();
+        let msg = settle(&found[0], Choice::KeepBoth, false).unwrap();
         assert!(msg.contains("my-report (this computer's copy).docx"));
         assert!(dir.join("my-report (this computer's copy).docx").is_file());
         let long = Conflict {
@@ -338,7 +352,7 @@ mod tests {
         let (found, _) = find(&dir, 1000).unwrap();
         assert_eq!(found.len(), 2);
         for c in &found {
-            settle(c, Choice::KeepBoth).unwrap();
+            settle(c, Choice::KeepBoth, false).unwrap();
         }
         assert!(dir.join("a (this computer's copy).txt").is_file());
         assert!(dir.join("b (this computer's copy).txt").is_file());

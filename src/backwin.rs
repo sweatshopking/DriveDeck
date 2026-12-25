@@ -53,6 +53,11 @@ fn row(s: &Step) -> BackRow {
         Do::BringBack => crate::tr!("Comes back"),
         Do::MoveBack(_) => crate::tr!("Moves back"),
         Do::Older(_) => crate::tr!("Older version"),
+        Do::EvenOlder(_, t) => {
+            let t = Local.timestamp_opt(*t, 0).earliest();
+            let t = t.map_or_else(String::new, |t| t.format(TIME).to_string());
+            crate::tr!("Version from {}: the one from then isn't kept", t)
+        }
         Do::SetAside(_) => crate::tr!("Newer, set aside"),
         Do::Clear => crate::tr!("Newer folder"),
         Do::BinAgain | Do::LetGo => crate::tr!("Back to the recycle bin"),

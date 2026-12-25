@@ -95,7 +95,7 @@ impl Engine<'_> {
             for id in missing.iter().filter(|_| self.set.rules.one_case) {
                 let n = &p.f.nodes[*id];
                 if let Some(b) = &n.base {
-                    by_low.insert((b.parent, b.name.to_lowercase(), n.dir), *id);
+                    by_low.insert((b.parent, fold(&b.name), n.dir), *id);
                 }
             }
             for n in std::mem::take(&mut news) {
@@ -120,7 +120,7 @@ impl Engine<'_> {
                         }
                 });
                 let was = was.or_else(|| {
-                    let id = by_low.get(&(n.parent, n.name.to_lowercase(), n.dir))?;
+                    let id = by_low.get(&(n.parent, fold(&n.name), n.dir))?;
                     missing.contains(id).then_some(*id)
                 });
                 let Some(id) = was else {
@@ -531,7 +531,8 @@ impl Engine<'_> {
                 if !dir && self.settling(&f.stat) {
                     // (it may be one that's missing somewhere else: that one waits for it)
                     let at = rel.join(&f.name);
-                    let n = self.writing(&at, &full);
+                    let n = self.writing(&at, false);
+                    p.wet.insert((id, fold(&name)));
                     match self.disk.steady {
                         true => drop(self.stuck.insert(f.stat.ino, at)),
                         // (which one, nobody can say: but not for ever)
@@ -614,25 +615,39 @@ impl Engine<'_> {
                 continue;
             }
             if self.settling(&f.stat) {
-                self.writing(&rel.join(&f.name), &full);
+                self.writing(&rel.join(&f.name), false);
                 p.f.nodes[kid].here = Seen::Unknown;
                 p.again = true;
                 continue;
             }
             let mut changed = true;
             if r.stat.size == f.stat.size && r.hash.is_some() {
+                let at = rel.join(&f.name);
+                if !self.may_read(&at, &f.stat) {
+                    self.writing(&at, false);
+                    p.f.nodes[kid].here = Seen::Unknown;
+                    p.again = true;
+                    if let Some(d) = &mut self.dirty {
+                        d.insert(rel.clone());
+                    }
+                    continue;
+                }
                 // (only touched, or written over with the same)
-                match self.disk.hash(&rel.join(&f.name), &|| self.stopped()) {
+                match self.disk.hash(&at, &|| self.stopped()) {
                     Ok((h, s)) => {
-                        // (its last upload never got an answer: the server may have that one by now, not what it was before)
-                        changed = Some(h) != r.hash || r.stat.mtime == -1;
+                        changed = Some(h) != r.hash;
                         p.facts[kid].hash = Some(h);
                         p.facts[kid].stat = Some(s);
                     }
                     Err(e) => {
                         p.f.nodes[kid].here = Seen::Unknown;
                         p.again |= is_changing(&e);
-                        if !is_changing(&e) && e.kind() != std::io::ErrorKind::Interrupted {
+                        if is_changing(&e) {
+                            self.writing(&at, true);
+                            if let Some(d) = &mut self.dirty {
+                                d.insert(rel.clone());
+                            }
+                        } else if e.kind() != std::io::ErrorKind::Interrupted {
                             self.blocked(&full, Block::Refused(e.to_string()));
                         }
                         continue;
@@ -673,7 +688,7 @@ impl Engine<'_> {
 
     /// Finds what an earlier run couldn't finish. true: some of it is back under its name.
     fn leftovers(
-        &self,
+        &mut self,
         p: &mut Pass,
         dir: Id,
         rel: &Path,
@@ -723,6 +738,7 @@ impl Engine<'_> {
                 .facts
                 .iter()
                 .position(|f| f.row.as_ref().is_some_and(|r| Some(r.id) == id));
+            let node = was;
             let was = was.map(|i| (p.disk_path(i), p.facts[i].row.as_ref().and_then(|r| r.hash)));
             let was = was.filter(|w| w.0.parent() == Some(rel));
             if name.ends_with(".open") {
@@ -730,11 +746,25 @@ impl Engine<'_> {
                 self.disk.expect(at, name, None);
                 continue;
             }
-            let copy = self
+            match self
                 .disk
-                .leftover(&at, was.as_ref().map(|w| (w.0.as_path(), w.1)))?;
-            self.found_again(was.map(|w| w.0), copy);
-            any = true;
+                .leftover(&at, was.as_ref().map(|w| (w.0.as_path(), w.1)))
+            {
+                Ok(copy) => {
+                    self.found_again(was.map(|w| w.0), copy);
+                    any = true;
+                }
+                // (one of these must not hold back all that's beside it. But what it belongs to isn't gone)
+                Err(e) => {
+                    p.hidden.extend(node);
+                    if let Some(d) = &mut self.dirty {
+                        d.insert(rel.to_path_buf());
+                    }
+                    let was = was.map_or(at, |w| w.0);
+                    let why = format!("an edit of it is still there under a hidden name: {e}");
+                    self.blocked(&was.to_string_lossy(), Block::Refused(why));
+                }
+            }
         }
         Ok(any)
     }
@@ -769,11 +799,8 @@ impl Engine<'_> {
     }
 
     fn settling(&self, s: &Stat) -> bool {
-        let age = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_nanos() as i64)
-            .saturating_sub(s.mtime);
-        (0..self.set.settle.as_nanos() as i64).contains(&age)
+        // (a date that's still to come says nothing)
+        s.mtime <= now_exact() as i64 && age(s.mtime) < self.set.settle
     }
 
     fn how(&self, path: &str) -> In {
@@ -813,10 +840,11 @@ impl Engine<'_> {
                 let some: Vec<Id> = todo
                     .drain(..todo.len().min(self.set.threads.max(1)))
                     .collect();
-                let paths: Vec<String> = some
-                    .iter()
-                    .map(|id| p.f.path(Side::There, *id).unwrap_or_default())
-                    .collect();
+                // (none: its folder is gone, or somewhere inside itself as far as that's known by now)
+                let ways: Vec<Option<String>> =
+                    some.iter().map(|id| p.f.path(Side::There, *id)).collect();
+                let lost: Vec<bool> = ways.iter().map(Option::is_none).collect();
+                let paths: Vec<String> = ways.into_iter().map(Option::unwrap_or_default).collect();
                 let server = self.server;
                 // (as it was listed before: with the same ETag it's still so)
                 let known = |id: Id, path: &str| -> Option<Listing> {
@@ -830,7 +858,11 @@ impl Engine<'_> {
                 let mut lists: Vec<Option<Got<Listing>>> = some
                     .iter()
                     .zip(&paths)
-                    .map(|(id, path)| known(*id, path).map(Ok))
+                    .zip(&lost)
+                    .map(|((id, path), lost)| match lost {
+                        true => Some(Err(No::NotFound)),
+                        false => known(*id, path).map(Ok),
+                    })
                     .collect();
                 let mut ask: Vec<(&String, &mut Option<Got<Listing>>)> = paths
                     .iter()
@@ -885,8 +917,8 @@ impl Engine<'_> {
                             && up.is_some_and(|u| !p.listed.contains_key(&u))
                     });
                     if let Some(i) = unseen {
-                        let at = p.f.path(Side::There, i).unwrap_or_default();
-                        was = match self.server.look(&at) {
+                        let at = p.f.path(Side::There, i);
+                        was = match at.map_or(Err(No::NotFound), |at| self.server.look(&at)) {
                             Err(No::NotFound) => Some(i),
                             Ok(now) if now.id != n.what.id => Some(i),
                             Err(e) if e.everything() => return Err(e),
@@ -897,7 +929,7 @@ impl Engine<'_> {
                 match was {
                     Some(id) => {
                         found = true;
-                        self.found_there(p, &kids, id, n, &mut todo, &mut missing);
+                        self.found_there(p, &kids, id, n, &mut todo, &mut missing)?;
                     }
                     None => news.push(n),
                 }
@@ -911,7 +943,7 @@ impl Engine<'_> {
                 match was.filter(|i| missing.contains(i) && p.f.nodes[*i].dir == n.dir) {
                     Some(id) => {
                         found = true;
-                        self.found_there(p, &kids, id, n, &mut todo, &mut missing);
+                        self.found_there(p, &kids, id, n, &mut todo, &mut missing)?;
                     }
                     None => news.push(n),
                 }
@@ -939,7 +971,7 @@ impl Engine<'_> {
                 .map(|((up, name, dir), id)| (*up, name, *dir, *id));
             for (up, name, dir, id) in mine_too.chain(left) {
                 if blind(up) && !both.contains(&(up, &name[..])) {
-                    low.insert((up, name.to_lowercase(), dir), (id, name.clone()));
+                    low.insert((up, fold(name), dir), (id, name.clone()));
                 }
             }
             for n in news {
@@ -948,7 +980,7 @@ impl Engine<'_> {
                 let mut own = n.name.clone();
                 if exact.is_none()
                     && !p.left.contains_key(&(n.parent, n.name.clone()))
-                    && let Some((_, name)) = low.remove(&(n.parent, n.name.to_lowercase(), n.dir))
+                    && let Some((_, name)) = low.remove(&(n.parent, fold(&n.name), n.dir))
                 {
                     own = name;
                 }
@@ -1010,18 +1042,21 @@ impl Engine<'_> {
 
     /// A known one, at another place or with another number.
     fn found_there(
-        &self,
+        &mut self,
         p: &mut Pass,
         kids: &HashMap<Id, HashMap<String, Id>>,
         id: Id,
         n: New<Item>,
         todo: &mut VecDeque<Id>,
         missing: &mut HashSet<Id>,
-    ) {
+    ) -> Got<()> {
+        self.arrived(p, id, &n.what);
         let r = p.facts[id].row.clone().expect("it was there before");
         missing.remove(&id);
         p.lost.remove(&id);
         if n.dir {
+            self.other_rights(p, kids, id, &n.what)?;
+            let r = p.facts[id].row.clone().expect("it was there before");
             let lost = &mut p.lost;
             for x in came_along(kids, id, |x| missing.remove(&x) | lost.remove(&x)) {
                 p.f.nodes[x].there = Seen::Same;
@@ -1041,6 +1076,40 @@ impl Engine<'_> {
         p.f.nodes[id].can = n.what.can;
         p.f.nodes[id].mount = self.mounted(p, n.parent, &n.what);
         p.facts[id].item = Some(n.what);
+        Ok(())
+    }
+
+    /// What may be done in a folder changed, or where it comes from. The server gives nothing in it another ETag for that:
+    /// all that's in it has to be asked for anew.
+    fn other_rights(
+        &mut self,
+        p: &mut Pass,
+        kids: &HashMap<Id, HashMap<String, Id>>,
+        id: Id,
+        i: &Item,
+    ) -> Got<()> {
+        let was = p.facts[id].row.as_ref().map(|r| (r.can, &r.mount));
+        if was.is_none_or(|w| w == (i.can, &i.mount)) {
+            return Ok(());
+        }
+        for x in Pass::below(kids, id) {
+            if let Some(path) = p.f.path(Side::There, x) {
+                self.lists.remove(&path);
+            }
+            // (remembered at once: this pass may not get to all of them)
+            if let Some(mut r) = p.facts[x]
+                .row
+                .clone()
+                .filter(|r| !r.etag.is_empty() && r.dir)
+            {
+                r.etag.clear();
+                if !p.dry {
+                    self.keep(p, &r)?;
+                }
+                p.facts[x].row = Some(r);
+            }
+        }
+        Ok(())
     }
 
     #[allow(clippy::too_many_arguments)] // (as above)
@@ -1077,12 +1146,11 @@ impl Engine<'_> {
                         p.lost.insert(x);
                     }
                 }
-                if !self.failed_before(true, &path) {
+                if self.waits.dark(&path) {
                     (self.say)(Event::Trouble(format!(
                         "Unable to look into the folder {path} on the server for now"
                     )));
                 }
-                self.fail(true, &path);
                 // (it's asked for again until it can be, though the server says that nothing changed in it)
                 if let Some(mut r) = p.facts[id]
                     .row
@@ -1096,7 +1164,7 @@ impl Engine<'_> {
                 return Ok(());
             }
         };
-        self.failed.remove(&(true, path.clone()));
+        self.waits.not_dark(&path);
         let none = HashMap::new();
         let was = kids.get(&id).unwrap_or(&none);
         let (mut there, mut extra, mut all) = (HashSet::new(), false, Vec::new());
@@ -1164,21 +1232,24 @@ impl Engine<'_> {
                 continue;
             };
             there.insert(i.name.clone());
+            self.arrived(p, kid, &i);
             let r = p.facts[kid].row.as_ref().expect("it was there before");
             if i.dir {
+                self.other_rights(p, kids, kid, &i)?;
+                let r = p.facts[kid].row.as_ref().expect("it was there before");
                 if p.all || r.etag.is_empty() || r.etag != i.etag {
                     todo.push_back(kid);
                 }
             } else if r.etag == i.etag
-                && r.stat.size != i.size
+                && r.size != i.size
                 && r.hash.is_some()
                 && p.f.nodes[kid].here == Seen::Same
-                && self.never_whole(&full)
+                && self.waits.never_whole(&full)
             {
                 // (a storage that changes what it's given, or that counts in another way)
                 let why = "the server says that it has another size than what was sent";
                 self.blocked(&full, Block::Refused(why.into()));
-            } else if r.etag == i.etag && r.stat.size != i.size && r.hash.is_some() {
+            } else if r.etag == i.etag && r.size != i.size && r.hash.is_some() {
                 // (nobody wrote another one there: ours arrived only in part. So it's sent again)
                 p.facts[kid].cut = true;
                 if p.f.nodes[kid].here == Seen::Same {
@@ -1216,11 +1287,67 @@ impl Engine<'_> {
         Ok(())
     }
 
-    /// Counts how often a file was sent again for its size there. Once or twice may help.
-    fn never_whole(&mut self, path: &str) -> bool {
-        let n = self.resent.entry(path.to_string()).or_insert(0);
-        *n += 1;
-        *n > 2
+    /// An upload that never got an answer arrived all the same: then that's what both sides were last, and nobody else wrote
+    /// anything there. What's here may be another one again by now, even the one from before.
+    fn arrived(&mut self, p: &mut Pass, id: Id, i: &Item) {
+        let Some(r) = p.facts[id].row.clone() else {
+            return;
+        };
+        if i.dir || r.etag == i.etag || same_content(&r, i) {
+            return;
+        }
+        let sent = self.store.sent(r.key, "").unwrap_or_default();
+        if sent.is_empty() {
+            return;
+        }
+        let Some(s) = sent.into_iter().find(|s| is_sent(s, i)) else {
+            // (or it did, and somebody wrote over it since: nobody can say any more what's here is an older one of)
+            let n = &mut p.f.nodes[id];
+            if let (Seen::Same | Seen::At { .. }, Some(place)) =
+                (&n.here, n.at(Side::Here).cloned())
+            {
+                let changed = true;
+                n.here = Seen::At { place, changed };
+            }
+            return;
+        };
+        let is = p.stat(id);
+        let mine = match (p.f.nodes[id].here.clone(), is) {
+            (Seen::Gone | Seen::Unknown, _) => None,
+            (_, Some(is)) if s.stat.like(&is, self.disk.steady) => Some(s.hash),
+            (Seen::Same, _) if r.hash.is_some() => r.hash,
+            _ => p.facts[id].hash.or_else(|| {
+                let h = self.disk.hash(&p.disk_path(id), &|| self.stopped());
+                h.ok().map(|h| h.0)
+            }),
+        };
+        let new = Row {
+            stat: match mine == Some(s.hash) {
+                true => is.unwrap_or(s.stat),
+                false => s.stat,
+            },
+            hash: Some(s.hash),
+            size: i.size,
+            sum: i.hash,
+            etag: i.etag.clone(),
+            mtime: i.mtime,
+            ..r
+        };
+        let f = &mut p.facts[id];
+        (f.stat, f.hash) = (is, mine);
+        let n = &mut p.f.nodes[id];
+        let place = n.at(Side::Here).cloned();
+        if let (Seen::Same | Seen::At { .. }, Some(place)) = (&n.here, place) {
+            let changed = mine != Some(s.hash);
+            n.here = match !changed && n.base.as_ref() == Some(&place) {
+                true => Seen::Same,
+                false => Seen::At { place, changed },
+            };
+        }
+        if !p.dry {
+            let _ = self.keep(p, &new);
+        }
+        p.facts[id].row = Some(new);
     }
 
     /// Whether no answer for one thing is that thing's own trouble, as the server answers otherwise.
@@ -1261,6 +1388,8 @@ impl Engine<'_> {
                         if !is_changing(&e) {
                             let path = p.f.path(Side::There, id).unwrap_or_default();
                             self.blocked(&path, Block::Refused(e.to_string()));
+                        } else {
+                            self.writing(&p.disk_path(id), true);
                         }
                         continue;
                     }
@@ -1283,12 +1412,21 @@ impl Engine<'_> {
     /// were last the same isn't news.
     fn as_before(&mut self, p: &mut Pass, id: Id, item: &Item) {
         let n = &p.f.nodes[id];
-        if n.base.is_some() || self.old.is_empty() {
+        if n.base.is_some() {
             return;
         }
         let (Some(at), Some(path)) = (n.at(Side::Here).cloned(), p.f.path(Side::Here, id)) else {
             return;
         };
+        // (an upload that never got an answer arrived, and it was written to since. The other way round nobody knows: it may
+        // never have arrived)
+        let sent = self.store.sent(0, &path).unwrap_or_default();
+        if sent.iter().any(|s| is_sent(s, item)) {
+            p.careful.insert(id);
+            let n = &mut p.f.nodes[id];
+            (n.base, n.there) = (Some(at), Seen::Same);
+            return;
+        }
         let Some((was, etag)) = self.old.get(&path) else {
             return;
         };
@@ -1311,33 +1449,6 @@ impl Engine<'_> {
             false => n.there = Seen::Same,
         }
     }
-
-    pub(super) fn failed_before(&self, there: bool, path: &str) -> bool {
-        self.failed.contains_key(&(there, path.to_string()))
-    }
-
-    /// Each time it fails it waits longer: a minute, two, four, up to an hour.
-    pub(super) fn fail(&mut self, there: bool, path: &str) {
-        let f = self
-            .failed
-            .entry((there, path.to_string()))
-            .or_insert((0, Instant::now()));
-        f.0 += 1;
-        f.1 = Instant::now() + Duration::from_secs(60 << (f.0 - 1).min(6));
-    }
-
-    /// Not longer than five minutes, however often it failed.
-    pub(super) fn soon(&mut self, there: bool, path: &str) {
-        if let Some(f) = self.failed.get_mut(&(there, path.to_string())) {
-            f.1 = f.1.min(Instant::now() + Duration::from_secs(300));
-        }
-    }
-
-    pub(super) fn may_try(&self, there: bool, path: &str) -> bool {
-        self.failed
-            .get(&(there, path.to_string()))
-            .is_none_or(|f| Instant::now() >= f.1)
-    }
 }
 
 /// What was missing in a folder that turned up somewhere else is in there with it. But not what turned up in a third place
@@ -1359,12 +1470,18 @@ fn came_along(
     out
 }
 
+/// Whether that's what was sent. (Without a sum, its size and date tell.)
+fn is_sent(s: &Sent, i: &Item) -> bool {
+    let same = i.hash.map_or(s.stat.seconds() == i.mtime, |h| h == s.hash);
+    s.stat.size == i.size && same
+}
+
 /// Another ETag with the same content: only something about the file changed, not the file.
 /// (And the other way round, with the same size and date: there the sum tells.)
 fn same_content(r: &Row, i: &Item) -> bool {
     let other = r.sum.is_some() && i.hash.is_some() && r.sum != i.hash;
     if r.etag == i.etag {
-        return !other && r.stat.size == i.size;
+        return !other && r.size == i.size;
     }
     // (without a sum, size and date: a lock, a comment, or a look at a storage outside gives a file a new ETag, too)
     let same = match i.hash {
@@ -1372,5 +1489,5 @@ fn same_content(r: &Row, i: &Item) -> bool {
         None => r.sum.is_none() && r.mtime == i.mtime && i.mtime > 0,
         h => r.hash.is_some() && r.hash == h,
     };
-    r.stat.size == i.size && same
+    r.size == i.size && same
 }

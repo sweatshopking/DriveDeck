@@ -31,6 +31,8 @@ pub struct Row {
     pub drive: bool,
     /// The server's number for it
     pub id: i64,
+    /// A file's size there. (Here it may be another one by now: that's in `stat`.)
+    pub size: u64,
     /// A folder's: "" as long as not all in it is the same on both sides
     pub etag: String,
     pub mtime: i64,
@@ -39,11 +41,20 @@ pub struct Row {
     pub mount: String,
 }
 
+/// What was sent, and maybe never got an answer: the server may have it by now, and then nobody else wrote it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sent {
+    pub hash: Hash,
+    /// The file here as it was sent
+    pub stat: Stat,
+}
+
 pub struct Store {
     db: Connection,
 }
 
-const FORMAT: i64 = 1;
+/// (1 was never in anybody's hands: it's started anew)
+const FORMAT: i64 = 2;
 
 pub const NEWER: &str = "made by a newer DriveDeck";
 
@@ -61,7 +72,7 @@ fn open(path: &Path, format: i64, make: &str) -> Got<Connection> {
             Some(why),
         ));
     }
-    if is == 0 {
+    if is < format {
         db.execute_batch(&format!(
             "BEGIN; {make} PRAGMA user_version = {format}; COMMIT;"
         ))?;
@@ -87,16 +98,22 @@ impl Store {
         let db = open(
             path,
             FORMAT,
-            "CREATE TABLE items(key INTEGER PRIMARY KEY, parent INTEGER NOT NULL, name TEXT NOT NULL, disk BLOB,
+            "DROP TABLE IF EXISTS items; DROP TABLE IF EXISTS about; DROP TABLE IF EXISTS doubt; DROP TABLE IF EXISTS was;
+             CREATE TABLE items(key INTEGER PRIMARY KEY AUTOINCREMENT, parent INTEGER NOT NULL, name TEXT NOT NULL, disk BLOB,
                 dir INTEGER NOT NULL, ino INTEGER NOT NULL, size INTEGER NOT NULL, htime INTEGER NOT NULL, ctime INTEGER NOT NULL,
                 hash BLOB, id INTEGER NOT NULL, etag TEXT NOT NULL, mtime INTEGER NOT NULL, can INTEGER NOT NULL,
-                extra INTEGER NOT NULL, mount TEXT NOT NULL, sum BLOB, drive INTEGER NOT NULL);
+                extra INTEGER NOT NULL, mount TEXT NOT NULL, sum BLOB, drive INTEGER NOT NULL, there INTEGER NOT NULL);
              CREATE UNIQUE INDEX places ON items(parent, name);
-             CREATE TABLE about(name TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;",
+             CREATE TABLE about(name TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
+             CREATE TABLE doubt(key INTEGER PRIMARY KEY);
+             CREATE TABLE was(path TEXT PRIMARY KEY, hash BLOB, etag TEXT NOT NULL) WITHOUT ROWID;
+             CREATE TABLE sent(at INTEGER NOT NULL, key INTEGER NOT NULL, path TEXT NOT NULL, hash BLOB NOT NULL, ino INTEGER NOT NULL,
+                size INTEGER NOT NULL, htime INTEGER NOT NULL, ctime INTEGER NOT NULL);",
         )?;
-        db.execute_batch(
-            "CREATE TABLE IF NOT EXISTS doubt(key INTEGER PRIMARY KEY);
-             CREATE TABLE IF NOT EXISTS was(path TEXT PRIMARY KEY, hash BLOB, etag TEXT NOT NULL) WITHOUT ROWID;",
+        // (what never arrived in all that time won't)
+        db.execute(
+            "DELETE FROM sent WHERE at < ?1",
+            [super::engine::now() - 30 * 86_400],
         )?;
         // (a damaged one would be worse than none)
         let fine: String = db.query_row("PRAGMA quick_check(1)", [], |r| r.get(0))?;
@@ -134,7 +151,7 @@ impl Store {
     /// All rows, those of folders before what's in them.
     pub fn all(&self) -> Got<Vec<Row>> {
         let mut q = self.db.prepare(
-            "SELECT key, parent, name, disk, dir, ino, size, htime, ctime, hash, id, etag, mtime, can, extra, mount, sum, drive FROM items ORDER BY key",
+            "SELECT key, parent, name, disk, dir, ino, size, htime, ctime, hash, id, etag, mtime, can, extra, mount, sum, drive, there FROM items ORDER BY key",
         )?;
         let rows = q.query_map([], |r| {
             Ok(Row {
@@ -162,6 +179,7 @@ impl Store {
                     .get::<_, Option<Vec<u8>>>(16)?
                     .and_then(|h| h.try_into().ok()),
                 drive: r.get(17)?,
+                size: r.get::<_, i64>(18)? as u64,
             })
         })?;
         let mut of: std::collections::HashMap<i64, Vec<Row>> = Default::default();
@@ -211,7 +229,7 @@ impl Store {
         }
         self.db
             .prepare_cached(
-                "INSERT OR REPLACE INTO items VALUES(nullif(?1, 0), ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
+                "INSERT OR REPLACE INTO items VALUES(nullif(?1, 0), ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)",
             )?
             .execute(params![
                 r.key,
@@ -232,6 +250,7 @@ impl Store {
                 r.mount,
                 r.sum.as_ref().map(|h| &h[..]),
                 r.drive,
+                r.size as i64,
             ])?;
         Ok((self.db.last_insert_rowid(), other))
     }
@@ -240,6 +259,58 @@ impl Store {
         self.db
             .prepare_cached("DELETE FROM items WHERE key = ?1")?
             .execute([key])?;
+        for sql in [
+            "DELETE FROM doubt WHERE key = ?1",
+            "UPDATE sent SET key = 0 WHERE key = ?1",
+        ] {
+            self.db.prepare_cached(sql)?.execute([key])?;
+        }
+        Ok(())
+    }
+
+    /// Something is about to be sent: to be remembered before. `key`: 0 for a new one, which is known by its path there.
+    pub fn sending(&self, key: i64, path: &str, s: &Sent) -> Got<()> {
+        self.db
+            .prepare_cached("INSERT INTO sent VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)")?
+            .execute(params![
+                super::engine::now(),
+                key,
+                path,
+                &s.hash[..],
+                s.stat.ino as i64,
+                s.stat.size as i64,
+                s.stat.mtime,
+                s.stat.ctime,
+            ])?;
+        Ok(())
+    }
+
+    /// What was sent of this one since both sides were last the same, the newest first. (`key` 0: of whatever it was that
+    /// went to that path.)
+    pub fn sent(&self, key: i64, path: &str) -> Got<Vec<Sent>> {
+        let mut q = self.db.prepare_cached(
+            "SELECT hash, ino, size, htime, ctime FROM sent WHERE iif(?1 = 0, path = ?2, key = ?1) ORDER BY rowid DESC",
+        )?;
+        let all = q.query_map(params![key, path], |r| {
+            let hash: Vec<u8> = r.get(0)?;
+            Ok(Sent {
+                hash: hash.try_into().unwrap_or_default(),
+                stat: Stat {
+                    ino: r.get::<_, i64>(1)? as u64,
+                    size: r.get::<_, i64>(2)? as u64,
+                    mtime: r.get(3)?,
+                    ctime: r.get(4)?,
+                },
+            })
+        })?;
+        all.collect()
+    }
+
+    /// Both sides are the same again.
+    pub fn arrived(&self, key: i64, path: &str) -> Got<()> {
+        self.db
+            .prepare_cached("DELETE FROM sent WHERE key = ?1 AND key <> 0 OR path = ?2")?
+            .execute(params![key, path])?;
         Ok(())
     }
 
@@ -298,9 +369,14 @@ impl Store {
         })
     }
 
-    pub fn clear(&self) -> Got<()> {
+    /// `same`: the two sides are the ones they were.
+    pub fn clear(&self, same: bool) -> Got<()> {
+        let sent = match same {
+            true => "UPDATE sent SET key = 0;",
+            false => "DELETE FROM sent;",
+        };
         self.db
-            .execute_batch("BEGIN; DELETE FROM items; DELETE FROM doubt; DELETE FROM about WHERE name < 'odd:' OR name >= 'odd;'; COMMIT;")
+            .execute_batch(&format!("BEGIN; {sent} DELETE FROM items; DELETE FROM doubt; DELETE FROM about WHERE name < 'odd:' OR name >= 'odd;'; COMMIT;"))
     }
 
     /// Something gets a name for a moment: kept in case that this program is interrupted.
@@ -346,6 +422,14 @@ impl Store {
         self.db
             .execute("INSERT OR REPLACE INTO about VALUES(?1, ?2)", [name, value])
             .map(|_| ())
+    }
+
+    /// The same, and it and all that was written before is on the drive for good when this returns.
+    pub fn set_about_for_good(&self, name: &str, value: &str) -> Got<()> {
+        self.db.pragma_update(None, "synchronous", "FULL")?;
+        let r = self.set_about(name, value);
+        self.db.pragma_update(None, "synchronous", "NORMAL")?;
+        r
     }
 }
 
@@ -489,6 +573,7 @@ mod tests {
             sum: Some([8; 20]),
             drive: true,
             id: 12,
+            size: 5,
             etag: "x".into(),
             mtime: 1,
             can: Can {
@@ -522,7 +607,7 @@ mod tests {
         assert_eq!(s.all().unwrap(), [r.clone(), inner]);
         assert!(
             s.together(|| {
-                s.clear().ok();
+                s.clear(false).ok();
                 s.forget(r.key)?;
                 Err(rusqlite::Error::InvalidQuery)
             })

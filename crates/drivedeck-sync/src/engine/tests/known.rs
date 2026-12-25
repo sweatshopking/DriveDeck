@@ -103,7 +103,7 @@ impl Server for Odd<'_> {
 fn hours(e: &mut Engine, n: usize) -> Vec<Got<End>> {
     (0..n)
         .map(|_| {
-            e.failed.values_mut().for_each(|f| f.1 = Instant::now());
+            e.waits.all_now();
             e.dirty = None;
             e.pass(false, false)
         })

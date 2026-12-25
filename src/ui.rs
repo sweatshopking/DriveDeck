@@ -5602,8 +5602,15 @@ fn conflict_settle(ctx: &Shared, i: usize, choice: i32) {
     };
     // no need to pause syncing: settle() rechecks both files and never replaces anything, and
     // restarting the client would make it rescan the whole OneDrive for every click
+    let nextcloud = current(ctx).is_some_and(|a| a.is_nextcloud());
+    let settle = move || crate::conflict::settle(&c, choice, nextcloud);
     bg(
-        move || crate::conflict::settle(&c, choice),
+        move || match nextcloud {
+            true => settle()
+                .map(|m| core::about_nextcloud(&m))
+                .map_err(|m| core::about_nextcloud(&m)),
+            false => settle(),
+        },
         |ctx, r| {
             ctx.borrow().ui().set_s_msg(ss(match r {
                 Ok(m) => m,

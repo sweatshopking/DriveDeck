@@ -43,7 +43,7 @@ fn a_name_that_cant_be_here_doesnt_fill_the_drive() {
             .add(TOP_ID, &name, Some(b"big film".to_vec()), 5, true);
         for _ in 0..5 {
             e.dirty = None;
-            e.failed.clear(); // (the wait is over)
+            e.waits.all_now(); // (the wait is over)
             let _ = e.pass(false, false);
         }
         let l = local(root);

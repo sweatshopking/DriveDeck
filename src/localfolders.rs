@@ -159,7 +159,7 @@ pub fn list(sync_dir: &Path, path: &str, rules: &Rules) -> Vec<LocalDir> {
         }
         let rel = join(path, &name);
         // a link is uploaded like a folder unless the account skips links (it isn't walked into here, though)
-        let blocked = if is_link && rules.skip_symlinks {
+        let blocked = if is_link && (rules.skip_symlinks || rules.nextcloud) {
             Some(Blocked::Link)
         } else {
             above.or_else(|| blocked(sync_dir, &rel, rules))
@@ -181,7 +181,7 @@ pub fn list(sync_dir: &Path, path: &str, rules: &Rules) -> Vec<LocalDir> {
 /// both.
 pub fn merge(online: &[graph::Folder], local: Vec<LocalDir>, exact: bool) -> Vec<Entry> {
     let same = |n: &str| match exact {
-        true => drivedeck_sync::scope::composed(n),
+        true => drivedeck_sync::names::composed(n),
         false => n.to_lowercase(),
     };
     let known: std::collections::HashSet<String> = online.iter().map(|f| same(&f.name)).collect();
@@ -596,5 +596,28 @@ mod tests {
         // the first ones were looked into (empty), the rest are assumed to have folders
         assert_eq!(found.iter().filter(|d| d.has_children).count(), 3);
         fs::remove_dir_all(&root).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod reader4 {
+    use super::*;
+
+    /// Links never sync with a Nextcloud: one that's ticked would do nothing, and nobody says why.
+    #[test]
+    fn a_link_in_a_nextcloud_folder_says_that_it_wont_upload() {
+        let d = std::env::temp_dir().join(format!("drivedeck-reader4-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(d.join("music")).unwrap();
+        fs::create_dir_all(d.join("sync")).unwrap();
+        std::os::unix::fs::symlink(d.join("music"), d.join("sync/Music")).unwrap();
+        let rules = Rules {
+            nextcloud: true,
+            ..Rules::default()
+        };
+        let found = list(&d.join("sync"), "/", &rules);
+        println!("{found:?}");
+        let _ = fs::remove_dir_all(&d);
+        assert!(found[0].blocked.is_some());
     }
 }

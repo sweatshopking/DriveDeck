@@ -15,7 +15,7 @@ fn binned(s: &Made0) -> Vec<String> {
 
 /// Another pass, as if enough time had gone by for everything to be tried again.
 fn later(e: &mut Engine) {
-    e.failed.values_mut().for_each(|f| f.1 = Instant::now());
+    e.waits.all_now();
     e.dirty = None;
     e.pass(false, false).unwrap();
 }

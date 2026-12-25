@@ -101,7 +101,7 @@ fn no_room(steady: bool, then: impl FnOnce(&Path, &Made0, &mut Engine, &AtomicBo
 
 /// Another pass, as if enough time had gone by for everything to be tried again.
 fn later(e: &mut Engine) {
-    e.failed.values_mut().for_each(|f| f.1 = Instant::now());
+    e.waits.all_now();
     e.dirty = None;
     e.pass(false, false).unwrap();
 }
@@ -405,7 +405,7 @@ fn moves_alone_never_delete() {
             }
             for _ in 0..3 {
                 goes_on(e, w);
-                e.failed.clear();
+                e.waits.all_now();
             }
             let texts = |m: BTreeMap<String, Option<Vec<u8>>>| -> BTreeMap<String, Vec<u8>> {
                 m.into_iter().filter_map(|(p, t)| Some((p, t?))).collect()

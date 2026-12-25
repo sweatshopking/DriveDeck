@@ -136,7 +136,14 @@ pub fn remove_user_files(keep_setup: bool) -> Vec<String> {
                 "Your accounts keep syncing in the background with the OneDrive Client for Linux."
             ));
         }
-        // (those are synced by DriveDeck itself)
+        // (those are synced by DriveDeck itself, which is about to go: its services stay set up and start again with it)
+        for unit in accounts
+            .iter()
+            .filter(|a| a.is_nextcloud())
+            .filter_map(|a| a.unit.as_ref())
+        {
+            let _ = core::systemctl(&["stop", unit]);
+        }
         if accounts.iter().any(|a| a.is_nextcloud()) {
             notes.push(crate::tr!(
                 "Nextcloud accounts stop syncing until DriveDeck is installed again. Their sign-in and settings are kept."

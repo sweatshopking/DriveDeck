@@ -17,10 +17,12 @@ use std::sync::mpsc;
 const BIG: u64 = 8 << 20;
 
 /// After a path in what failed: it's its name that it can't have.
-pub(super) const NAME: &str = "\0";
+const NAME: &str = "\0";
 
 enum Job {
     Up {
+        /// The number of what's remembered of it
+        key: i64,
         /// The folder it goes to, and how big it is
         folder: String,
         size: u64,
@@ -45,6 +47,13 @@ enum Job {
         /// The replaced one goes to the trash
         old: bool,
     },
+}
+
+/// What the threads that move files tell the one that has the record.
+enum Told {
+    /// Something is about to be sent. It's only sent once that's answered.
+    Sending(i64, String, Sent, mpsc::Sender<()>),
+    Done(Box<Job>, Got<Done>, bool),
 }
 
 enum Done {
@@ -110,15 +119,13 @@ impl Now {
     }
 }
 
-/// Why one thing gets nowhere, when the server says "not found" again and again.
-const LOST: &str = "the server lists it, but doesn't find it";
-
 impl Engine<'_> {
     pub(super) fn carry(&mut self, p: &mut Pass, plan: &Plan) -> Got<End> {
         let mut now = Now::of(p);
         self.refresh(p)?;
         let mut jobs = VecDeque::new();
         let mut ran = false;
+        let mut held = self.held(p, plan);
         for step in &plan.steps {
             if self.stopped() {
                 return Err(No::Stopped);
@@ -131,10 +138,27 @@ impl Engine<'_> {
                     break;
                 }
             }
-            if let Some(w) = self.waits_for(p, step)
-                && !self.may_try(w.0, &w.1)
-            {
+            if !self.may_try(p, plan, step, &held) {
+                if let Some(w) = self.waits_for(p, step) {
+                    self.waits.still(&w);
+                }
+                if let Step::Upload(id) | Step::Compare(id) | Step::KeepBoth(id) = step
+                    && let (Some(at), Some(is)) = (now.here(*id), p.stat(*id))
+                    && !self.may_read(&at, &is)
+                {
+                    self.writing(&at, false);
+                }
                 p.again = true;
+                match step {
+                    Step::MakeDir(side, id) => drop(held.insert((*side, *id))),
+                    Step::Move(side, id, _) => {
+                        let long = self
+                            .waits_for(p, step)
+                            .is_some_and(|w| !self.waits.may_try(&w));
+                        p.stayed.push((*side, *id, long));
+                    }
+                    _ => {}
+                }
                 if let Step::Download(id) | Step::Compare(id) | Step::KeepBoth(id) = step
                     && let Some(i) = wanted(p, *id)
                 {
@@ -188,7 +212,14 @@ impl Engine<'_> {
                 }
             };
             match r {
-                Err(e) => self.failed_step(p, &now, step, e)?,
+                Err(e) => {
+                    self.failed_step(p, &now, step, e)?;
+                    match step {
+                        Step::MakeDir(side, id) => drop(held.insert((*side, *id))),
+                        Step::Move(side, id, _) => p.stayed.push((*side, *id, true)),
+                        _ => {}
+                    }
+                }
                 // (transfers are only lined up)
                 Ok(())
                     if !matches!(
@@ -197,8 +228,7 @@ impl Engine<'_> {
                     ) =>
                 {
                     if let Some(w) = self.waits_for(p, step) {
-                        self.absent.remove(&w.1);
-                        self.failed.remove(&w);
+                        self.waits.done(&w);
                     }
                 }
                 Ok(()) => {}
@@ -240,64 +270,91 @@ impl Engine<'_> {
             return Err(e);
         }
         self.stale |= not_as_listed(&e);
-        // (something that the settings leave out has its name there)
-        if let (Step::MakeDir(Side::There, id), No::Changed) = (step, &e)
-            && let Some((there, at)) = self.waits_for(p, step)
-        {
-            if self.failed_before(there, &at) {
-                let path = p.f.path(Side::Here, *id).unwrap_or_default();
-                self.blocked(&path, Block::SameName);
-            }
-            self.fail(there, &at);
-        }
-        if let (Step::Move(Side::There, id, to), No::Changed) = (step, &e)
-            && let Some(up) = now.there(to.parent)
-            && !now.there.contains(&Some((to.parent, to.name.clone())))
-            && self.server.look(&join(&up, &to.name)).is_ok()
-            && let Some((there, at)) = self.waits_for(p, step)
-        {
-            let path = p.f.path(Side::Here, *id).unwrap_or_default();
-            self.blocked(&path, Block::SameName);
-            self.fail(there, &at);
-        }
         // (something here that doesn't sync has the name: it's tried again when something changes there)
-        let taken = matches!(e, No::Local(ErrorKind::AlreadyExists, _));
-        p.again |= !taken;
+        p.again |= !matches!(e, No::Local(ErrorKind::AlreadyExists, _));
         let id = id_of(step);
         self.look_again(p, now, id);
-        // (it was another one by the time its turn came: the next pass sees it as it is)
-        let nothing = matches!(e, No::Changed | No::NotFound)
-            || matches!(
-                e,
-                No::Local(ErrorKind::NotFound | ErrorKind::ResourceBusy, _)
-            );
-        // (once or twice it was only just deleted there)
-        let lost = e == No::NotFound
-            && self.waits_for(p, step).is_some_and(|(there, at)| {
-                let n = self.absent.entry(at.clone()).or_insert(0);
-                *n += 1;
-                let lost = *n > 2;
-                if lost {
-                    self.fail(there, &at);
+        // (something that the settings leave out has its name there)
+        let taken = e == No::Changed
+            && match step {
+                Step::MakeDir(Side::There, _) => true,
+                Step::Move(Side::There, _, to) => {
+                    !now.there.contains(&Some((to.parent, to.name.clone())))
+                        && now
+                            .there(to.parent)
+                            .is_some_and(|up| self.server.look(&join(&up, &to.name)).is_ok())
                 }
-                lost
-            });
-        if lost {
-            let path = p.f.path(Side::Here, id).or(p.f.path(Side::There, id));
-            let why = Block::Refused(LOST.into());
-            self.blocked(&path.unwrap_or_default(), why);
-        }
-        if !nothing {
-            let path = now
-                .there(id)
-                .or(now.here(id).map(|h| h.to_string_lossy().into_owned()))
-                .unwrap_or_default();
-            if let Some(what) = self.waits_for(p, step) {
-                self.fail(what.0, &what.1);
-            }
-            self.why_not(&path, e);
+                _ => false,
+            };
+        let path = now
+            .there(id)
+            .or(now.here(id).map(|h| h.to_string_lossy().into_owned()))
+            .or(p.f.path(Side::Here, id));
+        if let Some(what) = self.waits_for(p, step) {
+            self.couldnt(what, &path.unwrap_or_default(), &e, taken);
         }
         Ok(())
+    }
+
+    fn couldnt(&mut self, what: waits::What, shown: &str, e: &No, taken: bool) {
+        let why = match taken {
+            true => self.waits.taken(what, shown),
+            false => self.waits.failed(what, shown, e),
+        };
+        if let Some(why) = why {
+            self.blocked(shown, why);
+        }
+    }
+
+    /// Folders that can't be made for now, on either side.
+    fn held(&self, p: &Pass, plan: &Plan) -> HashSet<(Side, Id)> {
+        let all = plan.steps.iter().filter_map(|s| match s {
+            Step::MakeDir(side, id) => {
+                let w = self.waits_for(p, s)?;
+                (!self.waits.may_try(&w)).then_some((*side, *id))
+            }
+            _ => None,
+        });
+        all.collect()
+    }
+
+    /// Whether a step may be tried now: it doesn't wait itself, nor does a folder that it needs.
+    fn may_try(&self, p: &Pass, plan: &Plan, step: &Step, held: &HashSet<(Side, Id)>) -> bool {
+        // (where somebody is just writing a new file here nothing else goes. Once it's whole, it's known what it is)
+        let to = match step {
+            Step::MakeDir(Side::Here, id) | Step::Download(id) => {
+                let gone = p.f.nodes[*id].here == Seen::Gone;
+                plan.place[*id].as_ref().filter(|_| gone)
+            }
+            Step::Move(Side::Here, _, to) => Some(to),
+            _ => None,
+        };
+        if to.is_some_and(|to| p.wet.contains(&(to.parent, fold(&to.name)))) {
+            return false;
+        }
+        let (side, mut at) = match step {
+            Step::MakeDir(side, id) => (*side, plan.place[*id].as_ref().map(|x| x.parent)),
+            Step::Move(side, _, to) => (*side, Some(to.parent)),
+            Step::Upload(id) => (Side::There, plan.place[*id].as_ref().map(|x| x.parent)),
+            Step::Download(id) | Step::Compare(id) | Step::KeepBoth(id) => {
+                (Side::Here, plan.place[*id].as_ref().map(|x| x.parent))
+            }
+            _ => (Side::Here, None),
+        };
+        while let Some(up) = at.filter(|up| *up != ROOT && !held.is_empty()) {
+            if held.contains(&(side, up)) {
+                return false;
+            }
+            at = plan.place[up].as_ref().map(|x| x.parent);
+        }
+        if let Step::Upload(id) | Step::Compare(id) | Step::KeepBoth(id) = step
+            && let Some(is) = p.stat(*id)
+            && !self.may_read(&p.disk_path(*id), &is)
+        {
+            return false;
+        }
+        self.waits_for(p, step)
+            .is_none_or(|w| self.waits.may_try(&w))
     }
 
     /// By what it's known when it fails: the side, and the path there before anything is carried out.
@@ -308,7 +365,8 @@ impl Engine<'_> {
             Step::Download(i) | Step::Compare(i) | Step::KeepBoth(i) => (Side::Here, *i),
             _ => return None,
         };
-        let mut path = p.f.path(side, id).or_else(|| p.f.path(side.other(), id))?;
+        p.f.path(side, id).or_else(|| p.f.path(side.other(), id))?;
+        let mut path = self.waits_as(p, id, side == Side::There);
         // (that it can't have its new name doesn't hold back what's in it)
         if matches!(step, Step::Move(..)) {
             path.push_str(NAME);
@@ -316,9 +374,16 @@ impl Engine<'_> {
         Some((side == Side::There, path))
     }
 
+    fn waits_as(&self, p: &Pass, id: Id, there: bool) -> String {
+        let side = if there { Side::There } else { Side::Here };
+        let path = p.f.path(side, id).or_else(|| p.f.path(side.other(), id));
+        path.unwrap_or_default()
+    }
+
     /// Whether a plan has anything that may be tried now.
     pub(super) fn has_work(&self, p: &Pass, plan: &Plan) -> bool {
         let new = std::cell::OnceCell::new();
+        let held = self.held(p, plan);
         plan.steps.iter().any(|s| {
             // (one that's still to arrive elsewhere isn't deleted yet, nor the folder that it was in)
             let waits = match s {
@@ -333,8 +398,7 @@ impl Engine<'_> {
                 Step::Delete(_, id) => !Self::brought_over(p, &[*id]),
                 _ => false,
             };
-            self.waits_for(p, s)
-                .is_some_and(|w| !waits && self.may_try(w.0, &w.1))
+            !waits && self.waits_for(p, s).is_some() && self.may_try(p, plan, s, &held)
         })
     }
 
@@ -365,23 +429,6 @@ impl Engine<'_> {
         let up = p.f.nodes[id].base.as_ref()?.parent;
         let is = now.here[id].as_ref().map(|h| h.0);
         (is != Some(up)).then(|| now.here(up)).flatten()
-    }
-
-    fn why_not(&mut self, path: &str, e: No) {
-        let why = match e {
-            No::Denied(_) => Block::ReadOnly,
-            No::Locked => Block::Locked,
-            No::Full => Block::ServerFull,
-            No::TooBig => Block::TooBig,
-            No::Refused(_, w) | No::Busy(_, w) => Block::Refused(w),
-            No::Local(ErrorKind::StorageFull | ErrorKind::QuotaExceeded, _) => Block::DiskFull,
-            No::Local(ErrorKind::AlreadyExists, _) => Block::SameName,
-            No::Local(ErrorKind::ExecutableFileBusy, _) => Block::Open,
-            No::Local(ErrorKind::InvalidFilename | ErrorKind::InvalidInput, _) => Block::BadName,
-            No::Local(_, w) => Block::Refused(w),
-            _ => return,
-        };
-        self.blocked(path, why);
     }
 
     // ---------------------------------------------------------------- what's remembered
@@ -457,6 +504,7 @@ impl Engine<'_> {
                 sum: None,
                 drive: false,
                 id: i.id,
+                size: 0,
                 etag: String::new(),
                 mtime: 0,
                 can: i.can,
@@ -475,7 +523,7 @@ impl Engine<'_> {
             (r.id, r.mtime, r.mount) = (i.id, i.mtime, i.mount.clone());
             if !n.dir {
                 r.etag.clone_from(&i.etag);
-                r.sum = i.hash;
+                (r.sum, r.size) = (i.hash, i.size);
             }
         }
         if !n.dir {
@@ -486,6 +534,10 @@ impl Engine<'_> {
         }
         r.key = self.keep(p, &r)?;
         p.key.insert(r.key, id);
+        let path = now.there(id).unwrap_or_default();
+        if !p.f.nodes[id].dir {
+            self.store.arrived(r.key, &path).map_err(broken)?;
+        }
         if old.is_none() {
             // (new on both sides at once, or made on one of them just now)
             let side = match p.f.nodes[id].there {
@@ -864,7 +916,16 @@ impl Engine<'_> {
         let path = now
             .there(id)
             .or_else(|| Some(join(&now.there(place.parent)?, &place.name)));
-        let (Some(rel), Some(path)) = (rel, path) else {
+        // (nor does it go where another one still is that couldn't be moved away)
+        let taken = p.stayed.iter().find(|(side, x, _)| match side {
+            Side::Here => *x != id && now.here[id].is_none() && now.here(*x) == rel,
+            Side::There => *x != id && now.there[id].is_none() && now.there(*x) == path,
+        });
+        if let (Some((.., true)), Some(what)) = (taken, self.waits_for(p, step)) {
+            let shown = path.clone().unwrap_or_default();
+            self.couldnt(what, &shown, &No::Changed, true);
+        }
+        let (Some(rel), Some(path), None) = (rel, path, taken) else {
             p.again = true;
             self.look_again(p, now, id);
             return None;
@@ -878,14 +939,9 @@ impl Engine<'_> {
             }
             let known = r.filter(|_| over.is_some() && !p.facts[id].cut);
             let known = known.and_then(|r| r.hash);
-            // (should the answer never come, the old content must not be taken for what the server has by then: from now
-            // on nothing on this computer is what was last the same)
-            if let (Some(r), Some(is), Some(_)) = (r.cloned(), p.stat(id), &over) {
-                let stat = Stat { mtime: -1, ..is };
-                let _ = self.keep(p, &Row { stat, ..r });
-            }
             let folder = path.rsplit_once('/').map_or(String::new(), |p| p.0.into());
             return Some(Job::Up {
+                key: r.map_or(0, |r| r.key),
                 folder,
                 size: p.stat(id).map_or(0, |s| s.size),
                 id,
@@ -998,6 +1054,7 @@ impl Engine<'_> {
                                 stop,
                                 say,
                                 reserve,
+                                tell: &tx,
                             };
                             // (one file that never gets through isn't a server that's away)
                             w.run(&job).map_err(|e| match e {
@@ -1025,14 +1082,24 @@ impl Engine<'_> {
                             }
                             _ => {}
                         }
-                        if tx.send((job, r, !room)).is_err() {
+                        if tx.send(Told::Done(Box::new(job), r, !room)).is_err() {
                             return;
                         }
                     }
                 });
             }
             drop(tx);
-            for (job, r, skipped) in rx {
+            for told in rx {
+                let (job, r, skipped) = match told {
+                    Told::Done(job, r, skipped) => (*job, r, skipped),
+                    Told::Sending(key, path, what, go) => {
+                        match self.store.sending(key, &path, &what) {
+                            Ok(()) => drop(go.send(())),
+                            Err(e) => end = Err(broken(e)),
+                        }
+                        continue;
+                    }
+                };
                 let r = self.transferred(p, now, job, r, skipped);
                 if let Err(e) = r {
                     over.store(true, Ordering::Relaxed);
@@ -1077,42 +1144,17 @@ impl Engine<'_> {
                 if let (false, Some(up), Some(d)) = (up, rel.parent(), &mut self.dirty) {
                     d.insert(up.to_path_buf());
                 }
-                let busy = matches!(
-                    e,
-                    No::Local(ErrorKind::ResourceBusy | ErrorKind::NotFound, _)
-                );
+                if skipped {
+                    return Ok(());
+                }
+                if matches!(e, No::Local(ErrorKind::ResourceBusy, _)) {
+                    self.writing(rel, true);
+                    return Ok(());
+                }
                 // (nothing was to be seen there, and yet it's taken: by something that the settings leave out)
-                let taken =
-                    matches!((&job, &e), (Job::Up { over: None, .. }, No::Changed)) && !skipped;
-                // (it's listed, but the server can't find it: once is a coincidence)
-                let odd = matches!(e, No::NotFound | No::Changed) && !skipped && !taken;
-                let lost = odd && {
-                    let n = self.absent.entry(path.clone()).or_insert(0);
-                    *n += 1;
-                    // (another version by now: that happens, but not all the time)
-                    // (and its folder there may be gone, which the next look tells)
-                    let most = match (&e, up) {
-                        (No::NotFound, false) => 2,
-                        (No::NotFound, true) => 3,
-                        _ => 5,
-                    };
-                    *n >= most
-                };
-                if lost {
-                    let was = p.f.path(Side::Here, id).or(p.f.path(Side::There, id));
-                    self.fail(up, &was.unwrap_or_default());
-                    let why = match e {
-                        No::NotFound => LOST,
-                        _ => "it's never the version that the server lists",
-                    };
-                    self.blocked(path, Block::Refused(why.into()));
-                } else if taken {
-                    let at = |s| p.f.path(s, id);
-                    let was = at(Side::There).or(at(Side::Here)).unwrap_or_default();
-                    if self.failed_before(true, &was) {
-                        self.blocked(path, Block::SameName);
-                    }
-                    self.fail(true, &was);
+                let taken = matches!((&job, &e), (Job::Up { over: None, .. }, No::Changed));
+                self.couldnt((up, self.waits_as(p, id, up)), path, &e, taken);
+                if taken {
                     // (what's there is asked for again, whatever was heard of it)
                     let up = p.f.nodes[id].at(Side::Here).map_or(ROOT, |a| a.parent);
                     if let Some(mut r) = p.facts[up].row.clone().filter(|r| !r.etag.is_empty()) {
@@ -1121,30 +1163,13 @@ impl Engine<'_> {
                         p.facts[up].row = Some(r);
                         self.store.set_about("top", "").map_err(broken)?;
                     }
-                } else if !busy && !matches!(e, No::Changed | No::NotFound) {
-                    let was = p.f.path(if up { Side::There } else { Side::Here }, id);
-                    let was =
-                        was.or_else(|| p.f.path(if up { Side::Here } else { Side::There }, id));
-                    let was = was.unwrap_or_default();
-                    // (cut off once may be anything)
-                    let once = matches!(e, No::Refused(0, _)) && !self.failed_before(up, &was);
-                    self.fail(up, &was);
-                    if e == No::Locked {
-                        // (it's let go of without a word, at the latest after an hour)
-                        self.soon(up, &was);
-                    }
-                    if !once {
-                        self.why_not(path, e);
-                    }
                 }
                 return Ok(());
             }
         };
         self.said.retain(|s| s.0 != *path);
-        self.absent.remove(path);
-        for (side, there) in [(Side::There, true), (Side::Here, false)] {
-            let was = p.f.path(side, id).or(p.f.path(side.other(), id));
-            self.failed.remove(&(there, was.unwrap_or_default()));
+        for up in [true, false] {
+            self.waits.done(&(up, self.waits_as(p, id, up)));
         }
         let name = path.rsplit('/').next().unwrap_or(path).to_string();
         let (new, side) = match done {
@@ -1197,7 +1222,7 @@ impl Engine<'_> {
                 (f.stat, f.hash) = (Some(stat), Some(hash));
                 if let Some(c) = copy {
                     (self.say)(Event::KeptBoth(
-                        path.clone(),
+                        nfc(&rel.to_string_lossy()),
                         c.to_string_lossy().into_owned(),
                     ));
                 }
@@ -1220,6 +1245,7 @@ impl Engine<'_> {
                     stat,
                     hash: f.hash,
                     id: i.id,
+                    size: i.size,
                     etag: i.etag.clone(),
                     mtime: i.mtime,
                     sum: i.hash,
@@ -1496,8 +1522,7 @@ impl Engine<'_> {
                     // (another one was put in its place)
                     Some(r) => {
                         let is = p.stat(*id).map(|s| self.disk.mark(&s));
-                        let other = is.is_some_and(|m| m != self.disk.mark(&r.stat));
-                        changed && (other || r.stat.mtime == -1)
+                        changed && is.is_some_and(|m| m != self.disk.mark(&r.stat))
                     }
                 }
         };
@@ -1532,8 +1557,10 @@ impl Engine<'_> {
                 let one = marks.get(&self.disk.mark(&r.stat));
                 one.is_some_and(|n| n != id && same(r, *n))
                     || names.contains(&r.name[..])
-                    // (its last upload never got through: what it was by then, nobody knows any more)
-                    || !steady && r.stat.mtime == -1 && !names.is_empty()
+                    // (its last upload never got through: it was edited, and what it is by now nobody knows)
+                    || !steady
+                        && !names.is_empty()
+                        && !self.store.sent(r.key, "").is_ok_and(|s| s.is_empty())
             })
         })
     }
@@ -1635,7 +1662,7 @@ pub(super) fn wanted(p: &Pass, id: Id) -> Option<Item> {
             dir: false,
             id: r.id,
             etag: r.etag.clone(),
-            size: r.stat.size,
+            size: r.size,
             mtime: r.mtime,
             hash: r.hash,
             can: r.can,
@@ -1677,10 +1704,7 @@ fn aside(name: &str, dir: bool) -> String {
     let n = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.subsec_nanos());
-    match name.rsplit_once('.') {
-        Some((stem, ext)) if !dir && !stem.is_empty() => format!("{stem} (moving {n:x}).{ext}"),
-        _ => format!("{name} (moving {n:x})"),
-    }
+    crate::names::marked_text(name, &format!(" (moving {n:x})"), dir)
 }
 
 fn before_boot(m: &std::fs::Metadata) -> bool {
@@ -1700,6 +1724,7 @@ struct Worker<'a> {
     stop: &'a AtomicBool,
     say: &'a (dyn Fn(Event) + Sync),
     reserve: u64,
+    tell: &'a mpsc::Sender<Told>,
 }
 
 impl Worker<'_> {
@@ -1710,13 +1735,14 @@ impl Worker<'_> {
     fn run(&self, job: &Job) -> Got<Done> {
         match job {
             Job::Up {
+                key,
                 rel,
                 path,
                 over,
                 known,
                 was,
                 ..
-            } => self.up(rel, path, over.as_deref(), *known, *was),
+            } => self.up(*key, rel, path, over.as_deref(), *known, *was),
             Job::Down {
                 rel,
                 path,
@@ -1751,6 +1777,7 @@ impl Worker<'_> {
 
     fn up(
         &self,
+        key: i64,
         rel: &Path,
         path: &str,
         over: Option<&str>,
@@ -1788,6 +1815,11 @@ impl Worker<'_> {
         }
         // (after a power cut it must not be an empty one here that's taken for the newer one)
         let _ = file.sync_all();
+        // (should the answer never come, that's how it's known again)
+        let (go, may) = mpsc::channel();
+        let what = Sent { hash, stat };
+        let _ = self.tell.send(Told::Sending(key, path.into(), what, go));
+        may.recv().map_err(|_| No::Stopped)?;
         let far = self.far(true, path, stat.size);
         let made = self.server.put(Upload {
             path,
@@ -1873,11 +1905,12 @@ impl Worker<'_> {
                 return Ok(Done::Down(mine?.1, hash, None));
             }
         }
-        // (touched since the look, perhaps written to with its date kept: only what's in it tells whether it's still known.
+        // (touched since the look, given another date, or written to with its date kept: only what's in it tells whether it's
+        // still known.
         // `put` sees whether anything happens to it from here on. A simple drive doesn't tell of a touch at all)
         if let (Some(k), Some(s), false) = (known, is, both)
             && (s != k || !self.disk.steady)
-            && (k.size, k.mtime) == (s.size, s.mtime)
+            && k.size == s.size
         {
             known = match self.disk.hash(rel, &|| self.stopped()) {
                 Ok((h, s)) if sum == Some(h) || sum.is_none() && s == k => Some(s),

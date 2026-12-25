@@ -58,6 +58,9 @@ fn side_by_side(seed: u64) -> bool {
             cut: Vec::new(),
             was: HashMap::new(),
             n: 0,
+            online: false,
+            between: false,
+            by: HashMap::new(),
             log: Log::default(),
             names: names(6),
         })
@@ -110,7 +113,7 @@ fn side_by_side(seed: u64) -> bool {
     let rest = |engines: &mut Vec<Engine>| {
         (0..30).any(|_| {
             engines.iter_mut().for_each(|e| {
-                e.failed.clear();
+                e.waits.all_now();
                 e.said.clear();
                 e.dirty = None;
             });

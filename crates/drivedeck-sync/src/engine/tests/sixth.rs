@@ -476,7 +476,7 @@ fn a_file_that_cant_be_read_any_more_is_told_of() {
     let mut end = None;
     for _ in 0..5 {
         e.dirty = None;
-        e.failed.clear();
+        e.waits.all_now();
         end = Some(e.pass(false, false));
     }
     let said_so = told(&said, "a.txt");
@@ -512,13 +512,13 @@ fn edits_of_a_file_whose_new_name_is_taken_here() {
     for text in ["edit 1", "edit two", "edit three"] {
         for _ in 0..3 {
             e.dirty = None;
-            e.failed.clear();
+            e.waits.all_now();
             e.pass(false, false).unwrap();
         }
         fs::write(root.join("e.txt"), text).unwrap();
         for _ in 0..3 {
             e.dirty = None;
-            e.failed.clear();
+            e.waits.all_now();
             e.pass(false, false).unwrap();
         }
         story.push(format!(

@@ -424,6 +424,9 @@ pub(super) fn add(ctx: &Shared) {
         ui.set_add_msg(ss(crate::tr!("Type your server's address.")));
         return;
     }
+    // (one that was cancelled may end long after the next one began, and that one may need what this one asked for)
+    static TRIES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let mine = TRIES.fetch_add(1, Ordering::Relaxed) + 1;
     start(
         ctx,
         move |w| {
@@ -442,6 +445,7 @@ pub(super) fn add(ctx: &Shared) {
                 };
                 if let Some(h) = nextcloud::typed_host(&typed)
                     && !needs(&h)
+                    && TRIES.load(Ordering::Relaxed) == mine
                 {
                     tailnet::through(&h, false);
                 }

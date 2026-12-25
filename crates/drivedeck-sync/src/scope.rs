@@ -1,6 +1,7 @@
 //! What syncs and what's left out: the ticked folders (sync_list), and the settings that skip names, sizes, and
 //! hidden files. The same rules hold for both sides, so what's left out is never taken for deleted.
 
+use crate::names::composed;
 use drivedeck_core::core::{ClientConfig, is_everything, read_sync_list, sync_list_exclusion};
 use drivedeck_core::rules::{skip_dir_matches, wildcard};
 use std::path::Path;
@@ -63,13 +64,6 @@ pub fn never_syncs(name: &str) -> bool {
     .iter()
     .any(|p| name.starts_with(p));
     ours || theirs
-}
-
-/// "é" as one letter, as the server has it.
-pub fn composed(name: &str) -> String {
-    icu_normalizer::ComposingNormalizerBorrowed::new_nfc()
-        .normalize(name)
-        .into_owned()
 }
 
 impl Scope {

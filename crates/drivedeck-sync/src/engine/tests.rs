@@ -26,6 +26,9 @@ struct Shelf {
     things: BTreeMap<i64, Thing>,
     next: i64,
     trash: Vec<Vec<u8>>,
+    /// A folder that's shared by itself as well as in the one around it: its name at the top, and its number. All in it is
+    /// there twice, with the same numbers.
+    also: Option<(String, i64)>,
 }
 
 const TOP_ID: i64 = 1;
@@ -44,7 +47,19 @@ impl Shelf {
             id = t.parent;
         }
     }
+    fn also(&self) -> Option<(&str, i64)> {
+        let (name, id) = self.also.as_ref()?;
+        self.things.contains_key(id).then_some((name, *id))
+    }
+    fn is_also(&self, path: &str) -> bool {
+        self.also().is_some_and(|a| a.0 == path)
+    }
     fn kid(&self, parent: i64, name: &str) -> Option<i64> {
+        if let Some((also, id)) = self.also()
+            && (parent, name) == (TOP_ID, also)
+        {
+            return Some(id);
+        }
         self.things
             .iter()
             .find(|(_, t)| t.parent == parent && t.name == name)
@@ -147,11 +162,37 @@ impl Shelf {
         }
     }
     fn files(&self) -> BTreeMap<String, Option<Vec<u8>>> {
-        self.things
-            .iter()
-            .filter(|(i, _)| **i != TOP_ID)
-            .map(|(i, t)| (self.path(*i), t.text.clone()))
-            .collect()
+        let own = self.things.iter().filter(|(i, _)| **i != TOP_ID);
+        let mut all: BTreeMap<_, _> = own.map(|(i, t)| (self.path(*i), t.text.clone())).collect();
+        if let Some((name, id)) = self.also() {
+            let real = self.path(id);
+            for i in self.below(id) {
+                let path = self.path(i).replacen(&real, name, 1);
+                all.insert(path, self.things[&i].text.clone());
+            }
+        }
+        all
+    }
+    /// The server is set up anew, with the same files: they get each other's numbers, and their ETags come again, too.
+    fn anew(&mut self) {
+        self.also = None;
+        let ids: Vec<i64> = self
+            .things
+            .keys()
+            .copied()
+            .filter(|i| *i != TOP_ID)
+            .collect();
+        let mut to = ids.clone();
+        to.reverse();
+        let new: HashMap<i64, i64> = ids.into_iter().zip(to).collect();
+        let is = |i: i64| new.get(&i).copied().unwrap_or(i);
+        for (i, mut t) in std::mem::take(&mut self.things) {
+            t.parent = is(t.parent);
+            if i != TOP_ID {
+                t.etag = format!("e{}", is(i));
+            }
+            self.things.insert(is(i), t);
+        }
     }
 }
 
@@ -225,16 +266,21 @@ impl Server for Made0 {
     fn list(&self, path: &str) -> Got<Listing> {
         self.ask("list", |s| {
             let id = s.find(path).ok_or(No::NotFound)?;
-            let items = s
-                .things
-                .iter()
-                .filter(|(_, t)| t.parent == id)
-                .map(|(i, _)| s.item(*i))
-                .collect();
-            Ok(Listing {
-                me: s.item(id),
-                items,
-            })
+            let kids = s.things.iter().filter(|(_, t)| t.parent == id);
+            let mut items: Vec<Item> = kids.map(|(i, _)| s.item(*i)).collect();
+            let mut me = s.item(id);
+            if s.is_also(path.split('/').next().unwrap()) {
+                items.iter_mut().for_each(|i| i.mount = "shared".into());
+                me.mount = "shared".into();
+            }
+            if let (TOP_ID, Some((name, id))) = (id, s.also()) {
+                items.push(Item {
+                    name: name.into(),
+                    mount: "shared".into(),
+                    ..s.item(id)
+                });
+            }
+            Ok(Listing { me, items })
         })
     }
     fn get(&self, path: &str, etag: &str, from: u64, to: &mut dyn Write, _: Far) -> Got<()> {
@@ -296,6 +342,14 @@ impl Server for Made0 {
                 return Err(No::Changed);
             }
             let (dir, name) = s.split(to)?;
+            if s.is_also(from) {
+                if dir != TOP_ID {
+                    return Err(No::Denied("a share stays at the top".into()));
+                }
+                s.also = Some((name, id));
+                s.touch(TOP_ID);
+                return Ok(());
+            }
             if s.below(id).contains(&dir) {
                 return Err(No::Denied("into itself".into()));
             }
@@ -306,6 +360,12 @@ impl Server for Made0 {
     fn delete(&self, path: &str, etag: Option<&str>) -> Got<()> {
         self.ask("delete", |s| {
             let id = s.find(path).ok_or(No::NotFound)?;
+            if s.is_also(path) {
+                // (that only ends it here)
+                s.also = None;
+                s.touch(TOP_ID);
+                return Ok(());
+            }
             if etag.is_some_and(|e| e != s.things[&id].etag) {
                 return Err(No::Changed);
             }
@@ -316,6 +376,7 @@ impl Server for Made0 {
 }
 
 mod eighth;
+mod eleventh;
 mod fifth;
 mod fourth;
 mod known;
@@ -345,11 +406,17 @@ struct People {
     cut: Vec<(bool, Texts)>,
     /// Where the deleted ones were (true: on the server): another one with that name is taken for an edit
     was: HashMap<(bool, String), Vec<u8>>,
+    /// Who wrote each text: true: somebody online
+    by: HashMap<Vec<u8>, bool>,
     /// Texts that were written over
     old: HashSet<Vec<u8>>,
     n: usize,
+    /// Who's writing now
+    online: bool,
+    /// Somebody did something here in the middle of this pass
+    between: bool,
     log: Log,
-    names: &'static [&'static str],
+    names: Vec<String>,
 }
 
 mod fs {
@@ -377,11 +444,24 @@ fn show(m: BTreeMap<String, Option<Vec<u8>>>) -> String {
 }
 
 /// (with DD_CASE: some that are one name on a drive which ignores capital letters)
-fn names(n: usize) -> &'static [&'static str] {
-    match std::env::var("DD_CASE") {
-        Ok(_) => &["a", "A", "b.txt", "B.txt", "é", "É"],
+fn names(n: usize) -> Vec<String> {
+    let all: &[&str] = match std::env::var("DD_CASE") {
+        Ok(_) => &["a", "A", "b.txt", "B.txt", "é", "É", "ΟΣ", "ος"],
         _ => &NAMES[..n],
-    }
+    };
+    all.iter().map(|n| n.to_string()).collect()
+}
+
+/// Names that are as long as they can be, or that a program could take apart in the wrong place.
+fn long_names() -> Vec<String> {
+    vec![
+        format!("{}.txt", "あ".repeat(80)),
+        format!("{}.txt", "い".repeat(80)),
+        format!("1. {}", "word ".repeat(49).trim_end()),
+        "x".repeat(250),
+        "a".into(),
+        ".b".into(),
+    ]
 }
 
 const NAMES: [&str; 7] = ["a", "b", "c", "d.txt", "e.txt", "é.txt", "e\u{301}t\u{e9}"];
@@ -420,6 +500,7 @@ impl People {
         let long = self.dice.roll(3);
         let t = format!("text {:04}{}", self.n, "+".repeat(long)).into_bytes();
         self.dear.insert(t.clone());
+        self.by.insert(t.clone(), self.online);
         t
     }
 
@@ -437,14 +518,15 @@ impl People {
         let to = self
             .root
             .join(&dir)
-            .join(self.names[self.dice.roll(self.names.len())]);
+            .join(&self.names[self.dice.roll(self.names.len())]);
         // (what's taken away goes here first: only then is it certain what it was)
         // (an odd drive may not let go of the last one yet)
         static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let n = N.fetch_add(1, Ordering::Relaxed);
         let away = self.root.with_file_name(format!("away{n}"));
+        self.online = false;
         let pick = |me: &mut Self, of: &[String]| me.root.join(&of[me.dice.roll(of.len())]);
-        match self.dice.roll(12) {
+        match self.dice.roll(13) {
             0..=2 => {
                 let t = self.text();
                 fs::write(&away, &t).unwrap();
@@ -490,6 +572,14 @@ impl People {
                     self.was.extend(all);
                     self.gone(&away);
                 }
+            }
+            // (another date, and nothing else)
+            12 if !files.is_empty() => {
+                let p = pick(self, &files);
+                self.n += 1;
+                let t = std::time::SystemTime::now() - Duration::from_secs(1000 + self.n as u64);
+                let f = std::fs::File::options().write(true).open(&p);
+                let _ = f.and_then(|f| f.set_modified(t));
             }
             _ => {
                 let what: Vec<String> = all.into_keys().filter(|p| !p.contains(".~dd-")).collect();
@@ -603,6 +693,7 @@ impl People {
     }
 
     fn there_too(&mut self, s: &mut Shelf) {
+        self.online = true;
         let of = |dir: bool| {
             s.things
                 .iter()
@@ -612,10 +703,16 @@ impl People {
         };
         let (dirs, files) = (of(true), of(false));
         let dir = dirs[self.dice.roll(dirs.len())];
-        let name = nfc(self.names[self.dice.roll(self.names.len())]);
+        let name = nfc(&self.names[self.dice.roll(self.names.len())]);
         let free = s.kid(dir, &name).is_none();
         let (mtime, hashed) = (1_600_000_000 + self.n as i64, self.dice.roll(2) == 0);
-        match self.dice.roll(12) {
+        match self.dice.roll(13) {
+            // (something about it changed, and nothing in it)
+            12 if !files.is_empty() => {
+                let f = files[self.dice.roll(files.len())];
+                let t = s.things[&f].clone();
+                s.write(f, t.text.unwrap(), t.mtime, t.hashed);
+            }
             0..=2 if free => {
                 let t = self.text();
                 s.add(dir, &name, Some(t), mtime, hashed);
@@ -709,7 +806,7 @@ fn settle(e: &mut Engine) -> bool {
             Ok(End::Done(false)) if e.pass(true, false) == Ok(End::Done(false)) => return true,
             Ok(End::Done(_)) => {
                 std::thread::sleep(e.set.settle * 2);
-                e.failed.clear();
+                e.waits.all_now();
                 e.said.clear();
             }
             r => panic!("{r:?}"),
@@ -733,6 +830,9 @@ fn story(seed: u64, quiet: bool, other: bool) {
         cut: Vec::new(),
         was: HashMap::new(),
         n: 0,
+        online: false,
+        between: false,
+        by: HashMap::new(),
         log: log.clone(),
         names: names(7),
     };
@@ -753,6 +853,7 @@ fn story(seed: u64, quiet: bool, other: bool) {
         if before && what != "delete" && p.dice.roll(often) == 0 {
             if p.dice.roll(2) == 0 {
                 p.here();
+                p.between = true;
                 p.log("somebody here", local(&p.root));
             } else if let Some(s) = s2.lock().unwrap().clone() {
                 p.there(&mut s.on());
@@ -783,8 +884,27 @@ fn story(seed: u64, quiet: bool, other: bool) {
     *shelf.lock().unwrap() = Some(server.clone());
     let stop = AtomicBool::new(false);
     let said = Mutex::new(Vec::new());
+    let needless = Mutex::new(Vec::new());
     let say = |e: Event| {
         log.lock().unwrap().push(format!("{e:?}"));
+        if let Event::KeptBoth(at, copy) = &e
+            && at != copy
+            && let (Ok(is), Ok(kept)) = (fs::read(root.join(at)), fs::read(root.join(copy)))
+        {
+            // (a copy is for what was written here while somebody online wrote something else)
+            // (or while somebody writes something else there right now. With other settings nobody knows any more)
+            let p = people.lock().unwrap_or_else(|e| e.into_inner());
+            let came = |t: &Vec<u8>, there: bool| {
+                p.by.get(t).is_none_or(|by| *by == there)
+                    || p.moved.iter().any(|m| m.0 == there && m.2.contains_key(t))
+            };
+            // (with a second service in the folder, what was moved to a name that's taken by then counts as new there)
+            let one = seed.is_multiple_of(3) && (came(&is, true) || came(&kept, false));
+            let odd = other || seed % 11 == 5 || seed % 13 == 7;
+            if !odd && !p.between && !one && (!came(&is, true) || !came(&kept, false)) {
+                needless.lock().unwrap().push(copy.clone());
+            }
+        }
         said.lock().unwrap().push(e);
     };
     let tell = |why: &str| {
@@ -835,7 +955,35 @@ fn story(seed: u64, quiet: bool, other: bool) {
     if seed.is_multiple_of(3) {
         // (who wrote é how is hard enough to follow without a guest)
         people.lock().unwrap_or_else(|e| e.into_inner()).names = names(6);
+    } else if seed % 7 == 1 && std::env::var("DD_CASE").is_err() {
+        people.lock().unwrap_or_else(|e| e.into_inner()).names = long_names();
     }
+    // (a share can't be put just anywhere, and what's new in one that ended stays here: both are told of)
+    let shares = |e: &Event| matches!(e, Event::Blocked(_, Block::ReadOnly)) && seed % 11 == 5;
+    let shares = || said.lock().unwrap().iter().any(shares);
+    // (when all is as it should be, it's quiet)
+    let calm = |e: &mut Engine| {
+        if seed % 11 == 5 {
+            let _ = e.pass(false, false);
+        }
+        let before = said.lock().unwrap().len();
+        server.asked.store(0, Ordering::Relaxed);
+        for _ in 0..3 {
+            e.pass(false, false).unwrap();
+        }
+        let n = server.asked.load(Ordering::Relaxed);
+        // (whether one of the two that have one number is still there is asked each time that something of it waits)
+        let most = if seed % 11 == 5 { 60 } else { 9 };
+        assert!(n <= most, "{}", tell(&format!("{n} questions at rest")));
+        let begins = said.lock().unwrap()[before..].contains(&Event::Starting);
+        assert!(!begins, "{}", tell("it begins at rest"));
+        let copies = needless.lock().unwrap().clone();
+        assert!(
+            copies.is_empty(),
+            "{}",
+            tell(&format!("needless copies {copies:?}"))
+        );
+    };
     let places = |root: &Path| {
         let of = |m: BTreeMap<String, Option<Vec<u8>>>| -> HashMap<Vec<u8>, String> {
             m.into_iter()
@@ -844,7 +992,30 @@ fn story(seed: u64, quiet: bool, other: bool) {
         };
         [of(local(root)), of(server.on().files())]
     };
-    for _ in 0..rounds {
+    // (a folder that's shared twice, or a server that's set up anew: then nobody can say whose a copy is, or what was meant
+    // when one of the two was moved and the other one deleted)
+    let twice = seed % 11 == 5;
+    let anew = seed % 13 == 7;
+    for round in 0..rounds {
+        if twice {
+            let mut s = server.on();
+            if round == 0 {
+                let p = s.add(TOP_ID, "P", None, 0, false);
+                let sub = s.add(p, "sub", None, 0, false);
+                s.also = Some(("sub".into(), sub));
+            } else if seed.is_multiple_of(5) && round == 2 {
+                s.also = None;
+                s.touch(TOP_ID);
+            }
+        }
+        if anew && round == rounds - 1 {
+            let mut s = server.on();
+            s.anew();
+            server.about.lock().unwrap().instance = "oc2".into();
+            log.lock()
+                .unwrap()
+                .push("  the server is set up anew".into());
+        }
         if other {
             let mut p = people.lock().unwrap_or_else(|e| e.into_inner());
             how.set(1 + p.dice.roll(64));
@@ -858,27 +1029,52 @@ fn story(seed: u64, quiet: bool, other: bool) {
             p.log("before, here", local(&root));
             p.log("before, there", server.on().files());
         }
+        let before = [local(&root), server.on().files()];
         let sides: Vec<_> = first.into_iter().zip(places(&root)).collect();
         if quiet {
-            assert!(settle(&mut start()), "{}", tell("no rest"));
+            let mut e = start();
+            assert!(settle(&mut e) || shares(), "{}", tell("no rest"));
+            calm(&mut e);
             let live = local(&root)
                 .into_values()
                 .chain(server.on().files().into_values());
             let live: HashSet<Vec<u8>> = live.flatten().collect();
             let mut p = people.lock().unwrap_or_else(|e| e.into_inner());
             (p.cut, p.was) = Default::default();
-            for (there, texts, _) in std::mem::take(&mut p.moved) {
+            let mut all = std::mem::take(&mut p.moved);
+            if twice || anew {
+                all.clear();
+            }
+            // (names of the folders on both sides)
+            let last = |p: &String| p.rsplit('/').next().map(str::to_lowercase);
+            let folders = |all: BTreeMap<String, Option<Vec<u8>>>| -> HashSet<String> {
+                let all = all.into_iter().filter(|x| x.1.is_none());
+                all.filter_map(|x| last(&nfc(&x.0))).collect()
+            };
+            let folders = [folders(before[0].clone()), folders(before[1].clone())];
+            for (there, texts, _) in &all {
+                let there = *there;
                 // (there and back again is no move)
                 let side = &sides[there as usize];
                 // (and another file where it was is an edit of it, though its folder may have another name by then)
                 let other = &sides[!there as usize].1;
-                let last = |p: &String| p.rsplit('/').next().map(str::to_lowercase);
                 let went = |t: &&Vec<u8>| {
                     let from = side.0.get(*t);
                     from != side.1.get(*t)
                         && !other.values().any(|p| last(p) == from.and_then(last))
                 };
-                for t in texts.keys().filter(|t| !p.old.contains(*t)).filter(went) {
+                // (moved there, too: what was deleted there was in another place then)
+                let too = |t: &&Vec<u8>| all.iter().any(|m| m.0 != there && m.2.contains_key(*t));
+                // (and another folder where the one around it was is that folder, with this deleted in it)
+                let anew = |t: &Vec<u8>, deep: usize| {
+                    let up = side.0.get(t).and_then(|p| p.rsplit('/').nth(1));
+                    deep > 0
+                        && up.is_some_and(|n| folders[!there as usize].contains(&n.to_lowercase()))
+                };
+                let texts = texts.iter().filter(|(t, deep)| !anew(t, **deep));
+                let texts = texts.map(|x| x.0);
+                let texts = texts.filter(|t| !p.old.contains(*t) && !too(t));
+                for t in texts.filter(went) {
                     let text = String::from_utf8_lossy(t);
                     let why = format!("moved (online: {there}), and deleted {text:?}");
                     assert!(live.contains(t), "{}", tell(&why));
@@ -897,16 +1093,24 @@ fn story(seed: u64, quiet: bool, other: bool) {
         let run = std::panic::AssertUnwindSafe(|| {
             let mut e = start();
             for _ in 0..3 {
+                people.lock().unwrap_or_else(|e| e.into_inner()).between = false;
                 let r = e.pass(true, false);
                 log.lock().unwrap().push(format!("-- {r:?}"));
             }
         });
         let _ = std::panic::catch_unwind(run);
+        // (a power cut is meant, and nothing else is)
+        let real = PANIC.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        assert!(real.is_none(), "{}", tell(&real.unwrap_or_default()));
         trouble.store(0, Ordering::Relaxed);
+        people.lock().unwrap_or_else(|e| e.into_inner()).between = false;
     }
     let before = said.lock().unwrap().len();
     how.set(0);
-    assert!(settle(&mut start()), "{}", tell("no rest"));
+    let mut e = start();
+    assert!(settle(&mut e) || shares(), "{}", tell("no rest"));
+    calm(&mut e);
+    drop(e);
     let mut here: BTreeMap<_, _> = local(&root);
     let there = server.on().files();
     let seen: HashSet<Vec<u8>> = here
@@ -966,14 +1170,18 @@ fn story(seed: u64, quiet: bool, other: bool) {
     // (what doesn't sync here has the name of something that's there)
     let taken = |e: &Event| matches!(e, Event::Blocked(_, Block::SameName));
     // (and one that was renamed to such a name stays online as it was, or nothing goes into it)
-    if !twins.is_empty() || said.lock().unwrap()[before..].iter().any(taken) {
+    if shares() || !twins.is_empty() || said.lock().unwrap()[before..].iter().any(taken) {
         fs::remove_dir_all(dir).unwrap();
         return;
     }
     assert!(here == there, "{}", tell("not the same"));
-    assert_eq!(server.about.lock().unwrap().instance, "oc1");
+    let is = server.about.lock().unwrap().instance.clone();
+    assert_eq!(is, if anew { "oc2" } else { "oc1" });
     fs::remove_dir_all(dir).unwrap();
 }
+
+/// The first that wasn't meant, in any story
+static PANIC: Mutex<Option<String>> = Mutex::new(None);
 
 fn stories(from: u64, to: u64, quiet: bool, other: bool) {
     std::panic::set_hook(Box::new(|i| {
@@ -984,6 +1192,11 @@ fn stories(from: u64, to: u64, quiet: bool, other: bool) {
             .unwrap_or_default();
         if what != "power cut" && what != "a scoped thread panicked" {
             eprintln!("{i}");
+            let mut last = PANIC.lock().unwrap_or_else(|e| e.into_inner());
+            // (what a story says itself is only about that one)
+            if !i.to_string().contains("\nseed ") {
+                last.get_or_insert(i.to_string());
+            }
         }
     }));
     let next = std::sync::atomic::AtomicU64::new(from);

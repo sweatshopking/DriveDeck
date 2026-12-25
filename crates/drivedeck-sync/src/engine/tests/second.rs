@@ -106,7 +106,7 @@ fn one_file_with_a_wrong_size_doesnt_stop_the_rest() {
     let mut all = Vec::new();
     for _ in 0..5 {
         e.dirty = None;
-        e.failed.clear();
+        e.waits.all_now();
         all.push(e.pass(true, false));
     }
     let here = local(&dir.join("files"));
@@ -139,7 +139,7 @@ fn one_file_that_always_breaks_off_doesnt_stop_the_rest() {
     let mut all = Vec::new();
     for _ in 0..10 {
         e.dirty = None;
-        e.failed.clear();
+        e.waits.all_now();
         all.push(e.pass(true, false));
     }
     assert!(

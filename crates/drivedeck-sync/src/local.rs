@@ -2,6 +2,7 @@
 //! is looked at once it's out, and what's deleted goes to the desktop's trash.
 
 use crate::gate::Fate;
+use crate::names::{self, fold};
 use crate::scope::{COPY, PART};
 use drivedeck_core::core::rename_noreplace;
 use sha1::{Digest, Sha1};
@@ -236,6 +237,8 @@ impl Disk {
             let (from, long) = (to.as_ptr().cast(), to.len());
             // SAFETY: as above
             if unsafe { libc::setxattr(at.as_ptr(), name.as_ptr(), from, long, 0) } == 0 {
+                // (after a power cut it mustn't be an older one than the record knows of)
+                let _ = File::open(&self.root).and_then(|d| d.sync_all());
                 return true;
             }
         }
@@ -357,14 +360,14 @@ impl Disk {
 
     /// Whether two names are the same thing, as they only differ in capital letters and this drive ignores that.
     pub fn one_thing(&self, a: &Path, b: &Path) -> bool {
-        let low = |p: &Path| p.to_string_lossy().to_lowercase();
+        let low = |p: &Path| fold(&p.to_string_lossy());
         let ino = |p: &Path| self.stat(p).ok().map(|s| s.ino);
         // (some drives give each name a number of its own. There the list tells: one of the two isn't in it)
         let only = || {
             let all = fs::read_dir(self.full(b.parent()?)).ok()?;
             let is = |e: &fs::DirEntry| {
-                let low = e.file_name().to_string_lossy().to_lowercase();
-                Some(low) == b.file_name().map(|n| n.to_string_lossy().to_lowercase())
+                let low = fold(&e.file_name().to_string_lossy());
+                Some(low) == b.file_name().map(|n| fold(&n.to_string_lossy()))
             };
             Some(all.flatten().filter(is).count() == 1)
         };
@@ -610,19 +613,16 @@ impl Disk {
 
     /// Gives `from` the name of a kept copy of `rel`, the way the OneDrive client does: "a-pc-safeBackup-0001.txt".
     pub(crate) fn copy_name(&self, rel: &Path, from: &Path) -> io::Result<PathBuf> {
-        let name = rel.file_name().unwrap_or_default().as_bytes();
-        let dot = name.iter().rposition(|b| *b == b'.').filter(|at| *at > 0);
-        let (stem, ext) = name.split_at(dot.unwrap_or(name.len()));
+        let name = rel.file_name().unwrap_or_default();
+        // (an encrypted folder may take less)
+        let mut most = 250;
         for n in 1..10_000 {
             let mark = format!("-{}{COPY}{n:04}", self.host);
-            let room = 255usize.saturating_sub(mark.len() + ext.len());
-            let mut new = cut(stem, room).to_vec();
-            new.extend(mark.as_bytes());
-            new.extend(ext);
-            let to = rel.with_file_name(OsStr::from_bytes(&new));
+            let to = rel.with_file_name(names::marked_within(name, &mark, false, most));
             match noreplace(from, &self.full(&to)) {
                 Ok(()) => return Ok(to),
                 Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
+                Err(e) if e.kind() == io::ErrorKind::InvalidFilename && most > 140 => most = 140,
                 Err(e) => return Err(e),
             }
         }
@@ -652,18 +652,6 @@ pub fn hash_of(f: &mut dyn Read, stop: &dyn Fn() -> bool) -> io::Result<Hash> {
             Err(e) => return Err(e),
         }
     }
-}
-
-/// The start of a name, never half a letter.
-fn cut(name: &[u8], most: usize) -> &[u8] {
-    if name.len() <= most {
-        return name;
-    }
-    let mut at = most;
-    while at > 0 && name[at] & 0xC0 == 0x80 {
-        at -= 1;
-    }
-    &name[..at]
 }
 
 fn host() -> String {
@@ -744,7 +732,8 @@ fn unsupported(e: &io::Error) -> bool {
     )
 }
 
-pub(crate) fn exchange(a: &Path, b: &Path) -> io::Result<()> {
+/// Two files take each other's place.
+pub fn exchange(a: &Path, b: &Path) -> io::Result<()> {
     let c = |p: &Path| {
         CString::new(p.as_os_str().as_bytes())
             .map_err(|_| io::Error::from(io::ErrorKind::InvalidInput))
@@ -903,7 +892,7 @@ fn claim(trash: &Path, name: &OsStr, was: &Path) -> io::Result<(PathBuf, PathBuf
             b => format!("%{b:02X}"),
         })
         .collect();
-    let base = cut(name.as_bytes(), 230);
+    let base = names::cut(name.as_bytes(), 230);
     for n in 1..100_000 {
         let mut one = base.to_vec();
         if n > 1 {
@@ -1024,7 +1013,7 @@ pub mod tests {
 
     #[test]
     fn long_names_are_cut_between_letters() {
-        assert_eq!(cut("aé".as_bytes(), 2), b"a");
+        assert_eq!(names::cut("aé".as_bytes(), 2), b"a");
         let d = folder("long");
         let k = Disk::new(&d);
         let name = format!("{}.txt", "é".repeat(125));

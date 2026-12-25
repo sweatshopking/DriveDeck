@@ -5,13 +5,14 @@ mod carry;
 mod look;
 #[cfg(test)]
 mod tests;
+mod waits;
 
 use crate::local::{Disk, Hash, Stat};
+use crate::names::{composed as nfc, fold};
 use crate::plan::{self, Forest, Id, Node, ROOT, Rules, Seen, Side, Step, TooMany};
 use crate::scope::{In, Scope};
 use crate::server::{About, Got, Item, Listing, No, Server};
-use crate::store::{Change, History, Kind, Row, Store, TOP};
-use icu_normalizer::ComposingNormalizerBorrowed;
+use crate::store::{Change, History, Kind, Row, Sent, Store, TOP};
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -90,7 +91,8 @@ impl Default for Settings {
         Settings {
             rules: Rules::default(),
             many: 1000,
-            threads: 4,
+            // (as many as the settings show for it)
+            threads: 8,
             reserve: 50 << 20,
             settle: Duration::from_secs(3),
             slice: Duration::from_secs(600),
@@ -144,8 +146,6 @@ pub struct Engine<'a> {
     pub(super) blind: HashMap<String, bool>,
     /// Changed on both sides, and still waited for whether another service brings one of them
     pub(super) coming: HashSet<String>,
-    /// What was listed online, and not there when it was asked for
-    pub(super) absent: HashMap<String, u32>,
     /// When it last said that it's still at it
     beat: std::cell::Cell<Instant>,
     /// What the last look didn't find, here and there
@@ -163,8 +163,8 @@ pub struct Engine<'a> {
     /// For a dry run of a resync: what's remembered counts for nothing
     pub fresh: bool,
     about: Option<(Instant, About)>,
-    /// What failed, how often, and when it may be tried again
-    failed: HashMap<(bool, String), (u32, Instant)>,
+    /// What failed, or can't be read just now
+    waits: waits::Waits,
     said: HashSet<(String, Block)>,
     /// What was deleted, how often, and when last (only with a `guest`)
     went: HashMap<(String, Option<Hash>), (u32, Instant)>,
@@ -185,17 +185,12 @@ pub struct Engine<'a> {
     ages: (i64, i64, Instant),
     /// Files that were written to, on a drive that doesn't tell
     touched: HashSet<PathBuf>,
-    /// Files that were written to right before a pass looked: how often in a row, since when, and in which pass last
-    writing: HashMap<PathBuf, (u32, Instant, u64)>,
-    passes: u64,
     /// The synced folder's own number at the last pass
     root: u64,
     /// Before the two sides were joined anew: what each file was when they were last the same, by path
     old: HashMap<String, (Option<Hash>, String)>,
     /// Folders here that don't sync
     skipped: HashSet<PathBuf>,
-    /// Files that were sent again, as the server has them in another size: how often
-    resent: HashMap<String, u32>,
     /// Things here that can't sync under the name they have now, by file number. What they were before isn't gone.
     stuck: HashMap<u64, PathBuf>,
     /// Folders with something in them that's known to be new, moved, or changed, but couldn't be carried over yet. Only a
@@ -263,6 +258,12 @@ struct Pass {
     stuck: Vec<Id>,
     /// Downloads that weren't finished
     parts: Vec<(Id, PathBuf)>,
+    /// Where somebody is just writing a new file here
+    wet: HashSet<(Id, String)>,
+    /// What couldn't be moved, so it's still where it was. true: and that may be so for long
+    stayed: Vec<(Side, Id, bool)>,
+    /// Files whose content is still there under a hidden name, which couldn't be changed
+    hidden: Vec<Id>,
 }
 
 fn now_exact() -> u128 {
@@ -270,17 +271,17 @@ fn now_exact() -> u128 {
     t.map_or(0, |d| d.as_nanos())
 }
 
-fn nfc(s: &str) -> String {
-    ComposingNormalizerBorrowed::new_nfc()
-        .normalize(s)
-        .into_owned()
-}
-
 fn join(a: &str, b: &str) -> String {
     match a.is_empty() {
         true => b.to_string(),
         false => format!("{a}/{b}"),
     }
+}
+
+/// How long ago that was, for a time in nanoseconds. (One that's still to come: not at all.)
+fn age(time: i64) -> Duration {
+    let now = now_exact() as i64;
+    Duration::from_nanos(now.saturating_sub(time).max(0) as u64)
 }
 
 pub fn now() -> i64 {
@@ -325,7 +326,6 @@ impl<'a> Engine<'a> {
             gone: Default::default(),
             blind: HashMap::new(),
             coming: HashSet::new(),
-            absent: HashMap::new(),
             beat: std::cell::Cell::new(Instant::now()),
             watch: None,
             began: false,
@@ -334,7 +334,7 @@ impl<'a> Engine<'a> {
             joining: false,
             fresh: false,
             about: None,
-            failed: HashMap::new(),
+            waits: Default::default(),
             said: HashSet::new(),
             went: HashMap::new(),
             clash: HashMap::new(),
@@ -345,12 +345,9 @@ impl<'a> Engine<'a> {
             doubting: false,
             ages: (newest, newest, Instant::now()),
             touched,
-            writing: HashMap::new(),
-            passes: 0,
             root: 0,
             old,
             skipped: HashSet::new(),
-            resent: HashMap::new(),
             stuck: HashMap::new(),
             unfinished: HashSet::new(),
         }
@@ -393,6 +390,12 @@ impl<'a> Engine<'a> {
                 return Ok(about);
             }
             self.join(false)?;
+            // (on a server that was set up anew, the numbers in what changed when are those of other files)
+            if was.0 != about.instance
+                && let Some(h) = &self.history
+            {
+                let _ = h.trim(i64::MAX);
+            }
             self.store
                 .set_about("instance", &about.instance)
                 .map_err(broken)?;
@@ -429,7 +432,7 @@ impl<'a> Engine<'a> {
                 };
                 if r.dir {
                     paths.insert(r.key, path);
-                } else if r.stat.mtime != -1 {
+                } else {
                     self.old.insert(path, (r.hash, r.etag));
                 }
             }
@@ -437,7 +440,7 @@ impl<'a> Engine<'a> {
         // (whether it's still the same server is asked next: see `meet`)
         let names = ["instance", "fingerprint"];
         let is = names.map(|n| self.store.about(n).unwrap_or_default());
-        self.store.clear().map_err(broken)?;
+        self.store.clear(same).map_err(broken)?;
         // (this program may be stopped before they're joined)
         self.store.set_was(&self.old).map_err(broken)?;
         for (name, is) in names.iter().zip(is).filter(|x| same && !x.1.is_empty()) {
@@ -453,7 +456,12 @@ impl<'a> Engine<'a> {
         let r = self.set.rules;
         let is = format!(
             "{}\n{} {} {}\n{}",
-            self.disk.root.display(),
+            // (it may be a link to where it really is)
+            self.disk
+                .root
+                .canonicalize()
+                .unwrap_or(self.disk.root.clone())
+                .display(),
             r.up,
             r.down,
             r.delete_there,
@@ -524,35 +532,29 @@ impl<'a> Engine<'a> {
         let _ = self.store.set_about("touched", &all.join("\0"));
     }
 
-    /// Counts how often a file was found to be written to just now, and says so when that never ends.
-    fn writing(&mut self, at: &Path, path: &str) -> u32 {
-        let new = (0, Instant::now(), 0);
-        let w = self.writing.entry(at.to_path_buf()).or_insert(new);
-        (w.0, w.2) = (w.0 + 1, self.passes);
-        let (n, long) = (w.0, w.1.elapsed() > Duration::from_secs(600));
+    /// A file is being written to, and the person should know when that never ends. `read`: that showed while it was read.
+    fn writing(&mut self, at: &Path, read: bool) -> u32 {
+        let (n, long) = self.waits.writing(at, read);
         if long {
-            self.blocked(path, Block::Writing);
+            self.blocked(&nfc(&at.to_string_lossy()), Block::Writing);
         }
         n
     }
 
+    /// Whether a file that's written to again and again is read once more now.
+    fn may_read(&self, at: &Path, is: &Stat) -> bool {
+        self.waits.may_read(at, age(is.mtime))
+    }
+
     /// What's still waiting for another try, for one that isn't going to be there for that.
     pub fn tell_waiting(&mut self) {
-        let all: Vec<String> = self.failed.keys().map(|k| k.1.clone()).collect();
-        for path in all {
-            let path = path.trim_end_matches(carry::NAME);
+        let mut all = self.waits.all();
+        let coming = std::mem::take(&mut self.coming);
+        all.extend(coming.into_iter().map(|path| (path, Block::BothChanged)));
+        for (path, why) in all {
             if !self.said.iter().any(|s| s.0 == path) {
-                self.blocked(path, Block::Refused("it didn't get through".into()));
+                self.blocked(&path, why);
             }
-        }
-        for path in std::mem::take(&mut self.coming) {
-            self.blocked(&path, Block::BothChanged);
-        }
-        let now = self.passes;
-        let all = self.writing.iter().filter(|(_, w)| w.2 == now);
-        let all: Vec<PathBuf> = all.map(|(p, _)| p.clone()).collect();
-        for path in all {
-            self.blocked(&nfc(&path.to_string_lossy()), Block::Writing);
         }
     }
 
@@ -565,6 +567,13 @@ impl<'a> Engine<'a> {
 
     /// `force`: deletes any number. `dry`: only says what it would do.
     pub fn pass(&mut self, force: bool, dry: bool) -> Got<End> {
+        // (first of all: a drive that isn't there yet says nothing about anything)
+        if !self.disk.root.is_dir() && self.store.newest().map_err(broken)? > 0 {
+            return Err(No::Local(
+                std::io::ErrorKind::NotFound,
+                format!("{} isn't there", self.disk.root.display()),
+            ));
+        }
         self.same_rules(dry)?;
         if !dry {
             self.look_after();
@@ -579,9 +588,6 @@ impl<'a> Engine<'a> {
         self.beat.set(Instant::now());
         self.began = false;
         self.more = false;
-        self.passes += 1;
-        let last = self.passes - 1;
-        self.writing.retain(|_, w| w.2 >= last);
         if idle
             && fresh
             && !top.is_empty()
@@ -591,6 +597,7 @@ impl<'a> Engine<'a> {
         {
             return Ok(End::Done(false));
         }
+        self.waits.next();
         let about = self.meet(dry)?;
         let mut p = self.load(about, dry)?;
         // (what's done from here on is found by the next look)
@@ -598,10 +605,19 @@ impl<'a> Engine<'a> {
         let dirty = dirty.map(|d| &d | &self.unfinished);
         self.joining = self.store.about("joined").map_err(broken)?.is_empty();
         let r = self.inner(&mut p, dirty, force, dry);
-        if !dry && self.joining && r == Ok(End::Done(false)) {
-            self.store.set_about("joined", "1").map_err(broken)?;
-            self.old.clear();
+        // (all that could be done was: what still waits, for whatever reason, doesn't hold back the rest)
+        let done = matches!(r, Ok(End::Done(_))) && !self.more && !p.held;
+        if !dry && done && !self.old.is_empty() {
+            let there: HashSet<String> = (1..p.f.nodes.len())
+                .filter(|id| p.facts[*id].row.is_some())
+                .filter_map(|id| p.f.path(Side::Here, id))
+                .collect();
+            self.old
+                .retain(|path, _| r != Ok(End::Done(false)) && !there.contains(path));
             self.store.set_was(&self.old).map_err(broken)?;
+        }
+        if !dry && self.joining && done {
+            self.store.set_about("joined", "1").map_err(broken)?;
             let top = self.store.newest().map_err(broken)?;
             self.ages = (top, top, Instant::now());
         }
@@ -637,6 +653,9 @@ impl<'a> Engine<'a> {
         self.look_here(p, dirty)?;
         let all = self.all_there()? || self.doubting;
         self.look_there(p, all)?;
+        for side in [Side::Here, Side::There] {
+            p.again |= p.f.untie(side);
+        }
         // (what couldn't be looked at is asked for again by itself)
         if all && !dry {
             let now = now().to_string();
@@ -652,6 +671,7 @@ impl<'a> Engine<'a> {
                     let (parent, name) = (at.parent, name.clone());
                     // (one whose name another one has taken is remembered without: then it hasn't moved, either)
                     let lost = n.base.clone().filter(|b| b.name.starts_with('/'));
+                    n.right = lost.is_some().then(|| name.clone());
                     n.meant[i] = Some(lost.unwrap_or(plan::Place { parent, name }));
                 }
             }
@@ -729,6 +749,11 @@ impl<'a> Engine<'a> {
             }
             p.again = true;
         }
+        for id in std::mem::take(&mut p.hidden) {
+            if p.f.nodes[id].here == Seen::Gone {
+                p.f.nodes[id].here = Seen::Unknown;
+            }
+        }
         for id in std::mem::take(&mut p.stuck) {
             let n = &mut p.f.nodes[id];
             if n.there == Seen::Gone {
@@ -768,6 +793,10 @@ impl<'a> Engine<'a> {
                     }
                 }
             }
+        }
+        // (and what was taken for gone until now may turn out to be inside something that's in it)
+        for side in [Side::Here, Side::There] {
+            p.again |= p.f.untie(side);
         }
         self.let_go(p)?;
         if self.set.rules.guest {
@@ -1008,7 +1037,10 @@ impl<'a> Engine<'a> {
         }
         let next = format!("{:x}", now_exact());
         // (stopped in between, both count)
-        self.store.set_about("token next", &next).map_err(broken)?;
+        // (and after a power cut the record mustn't be older than the folder)
+        self.store
+            .set_about_for_good("token next", &next)
+            .map_err(broken)?;
         if self.disk.set_token(&next) {
             self.store.set_about("token", &next).map_err(broken)?;
         }
@@ -1325,6 +1357,9 @@ impl<'a> Engine<'a> {
             careful: HashSet::new(),
             stuck: Vec::new(),
             parts: Vec::new(),
+            hidden: Vec::new(),
+            stayed: Vec::new(),
+            wet: HashSet::new(),
             keep: HashSet::new(),
             times: Vec::new(),
             looked: HashMap::new(),
@@ -1355,7 +1390,7 @@ impl<'a> Engine<'a> {
                     _ if r.name.starts_with('/') => In::Yes,
                     true if r.mount == "external" && !self.scope.storage(&path) => In::No,
                     true => self.scope.folder(&path),
-                    false if self.scope.file(&path, r.stat.size, *how) => In::Yes,
+                    false if self.scope.file(&path, r.size, *how) => In::Yes,
                     false => In::No,
                 };
                 (path, own)
@@ -1407,6 +1442,7 @@ impl<'a> Engine<'a> {
                 swapped: false,
                 blind: false,
                 meant: [None, None],
+                right: None,
             });
             p.facts.push(Facts {
                 row: Some(r),
@@ -1510,6 +1546,10 @@ impl Pass {
             };
             names.push(self.disk_name(at, &p.name));
             at = p.parent;
+            // (as long as not all was looked at, two folders may seem to be inside each other: see `untie`)
+            if names.len() > self.f.nodes.len() {
+                return Path::new(crate::scope::PART).join("nowhere");
+            }
         }
         names.iter().rev().collect()
     }

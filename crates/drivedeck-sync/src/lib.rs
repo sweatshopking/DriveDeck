@@ -9,6 +9,7 @@ pub mod engine;
 pub mod gate;
 pub mod lines;
 pub mod local;
+pub mod names;
 pub mod plan;
 pub mod run;
 pub mod scope;

@@ -58,6 +58,8 @@ pub enum Do {
     MoveBack(String),
     /// Back to this version.
     Older(String),
+    /// The one from then isn't kept any more: back to this one from before it, which has this date.
+    EvenOlder(String, i64),
     /// It's newer: out of the way, from here.
     SetAside(String),
     /// A folder that's newer, once it's empty.
@@ -102,7 +104,7 @@ impl Step {
             Do::BinAgain => (2, -deep),
             Do::BringBack => (3, deep),
             Do::MoveBack(_) => (4, deep),
-            Do::Older(_) => (5, deep),
+            Do::Older(_) | Do::EvenOlder(..) => (5, deep),
             Do::Clear => (6, -deep),
             Do::Gone | Do::NoVersion | Do::NotSure => (7, deep),
         }
@@ -206,8 +208,18 @@ fn before(events: &[Event]) -> Vec<Was> {
             if e.what == What::Changed && !w.changed {
                 (w.changed, w.date) = (true, e.before);
             }
-            back = Some((w.last.clone(), gone[*i].take()));
+            let (last, then) = (w.last.clone(), gone[*i].take());
             w.last = e.path.clone();
+            // (what was deleted with it is back with it)
+            if e.what == What::Restored && then.is_some() {
+                for (w, g) in out.iter_mut().zip(&mut gone).filter(|(_, g)| **g == then) {
+                    if within(&w.last, &last) {
+                        w.last = format!("{}{}", e.path, &w.last[last.len()..]);
+                        *g = None;
+                    }
+                }
+            }
+            back = Some((last, then));
         } else {
             let from = match &e.what {
                 What::Moved(from) => from,
@@ -550,7 +562,16 @@ impl Account {
                                 false => add(is, Do::BinAgain),
                             }
                         }
-                        Ok(e) if e.folder => add(is, Do::Clear),
+                        // (made as a copy of another one: the server tells nothing of what's in it. Then it's all new)
+                        Ok(e) if e.folder => {
+                            let known =
+                                |e: &Entry| !ours(&e.path) || was.iter().any(|w| w.id == e.id);
+                            let (_, inside) = self.list(is)?;
+                            match inside.is_empty() || inside.iter().any(known) {
+                                true => add(is, Do::Clear),
+                                false => add(&format!("{aside}/{is}"), Do::SetAside(is.clone())),
+                            }
+                        }
                         Ok(_) => add(&format!("{}/{is}", aside), Do::SetAside(is.clone())),
                         Err(e) if e.status == 404 => {}
                         Err(e) => return Err(e),
@@ -614,10 +635,16 @@ impl Account {
             }
             let all = none_there(self.versions_of(&w.id))?.unwrap_or_default();
             let known = all.iter().find(|(t, _)| Some(*t) == date);
-            // (the newest from before then)
-            match known.or(all.iter().find(|(t, _)| *t <= to)) {
-                Some((_, v)) => add(then, Do::Older(v.id.clone())),
-                None => add(then, Do::NoVersion),
+            // (the newest from before then, but only once)
+            let went = went_to.get(&w.id) == Some(&present.modified) && present.modified <= to;
+            let before = all.iter().find(|(t, _)| *t <= to);
+            match (known, before) {
+                (Some((_, v)), _) => add(then, Do::Older(v.id.clone())),
+                (_, Some((t, _))) if went && *t <= present.modified => {}
+                (_, None) if went => {}
+                (_, Some((t, v))) if date.is_some() => add(then, Do::EvenOlder(v.id.clone(), *t)),
+                (_, Some((_, v))) => add(then, Do::Older(v.id.clone())),
+                _ => add(then, Do::NoVersion),
             }
             Ok(out)
         };
@@ -768,7 +795,7 @@ impl Account {
                     None => Ok(false),
                 }
             }
-            Do::Older(v) => {
+            Do::Older(v) | Do::EvenOlder(v, _) => {
                 let is = self.one(&s.path)?;
                 Ok(is.id == s.id && self.to_version(&is, v, ahead).map(|_| true)?)
             }
@@ -1382,5 +1409,296 @@ mod reader3 {
                 all.concat()
             ),
         ))
+    }
+}
+
+#[cfg(test)]
+mod reader4 {
+    use super::*;
+    use std::io::{BufRead, BufReader, Read, Write};
+    use std::sync::{Arc, Mutex};
+
+    fn ev(when: i64, id: &str, what: What, path: &str) -> Event {
+        Event {
+            when,
+            what,
+            id: id.into(),
+            path: path.into(),
+            before: None,
+        }
+    }
+
+    fn server(
+        answer: impl Fn(&str) -> Option<(u16, String)> + Send + Sync + 'static,
+    ) -> (String, Arc<Mutex<Vec<String>>>) {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let at = format!("http://{}", l.local_addr().unwrap());
+        let heard: Arc<Mutex<Vec<String>>> = Arc::default();
+        let (h, answer) = (heard.clone(), Arc::new(answer));
+        std::thread::spawn(move || {
+            for c in l.incoming().flatten() {
+                let (h, answer) = (h.clone(), answer.clone());
+                std::thread::spawn(move || {
+                    let mut r = BufReader::new(c.try_clone().unwrap());
+                    let mut c = c;
+                    loop {
+                        let mut first = String::new();
+                        if r.read_line(&mut first).unwrap_or(0) == 0 {
+                            return;
+                        }
+                        let mut long = 0;
+                        loop {
+                            let mut l = String::new();
+                            r.read_line(&mut l).unwrap();
+                            if l.trim().is_empty() {
+                                break;
+                            }
+                            if let Some(n) = l.to_lowercase().strip_prefix("content-length:") {
+                                long = n.trim().parse().unwrap();
+                            }
+                        }
+                        let mut b = vec![0; long];
+                        r.read_exact(&mut b).unwrap();
+                        let what: Vec<&str> = first.split(' ').take(2).collect();
+                        let what = what.join(" ");
+                        h.lock().unwrap().push(what.clone());
+                        let Some((n, body)) = answer(&what) else {
+                            return;
+                        };
+                        let _ = write!(
+                            c,
+                            "HTTP/1.1 {n} X\r\nContent-Length: {}\r\n\r\n{body}",
+                            body.len()
+                        );
+                    }
+                });
+            }
+        });
+        (at, heard)
+    }
+
+    fn account(server: String, user: &str) -> Account {
+        Account {
+            server,
+            login: user.into(),
+            user: user.into(),
+            name: String::new(),
+            certificate: None,
+            tailscale: false,
+            password: String::new(),
+        }
+    }
+
+    fn told_of(href: &str, date: i64, id: &str, folder: bool) -> String {
+        let kind = if folder { "<d:collection/>" } else { "" };
+        let day = date / 86_400;
+        // (all dates here are in December 2026, at midnight)
+        let date = format!("Thu, {:02} Dec 2026 00:00:00 GMT", day - DAY0 + 1);
+        format!(
+            r#"<d:response><d:href>{href}</d:href><d:propstat><d:prop><d:getlastmodified>{date}</d:getlastmodified><d:resourcetype>{kind}</d:resourcetype><oc:fileid>{id}</oc:fileid></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"#
+        )
+    }
+
+    /// 1 December 2026
+    const DAY0: i64 = 20_788;
+    fn day(n: i64) -> i64 {
+        (DAY0 + n - 1) * 86_400
+    }
+
+    fn many(all: &[String]) -> Option<(u16, String)> {
+        Some((
+            207,
+            format!(
+                r#"<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:oc="o">{}</d:multistatus>"#,
+                all.concat()
+            ),
+        ))
+    }
+
+    /// One file, "a.txt", its date and its versions as they are now. `lists`: whether the present one is listed with them.
+    fn one_file(
+        me: &str,
+        now: i64,
+        kept: &[i64],
+        lists: bool,
+    ) -> (Account, Arc<Mutex<Vec<String>>>) {
+        let u = me.to_string();
+        let is = Mutex::new((now, kept.to_vec()));
+        let (at, heard) = server(move |q| {
+            let mut is = is.lock().unwrap();
+            let files = format!("/remote.php/dav/files/{u}/");
+            let versions = format!("/remote.php/dav/versions/{u}/versions/7");
+            let file = told_of(&format!("{files}a.txt"), is.0, "7", false);
+            if q.starts_with("SEARCH") || q == format!("PROPFIND {files}a.txt") {
+                return many(&[file]);
+            }
+            if q == format!("PROPFIND {files}") {
+                return many(&[told_of(&files, is.0, "1", true), file]);
+            }
+            if q == format!("PROPFIND {versions}") {
+                let mut all = is.1.clone();
+                if lists {
+                    all.push(is.0);
+                }
+                let one = |d: &i64| told_of(&format!("{versions}/{d}"), *d, "9", false);
+                let mut v = vec![told_of(&versions, is.0, "8", true)];
+                v.extend(all.iter().map(one));
+                return many(&v);
+            }
+            if let Some(v) = q.strip_prefix(&format!("MOVE {versions}/")) {
+                let v: i64 = v.parse().unwrap();
+                let was = is.0;
+                is.1.retain(|x| *x != v);
+                is.1.push(was);
+                is.0 = v;
+                return Some((201, String::new()));
+            }
+            if q.contains("shared_with_me") {
+                return Some((200, r#"{"ocs":{"data":[]}}"#.into()));
+            }
+            Some((404, String::new()))
+        });
+        (account(at, me), heard)
+    }
+
+    fn moves(heard: &Arc<Mutex<Vec<String>>>) -> Vec<String> {
+        let h = heard.lock().unwrap();
+        let m = h.iter().filter(|q| q.starts_with("MOVE"));
+        m.map(|q| q.rsplit('/').next().unwrap().to_string())
+            .collect()
+    }
+
+    /// The file of the 20th goes back to the 10th, when it was the one of the 9th. The server kept only every few of its
+    /// versions (it thins them out), and that one isn't among them.
+    fn thinned(lists: bool) {
+        let me = format!("thin{lists}{}", std::process::id());
+        let (a, heard) = one_file(&me, day(20), &[day(7), day(5), day(3), day(1)], lists);
+        let to = day(10);
+        let b = Back {
+            to,
+            ahead: 0,
+            inside: "",
+            aside: "Newer",
+            date: &|_| Some(day(9)),
+            go: &|| true,
+        };
+        let events = [ev(day(20), "7", What::Changed, "a.txt")];
+        println!("shown: {:?}", a.way_back(&events, &b));
+        let mut said = Vec::new();
+        a.go_back(&events, &b, &mut |s, r| said.push((s.what.clone(), r)))
+            .unwrap();
+        println!("said: {said:?}\nasked for: {:?}", moves(&heard));
+        let again = a.way_back(&events, &b);
+        println!("looked at again: {again:?}");
+        let _ = std::fs::remove_dir_all(a.folder());
+        assert_eq!(
+            moves(&heard),
+            [day(7).to_string()],
+            "one version back, once"
+        );
+        assert_eq!(again.unwrap(), [], "nothing is left to do");
+    }
+
+    #[test]
+    fn a_version_that_was_thinned_out_listed() {
+        thinned(true);
+    }
+
+    #[test]
+    fn a_version_that_was_thinned_out_not_listed() {
+        thinned(false);
+    }
+
+    /// Someone made a copy of a big folder in the browser: the server tells of the folder, and of nothing in it.
+    #[test]
+    fn a_copied_folder_is_told_of() {
+        let me = format!("copied{}", std::process::id());
+        let u = me.clone();
+        let (at, _) = server(move |q| {
+            let files = format!("/remote.php/dav/files/{u}/");
+            let copy = told_of(&format!("{files}Photos copy"), day(20), "5", true);
+            if q.starts_with("SEARCH") {
+                return many(&[copy]);
+            }
+            if q == format!("PROPFIND {files}") {
+                return many(&[told_of(&files, day(20), "1", true), copy]);
+            }
+            if q == format!("PROPFIND {files}Photos%20copy") {
+                return many(&[
+                    copy,
+                    told_of(&format!("{files}Photos%20copy/1.jpg"), day(2), "6", false),
+                ]);
+            }
+            if q.contains("shared_with_me") {
+                return Some((200, r#"{"ocs":{"data":[]}}"#.into()));
+            }
+            Some((404, String::new()))
+        });
+        let a = account(at, &me);
+        let b = Back {
+            to: day(10),
+            ahead: 0,
+            inside: "",
+            aside: "Newer",
+            date: &|_| None,
+            go: &|| true,
+        };
+        let events = [ev(day(20), "5", What::New, "Photos copy")];
+        let shown = a.way_back(&events, &b).unwrap();
+        println!("shown: {shown:?}");
+        let mut said = Vec::new();
+        a.go_back(&events, &b, &mut |s, r| said.push((s.clone(), r)))
+            .unwrap();
+        println!("said: {said:?}");
+        let _ = std::fs::remove_dir_all(a.folder());
+        assert!(!said.is_empty(), "it's still there, and nobody is told");
+    }
+
+    /// Worked on, deleted, brought back, the folder renamed, and deleted again: it's all in the recycle bin.
+    #[test]
+    fn what_went_with_a_folder_that_had_come_back_isnt_gone_for_good() {
+        let me = format!("twice{}", std::process::id());
+        let u = me.clone();
+        let (at, _) = server(move |q| {
+            let files = format!("/remote.php/dav/files/{u}/");
+            if q.starts_with("SEARCH") {
+                return many(&[]);
+            }
+            if q == format!("PROPFIND {files}") {
+                return many(&[told_of(&files, day(20), "99", true)]);
+            }
+            if q.contains("/trashbin/") {
+                return Some((
+                    207,
+                    format!(
+                        r#"<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:oc="o" xmlns:nc="n"><d:response><d:href>/remote.php/dav/trashbin/{u}/trash/E.d1</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype><oc:fileid>1</oc:fileid><nc:trashbin-original-location>E</nc:trashbin-original-location><nc:trashbin-deletion-time>{}</nc:trashbin-deletion-time></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>"#,
+                        day(16)
+                    ),
+                ));
+            }
+            if q.contains("shared_with_me") {
+                return Some((200, r#"{"ocs":{"data":[]}}"#.into()));
+            }
+            Some((404, String::new()))
+        });
+        let a = account(at, &me);
+        let b = Back {
+            to: day(10),
+            ahead: 0,
+            inside: "",
+            aside: "Newer",
+            date: &|_| None,
+            go: &|| true,
+        };
+        let events = [
+            ev(day(12), "2", What::Changed, "D/f.txt"),
+            ev(day(13), "1", What::Deleted, "D"),
+            ev(day(14), "1", What::Restored, "D"),
+            ev(day(15), "1", What::Moved("D".into()), "E"),
+            ev(day(16), "1", What::Deleted, "E"),
+        ];
+        let r = a.way_back(&events, &b).unwrap();
+        println!("{r:?}");
+        assert!(!r.iter().any(|s| s.what == Do::Gone));
     }
 }

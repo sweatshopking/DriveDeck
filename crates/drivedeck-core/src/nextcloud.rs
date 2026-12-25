@@ -721,6 +721,11 @@ pub fn look_up(at: &str, certificate: Option<&str>) -> Result<Server, NoServer> 
                 Some(new)
                     if new != at && (new.starts_with("https://") || at.starts_with("http://")) =>
                 {
+                    // (a short name for one in a Tailscale sends on to its full one, which is nowhere else)
+                    let next = host_of(&new);
+                    if crate::tailnet::goes_through(host_of(&at)) && crate::tailnet::surely(next) {
+                        crate::tailnet::through(next, true);
+                    }
                     at = new;
                     continue;
                 }

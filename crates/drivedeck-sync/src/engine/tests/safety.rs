@@ -579,12 +579,12 @@ fn a_name_that_something_left_out_has_online() {
         for _ in 0..3 {
             let _ = e.pass(true, false);
             // (as if a minute had gone by)
-            e.failed.values_mut().for_each(|f| f.1 = Instant::now());
+            e.waits.all_now();
         }
         let _ = e.pass(true, false);
         let is = Event::Blocked("a.txt".into(), Block::SameName);
         assert!(said.lock().unwrap().contains(&is));
-        assert!(!e.may_try(true, "a.txt"));
+        assert!(!e.waits.may_try(&(true, "a.txt".into())));
         assert_eq!(online(s, "a.txt").unwrap(), b"0123456789");
     });
 }

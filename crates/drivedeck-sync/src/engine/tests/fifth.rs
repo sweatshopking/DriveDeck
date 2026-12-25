@@ -129,7 +129,7 @@ fn what_stepped_aside_doesnt_come_back_under_an_odd_name() {
             OFF.store(1, Ordering::Relaxed);
             assert!(e.pass(false, false).is_err());
             OFF.store(0, Ordering::Relaxed);
-            e.failed.clear();
+            e.waits.all_now();
             e.dirty = None;
             assert!(super::settle(e));
             assert_eq!(tree(s), "a.txt=new  c.txt=c");

@@ -1944,6 +1944,11 @@ pub fn about_nextcloud(text: &str) -> String {
         return text.to_string();
     }
     let text = text.replace("Microsoft OneDrive", "OneDrive");
+    // (what a folder that was backed up is called from then on, whichever service has it)
+    const KEPT: &str = "(copied to OneDrive)";
+    if let Some((a, b)) = text.split_once(KEPT) {
+        return format!("{}{KEPT}{}", about_nextcloud(a), about_nextcloud(b));
+    }
     let is_name = |w: &str| {
         let after = w.split_once("OneDrive").map_or("", |(_, r)| r);
         w.contains('/')
@@ -5760,5 +5765,19 @@ ActiveEnterTimestampMonotonic=150
         assert_eq!(suggested_watch_limit(4_194_304), 8_388_608);
         // never lower than it is now
         assert_eq!(suggested_watch_limit(u64::MAX), u64::MAX);
+    }
+}
+
+#[cfg(test)]
+mod reader4 {
+    use super::*;
+
+    /// backup.rs names the kept folder "Documents (copied to OneDrive)", whichever service it was copied to.
+    #[test]
+    fn the_kept_folder_is_called_what_it_is_called() {
+        let kept = "/home/a/Documents (copied to OneDrive)";
+        let said = format!("Your original folder is kept at {kept}: delete it yourself.");
+        println!("{}", about_nextcloud(&said));
+        assert!(about_nextcloud(&said).contains(kept));
     }
 }

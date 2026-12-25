@@ -152,6 +152,44 @@ pub fn line(e: &Event) -> Vec<String> {
     vec![one]
 }
 
+/// What comes before a path in all these lines, but for `LEFT`
+const BEFORE: [&str; 19] = [
+    "Created local directory: ",
+    "Created directory on Nextcloud: ",
+    "Moved here: ",
+    "Moved on Nextcloud: ",
+    "Uploading new file: ",
+    "Uploading modified file: ",
+    "Uploading: ",
+    "Downloading file: ",
+    "Downloading: ",
+    "Deleting local file: ",
+    DELETING,
+    DELETED,
+    "Changed on both sides, so both are kept: ",
+    WOULD_DELETE_HERE,
+    "New items to upload to Nextcloud: 1 (",
+    "Number of items to download from Nextcloud: 1 (",
+    "Would move: ",
+    "Would make the folder: ",
+    "Unable to look into the folder ",
+];
+
+/// The same line without the path in it, for a report that others read. (There may be a time before it, as in a log.)
+/// None: it isn't one of those.
+pub fn nameless(l: &str) -> Option<String> {
+    let left = l.find(LEFT).map(|i| {
+        let end = l[i..].find("): ").map_or(l.len(), |n| i + n);
+        // (what the server said of it may name it, too)
+        let why = l[i..end].split(": ").next().unwrap_or_default();
+        (i, format!("{}{why}): <file>", &l[..i]))
+    });
+    let named = BEFORE.iter().filter_map(|w| Some((l.find(w)?, w.len())));
+    let named = named.map(|(i, n)| (i, format!("{}<file>", &l[..i + n])));
+    // (a path can hold words like these)
+    named.chain(left).min_by_key(|x| x.0).map(|x| x.1)
+}
+
 pub fn too_many(there: bool, path: &str, count: usize) -> Vec<String> {
     let path = one_line(path);
     match there {
@@ -171,6 +209,56 @@ pub fn too_many(there: bool, path: &str, count: usize) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::plan;
+
+    #[test]
+    fn every_line_with_a_path_can_go_without_it() {
+        use Side::{Here, There};
+        let p = || "Smith/ERROR Uploading: x".to_string();
+        let up = |up| Event::Progress {
+            up,
+            path: p(),
+            percent: 5,
+            left: None,
+        };
+        let new = |new| Event::Uploaded { path: p(), new };
+        let to = plan::Place {
+            parent: 0,
+            name: p(),
+        };
+        let steps = [
+            Step::Upload(1),
+            Step::Download(1),
+            Step::Delete(Here, 1),
+            Step::Delete(There, 1),
+            Step::Move(Here, 1, to),
+            Step::MakeDir(Here, 1),
+        ];
+        let mut all = vec![
+            Event::MakingDir(Here, p()),
+            Event::MakingDir(There, p()),
+            Event::Moved(Here, p(), p()),
+            Event::Moved(There, p(), p()),
+            new(true),
+            new(false),
+            Event::Downloaded(p()),
+            Event::Deleted(Here, p()),
+            Event::Deleted(There, p()),
+            up(true),
+            up(false),
+            Event::KeptBoth(p(), p()),
+            Event::Blocked(p(), Block::Locked),
+            Event::Blocked(p(), Block::Refused(format!("no: {}", p()))),
+        ];
+        all.extend(steps.map(|s| Event::Would(s, p())));
+        let lines = all.iter().flat_map(line);
+        let lines = lines.chain([true, false].iter().flat_map(|t| too_many(*t, &p(), 5)));
+        for l in lines.filter(|l| l.contains("Smith")) {
+            let l = nameless(&format!("Dec 25 {l}")).unwrap_or(l);
+            assert!(!l.contains("Smith"), "{l}");
+        }
+        assert_eq!(nameless(DONE), None);
+    }
 
     #[test]
     fn a_path_can_say_anything() {

@@ -53,14 +53,18 @@ impl BadgeIndex {
 
     fn status(&self, path: &Path) -> &'static str {
         // the deepest root wins, for a SharePoint library synced inside another account's folder
-        let Some((a, rel)) = self
-            .accounts
-            .iter()
-            .filter_map(|a| Some((a, path.strip_prefix(&a.root).ok()?)))
-            .max_by_key(|(a, _)| a.root_depth)
-        else {
-            return "";
-        };
+        let all = self.accounts.iter();
+        let all = all.filter_map(|a| Some((a, path.strip_prefix(&a.root).ok()?)));
+        let deepest = all.clone().map(|(a, _)| a.root_depth).max();
+        // (two services can sync one folder: then it's as good as the worse of the two)
+        let worst = ["error", "syncing", "paused", "", "synced"];
+        all.filter(|(a, _)| Some(a.root_depth) == deepest)
+            .map(|(a, rel)| Self::of(a, rel))
+            .min_by_key(|s| worst.iter().position(|w| w == s))
+            .unwrap_or_default()
+    }
+
+    fn of(a: &IndexedAccount, rel: &Path) -> &'static str {
         let rel = rel.to_string_lossy();
         if a.blocked.contains(rel.as_ref()) {
             return "error";
@@ -459,5 +463,33 @@ mod tests {
         assert_eq!(status_of(&b, Path::new("/h/OneDrive/x")), "");
         let c = [acc("/h/OneDrive", Phase::SignedOut, &[], &[])];
         assert_eq!(status_of(&c, Path::new("/h/OneDrive/x")), "error");
+    }
+}
+
+#[cfg(test)]
+mod reader4 {
+    use super::*;
+
+    /// OneDrive and a Nextcloud sync the same folder ("Sync it with both"). OneDrive couldn't upload a file, or stopped.
+    #[test]
+    fn a_file_that_one_of_two_services_left_out_has_no_green_tick() {
+        let acc = |phase, blocked: &[&str]| AccState {
+            root: "/h/Files".into(),
+            phase,
+            moving: HashSet::new(),
+            blocked: blocked.iter().map(|s| s.to_string()).collect(),
+        };
+        let two = [acc(Phase::UpToDate, &["a.xlsx"]), acc(Phase::UpToDate, &[])];
+        println!(
+            "one file: {}",
+            status_of(&two, Path::new("/h/Files/a.xlsx"))
+        );
+        let stopped = [acc(Phase::SignedOut, &[]), acc(Phase::UpToDate, &[])];
+        println!(
+            "signed out: {}",
+            status_of(&stopped, Path::new("/h/Files/a.xlsx"))
+        );
+        assert_eq!(status_of(&two, Path::new("/h/Files/a.xlsx")), "error");
+        assert_eq!(status_of(&stopped, Path::new("/h/Files/a.xlsx")), "error");
     }
 }

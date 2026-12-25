@@ -172,8 +172,18 @@ impl GnomeSearch {
     }
 
     fn launch_search(&self, terms: Vec<String>, _timestamp: u32) {
-        let url = office_url(&terms);
-        core::run_detached("xdg-open", &[&url]);
+        std::thread::spawn(move || {
+            let all = crate::core::discover(&AppSettings::load());
+            // (Microsoft's page knows nothing of what's in a Nextcloud)
+            if !all.is_empty()
+                && all.iter().all(|a| a.is_nextcloud())
+                && let Ok(me) = std::env::current_exe()
+            {
+                core::run_detached(&me.to_string_lossy(), &[]);
+                return;
+            }
+            core::run_detached("xdg-open", &[&office_url(&terms)]);
+        });
     }
 }
 
