@@ -88,12 +88,23 @@ impl Disk {
         static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let mid = from.with_file_name(format!("{PART}{}-{n}.swap", std::process::id()));
-        fs::rename(from, &mid)?;
-        let m = fs::symlink_metadata(&mid)?;
         // (not every network drive gives both names one number)
         let like = |m: &fs::Metadata| (m.len(), m.modified().ok());
-        if (m.dev(), m.ino()) == (is.dev(), is.ino()) || like(&m) == like(&is) {
-            return fs::remove_file(&mid);
+        let same = |p: &Path| {
+            let m = fs::symlink_metadata(p);
+            m.is_ok_and(|m| (m.dev(), m.ino()) == (is.dev(), is.ino()) || like(&m) == like(&is))
+        };
+        if let Err(e) = fs::rename(from, &mid) {
+            // (never one file under two names: what's written to one of them would be in the other one, too)
+            let gone = same(from) && fs::remove_file(from).is_ok();
+            if !gone && same(to) {
+                fs::remove_file(to)?;
+                return Err(e);
+            }
+            return Ok(());
+        }
+        if same(&mid) {
+            return fs::remove_file(&mid).or(Ok(()));
         }
         // (then it's as if that had come right after)
         noreplace(&mid, from)
@@ -125,8 +136,12 @@ impl Disk {
         if open != Some(true) && Stat::of(&fs::symlink_metadata(out)?) != was {
             return self.copy_name(rel, out).map(Fate::Kept);
         }
-        if open == Some(true) && self.wait_for(out, rel, &was) {
-            return Ok(Fate::Open);
+        if open == Some(true) {
+            return match self.wait_for(out, rel, &was) {
+                true => Ok(Fate::Open),
+                // (better one copy too many than what's yet to be written in the trash)
+                false => self.copy_name(rel, out).map(Fate::Kept),
+            };
         }
         if bin || open != Some(false) {
             let to = self.full(rel);
@@ -234,7 +249,10 @@ pub fn in_use(p: &Path) -> Option<bool> {
     use std::os::fd::AsRawFd;
     use std::os::unix::fs::OpenOptionsExt;
     let mut how = File::options();
-    let f = how.read(true).custom_flags(libc::O_NONBLOCK).open(p).ok()?;
+    let Ok(f) = how.read(true).custom_flags(libc::O_NONBLOCK).open(p) else {
+        // (one that nobody may read any more can still be open)
+        return is_open(p).then_some(true);
+    };
     // (should anybody open it meanwhile, a signal tells: one that's ignored, as the usual one would end the program)
     // SAFETY: f is open, and the call takes plain numbers
     unsafe { libc::fcntl(f.as_raw_fd(), F_SETSIG, libc::SIGURG) };
