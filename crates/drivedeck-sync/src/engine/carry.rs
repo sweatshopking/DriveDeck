@@ -5,6 +5,7 @@ use super::*;
 use crate::local::{Put, What, changing, hash_of, is_changing};
 use crate::plan::{Place, Plan, Why};
 use crate::server::Upload;
+use crate::store::NEW;
 use sha1::{Digest, Sha1};
 use std::collections::VecDeque;
 use std::fs::File;
@@ -941,7 +942,7 @@ impl Engine<'_> {
             let known = known.and_then(|r| r.hash);
             let folder = path.rsplit_once('/').map_or(String::new(), |p| p.0.into());
             return Some(Job::Up {
-                key: r.map_or(crate::store::NEW, |r| r.key),
+                key: r.map_or(NEW, |r| r.key),
                 folder,
                 size: p.stat(id).map_or(0, |s| s.size),
                 id,
@@ -975,7 +976,7 @@ impl Engine<'_> {
 
     /// Changed on both sides, which with a `guest` may only mean that the other service was faster: a copy waits until
     /// neither side has changed for a while.
-    fn still_coming(&mut self, p: &Pass, id: Id) -> bool {
+    pub(super) fn still_coming(&mut self, p: &Pass, id: Id) -> bool {
         if !self.set.rules.guest {
             return false;
         }
@@ -1146,6 +1147,13 @@ impl Engine<'_> {
                 }
                 if skipped {
                     return Ok(());
+                }
+                let no = matches!(
+                    &e,
+                    No::Denied(_) | No::TooBig | No::Full | No::Refused(400..500, _)
+                );
+                if let (Job::Up { key: NEW, .. }, true) = (&job, no) {
+                    self.store.not_sent(NEW, path).map_err(broken)?;
                 }
                 if matches!(e, No::Local(ErrorKind::ResourceBusy, _)) {
                     self.writing(rel, true);
@@ -1501,7 +1509,9 @@ impl Engine<'_> {
             return false;
         };
         let full = up.join(&name);
-        self.disk.stat(&full).is_ok()
+        // (a folder that's left out may have the name of a file that's gone: that's not the file)
+        let is = std::fs::symlink_metadata(self.disk.full(&full));
+        is.is_ok_and(|m| p.f.nodes[id].dir || !m.is_dir())
             && !now.here.iter().flatten().any(|h| {
                 h.0 == at.parent && (h.1 == name || self.disk.one_thing(&up.join(&h.1), &full))
             })
@@ -1616,6 +1626,7 @@ impl Engine<'_> {
         };
         // (not found: somebody else deleted it, too, or it's somewhere else now. The next pass sees which)
         gone?;
+        self.began = true;
         (self.say)(Event::Deleted(Side::There, path));
         self.forget_all(p, now, Side::There, &all)
     }

@@ -1955,6 +1955,9 @@ pub fn a_name(name: &str) -> String {
 /// A text about OneDrive, already in the person's language, for an account on Nextcloud. What's in a path or in quotes is
 /// a name and stays: someone's folder may well be called OneDrive.
 pub fn about_nextcloud(text: &str) -> String {
+    if text.starts_with(&crate::tr!("Microsoft needs you to sign in again")) {
+        return crate::tr!("The Nextcloud server needs you to sign in again.");
+    }
     if !text.contains("OneDrive") {
         return text.to_string();
     }

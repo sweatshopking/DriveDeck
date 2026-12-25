@@ -431,10 +431,12 @@ impl<'a> Engine<'a> {
             }
         }
         let by_path: HashMap<String, i64> = dirs.into_iter().map(|(k, p)| (p, k)).collect();
-        for (path, sent) in &sent {
+        for (path, at, sent) in &sent {
             let (up, name) = path.rsplit_once('/').unwrap_or(("", path));
             let item = match self.server.look(path) {
                 Ok(i) => Some(i),
+                // (a server may still be at it, long after anybody waited for its answer)
+                Err(No::NotFound) if now() - at < 86_400 => continue,
                 Err(No::NotFound) => None,
                 Err(e) if e.everything() => return Err(e),
                 Err(_) => continue,
@@ -500,11 +502,16 @@ impl<'a> Engine<'a> {
         // (whether it's still the same server is asked next: see `meet`)
         let names = ["instance", "fingerprint"];
         let is = names.map(|n| self.store.about(n).unwrap_or_default());
+        let rules = self.store.about("rules").map_err(broken)?;
         self.store.clear(same).map_err(broken)?;
         // (this program may be stopped before they're joined)
         self.store.set_was(&self.old).map_err(broken)?;
         for (name, is) in names.iter().zip(is).filter(|x| same && !x.1.is_empty()) {
             self.store.set_about(name, &is).map_err(broken)?;
+        }
+        // (the rules that it began with: else nobody sees that they become others)
+        if !rules.is_empty() {
+            self.store.set_about("rules", &rules).map_err(broken)?;
         }
         self.dirty = None;
         Ok(())
@@ -684,7 +691,8 @@ impl<'a> Engine<'a> {
             let top = self.store.newest().map_err(broken)?;
             self.ages = (top, top, Instant::now());
         }
-        if dry || !matches!(r, Ok(End::Done(_))) {
+        // (nor is it known where what was left for want of time is)
+        if dry || self.more || !matches!(r, Ok(End::Done(_))) {
             self.dirty = None;
         }
         r
@@ -875,7 +883,10 @@ impl<'a> Engine<'a> {
         if self.set.rules.guest {
             self.calm(p);
         }
-        let plan = plan::plan(&p.f, self.set.rules);
+        if self.set.rules.guest {
+            self.put_aside(p);
+        }
+        let mut plan = plan::plan(&p.f, self.set.rules);
         let number = self.disk.number().unwrap_or_default();
         let was = self.store.about("root").map_err(broken)?;
         // (a folder that isn't the one it was, with something missing in it: its drive may be away)
@@ -950,6 +961,9 @@ impl<'a> Engine<'a> {
             let name = format!("drive:{path}");
             self.store.set_about(&name, number).map_err(broken)?;
         }
+        while self.live_on(p, &plan)? {
+            plan = plan::plan(&p.f, self.set.rules);
+        }
         #[cfg(test)]
         if !plan.steps.is_empty() {
             let all: Vec<String> = (1..p.f.nodes.len())
@@ -986,6 +1000,189 @@ impl<'a> Engine<'a> {
         r
     }
 
+    /// Files that were deleted online, but what's here in their place may be another one that was moved there: it has the
+    /// same text and date, and that one is missing. (A drive that keeps a file's number tells which it is.)
+    fn came_here(&self, p: &Pass, plan: &plan::Plan) -> Vec<Id> {
+        let gone = |id: &Id| {
+            let n = &p.f.nodes[*id];
+            plan.place[*id].is_none() && n.here == Seen::Same && n.there == Seen::Gone && !n.dir
+        };
+        if self.disk.steady || !(1..p.f.nodes.len()).any(|id| gone(&id)) {
+            return Vec::new();
+        }
+        let what = |id: Id| {
+            let r = p.facts[id].row.as_ref().filter(|r| r.stat.size > 0)?;
+            Some((r.hash?, r.stat.size, r.stat.mtime))
+        };
+        let missing: HashSet<_> = (1..p.f.nodes.len())
+            .filter(|id| {
+                let n = &p.f.nodes[*id];
+                !n.dir && matches!(n.here, Seen::Gone | Seen::Unknown) && n.there != Seen::Gone
+            })
+            .filter_map(what)
+            .collect();
+        (1..p.f.nodes.len())
+            .filter(|id| gone(id) && what(*id).is_some_and(|x| missing.contains(&x)))
+            .collect()
+    }
+
+    /// What was deleted on one side and lives on all the same (it was renamed on the other, say, or it's in a folder that
+    /// somebody shares) is brought back as something new. From here on it is new: else, should this pass end before all of
+    /// it is there, what's missing in a folder that's back would look as if somebody had deleted it from there.
+    fn live_on(&mut self, p: &mut Pass, plan: &plan::Plan) -> Got<bool> {
+        let only_on = |p: &Pass, id: Id| {
+            let n = &p.f.nodes[id];
+            p.facts[id].row.as_ref()?;
+            match (&n.here, &n.there) {
+                (Seen::Unknown, _) | (_, Seen::Unknown) | (Seen::Gone, Seen::Gone) => None,
+                (Seen::Gone, _) => Some(Side::There),
+                (_, Seen::Gone) => Some(Side::Here),
+                _ => None,
+            }
+        };
+        let mut inside: HashMap<Id, Vec<Id>> = HashMap::new();
+        for (id, place) in plan.place.iter().enumerate().skip(1) {
+            if let Some(at) = place {
+                inside.entry(at.parent).or_default().push(id);
+            }
+        }
+        let mut all: HashSet<Id> = HashSet::new();
+        for s in &plan.steps {
+            match s {
+                Step::Upload(id) if only_on(p, *id) == Some(Side::Here) => drop(all.insert(*id)),
+                Step::MakeDir(side, id) if only_on(p, *id) == Some(side.other()) => {
+                    let mut todo = vec![*id];
+                    while let Some(id) = todo.pop() {
+                        if all.insert(id) {
+                            let kids = inside.get(&id).into_iter().flatten().copied();
+                            todo.extend(kids.filter(|x| only_on(p, *x) == Some(side.other())));
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        all.extend(self.came_here(p, plan));
+        if all.is_empty() {
+            return Ok(false);
+        }
+        // (a folder is still known as long as anything known was in it)
+        loop {
+            let known = (1..p.f.nodes.len()).filter(|id| !all.contains(id));
+            let known = known.filter(|id| p.facts[*id].row.is_some());
+            let up: HashSet<Id> = known
+                .filter_map(|id| Some(p.f.nodes[id].base.as_ref()?.parent))
+                .collect();
+            let before = all.len();
+            all.retain(|id| !up.contains(id));
+            if all.len() == before {
+                break;
+            }
+        }
+        if all.is_empty() {
+            return Ok(false);
+        }
+        // (what's new online is only found where it's looked for)
+        let mut look: HashSet<Id> = HashSet::new();
+        for id in all.iter().filter(|id| p.f.nodes[**id].here == Seen::Gone) {
+            let mut at = *id;
+            while let Some(up) = p.f.nodes[at].at(Side::There).map(|x| x.parent)
+                && look.insert(up)
+                && up != ROOT
+            {
+                at = up;
+            }
+        }
+        let mut rows = Vec::new();
+        for id in look.iter().filter(|id| !all.contains(id)) {
+            if let Some(r) = &mut p.facts[*id].row {
+                r.etag.clear();
+                rows.push(r.clone());
+            }
+        }
+        let keys: Vec<i64> = all
+            .iter()
+            .filter_map(|id| Some(p.facts[*id].row.as_ref()?.key))
+            .collect();
+        let s = &self.store;
+        s.together(|| {
+            if !look.is_empty() {
+                s.set_about("top", "")?;
+            }
+            rows.iter().try_for_each(|r| s.put(r).map(drop))?;
+            keys.iter().try_for_each(|k| s.forget(*k))
+        })
+        .map_err(broken)?;
+        for id in all {
+            p.is_new(id);
+        }
+        Ok(true)
+    }
+
+    /// With a `guest`: a file has another name on one side, and on the other there's something else in it. That may be an edit
+    /// of it. But most often somebody put the old one aside and began a new one with its name, and each service has brought
+    /// only half of that yet. So it waits for a while, and then they're two: neither may be lost for the other.
+    fn put_aside(&mut self, p: &mut Pass) {
+        for id in 1..p.f.nodes.len() {
+            let n = &p.f.nodes[id];
+            let side = [Side::Here, Side::There]
+                .into_iter()
+                .find(|s| n.moved(*s) && !n.changed(*s) && n.changed(s.other()));
+            let (Some(side), Some(old), false) = (side, n.base.clone(), n.dir) else {
+                continue;
+            };
+            let other = side.other();
+            let (Some(to), true) = (n.at(side).cloned(), n.at(other) == Some(&old)) else {
+                continue;
+            };
+            if !p.dry && self.still_coming(p, id) {
+                let dirs = [&to, &old].map(|at| p.disk_path(at.parent));
+                if let Some(d) = &mut self.dirty {
+                    d.extend(dirs);
+                }
+                let n = &mut p.f.nodes[id];
+                (n.here, n.there) = (Seen::Unknown, Seen::Unknown);
+                p.again = true;
+                continue;
+            }
+            let at = |place: &plan::Place| Seen::At {
+                place: place.clone(),
+                changed: true,
+            };
+            // (a new one with the old name may be there, too)
+            let new = (1..p.f.nodes.len()).find(|x| {
+                let x = &p.f.nodes[*x];
+                let is = x.base.is_none() && !x.dir && *x.seen(other) == Seen::Gone;
+                is && x.at(side) == Some(&old)
+            });
+            let (stat, item) = (p.stat(id), carry::wanted(p, id));
+            let twin = p.add(false);
+            p.twins.insert(id, twin);
+            let n = p.f.nodes[id].clone();
+            let t = &mut p.f.nodes[twin];
+            (t.can, t.mount) = (n.can, n.mount);
+            let mut give = |to: Id, side: Side, place: &plan::Place| {
+                *p.f.nodes[to].seen_mut(side) = at(place);
+                *p.f.nodes[id].seen_mut(side) = Seen::Gone;
+                match side {
+                    Side::Here => {
+                        p.facts[to].stat = stat;
+                        p.facts[to].hash = p.facts[id].hash.take();
+                        p.facts[to].disk = p.facts[id].disk.take();
+                    }
+                    Side::There => {
+                        p.facts[to].item = item.clone().map(|i| Item { dir: false, ..i });
+                        p.facts[id].item = None;
+                    }
+                }
+            };
+            give(twin, side, &to);
+            if let Some(new) = new {
+                give(new, other, &old);
+            }
+        }
+    }
+
     /// Of what's gone here and in doubt, that which has only moved: something new here is just the same. (Where numbers
     /// last that's known already. Elsewhere only the content tells.)
     fn went_elsewhere(&self, p: &mut Pass) -> Got<HashSet<Id>> {
@@ -999,11 +1196,13 @@ impl<'a> Engine<'a> {
         let row = |p: &Pass, id: Id| p.facts[id].row.as_ref().map(|r| (r.stat.size, r.hash));
         let sizes: HashSet<u64> = all.iter().filter_map(|id| Some(row(p, *id)?.0)).collect();
         let mut new: HashSet<Hash> = HashSet::new();
+        let last = self.store.about("doubted").map_err(broken)?;
+        let last = last.parse().unwrap_or(0);
         for id in 1..p.f.nodes.len() {
             let n = &p.f.nodes[id];
-            // (or it was brought over since)
+            // (or it was brought over since. One that was there already is only another one with the same text)
             let r = p.facts[id].row.as_ref();
-            if let Some(r) = r.filter(|r| !p.doubt.contains(&r.key) && n.here != Seen::Gone) {
+            if let Some(r) = r.filter(|r| r.key > last && n.here != Seen::Gone) {
                 new.extend(r.hash.filter(|_| r.stat.size > 0));
             }
             let is = n.base.is_none() && !n.dir && matches!(n.here, Seen::At { .. });
@@ -1058,33 +1257,7 @@ impl<'a> Engine<'a> {
             if here == there || went.contains(&id) {
                 continue;
             }
-            let stat = p.stat(id);
-            let item = carry::wanted(p, id);
-            let f = &mut p.facts[id];
-            let r = f.row.take().expect("it has a key");
-            if here {
-                f.stat = stat;
-                f.disk = f.disk.take().or(r.disk);
-            } else {
-                let dir = r.dir;
-                f.item = item.map(|i| Item { dir, ..i });
-            }
-            let n = &mut p.f.nodes[id];
-            let base = n.base.take();
-            for seen in [&mut n.here, &mut n.there] {
-                *seen = match std::mem::take(seen) {
-                    Seen::At { place, .. } => Seen::At {
-                        place,
-                        changed: !r.dir,
-                    },
-                    Seen::Same => Seen::At {
-                        place: base.clone().expect("what's remembered has a place"),
-                        changed: !r.dir,
-                    },
-                    gone => gone,
-                };
-            }
-            p.key.remove(&key);
+            p.is_new(id);
             if !p.dry {
                 self.store.forget(key).map_err(broken)?;
             }
@@ -1334,6 +1507,9 @@ impl<'a> Engine<'a> {
                     let seen = new.is_some() && self.went.contains_key(&(a.clone(), new));
                     if back && seen {
                         p.careful.insert(id);
+                        if here {
+                            p.facts[id].hash = new;
+                        }
                         let n = &mut p.f.nodes[id];
                         for (seen, changed) in [(&mut n.here, there), (&mut n.there, here)] {
                             let place = match &seen {
@@ -1580,6 +1756,38 @@ impl Pass {
         });
         self.facts.push(Facts::default());
         self.f.nodes.len() - 1
+    }
+
+    /// Something that's only on one side by now is new there: that it was on both is forgotten.
+    fn is_new(&mut self, id: Id) {
+        let here = self.f.nodes[id].here.clone();
+        let stat = self.stat(id);
+        let item = carry::wanted(self, id);
+        let f = &mut self.facts[id];
+        let r = f.row.take().expect("it has a key");
+        if here != Seen::Gone {
+            f.stat = stat;
+            f.disk = f.disk.take().or(r.disk);
+        } else {
+            let dir = r.dir;
+            f.item = item.map(|i| Item { dir, ..i });
+        }
+        let n = &mut self.f.nodes[id];
+        let base = n.base.take();
+        for seen in [&mut n.here, &mut n.there] {
+            *seen = match std::mem::take(seen) {
+                Seen::At { place, .. } => Seen::At {
+                    place,
+                    changed: !r.dir,
+                },
+                Seen::Same => Seen::At {
+                    place: base.clone().expect("what's remembered has a place"),
+                    changed: !r.dir,
+                },
+                gone => gone,
+            };
+        }
+        self.key.remove(&r.key);
     }
 
     /// The last common children of each folder.

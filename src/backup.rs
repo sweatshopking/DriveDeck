@@ -291,6 +291,17 @@ fn ensure_user_mount_available(path: &Path) -> Result<(), String> {
 /// Whether the account's chosen folders (sync_list) leave `name` out.
 fn excluded_by_sync_list(acc: &AccountInfo, name: &str) -> Result<bool, String> {
     let path = acc.confdir.join("sync_list");
+    if acc.is_nextcloud() {
+        // (its own program has rules of its own: there, capital letters make another folder)
+        let scope = drivedeck_sync::scope::Scope::load(&acc.confdir).map_err(|e| {
+            crate::tr!(
+                "Couldn't check the sync-folder rules in {}: {}",
+                path.display(),
+                e
+            )
+        })?;
+        return Ok(scope.folder(name) != drivedeck_sync::scope::In::Yes);
+    }
     let text = match fs::read_to_string(&path) {
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
@@ -1416,5 +1427,37 @@ mod tests {
             dir.join(".bashrc")
         );
         let _ = fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod reader6 {
+    use super::*;
+
+    /// "documents" is ticked, which on a Nextcloud isn't "Documents": that one doesn't sync, so backing it up there backs nothing up.
+    #[test]
+    fn another_folder_that_differs_in_capitals_isnt_the_one_that_syncs() {
+        let confdir =
+            drivedeck_core::nextcloud::dir().join(format!("reader6-{}", std::process::id()));
+        fs::create_dir_all(&confdir).unwrap();
+        core::write_sync_list(&confdir, &["/documents".into()]).unwrap();
+        let acc = AccountInfo {
+            name: "Nextcloud".into(),
+            sync_dir: "/tmp/none".into(),
+            confdir: confdir.clone(),
+            unit: None,
+            managed: true,
+            signed_in: true,
+            drive_id: None,
+            kind: "nextcloud".into(),
+        };
+        let left_out = excluded_by_sync_list(&acc, "Documents").unwrap();
+        let engine = drivedeck_sync::scope::Scope::load(&confdir)
+            .unwrap()
+            .folder("Documents");
+        let _ = fs::remove_dir_all(&confdir);
+        println!("the app says it's left out: {left_out}; the sync program: {engine:?}");
+        assert!(acc.is_nextcloud());
+        assert_eq!(left_out, engine == drivedeck_sync::scope::In::No);
     }
 }

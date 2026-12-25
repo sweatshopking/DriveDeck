@@ -109,6 +109,13 @@ impl Node {
         }
     }
 
+    pub fn seen_mut(&mut self, side: Side) -> &mut Seen {
+        match side {
+            Side::Here => &mut self.here,
+            Side::There => &mut self.there,
+        }
+    }
+
     /// Where a side has it now.
     pub fn at(&self, side: Side) -> Option<&Place> {
         match self.seen(side) {

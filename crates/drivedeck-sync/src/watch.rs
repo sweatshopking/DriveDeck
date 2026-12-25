@@ -179,6 +179,10 @@ impl Watch {
                 .map(|(p, w)| (p.clone(), *w))
                 .collect();
             for (p, w) in wds {
+                // (another one may have its name by now, and be watched already)
+                if self.is_at(w, &p) {
+                    continue;
+                }
                 m.by_path.remove(&p);
                 m.by_wd.remove(&w);
                 // SAFETY: no pointers; a number that's unknown by now only fails

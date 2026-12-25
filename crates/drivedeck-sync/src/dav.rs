@@ -4,6 +4,7 @@
 use crate::local::Hash;
 use crate::plan::Can;
 use crate::server::*;
+use drivedeck_core::cloud::patient;
 use drivedeck_core::nextcloud::BinTurn;
 use drivedeck_core::tailnet::{self, Why};
 use drivedeck_core::trust;
@@ -18,6 +19,11 @@ use ureq::{Agent, Body, SendBody};
 const ASK: &str = r#"<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns" xmlns:nc="http://nextcloud.org/ns"><d:prop><d:resourcetype/><d:getetag/><d:getcontentlength/><d:getlastmodified/><oc:fileid/><oc:id/><oc:permissions/><oc:checksums/><oc:data-fingerprint/><nc:mount-type/><nc:is-encrypted/></d:prop></d:propfind>"#;
 /// Files up to this size go in one request, bigger ones in pieces of it
 const PIECE: u64 = 10 << 20;
+/// How long an answer may take (a small server at home may think for long, or have to wake its drive)
+const ANSWER: Duration = Duration::from_secs(120);
+/// And that of something big. (Less than what the app takes for a program that's stuck)
+const PATIENCE: Duration = Duration::from_secs(25 * 60);
+
 /// The smallest piece Nextcloud takes (but for the last one)
 const LEAST: u64 = 5 << 20;
 
@@ -62,6 +68,8 @@ pub struct Dav {
     pub piece: u64,
     /// Whether something in front of the server only lets small pieces through
     small: AtomicBool,
+    /// Whether a piece of the usual size got through
+    big: AtomicBool,
 }
 
 /// A name as part of an address.
@@ -356,6 +364,18 @@ impl Dav {
         headers: &[(&str, &str)],
         body: SendBody,
     ) -> Got<Response<Body>> {
+        self.within(ANSWER, method, url, headers, body)
+    }
+
+    /// `most`: how long its answer may take, if there's a sign of life meanwhile.
+    fn within(
+        &self,
+        most: Duration,
+        method: &str,
+        url: &str,
+        headers: &[(&str, &str)],
+        body: SendBody,
+    ) -> Got<Response<Body>> {
         let mut r = ureq::http::Request::builder()
             .method(method)
             .uri(url)
@@ -365,6 +385,8 @@ impl Dav {
             r = r.header(*k, *v);
         }
         let r = r.body(body).map_err(|e| No::Offline(e.to_string()))?;
+        let r = self.agent.configure_request(r);
+        let r = r.timeout_recv_response(Some(most)).build();
         let r = self.agent.run(r).map_err(offline)?;
         match r.status().as_u16() {
             200..=299 => Ok(r),
@@ -380,6 +402,21 @@ impl Dav {
             "GET" => twice(ask),
             _ => ask(),
         }
+    }
+
+    /// For what a server may be at for long: a file of many gigabytes that it puts together, or a folder that goes to another
+    /// storage. As long as it's still there otherwise, its answer is waited for. (`far`: whether anybody here still wants it.)
+    fn long(
+        &self,
+        method: &str,
+        url: &str,
+        headers: &[(&str, &str)],
+        far: Far,
+    ) -> Got<Response<Body>> {
+        let still = || far(0) && self.look("").is_ok();
+        patient(&still, || {
+            self.within(PATIENCE, method, url, headers, SendBody::none())
+        })
     }
 
     fn propfind(&self, url: &str, depth: &str) -> Got<Vec<Read1>> {
@@ -579,6 +616,9 @@ impl Dav {
                 &headers,
                 SendBody::from_reader(&mut from),
             )?;
+            if from.sent - at > LEAST {
+                self.big.store(true, Ordering::Relaxed);
+            }
         }
         let sum = format!("SHA1:{}", hex(&up.hash));
         let mtime = up.mtime.to_string();
@@ -593,11 +633,12 @@ impl Dav {
         if up.mtime > 86_400 {
             headers.push(("X-OC-MTime", &mtime));
         }
-        match self.simple("MOVE", &format!("{dir}/.file"), &headers) {
+        match self.long("MOVE", &format!("{dir}/.file"), &headers, up.far) {
             Ok(r) => self.made(&r, up.path, Some(up)),
             Err(e) => {
-                // (not when it may go on later)
-                if !e.passing() || e == No::Changed {
+                // (not when it may go on later. Locked it may be by the server itself, that's still at it)
+                let later = e.passing() || matches!(e, No::Locked | No::Full);
+                if !later || e == No::Changed {
                     let _ = self.simple("DELETE", &dir, &[]);
                 }
                 Err(e)
@@ -737,6 +778,7 @@ impl Server for Dav {
         if less && self.small.load(Ordering::Relaxed) {
             piece = LEAST;
         }
+        let mut cuts = 0;
         loop {
             let r = match up.size <= piece {
                 true => self.one_piece(&mut up),
@@ -745,7 +787,14 @@ impl Server for Dav {
             match r {
                 // (something in front of the server takes less at once. Some say so, and some just hang up)
                 Err(No::TooBig) if piece > LEAST && less => piece = LEAST,
-                Err(No::Offline(w)) if w.starts_with(CUT) && piece > LEAST && less => piece = LEAST,
+                Err(No::Offline(w)) if w.starts_with(CUT) && piece > LEAST && less => {
+                    match self.big.load(Ordering::Relaxed) {
+                        false => piece = LEAST,
+                        // (others did get through: then it was only the line, and it goes on where it was)
+                        true if cuts < 3 && (up.far)(0) => cuts += 1,
+                        true => return Err(No::Offline(w)),
+                    }
+                }
                 r => {
                     if r.is_ok() && piece == LEAST {
                         self.small.store(true, Ordering::Relaxed);
@@ -771,14 +820,16 @@ impl Server for Dav {
         if let Some(t) = &tag {
             headers.push(("If-Match", t));
         }
-        self.simple("MOVE", &self.files(from), &headers).map(|_| ())
+        // (to another storage it's copied, however much it is)
+        self.long("MOVE", &self.files(from), &headers, &|_| true)
+            .map(|_| ())
     }
 
     fn delete(&self, path: &str, etag: Option<&str>) -> Got<()> {
         let tag = etag.map(|e| format!("\"{e}\""));
         let headers: Vec<_> = tag.iter().map(|t| ("If-Match", t.as_str())).collect();
         let _turn = BinTurn::of(path);
-        self.simple("DELETE", &self.files(path), &headers)
+        self.long("DELETE", &self.files(path), &headers, &|_| true)
             .map(|_| ())
     }
 }
@@ -793,6 +844,7 @@ impl Dav {
             speed: Speed::default(),
             piece: PIECE,
             small: AtomicBool::new(false),
+            big: AtomicBool::new(false),
         }
     }
 
@@ -806,6 +858,7 @@ impl Dav {
             speed: Speed::default(),
             piece: PIECE,
             small: AtomicBool::new(false),
+            big: AtomicBool::new(false),
         }
     }
 }
@@ -827,5 +880,7 @@ fn base64(b: &[u8]) -> String {
     out
 }
 
+#[cfg(test)]
+mod fourteenth;
 #[cfg(test)]
 mod tests;

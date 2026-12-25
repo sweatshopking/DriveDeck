@@ -208,7 +208,7 @@ pub fn in_use(p: &Path) -> Option<bool> {
     match unsafe { libc::fcntl(f.as_raw_fd(), libc::F_SETLEASE, libc::F_WRLCK) } {
         0 => Some(false),
         _ => match io::Error::last_os_error().raw_os_error() {
-            Some(libc::EAGAIN) => Some(true),
+            Some(libc::EAGAIN) if !far(&f) => Some(true),
             // (this drive doesn't know of that: then what the person's own programs have open tells, if only one way)
             _ => {
                 drop(f);
@@ -216,6 +216,17 @@ pub fn in_use(p: &Path) -> Option<bool> {
             }
         },
     }
+}
+
+/// Whether it's on another computer's drive. (There "no" may only mean that the server didn't lend it to this one.)
+fn far(f: &File) -> bool {
+    use std::os::fd::AsRawFd;
+    // SAFETY: all zeros is a valid one, which the call fills in
+    let mut s: libc::statfs = unsafe { std::mem::zeroed() };
+    // SAFETY: f is open, and s is ours
+    let r = unsafe { libc::fstatfs(f.as_raw_fd(), &mut s) };
+    // (NFS, CIFS, and SMB 2 and 3)
+    r == 0 && [0x6969, 0xFF53_4D42, 0xFE53_4D42].contains(&(s.f_type as u32))
 }
 
 /// Whether one of the person's own programs has it open, by the system's list of what each of them has.

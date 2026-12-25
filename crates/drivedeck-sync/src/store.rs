@@ -309,15 +309,26 @@ impl Store {
         all.collect()
     }
 
-    /// The new ones that were sent and never got an answer, and to where.
-    pub fn sent_new(&self) -> Got<Vec<(String, Vec<Sent>)>> {
+    /// The new ones that were sent and never got an answer: to where, and when last.
+    pub fn sent_new(&self) -> Got<Vec<(String, i64, Vec<Sent>)>> {
         let mut q = self
             .db
-            .prepare_cached("SELECT DISTINCT path FROM sent WHERE key = ?1")?;
-        let paths: Vec<String> = q.query_map([NEW], |r| r.get(0))?.collect::<Got<_>>()?;
+            .prepare_cached("SELECT path, max(at) FROM sent WHERE key = ?1 GROUP BY path")?;
+        let paths = q.query_map([NEW], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        let paths: Vec<(String, i64)> = paths.collect::<Got<_>>()?;
         let all = paths.into_iter();
-        all.map(|path| Ok((path.clone(), self.sent(NEW, &path)?)))
+        all.map(|(path, at)| Ok((path.clone(), at, self.sent(NEW, &path)?)))
             .collect()
+    }
+
+    /// The last one that was sent can't have arrived.
+    pub fn not_sent(&self, key: i64, path: &str) -> Got<()> {
+        self.db
+            .prepare_cached(
+                "DELETE FROM sent WHERE rowid = (SELECT max(rowid) FROM sent WHERE key = ?1 AND path = ?2)",
+            )?
+            .execute(params![key, path])?;
+        Ok(())
     }
 
     /// Both sides are the same again.
@@ -345,7 +356,8 @@ impl Store {
     /// Until it's seen on both sides again, that is. And all has to be looked at for that.
     pub fn doubt_all(&self) -> Got<()> {
         self.db.execute_batch(
-            "BEGIN; INSERT OR IGNORE INTO doubt SELECT key FROM items; UPDATE items SET etag = '' WHERE dir;
+            "BEGIN; INSERT OR IGNORE INTO doubt SELECT key FROM items;
+             INSERT OR REPLACE INTO about SELECT 'doubted', CAST(max(key) AS TEXT) FROM items HAVING count(*) > 0; UPDATE items SET etag = '' WHERE dir;
              UPDATE sent SET key = 0 WHERE key < 0; DELETE FROM about WHERE name IN ('top', 'listed', 'joined'); COMMIT;",
         )
     }
@@ -397,7 +409,8 @@ impl Store {
     pub fn set_odd(&self, odd: &str, name: &str) -> Got<()> {
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
         let now = now.map_or(0, |d| d.as_secs());
-        self.set_about(&format!("odd:{odd}"), &format!("{now} {name}"))
+        // (the name itself may be on the drive, or online, before this is)
+        self.set_about_for_good(&format!("odd:{odd}"), &format!("{now} {name}"))
     }
 
     /// Those names, and the right ones. (After a month nobody wants to know any more.)

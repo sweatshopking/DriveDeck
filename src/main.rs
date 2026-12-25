@@ -377,7 +377,7 @@ fn status_json(
                 "phase": format!("{:?}", status.phase).to_lowercase(),
                 "text": status.text(&prefs),
                 "last_complete": status.last_complete.as_ref().map(|time| time.to_rfc3339()),
-                "last_error": status.last_error.as_deref(),
+                "last_error": status.last_error.clone().map(|e| info.words(e)),
                 "not_synced": status.unsynced_changes(),
                 // added in 1.7
                 "key": info.key(),
@@ -836,5 +836,44 @@ mod tests {
             reason: core::BlockReason::Locked,
         });
         assert_eq!(status_exit_code(true, &[unsynced]), 1);
+    }
+}
+
+#[cfg(test)]
+mod reader6 {
+    use super::*;
+
+    /// A Nextcloud at home that's off: `--status --json` and "Check for problems" pass on what the log says as it was read.
+    #[test]
+    fn an_error_of_a_nextcloud_isnt_microsofts() {
+        let line = format!(
+            "{}could not connect (io: Connection refused)",
+            drivedeck_sync::lines::NO_WAY
+        );
+        let Some(core::LogEvent::Offline(e)) = core::parse_log(&line) else {
+            panic!()
+        };
+        let info = core::AccountInfo {
+            name: "Home".into(),
+            sync_dir: "/tmp/none".into(),
+            confdir: drivedeck_core::nextcloud::dir().join("a"),
+            unit: None,
+            managed: true,
+            signed_in: true,
+            drive_id: None,
+            kind: "nextcloud".into(),
+        };
+        let status = core::Status {
+            phase: core::Phase::Offline,
+            last_complete: None,
+            stalled_since: None,
+            last_error: Some(e),
+            blocked: Vec::new(),
+            big_delete: None,
+            unit: Default::default(),
+        };
+        let out = status_json(&[info], &[status], &Default::default(), None).unwrap();
+        println!("{out}");
+        assert!(!out.contains("Microsoft"), "{out}");
     }
 }

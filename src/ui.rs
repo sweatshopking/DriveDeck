@@ -891,7 +891,7 @@ fn show_status(c: &Ctx, i: usize) {
     let ui = c.ui();
     ui.set_s_kind(ss(a.kind_label()));
     ui.set_s_folder(ss(a.sync_dir.to_string_lossy()));
-    ui.set_mv_from(ss(a.sync_dir.to_string_lossy()));
+    ui.set_mv_from(ss(core::a_name(&a.sync_dir.to_string_lossy())));
     ui.set_s_personal(a.kind == "personal");
     ui.global::<Words>().set_nextcloud(a.is_nextcloud());
     ui.set_s_status(ss(s.text(&prefs)));
@@ -2577,6 +2577,11 @@ fn fetch_children(ctx: &Shared, acc: &AccountInfo, path: String, local_only: boo
     );
 }
 
+/// Whether a folder can be picked by itself: a name with one of these would stand for others, too. (OneDrive has none.)
+fn can_be_picked(path: &str) -> bool {
+    !path.contains(['*', '?'])
+}
+
 fn render_tree(ctx: &Shared) {
     let c = ctx.borrow();
     let t = &c.tree;
@@ -2593,9 +2598,12 @@ fn render_tree(ctx: &Shared) {
             inherited: t.partial(&n.path),
             size: ss(n.size.map(graph::human_size).unwrap_or_default()),
             local_only: n.local_only,
-            blocked: n.blocked.is_some(),
+            blocked: n.blocked.is_some() || !can_be_picked(&n.path),
             note: ss(match n.blocked {
                 Some(b) => b.text(),
+                None if !can_be_picked(&n.path) => {
+                    crate::tr!("can't be picked by itself: its name has a * or ? in it")
+                }
                 None if n.local_only => crate::tr!("only on this computer"),
                 None => String::new(),
             }),
@@ -2758,7 +2766,9 @@ fn folder_check(ctx: &Shared, i: usize) {
         };
         let path = n.path.clone();
         let blocked = n.blocked.is_some();
-        c.tree.click_row(&path, blocked);
+        if can_be_picked(&path) {
+            c.tree.click_row(&path, blocked);
+        }
     }
     render_tree(ctx);
 }
@@ -3402,7 +3412,8 @@ fn add_preview_sample(samples: &mut Vec<String>, path: &str) {
     if samples.len() < 8 {
         let path = path.split(" ... ").next().unwrap_or(path).trim();
         let path = path.strip_prefix("./").unwrap_or(path);
-        samples.push(path.chars().take(512).collect());
+        let path: String = path.chars().take(512).collect();
+        samples.push(core::a_name(&path));
     }
 }
 
@@ -6188,7 +6199,7 @@ fn use_new_location(ctx: &Shared) {
                 Ok((left, busy)) => {
                     ui.set_s_drive_moved(ss(""));
                     ui.set_s_folder(ss(there.sync_dir.to_string_lossy()));
-                    ui.set_mv_from(ss(there.sync_dir.to_string_lossy()));
+                    ui.set_mv_from(ss(core::a_name(&there.sync_dir.to_string_lossy())));
                     let mut said = crate::tr!(
                         "Your OneDrive folder's new location is saved. The sync engine needs a full resync to carry on there — check the preview."
                     );
@@ -6470,7 +6481,7 @@ fn move_folder_to(ctx: &Shared, acc: &AccountInfo, picked: &Path) {
                 Err(e) => ui.set_s_msg(ss(e)),
                 Ok((how, left)) => {
                     ui.set_s_folder(ss(moved_acc.sync_dir.to_string_lossy()));
-                    ui.set_mv_from(ss(moved_acc.sync_dir.to_string_lossy()));
+                    ui.set_mv_from(ss(core::a_name(&moved_acc.sync_dir.to_string_lossy())));
                     let said = match how {
                         Moved::Renamed => crate::tr!(
                             "Folder moved. The sync engine needs a full resync to carry on there — check the preview."
@@ -9889,5 +9900,27 @@ mod tests {
             s.text
         );
         assert!(s.warn.contains("Notes/mine.txt"));
+    }
+}
+
+#[cfg(test)]
+mod reader6 {
+    use super::*;
+
+    /// What's to be deleted is listed by name in the preview: the names have to be the files'.
+    #[test]
+    fn a_preview_names_the_files_as_they_are_called() {
+        let mut log = PreviewLog::default();
+        log.observe("Deleting item from Nextcloud: My OneDrive photos.zip");
+        let s = summarize_preview(&log, true, false);
+        let shown = words_of(s.warn.into(), true);
+        println!("{shown}");
+        assert!(shown.contains("My OneDrive photos.zip"));
+    }
+
+    /// Folders of a Nextcloud can have a "*" in their name.
+    #[test]
+    fn a_folder_with_a_star_isnt_taken_for_a_rule() {
+        assert!(!can_be_picked("/* Important") && can_be_picked("/Important"));
     }
 }

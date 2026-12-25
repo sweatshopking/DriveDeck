@@ -536,11 +536,24 @@ impl Account {
             let mut all = others.iter();
             all.any(|o| within(p, o) && (b.inside.is_empty() || !within(b.inside, o)))
         };
-        let ours = |p: &str| within(p, b.inside) && !within(p, b.aside) && !theirs(p);
-        was.retain(|w| {
-            let mine = w.path.as_deref().is_some_and(ours) || ours(&w.last);
-            mine && !theirs(&w.last) && !w.path.as_deref().is_some_and(theirs)
-        });
+        let inside = |p: &str| within(p, b.inside) && !within(p, b.aside) && !theirs(p);
+        was.retain(|w| !theirs(&w.last) && !w.path.as_deref().is_some_and(theirs));
+        // (a folder that went out of it comes back with all that's in it by now)
+        let mut along: Vec<String> = Vec::new();
+        loop {
+            let back = was.iter().filter(|w| {
+                let there = along.iter().any(|a| within(&w.last, a));
+                w.path.as_deref().is_some_and(inside) && !inside(&w.last) && !there
+            });
+            let more: Vec<String> = back.map(|w| w.last.clone()).collect();
+            if more.is_empty() {
+                break;
+            }
+            along.extend(more);
+        }
+        let comes = |p: &str| along.iter().any(|a| within(p, a)) && !within(p, b.aside);
+        let ours = |p: &str| inside(p) || comes(p);
+        was.retain(|w| w.path.as_deref().is_some_and(inside) || ours(&w.last));
         let went_to = self.went_to();
         let ids: Vec<String> = was.iter().map(|w| w.id.clone()).collect();
         let found = self.find_with_kind(&ids)?;
@@ -646,7 +659,8 @@ impl Account {
                 }
                 return Ok(out);
             };
-            if is != then {
+            // (one that has left it by now is no business of anybody's, wherever it is)
+            if is != then && (ours(is) || inside(then)) {
                 add(then, Do::MoveBack(is.clone()));
             }
             if !w.changed {
@@ -755,7 +769,7 @@ impl Account {
                     || s.what == Do::BinAgain && stays.iter().any(|w| within(w, &s.path));
                 let did = match wait {
                     true => Ok(false),
-                    false => patient(b.go, || self.step(&s, round, b.ahead, &pushed)),
+                    false => patient(b.go, || self.step(&s, round, b, &pushed)),
                 };
                 if s.what == Do::BringBack {
                     // (it may have got another name: the next round sees)
@@ -808,7 +822,7 @@ impl Account {
 
     /// Whether it's done. By the time it's a step's turn something else may be at its place, so each looks first
     /// whether it's still the right one.
-    fn step(&self, s: &Step, round: usize, ahead: i64, pushed: &RefCell<Vec<String>>) -> Got<bool> {
+    fn step(&self, s: &Step, round: usize, b: &Back, pushed: &RefCell<Vec<String>>) -> Got<bool> {
         let id = Some(&s.id[..]);
         let still = || self.one(&s.path).map(|e| e.id == s.id);
         match &s.what {
@@ -827,6 +841,10 @@ impl Account {
                 if round == 0 {
                     return Ok(false);
                 }
+                // (only one folder goes back, and that's not in it: what has the place now keeps it)
+                if !within(&s.path, b.inside) {
+                    return self.put_at(from, id, &s.path, true);
+                }
                 // (what's there wasn't there then, whatever it is: it goes on from its new name)
                 let to = format!("{}{LET_GO}", s.path);
                 pushed
@@ -843,7 +861,7 @@ impl Account {
             }
             Do::Older(v) | Do::EvenOlder(v, _) => {
                 let is = self.one(&s.path)?;
-                Ok(is.id == s.id && self.to_version(&is, v, ahead).map(|_| true)?)
+                Ok(is.id == s.id && self.to_version(&is, v, b.ahead).map(|_| true)?)
             }
             // (the server can't be told "only if it's still empty", but what's deleted goes into the recycle bin)
             Do::Clear => {
@@ -1134,7 +1152,17 @@ mod reader {
             path: "a.txt".into(),
             what: Do::Older("1577934245".into()),
         };
-        let r = patient(&|| true, || a.step(&s, 0, 0, &RefCell::default()));
+        let r = patient(&|| true, || {
+            let b = Back {
+                to: 0,
+                ahead: 0,
+                inside: "",
+                aside: "x",
+                date: &|_| None,
+                go: &|| true,
+            };
+            a.step(&s, 0, &b, &RefCell::default())
+        });
         println!("{r:?} {:?}", heard.lock().unwrap());
         let known = a.went_back();
         let _ = std::fs::remove_dir_all(a.folder());
@@ -2368,6 +2396,658 @@ mod reader5 {
             bad.iter().map(|b| b.0).collect::<Vec<_>>()
         );
         for b in bad.iter().take(3) {
+            println!("{}", b.1);
+        }
+        assert!(bad.is_empty());
+    }
+}
+
+#[cfg(test)]
+#[allow(dead_code)]
+mod reader6 {
+    use super::*;
+    use std::collections::BTreeMap as Map;
+    use std::io::{BufRead, BufReader, Read, Write};
+    use std::sync::{Arc, Mutex};
+
+    #[derive(Clone, Debug)]
+    struct Node {
+        up: u64, // 0: the top; u64::MAX: in the bin
+        name: String,
+        dir: bool,
+        m: i64,
+        versions: Vec<i64>,
+    }
+    #[derive(Default)]
+    struct World {
+        now: i64,
+        next: u64,
+        n: Map<u64, Node>,
+        bin: Vec<(u64, String, i64)>,
+        events: Vec<Event>,
+        log: Vec<String>,
+        kinds: Map<u64, &'static str>,
+        went: Vec<Event>,
+    }
+    const BIN: u64 = u64::MAX;
+    impl World {
+        fn new() -> Self {
+            World {
+                now: 1_700_000_000,
+                next: 10,
+                ..Default::default()
+            }
+        }
+        fn path(&self, id: u64) -> Option<String> {
+            let n = self.n.get(&id)?;
+            match n.up {
+                0 => Some(n.name.clone()),
+                BIN => None,
+                up => Some(format!("{}/{}", self.path(up)?, n.name)),
+            }
+        }
+        fn child(&self, up: u64, name: &str) -> Option<u64> {
+            self.n
+                .iter()
+                .find(|(_, n)| n.up == up && n.name == name)
+                .map(|x| *x.0)
+        }
+        fn at(&self, p: &str) -> Option<u64> {
+            p.split('/')
+                .filter(|x| !x.is_empty())
+                .try_fold(0, |up, x| self.child(up, x))
+        }
+        fn tell(&mut self, id: u64, what: What, path: String) {
+            let when = self.now;
+            self.log.push(format!("{when} {id} {what:?} {path}"));
+            self.events.push(Event {
+                when,
+                what,
+                id: id.to_string(),
+                path,
+                before: None,
+            });
+        }
+        fn tick(&mut self) {
+            self.now += 3;
+        }
+        fn make(&mut self, up: u64, name: &str, dir: bool) -> Option<u64> {
+            if self.child(up, name).is_some() {
+                return None;
+            }
+            self.tick();
+            self.next += 1;
+            let id = self.next;
+            self.n.insert(
+                id,
+                Node {
+                    up,
+                    name: name.into(),
+                    dir,
+                    m: self.now,
+                    versions: vec![],
+                },
+            );
+            let p = self.path(id).unwrap();
+            self.tell(id, What::New, p);
+            Some(id)
+        }
+        fn write(&mut self, id: u64) {
+            self.tick();
+            let now = self.now;
+            let n = self.n.get_mut(&id).unwrap();
+            n.versions.push(n.m);
+            n.m = now;
+            let p = self.path(id).unwrap();
+            self.tell(id, What::Changed, p);
+        }
+        fn inside(&self, id: u64, of: u64) -> bool {
+            let mut i = id;
+            loop {
+                if i == of {
+                    return true;
+                }
+                match self.n.get(&i) {
+                    Some(n) if n.up != 0 && n.up != BIN => i = n.up,
+                    _ => return false,
+                }
+            }
+        }
+        fn mv(&mut self, id: u64, up: u64, name: &str) -> u16 {
+            if self.child(up, name).is_some() {
+                return 412;
+            }
+            if up != 0 && self.inside(up, id) {
+                return 409;
+            }
+            self.tick();
+            let from = self.path(id).unwrap();
+            let n = self.n.get_mut(&id).unwrap();
+            (n.up, n.name) = (up, name.into());
+            let to = self.path(id).unwrap();
+            self.tell(id, What::Moved(from), to);
+            201
+        }
+        /// The browser's "Copy": the server tells of the top one only.
+        fn copy(&mut self, id: u64, up: u64, name: &str) -> Option<u64> {
+            if self.child(up, name).is_some() || up != 0 && self.inside(up, id) {
+                return None;
+            }
+            let dir = self.n[&id].dir;
+            let top = self.make(up, name, dir)?;
+            let mut todo = vec![(id, top)];
+            while let Some((from, to)) = todo.pop() {
+                let kids: Vec<(u64, Node)> = self
+                    .n
+                    .iter()
+                    .filter(|(_, n)| n.up == from)
+                    .map(|(i, n)| (*i, n.clone()))
+                    .collect();
+                for (k, n) in kids {
+                    self.next += 1;
+                    self.n.insert(
+                        self.next,
+                        Node {
+                            up: to,
+                            versions: vec![],
+                            ..n
+                        },
+                    );
+                    todo.push((k, self.next));
+                }
+            }
+            Some(top)
+        }
+        fn del(&mut self, id: u64) {
+            self.tick();
+            let p = self.path(id).unwrap();
+            self.bin.push((id, p.clone(), self.now));
+            self.n.get_mut(&id).unwrap().up = BIN;
+            self.tell(id, What::Deleted, p);
+        }
+        fn restore(&mut self, i: usize) {
+            self.tick();
+            let (id, from, _) = self.bin.remove(i);
+            let (up, name) = from.rsplit_once('/').unwrap_or(("", &from));
+            let up = self
+                .at(up)
+                .filter(|u| *u == 0 || self.n[u].dir)
+                .unwrap_or(0);
+            let mut to = name.to_string();
+            let mut k = 1;
+            while self.child(up, &to).is_some() {
+                k += 1;
+                to = match k {
+                    2 => format!("{name} (restored)"),
+                    k => format!("{name} (restored {k})"),
+                };
+            }
+            let n = self.n.get_mut(&id).unwrap();
+            (n.up, n.name) = (up, to);
+            let p = self.path(id).unwrap();
+            self.tell(id, What::Restored, p);
+        }
+        fn all(&self) -> Map<String, (u64, i64)> {
+            self.n
+                .iter()
+                .filter_map(|(id, n)| Some((self.path(*id)?, (*id, if n.dir { 0 } else { n.m }))))
+                .collect()
+        }
+    }
+
+    fn date(t: i64) -> String {
+        let r = super::super::desk::rfc3339(t);
+        let m: usize = r[5..7].parse().unwrap();
+        let m = &"JanFebMarAprMayJunJulAugSepOctNovDec"[(m - 1) * 3..m * 3];
+        format!("Mon, {} {m} {} {} GMT", &r[8..10], &r[..4], &r[11..19])
+    }
+
+    fn told_of(w: &World, u: &str, id: u64) -> String {
+        let (path, dir, m) = match id {
+            0 => (String::new(), true, w.now),
+            _ => (w.path(id).unwrap(), w.n[&id].dir, w.n[&id].m),
+        };
+        let kind = if dir { "<d:collection/>" } else { "" };
+        let mount = w.kinds.get(&id).unwrap_or(&"");
+        format!(
+            r#"<d:response><d:href>/remote.php/dav/files/{u}/{}</d:href><d:propstat><d:prop><d:getlastmodified>{}</d:getlastmodified><d:getetag>"{id}-{m}"</d:getetag><d:resourcetype>{kind}</d:resourcetype><oc:fileid>{id}</oc:fileid><nc:mount-type>{mount}</nc:mount-type></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"#,
+            in_address(&path),
+            date(m)
+        )
+    }
+    fn many(all: String) -> (u16, String) {
+        (
+            207,
+            format!(
+                r#"<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:oc="o" xmlns:nc="n">{all}</d:multistatus>"#
+            ),
+        )
+    }
+
+    fn answer(
+        w: &mut World,
+        u: &str,
+        how: &str,
+        url: &str,
+        head: &Map<String, String>,
+        body: &str,
+    ) -> (u16, String) {
+        let none = (404, String::new());
+        let files = format!("/remote.php/dav/files/{u}");
+        let versions = format!("/remote.php/dav/versions/{u}/versions/");
+        let bin = format!("/remote.php/dav/trashbin/{u}/trash");
+        if url.contains("shared_with_me") {
+            return (200, r#"{"ocs":{"data":[]}}"#.into());
+        }
+        if how == "SEARCH" {
+            let ids: Vec<u64> = body
+                .split("<d:literal>")
+                .skip(1)
+                .map(|x| x.split('<').next().unwrap().parse().unwrap())
+                .collect();
+            let all = ids
+                .into_iter()
+                .filter(|i| w.path(*i).is_some())
+                .map(|i| told_of(w, u, i))
+                .collect();
+            return many(all);
+        }
+        if let Some(p) = url.strip_prefix(&files) {
+            let p = decoded(p.trim_matches('/'));
+            let up_name = |w: &World, p: &str| {
+                let (up, name) = p.rsplit_once('/').unwrap_or(("", p));
+                let up = w.at(up).filter(|u| *u == 0 || w.n[u].dir)?;
+                Some((up, name.to_string()))
+            };
+            if how == "MKCOL" {
+                let Some((up, name)) = up_name(w, &p) else {
+                    return (409, String::new());
+                };
+                return match w.make(up, &name, true) {
+                    Some(_) => (201, String::new()),
+                    None => (405, String::new()),
+                };
+            }
+            let Some(id) = w.at(&p) else { return none };
+            if let Some(e) = head.get("if-match")
+                && id != 0
+                && *e != format!("\"{id}-{}\"", w.n[&id].m)
+            {
+                return (412, String::new());
+            }
+            match how {
+                "PROPFIND" => {
+                    let mut s = told_of(w, u, id);
+                    if head.get("depth").is_some_and(|d| d == "1") && (id == 0 || w.n[&id].dir) {
+                        let kids: Vec<u64> =
+                            w.n.iter()
+                                .filter(|(_, n)| n.up == id)
+                                .map(|x| *x.0)
+                                .collect();
+                        s.extend(kids.into_iter().map(|k| told_of(w, u, k)));
+                    }
+                    many(s)
+                }
+                "DELETE" => {
+                    w.del(id);
+                    (204, String::new())
+                }
+                "MOVE" => {
+                    let to = head["destination"].split(&files).nth(1).unwrap();
+                    let to = decoded(to.trim_matches('/'));
+                    let Some((up, name)) = up_name(w, &to) else {
+                        return (409, String::new());
+                    };
+                    (w.mv(id, up, &name), String::new())
+                }
+                x => panic!("{x}"),
+            }
+        } else if let Some(p) = url.strip_prefix(&versions) {
+            let (id, v) = p.split_once('/').map_or((p, None), |(a, b)| (a, Some(b)));
+            let id: u64 = id.parse().unwrap();
+            if w.path(id).is_none() {
+                return none;
+            }
+            if how == "PROPFIND" {
+                let one = |x: String, t: i64| {
+                    format!(
+                        r#"<d:response><d:href>{versions}{id}{x}</d:href><d:propstat><d:prop><d:getlastmodified>{}</d:getlastmodified></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"#,
+                        date(t)
+                    )
+                };
+                let mut s = one(String::new(), 0);
+                for t in &w.n[&id].versions {
+                    s += &one(format!("/{t}"), *t);
+                }
+                return many(s);
+            }
+            let v: i64 = v.unwrap().parse().unwrap();
+            w.tick();
+            let now = w.now;
+            w.log.push(format!("{now} {id} version {v}"));
+            let n = w.n.get_mut(&id).unwrap();
+            if !n.versions.contains(&v) {
+                return none;
+            }
+            n.versions.retain(|x| *x != v);
+            n.versions.push(n.m);
+            let before = Some(n.m);
+            n.m = v;
+            let path = w.path(id).unwrap();
+            w.went.push(Event {
+                when: now,
+                what: What::Changed,
+                id: id.to_string(),
+                path,
+                before,
+            });
+            (201, String::new())
+        } else if let Some(p) = url.strip_prefix(&bin) {
+            if how == "PROPFIND" {
+                let mut s = format!(
+                    r#"<d:response><d:href>{bin}</d:href><d:propstat><d:prop/><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"#
+                );
+                for (id, from, t) in &w.bin {
+                    let kind = if w.n[id].dir { "<d:collection/>" } else { "" };
+                    s += &format!(
+                        r#"<d:response><d:href>{bin}/{id}.d{t}</d:href><d:propstat><d:prop><d:resourcetype>{kind}</d:resourcetype><oc:fileid>{id}</oc:fileid><nc:trashbin-original-location>{from}</nc:trashbin-original-location><nc:trashbin-deletion-time>{t}</nc:trashbin-deletion-time></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"#
+                    );
+                }
+                return many(s);
+            }
+            let id: u64 = p
+                .trim_matches('/')
+                .split('.')
+                .next()
+                .unwrap()
+                .parse()
+                .unwrap();
+            let Some(i) = w.bin.iter().position(|b| b.0 == id) else {
+                return none;
+            };
+            w.restore(i);
+            (201, String::new())
+        } else {
+            none
+        }
+    }
+
+    fn serve(w: Arc<Mutex<World>>, u: String) -> Account {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let at = format!("http://{}", l.local_addr().unwrap());
+        let me = u.clone();
+        std::thread::spawn(move || {
+            for c in l.incoming().flatten() {
+                let (w, u) = (w.clone(), u.clone());
+                std::thread::spawn(move || {
+                    let mut r = BufReader::new(c.try_clone().unwrap());
+                    let mut c = c;
+                    loop {
+                        let mut first = String::new();
+                        if r.read_line(&mut first).unwrap_or(0) == 0 {
+                            return;
+                        }
+                        let mut head = Map::new();
+                        loop {
+                            let mut l = String::new();
+                            r.read_line(&mut l).unwrap();
+                            let Some((k, v)) = l.trim().split_once(':') else {
+                                break;
+                            };
+                            head.insert(k.to_lowercase(), v.trim().to_string());
+                        }
+                        let long = head.get("content-length").map_or(0, |n| n.parse().unwrap());
+                        let mut b = vec![0; long];
+                        r.read_exact(&mut b).unwrap();
+                        let q: Vec<&str> = first.split(' ').collect();
+                        let (n, body) = {
+                            let mut w = w.lock().unwrap_or_else(|e| e.into_inner());
+                            answer(&mut w, &u, q[0], q[1], &head, &String::from_utf8_lossy(&b))
+                        };
+                        let _ = write!(
+                            c,
+                            "HTTP/1.1 {n} X\r\nContent-Length: {}\r\n\r\n{body}",
+                            body.len()
+                        );
+                    }
+                });
+            }
+        });
+        Account {
+            server: at,
+            login: me.clone(),
+            user: me.clone(),
+            name: String::new(),
+            certificate: None,
+            tailscale: false,
+            password: String::new(),
+        }
+    }
+
+    struct Rng(u64);
+    impl Rng {
+        fn n(&mut self, n: usize) -> usize {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            (self.0 >> 11) as usize % n.max(1)
+        }
+    }
+
+    fn some_ops(w: &mut World, r: &mut Rng, many: usize) {
+        for _ in 0..many {
+            let live: Vec<u64> =
+                w.n.keys()
+                    .copied()
+                    .filter(|i| w.path(*i).is_some())
+                    .collect();
+            let mut dirs: Vec<u64> = live.iter().copied().filter(|i| w.n[i].dir).collect();
+            dirs.push(0);
+            let up = dirs[r.n(dirs.len())];
+            let name = ["a", "b", "c", "d"][r.n(4)];
+            match r.n(if std::env::var("COPY").is_ok() {
+                12
+            } else {
+                10
+            }) {
+                10 | 11 if !live.is_empty() => drop(w.copy(live[r.n(live.len())], up, name)),
+                0 | 1 => drop(w.make(up, name, true)),
+                2 | 3 => drop(w.make(up, name, false)),
+                4 | 5 if !live.is_empty() => {
+                    let id = live[r.n(live.len())];
+                    if !w.n[&id].dir {
+                        w.write(id)
+                    }
+                }
+                6 | 7 if !live.is_empty() => drop(w.mv(live[r.n(live.len())], up, name)),
+                8 if !live.is_empty() => w.del(live[r.n(live.len())]),
+                9 if !w.bin.is_empty() => {
+                    let i = r.n(w.bin.len());
+                    w.restore(i)
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn back(
+        a: &Account,
+        w: &Arc<Mutex<World>>,
+        to: i64,
+        aside: &str,
+        inside: &str,
+    ) -> (Got<()>, Vec<(Step, Got<()>)>) {
+        let mut events = w.lock().unwrap().events.clone();
+        events.extend(w.lock().unwrap().went.clone());
+        events.sort_by_key(|e| e.when);
+        events.retain(|e| e.when > to);
+        let mut said = Vec::new();
+        let r = a.go_back(
+            &events,
+            &Back {
+                to,
+                ahead: 0,
+                inside,
+                aside,
+                date: &|_| None,
+                go: &|| true,
+            },
+            &mut |s, r| said.push((s.clone(), r)),
+        );
+        (r, said)
+    }
+
+    fn differs(
+        then: &Map<String, (u64, i64)>,
+        now: &Map<String, (u64, i64)>,
+        aside: &[&str],
+    ) -> Vec<String> {
+        let mut out = Vec::new();
+        for (p, x) in then {
+            if now.get(p) != Some(x) {
+                out.push(format!(
+                    "then {p} {x:?}, now {:?} (it's at {:?})",
+                    now.get(p),
+                    now.iter().find(|n| n.1.0 == x.0)
+                ));
+            }
+        }
+        for (p, x) in now {
+            if !then.contains_key(p) && !aside.iter().any(|a| within(p, a)) {
+                out.push(format!("too much: {p} {x:?}"));
+            }
+        }
+        out
+    }
+
+    /// A folder is copied in the browser, and one file in the copy is worked on: then nobody is told of the rest.
+
+    /// A team's folder that whoever looks after the server put into one of this person's own (or of the same name).
+
+    /// "Budget.xlsx" went into "Archive", and a new one was begun. Only "Archive" is taken back: the new one isn't in it.
+    #[test]
+    fn only_this_folder_leaves_a_file_outside_it_alone() {
+        let mut w = World::new();
+        let archive = w.make(0, "Archive", true).unwrap();
+        let old = w.make(0, "Budget.xlsx", false).unwrap();
+        w.tick();
+        let to = w.now;
+        w.mv(old, archive, "Budget.xlsx");
+        let new = w.make(0, "Budget.xlsx", false).unwrap();
+        w.write(new);
+        w.tick();
+        let w = Arc::new(Mutex::new(w));
+        let a = serve(w.clone(), format!("r6out{}", std::process::id()));
+        let events = w.lock().unwrap().events.clone();
+        let shown = a.way_back(
+            &events,
+            &Back {
+                to,
+                ahead: 0,
+                inside: "Archive",
+                aside: "Newer",
+                date: &|_| None,
+                go: &|| true,
+            },
+        );
+        println!("what the window shows first: {shown:?}");
+        let (r, said) = back(&a, &w, to, "Newer", "Archive");
+        let _ = std::fs::remove_dir_all(a.folder());
+        println!("{r:?} said {said:?}");
+        let w = w.lock().unwrap();
+        println!("the new one is now {:?}", w.path(new));
+        assert_eq!(w.path(new).as_deref(), Some("Budget.xlsx"));
+    }
+
+    /// The other way round: a folder went out of it, and got something new there.
+    #[test]
+    fn only_this_folder_is_as_it_was_then() {
+        let mut w = World::new();
+        let work = w.make(0, "Work", true).unwrap();
+        let plans = w.make(work, "Plans", true).unwrap();
+        w.make(plans, "old.txt", false).unwrap();
+        w.tick();
+        let to = w.now;
+        w.mv(plans, 0, "Plans");
+        w.make(plans, "new.txt", false).unwrap();
+        w.tick();
+        let w = Arc::new(Mutex::new(w));
+        let a = serve(w.clone(), format!("r6in{}", std::process::id()));
+        let (r, said) = back(&a, &w, to, "Newer", "Work");
+        let _ = std::fs::remove_dir_all(a.folder());
+        println!("{r:?} said {said:?}");
+        let all = w.lock().unwrap().all();
+        println!("{:?}", all.keys());
+        assert!(!all.contains_key("Work/Plans/new.txt"));
+    }
+
+    /// Only one folder, which was there under that name all along: in it all is as it was, and what never was in it stays.
+    #[test]
+    fn any_history_in_one_folder() {
+        let from: u64 = std::env::var("SEED").ok().map_or(1, |s| s.parse().unwrap());
+        let many: u64 = std::env::var("MANY")
+            .ok()
+            .map_or(40, |s| s.parse().unwrap());
+        let next = std::sync::atomic::AtomicU64::new(from);
+        let bad = Mutex::new(Vec::new());
+        let done = std::sync::atomic::AtomicU64::new(0);
+        std::thread::scope(|s| {
+            for _ in 0..12 {
+                s.spawn(|| loop {
+                    let seed = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    if seed >= from + many { return }
+                    let mut r = Rng(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
+                    for _ in 0..5 { r.n(2); }
+                    let mut w = World::new();
+                    some_ops(&mut w, &mut r, 9);
+                    w.tick();
+                    let (then, to) = (w.all(), w.now);
+                    let mark = w.log.len();
+                    some_ops(&mut w, &mut r, std::env::var("OPS").map_or(5, |s| s.parse().unwrap()));
+                    w.tick();
+                    let begin = w.all();
+                    let mark2 = w.log.len();
+                    let same: Vec<String> = then.iter()
+                        .filter(|(p, x)| w.n[&x.0].dir && begin.get(*p).is_some_and(|y| y.0 == x.0))
+                        // (nor may a folder above it be another one)
+                        .filter(|(p, _)| p.match_indices('/').all(|(i, _)| then.get(&p[..i]).map(|x| x.0) == begin.get(&p[..i]).map(|x| x.0)))
+                        .map(|(p, _)| p.clone()).collect();
+                    if same.is_empty() { continue }
+                    let inside = same[r.n(same.len())].clone();
+                    done.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let w = Arc::new(Mutex::new(w));
+                    let a = serve(w.clone(), format!("r6x{seed}y{}", std::process::id()));
+                    let (res, said) = back(&a, &w, to, "Newer 1", &inside);
+                    let now = w.lock().unwrap().all();
+                    let mut d = Vec::new();
+                    for (p, x) in then.iter().filter(|(p, _)| within(p, &inside)) {
+                        if now.get(p) != Some(x) { d.push(format!("then {p} {x:?}, now {:?}, it's at {:?}", now.get(p), now.iter().find(|n| n.1.0 == x.0))); }
+                    }
+                    for (p, x) in now.iter().filter(|(p, _)| within(p, &inside)) {
+                        if !then.contains_key(p) { d.push(format!("too much {p} {x:?}")); }
+                    }
+                    let was_in = |id: u64| then.iter().any(|(p, x)| x.0 == id && within(p, &inside)) || begin.iter().any(|(p, x)| x.0 == id && within(p, &inside));
+                    for (p, x) in begin.iter().filter(|(_, x)| !was_in(x.0)) {
+                        if now.get(p) != Some(x) { d.push(format!("outside: {p} {x:?}, now at {:?}", now.iter().find(|n| n.1.0 == x.0))); }
+                    }
+                    let g = w.lock().unwrap();
+                    if res.is_err() || !d.is_empty() {
+                        bad.lock().unwrap().push((seed, format!("seed {seed} inside {inside}\n before: {:#?}\n since: {:#?}\n going: {:#?}\n {res:?} said {said:?}\n {d:#?}", &g.log[..mark], &g.log[mark..mark2], &g.log[mark2..])));
+                    }
+                    drop(g);
+                    let _ = std::fs::remove_dir_all(a.folder());
+                });
+            }
+        });
+        let mut bad = bad.into_inner().unwrap();
+        bad.sort_by_key(|b| b.1.len());
+        println!(
+            "{} of {:?} bad: {:?}",
+            bad.len(),
+            done,
+            bad.iter().map(|b| b.0).collect::<Vec<_>>()
+        );
+        for b in bad.iter().take(6) {
             println!("{}", b.1);
         }
         assert!(bad.is_empty());

@@ -322,7 +322,10 @@ fn start(
             };
             if !current {
                 // (signed in just as it was cancelled: the server needn't keep that)
-                if let Ok(Some(a)) = r {
+                // (unless it's the sign-in that this account has had all along)
+                if let Ok(Some(a)) = r
+                    && nextcloud_account(&a.folder()).is_none_or(|was| !was.same_sign_in(&a))
+                {
                     std::thread::spawn(move || a.give_up());
                 }
                 return;

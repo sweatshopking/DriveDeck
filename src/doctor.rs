@@ -172,7 +172,11 @@ fn checks_named(names: bool) -> (Vec<Check>, bool) {
             Check::warn(text)
         });
         if let Some(e) = &status.last_error {
-            out.push(Check::warn(crate::tr!("{}: {}", info.name, e)));
+            out.push(Check::warn(crate::tr!(
+                "{}: {}",
+                info.name,
+                info.words(e.clone())
+            )));
         }
         if info.signed_in && first_sync_with_notices(&info.confdir, status) {
             out.push(Check::warn(crate::tr!(

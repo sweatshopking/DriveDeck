@@ -1211,6 +1211,9 @@ export component AppWindow inherits Window {
     pure function u-cloud-stops() -> string {
         return @tr("Nextcloud accounts stop syncing until DriveDeck is installed again. Their sign-in and settings are kept.");
     }
+    pure function u-clouds-go() -> string {
+        return @tr("Your Nextcloud accounts stop syncing, are signed out, and are removed from this computer.");
+    }
     callback app-uninstall();
 
     // ---------------- sync client check
@@ -3734,11 +3737,11 @@ export component AppWindow inherits Window {
                 if root.u-result == "": VerticalLayout {
                     spacing: 10px;
                     Text {
-                        text: Words.of(@tr("What should happen to your OneDrive setup (sign-ins, chosen folders and options)? Your synced files stay on this computer either way."), Words.nextcloud);
+                        text: root.u-services == 1 ? @tr("What should happen to your OneDrive and Nextcloud setup (sign-ins, chosen folders and options)? Your synced files stay on this computer either way.") : Words.of(@tr("What should happen to your OneDrive setup (sign-ins, chosen folders and options)? Your synced files stay on this computer either way."), root.u-services == 2);
                         wrap: word-wrap;
                     }
                     UninstallChoice {
-                        title: Words.of(@tr("Keep my OneDrive setup"), Words.nextcloud);
+                        title: root.u-services == 1 ? @tr("Keep my setup") : Words.of(@tr("Keep my OneDrive setup"), root.u-services == 2);
                         detail: root.u-services == 2 ? root.u-cloud-stops() : @tr("Only this app is removed. Your accounts keep syncing in the background with the OneDrive Client for Linux, which you can keep using from the command line.") + (root.u-services == 1 ? " " + root.u-cloud-stops() : "");
                         selected: root.u-keep-setup;
                         enabled: !root.u-busy;
@@ -3748,7 +3751,7 @@ export component AppWindow inherits Window {
                     }
                     UninstallChoice {
                         title: @tr("Remove everything");
-                        detail: @tr("Also stop all background syncing, sign out, and delete every OneDrive sync configuration on this computer, including ones made with the command-line client.");
+                        detail: root.u-services == 2 ? root.u-clouds-go() : @tr("Also stop all background syncing, sign out, and delete every OneDrive sync configuration on this computer, including ones made with the command-line client.") + (root.u-services == 1 ? " " + root.u-clouds-go() : "");
                         selected: !root.u-keep-setup;
                         enabled: !root.u-busy;
                         clicked => {

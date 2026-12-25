@@ -226,6 +226,12 @@ impl Account {
         true
     }
 
+    /// Whether both are the one device on the server's list.
+    pub fn same_sign_in(&self, other: &Self) -> bool {
+        (&self.server, &self.login, &self.password)
+            == (&other.server, &other.login, &other.password)
+    }
+
     /// Tells the server that this password isn't needed any more.
     pub fn give_up(&self) {
         let _ = self

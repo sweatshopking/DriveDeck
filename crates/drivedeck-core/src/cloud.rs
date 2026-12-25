@@ -67,6 +67,38 @@ impl<In: Transport> Connector<In> for Silence {
     }
 }
 
+thread_local! {
+    /// What this thread asks before it gives up on an answer that doesn't come: see `patient`
+    static STILL: std::cell::Cell<Option<*const dyn Fn() -> bool>> = const { std::cell::Cell::new(None) };
+}
+
+/// For something that a server may be at for long before it answers, like putting a file of many gigabytes together. While
+/// nothing comes, `still` is asked again and again whether it's worth waiting.
+pub fn patient<R>(still: &dyn Fn() -> bool, what: impl FnOnce() -> R) -> R {
+    struct Over;
+    impl Drop for Over {
+        fn drop(&mut self) {
+            STILL.set(None);
+        }
+    }
+    // SAFETY: only its lifetime is left off. It's gone from there before this function ends, whichever way it does
+    let still: *const (dyn Fn() -> bool + 'static) = unsafe { std::mem::transmute(still) };
+    STILL.set(Some(still));
+    let _over = Over;
+    what()
+}
+
+/// (what it asks may itself wait for an answer: not with the same patience)
+fn worth_waiting() -> bool {
+    let Some(still) = STILL.take() else {
+        return false;
+    };
+    // SAFETY: as long as it's there, `patient` is running, and holds on to it
+    let is = unsafe { (*still)() };
+    STILL.set(Some(still));
+    is
+}
+
 impl<T> Heard<T> {
     fn at_most(&self, t: NextTimeout) -> NextTimeout {
         if *t.after <= self.most {
@@ -88,8 +120,15 @@ impl<T: Transport> Transport for Heard<T> {
         self.inner.transmit_output(amount, t)
     }
     fn await_input(&mut self, timeout: NextTimeout) -> Result<bool, ureq::Error> {
-        let t = self.at_most(timeout);
-        self.inner.await_input(t)
+        let begin = std::time::Instant::now();
+        loop {
+            let t = self.at_most(timeout);
+            let r = self.inner.await_input(t);
+            let none = matches!(r, Err(ureq::Error::Timeout(_)));
+            if !none || begin.elapsed() >= *timeout.after || !worth_waiting() {
+                return r;
+            }
+        }
     }
     fn is_open(&mut self) -> bool {
         self.inner.is_open()

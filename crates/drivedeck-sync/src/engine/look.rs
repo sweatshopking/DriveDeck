@@ -1454,7 +1454,8 @@ impl Engine<'_> {
         };
         // (an upload that never got an answer arrived, and it was written to since. The other way round nobody knows: it may
         // never have arrived)
-        let sent = self.store.sent(0, &path).unwrap_or_default();
+        let sent = [0, crate::store::NEW].map(|k| self.store.sent(k, &path).unwrap_or_default());
+        let sent = sent.concat();
         if sent.iter().any(|s| is_sent(s, item)) {
             p.careful.insert(id);
             let n = &mut p.f.nodes[id];

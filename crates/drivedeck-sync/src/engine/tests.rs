@@ -378,6 +378,7 @@ impl Server for Made0 {
 mod eighth;
 mod eleventh;
 mod fifth;
+mod fourteenth;
 mod fourth;
 mod known;
 mod ninth;
@@ -388,6 +389,7 @@ mod seventh;
 mod sixth;
 mod tenth;
 mod third;
+mod thirteenth;
 mod twelfth;
 mod two;
 
@@ -901,7 +903,10 @@ fn story(seed: u64, quiet: bool, other: bool) {
             };
             // (with a second service in the folder, what was moved to a name that's taken by then counts as new there)
             let one = seed.is_multiple_of(3) && (came(&is, true) || came(&kept, false));
-            let odd = other || seed % 11 == 5 || seed % 13 == 7;
+            // (nor whose a name is while a move to a taken one waits: that was told)
+            let waits = |e: &Event| matches!(e, Event::Blocked(_, Block::SameName));
+            let waits = seed.is_multiple_of(3) && said.lock().unwrap().iter().any(waits);
+            let odd = other || waits || seed % 11 == 5 || seed % 13 == 7;
             if !odd && !p.between && !one && (!came(&is, true) || !came(&kept, false)) {
                 needless.lock().unwrap().push(copy.clone());
             }
