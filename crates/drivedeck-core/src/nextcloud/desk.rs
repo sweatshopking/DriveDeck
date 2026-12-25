@@ -351,6 +351,14 @@ impl Account {
                 out.push(a);
             }
         }
+        // (the server only tells of what this person shared: whoever it belongs to may have shared it with many)
+        if out.is_empty() && self.one(path)?.kind != Kind::Own {
+            return Err(No {
+                status: 1,
+                wait: None,
+                words: tr!("It isn't yours alone: someone shares it with you, or it's in a team folder or a connected storage. The server doesn't tell you who else can open it."),
+            });
+        }
         Ok(out)
     }
 
@@ -424,7 +432,11 @@ impl Account {
     /// one when that was brought back).
     pub fn versions(&self, path: &str) -> Got<Vec<Version>> {
         let now = self.one(path)?;
-        let mut all = self.versions_of(&now.id)?;
+        // (the file is there: so what's missing is the server's app for that)
+        let mut all = match self.versions_of(&now.id) {
+            Err(e) if matches!(e.status, 404 | 405 | 501) => Vec::new(),
+            r => r?,
+        };
         let listed = all.iter().position(|(t, _)| *t == now.modified);
         let present = match listed {
             Some(i) => all.remove(i),
@@ -657,5 +669,91 @@ mod reader5 {
         let two = a.shared_link("a.txt", false).unwrap().0;
         println!("{one} {two}");
         assert_eq!(one, two);
+    }
+}
+
+#[cfg(test)]
+mod reader10 {
+    use super::*;
+    use std::io::{BufRead, BufReader, Read, Write};
+
+    /// A server that answers "METHOD address" with (status, body).
+    fn account(name: &str, answer: impl Fn(&str) -> (u16, String) + Send + 'static) -> Account {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let server = format!("http://{}", l.local_addr().unwrap());
+        std::thread::spawn(move || {
+            for mut c in l.incoming().flatten() {
+                let mut r = BufReader::new(c.try_clone().unwrap());
+                let (mut first, mut long) = (String::new(), 0);
+                r.read_line(&mut first).unwrap();
+                loop {
+                    let mut l = String::new();
+                    r.read_line(&mut l).unwrap();
+                    if l.trim().is_empty() {
+                        break;
+                    }
+                    if let Some(n) = l.to_lowercase().strip_prefix("content-length:") {
+                        long = n.trim().parse().unwrap()
+                    }
+                }
+                r.read_exact(&mut vec![0; long]).unwrap();
+                let q: Vec<&str> = first.split(' ').take(2).collect();
+                let (n, body) = answer(&q.join(" "));
+                let _ = write!(
+                    c,
+                    "HTTP/1.1 {n} X\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        Account {
+            server,
+            login: "me".into(),
+            user: "me".into(),
+            name: format!("Me ({name})"),
+            certificate: None,
+            tailscale: false,
+            password: String::new(),
+        }
+    }
+
+    fn one(path: &str, mount: &str) -> (u16, String) {
+        (
+            207,
+            format!(
+                r#"<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:oc="o" xmlns:nc="n"><d:response><d:href>/remote.php/dav/files/me/{path}</d:href><d:propstat><d:prop><d:resourcetype/><d:getlastmodified>Thu, 10 Dec 2026 00:00:00 GMT</d:getlastmodified><oc:fileid>7</oc:fileid><oc:permissions>SRGNVW</oc:permissions><nc:mount-type>{mount}</nc:mount-type></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>"#
+            ),
+        )
+    }
+
+    /// Ben shared "Salaries.xlsx" with this person. "Who has access" in the file manager: the server lists only what this
+    /// person shared themself, which is nothing, and the window says of an empty list: "It isn't shared: only you can open it."
+    #[test]
+    fn a_file_that_somebody_else_shared_isnt_only_mine() {
+        for (what, mount) in [("shared", "shared"), ("a team's", "group")] {
+            let a = account("access", move |q| match q.starts_with("PROPFIND") {
+                true => one("Salaries.xlsx", mount),
+                false => (
+                    200,
+                    r#"{"ocs":{"meta":{"status":"ok"},"data":[]}}"#.into(),
+                ),
+            });
+            let list = a.access("Salaries.xlsx");
+            println!("{what}: {list:?}");
+            // (an error would do, too: that's shown in its place)
+            assert!(!list.is_ok_and(|l| l.is_empty()), "\"only you can open it\"");
+        }
+    }
+
+    /// "Version history" on a server whose administrator turned the Versions app off (its address isn't there then).
+    #[test]
+    fn a_server_without_versions_doesnt_make_the_file_look_deleted() {
+        let a = account("versions", |q| match q {
+            "PROPFIND /remote.php/dav/files/me/a.txt" => one("a.txt", ""),
+            _ => (404, String::new()),
+        });
+        let said = a.versions("a.txt").map_err(|e| e.words);
+        println!("{said:?}");
+        assert_ne!(said.err(), Some(words(404)), "it's still there");
     }
 }
