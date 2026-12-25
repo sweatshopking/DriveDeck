@@ -2852,6 +2852,7 @@ fn folders_apply(ctx: &Shared) {
         added: t.newly_added().into_iter().map(String::from).collect(),
         selected: t.original.clone(),
         excluded: t.excluded_original.clone(),
+        apart: t.apart.clone(),
         account: acc.clone(),
     });
     // the state is borrowed again while the preview starts
@@ -2893,6 +2894,8 @@ struct SkipChecks {
     /// The ticked and left-out folders as loaded
     selected: BTreeSet<String>,
     excluded: BTreeSet<String>,
+    /// Storages of their own, in which only what's ticked there syncs
+    apart: BTreeSet<String>,
     account: AccountInfo,
 }
 
@@ -2921,7 +2924,7 @@ impl SkipChecks {
                     covered_in(
                         &self.selected,
                         |p| self.excluded.contains(p),
-                        &BTreeSet::new(),
+                        &self.apart,
                         q,
                     )
                 })
@@ -3197,6 +3200,7 @@ pub fn add_folder(
         added: tree.newly_added().into_iter().map(String::from).collect(),
         selected: tree.original.clone(),
         excluded: tree.excluded_original.clone(),
+        apart: tree.apart.clone(),
         account: acc.clone(),
     };
     let limit = Duration::from_secs(60);
@@ -9423,6 +9427,7 @@ mod tests {
             added: added.iter().map(|s| s.to_string()).collect(),
             selected: ["/Docs".to_string()].into(),
             excluded: BTreeSet::new(),
+            apart: BTreeSet::new(),
             account: AccountInfo {
                 name: "t".into(),
                 confdir: dir.join("conf"),
@@ -10208,5 +10213,46 @@ mod reader10 {
                 "it stops syncing, and nobody is told"
             );
         }
+    }
+
+    /// "Work" is ticked, and the drive "NAS" in it was once, too: its files stayed on this computer when it was unticked. Ticked
+    /// again, those are met by what's online by now, which the window shows first for any other folder.
+    #[test]
+    fn a_storage_with_old_files_here_is_shown_first() {
+        let root = std::env::temp_dir().join(format!("reader10-first-{}", std::process::id()));
+        let confdir =
+            drivedeck_core::nextcloud::dir().join(format!("reader10-{}", std::process::id()));
+        fs::create_dir_all(root.join("Work/NAS/Invoices")).unwrap();
+        fs::write(root.join("Work/NAS/Invoices/old.pdf"), "x").unwrap();
+        let mut t = Tree::from_rules(vec!["/Work".into()]);
+        t.apart.insert("/Work/NAS".into());
+        t.click_row("/Work/NAS", false);
+        assert!(t.only_adds());
+        // (as `folders_apply` does it)
+        let checks = SkipChecks {
+            size: 1,
+            added: t.newly_added().into_iter().map(String::from).collect(),
+            selected: t.original.clone(),
+            excluded: t.excluded_original.clone(),
+            apart: t.apart.clone(),
+            account: AccountInfo {
+                name: "Home".into(),
+                sync_dir: root.clone(),
+                confdir,
+                unit: None,
+                managed: true,
+                signed_in: true,
+                drive_id: None,
+                kind: "nextcloud".into(),
+            },
+        };
+        let added = checks.added.clone();
+        let without_a_dry_run = checks.pass();
+        let here = has_unsynced_local_items(&t, &root, "/Work/NAS");
+        let _ = fs::remove_dir_all(&root);
+        println!(
+            "added {added:?}; files here that don't sync: {here}; goes ahead unshown: {without_a_dry_run}"
+        );
+        assert!(here && !without_a_dry_run);
     }
 }
