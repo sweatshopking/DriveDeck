@@ -5648,6 +5648,13 @@ fn conflict_open(ctx: &Shared, i: usize) {
     }
 }
 
+/// Whether a Nextcloud syncs this file, by itself or beside a OneDrive. Then the other version may have come from there, and
+/// OneDrive's history needn't have it.
+fn with_nextcloud(accounts: &[AccountInfo], file: &Path) -> bool {
+    let mut all = accounts.iter().filter(|a| a.is_nextcloud());
+    all.any(|a| file.starts_with(&a.sync_dir))
+}
+
 fn conflict_settle(ctx: &Shared, i: usize, choice: i32) {
     let Some(c) = ctx.borrow().conflicts.get(i).cloned() else {
         return;
@@ -5660,7 +5667,11 @@ fn conflict_settle(ctx: &Shared, i: usize, choice: i32) {
     // no need to pause syncing: settle() rechecks both files and never replaces anything, and
     // restarting the client would make it rescan the whole OneDrive for every click
     let nextcloud = current(ctx).is_some_and(|a| a.is_nextcloud());
-    let settle = move || crate::conflict::settle(&c, choice, nextcloud);
+    let trash = {
+        let s = ctx.borrow();
+        with_nextcloud(&s.accounts, &c.original)
+    };
+    let settle = move || crate::conflict::settle(&c, choice, trash);
     bg(
         move || match nextcloud {
             true => settle()
@@ -10254,5 +10265,36 @@ mod reader10 {
             "added {added:?}; files here that don't sync: {here}; goes ahead unshown: {without_a_dry_run}"
         );
         assert!(here && !without_a_dry_run);
+    }
+
+    /// "Keep mine" on the OneDrive page overwrites the other version, as OneDrive's history has it. With a Nextcloud on the
+    /// same folder it may be the Nextcloud's: that goes to the Trash.
+    #[test]
+    fn the_other_version_goes_to_the_trash_where_a_nextcloud_syncs() {
+        let account = |confdir: PathBuf, dir: &str| AccountInfo {
+            name: "Home".into(),
+            sync_dir: dir.into(),
+            confdir,
+            unit: None,
+            managed: true,
+            signed_in: true,
+            drive_id: None,
+            kind: "personal".into(),
+        };
+        let one = account("/home/me/.config/onedrive".into(), "/home/me/Files");
+        let next = account(
+            drivedeck_core::nextcloud::dir().join("me"),
+            "/home/me/Files/Docs",
+        );
+        let both = [one.clone(), next];
+        assert!(with_nextcloud(
+            &both,
+            Path::new("/home/me/Files/Docs/a.txt")
+        ));
+        assert!(!with_nextcloud(&both, Path::new("/home/me/Files/b.txt")));
+        assert!(!with_nextcloud(
+            &[one],
+            Path::new("/home/me/Files/Docs/a.txt")
+        ));
     }
 }
