@@ -173,7 +173,7 @@ pub struct Engine<'a> {
     about: Option<(Instant, About)>,
     /// What failed, or can't be read just now
     waits: waits::Waits,
-    said: HashSet<(String, Block)>,
+    said: HashMap<String, HashSet<Block>>,
     /// What was deleted, how often, and when last (only with a `guest`)
     went: HashMap<(String, Option<Hash>), (u32, Instant)>,
     /// Two versions of a file against each other: which, and since when (only with a `guest`)
@@ -366,7 +366,7 @@ impl<'a> Engine<'a> {
             fresh: false,
             about: None,
             waits: Default::default(),
-            said: HashSet::new(),
+            said: HashMap::new(),
             went: HashMap::new(),
             clash: HashMap::new(),
             deleted: Default::default(),
@@ -747,7 +747,7 @@ impl<'a> Engine<'a> {
         let coming = std::mem::take(&mut self.coming);
         all.extend(coming.into_iter().map(|path| (path, Block::BothChanged)));
         for (path, why) in all {
-            if !self.said.iter().any(|s| s.0 == path) {
+            if !self.said.contains_key(&path) {
                 self.blocked(&path, why);
             }
         }
@@ -841,20 +841,31 @@ impl<'a> Engine<'a> {
     fn settled(&mut self, p: &Pass) {
         // (a name that isn't plain text is told of as well as that goes: nobody can look for it. And what's only online and
         // can't come here isn't among what's known)
-        let mut told: HashSet<String> = self
+        let told = self
             .said
             .iter()
-            .filter(|s| s.1 != Block::NameThere && !s.0.contains('\u{fffd}'))
-            .map(|s| s.0.clone())
-            .collect();
+            .filter(|(path, why)| !why.contains(&Block::NameThere) && !path.contains('\u{fffd}'));
+        let mut told: HashSet<String> = told.map(|s| s.0.clone()).collect();
         told.remove("");
         if told.is_empty() {
             return;
         }
-        let mut done = Vec::new();
+        // (`dark`: folders that nobody could look into)
+        let (mut done, mut dark) = (Vec::new(), HashSet::new());
         for id in 1..p.f.nodes.len() {
             let n = &p.f.nodes[id];
             let here = p.f.path(Side::Here, id);
+            if n.dir && (n.here == Seen::Unknown || n.there == Seen::Unknown) {
+                // (what's unknown is where it was)
+                let mut at = Some(id);
+                let mut names = Vec::new();
+                while let Some((x, b)) = at.and_then(|x| Some((x, p.f.nodes[x].base.as_ref()?))) {
+                    names.push(&b.name[..]);
+                    at = (b.parent != ROOT && x != b.parent).then_some(b.parent);
+                }
+                names.reverse();
+                dark.insert(names.join("/"));
+            }
             let is = here.as_ref().is_some_and(|x| told.remove(x));
             if let Some(there) = p.f.path(Side::There, id) {
                 told.remove(&there);
@@ -864,20 +875,29 @@ impl<'a> Engine<'a> {
                 // (looked at once more: not each folder is, at each pass)
                 let now = self.disk.stat(&p.disk_path(id));
                 let as_known = now.is_ok_and(|s| r.stat.like(&s, self.disk.steady));
-                // (é written in two ways: it's the other one that's told of)
-                let twin = self.said.contains(&(path.clone(), Block::SameName));
-                if as_known && !twin && !self.waits.never_whole(&path) {
+                // (é written in two ways, or an edit under a hidden name: it's another one that's told of)
+                let other = self.said[&path].iter().any(|b| match b {
+                    Block::SameName => true,
+                    Block::Refused(w) => w.starts_with(look::HIDDEN),
+                    _ => false,
+                });
+                if as_known && !other && !self.waits.never_whole(&path) {
                     done.push(path);
                 }
             }
         }
         let mut lists = HashMap::new();
-        done.extend(
-            told.into_iter()
-                .filter(|x| !self.disk.is_there(x, &mut lists)),
-        );
+        let away = |up: &str| self.said.get(up).is_some_and(|w| w.contains(&Block::Away));
+        for path in told {
+            let mut ups = path.match_indices('/').map(|(end, _)| &path[..end]);
+            if !ups.any(|up| dark.contains(up) || away(up))
+                && !self.disk.is_there(&path, &mut lists)
+            {
+                done.push(path);
+            }
+        }
         for path in done {
-            self.said.retain(|s| s.0 != path);
+            self.said.remove(&path);
             (self.say)(Event::Settled(path));
         }
     }
@@ -2005,7 +2025,12 @@ impl<'a> Engine<'a> {
     }
 
     fn blocked(&mut self, path: &str, why: Block) {
-        if self.said.insert((path.to_string(), why.clone())) {
+        if self
+            .said
+            .entry(path.to_string())
+            .or_default()
+            .insert(why.clone())
+        {
             (self.say)(Event::Blocked(path.to_string(), why));
         }
     }

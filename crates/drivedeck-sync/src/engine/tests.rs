@@ -425,6 +425,7 @@ mod twentyfifth;
 mod twentyfirst;
 mod twentyfourth;
 mod twentysecond;
+mod twentysixth;
 mod twentythird;
 mod two;
 

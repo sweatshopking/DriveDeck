@@ -700,7 +700,7 @@ fn nothing_goes(seed: u64, how: How) -> Result<(), String> {
         m.values().any(|x| x.as_deref() == Some(t.as_bytes()))
     };
     // (that's said, and waits for the person)
-    let blocked = e.said.iter().any(|x| x.1 == Block::SameName);
+    let blocked = e.said.values().any(|x| x.contains(&Block::SameName));
     let waits = format!("no end: {:?}", e.waits.all());
     drop(e);
     let mut bad: Vec<String> = Vec::new();

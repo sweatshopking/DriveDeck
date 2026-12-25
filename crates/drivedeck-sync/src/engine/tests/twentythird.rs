@@ -1273,7 +1273,7 @@ fn two_computers(seed: u64, how: Pair) -> Result<(), String> {
                         .unwrap()
                         .said
                         .iter()
-                        .any(|s| s.1 == Block::SameName)
+                        .any(|s| s.1.contains(&Block::SameName))
                 });
         if !done && !clash {
             bad = Some("no end".into());

@@ -295,11 +295,11 @@ impl Engine<'_> {
                     {
                         let moves = matches!(step, Step::Move(..));
                         let to = p.f.path(side.other(), *id).filter(|_| moves);
-                        self.said.retain(|s| {
-                            let rest = s.0.strip_prefix(&was[..]);
+                        self.said.retain(|path, _| {
+                            let rest = path.strip_prefix(&was[..]);
                             let gone =
                                 rest.is_some_and(|r| r.is_empty() || moves && r.starts_with('/'));
-                            !gone && Some(&s.0) != to.as_ref()
+                            !gone && Some(&*path) != to.as_ref()
                         });
                     }
                     // (something may have waited for its place)
@@ -1436,7 +1436,7 @@ impl Engine<'_> {
                 return Ok(());
             }
         };
-        self.said.retain(|s| s.0 != *path);
+        self.said.remove(path);
         for up in [true, false] {
             self.waits.done(&(up, self.waits_as(p, id, up)));
         }

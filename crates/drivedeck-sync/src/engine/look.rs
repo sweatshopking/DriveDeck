@@ -657,6 +657,7 @@ impl Engine<'_> {
                 }
                 let own = drive.is_some_and(|d| d != f.dev);
                 p.f.nodes[kid].drive = own;
+                self.no_longer(&full, |b| *b == Block::Away);
                 if own && let Ok(number) = self.disk.number_of(&rel.join(&f.name)) {
                     let was = self
                         .store
@@ -841,7 +842,7 @@ impl Engine<'_> {
                         d.insert(rel.to_path_buf());
                     }
                     let was = was.map_or(at, |w| w.0);
-                    let why = format!("an edit of it is still there under a hidden name: {e}");
+                    let why = format!("{HIDDEN}{e}");
                     self.blocked(&was.to_string_lossy(), Block::Refused(why));
                 }
             }
@@ -883,7 +884,7 @@ impl Engine<'_> {
                 Ok(copy) => self.found_again(was.map(|w| w.0.clone()), copy),
                 Err(e) => {
                     let was = was.map_or(at, |w| w.0.clone());
-                    let why = format!("an edit of it is still there under a hidden name: {e}");
+                    let why = format!("{HIDDEN}{e}");
                     self.blocked(&was.to_string_lossy(), Block::Refused(why));
                 }
             }
@@ -1020,7 +1021,7 @@ impl Engine<'_> {
         match path.is_empty() {
             false => self.blocked(path, why),
             // (the synced folder itself)
-            true if self.said.insert((String::new(), why)) => {
+            true if self.said.entry(String::new()).or_default().insert(why) => {
                 (self.say)(Event::Trouble(format!("Unable to read the folder: {e}")));
             }
             true => {}
@@ -1028,11 +1029,14 @@ impl Engine<'_> {
     }
 
     fn readable(&mut self, path: &str, what: &str) {
-        let is = |s: &(String, Block)| {
-            s.0 == path && matches!(&s.1, Block::Refused(w) if w.starts_with(what))
-        };
-        if !self.said.is_empty() && self.said.iter().any(is) {
-            self.said.retain(|s| !is(s));
+        let is = |b: &Block| matches!(b, Block::Refused(w) if w.starts_with(what));
+        self.no_longer(path, is);
+    }
+
+    /// That's no reason any more. (Should there be another one, it's told again.)
+    fn no_longer(&mut self, path: &str, is: impl Fn(&Block) -> bool) {
+        if self.said.get(path).is_some_and(|w| w.iter().any(is)) {
+            self.said.remove(path);
             if !path.is_empty() {
                 (self.say)(Event::Settled(path.to_string()));
             }
@@ -1737,6 +1741,7 @@ impl Engine<'_> {
 }
 
 const UNREADABLE: &str = "it can't be read: ";
+pub(super) const HIDDEN: &str = "an edit of it is still there under a hidden name: ";
 const DARK: &str = "it can't be looked at: ";
 
 /// What was missing in a folder that turned up somewhere else is in there with it. But not what turned up in a third place
