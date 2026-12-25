@@ -222,7 +222,24 @@ struct Read1 {
     fingerprint: String,
 }
 
+/// Whether its tags are too deep in each other for any list. (Reading it goes as deep as they do, and there's an end to that.)
+fn too_deep(xml: &str) -> bool {
+    let mut deep = 0i64;
+    xml.split('<').skip(1).any(|t| {
+        deep += match t.as_bytes() {
+            [b'/', ..] => -1,
+            [b'?' | b'!', ..] => 0,
+            _ if t.split('>').next().is_some_and(|t| t.ends_with('/')) => 0,
+            _ => 1,
+        };
+        deep > 100
+    })
+}
+
 fn parse(xml: &str) -> Option<Vec<Read1>> {
+    if too_deep(xml) {
+        return None;
+    }
     let opt = roxmltree::ParsingOptions {
         nodes_limit: u32::MAX,
         ..Default::default()
@@ -298,6 +315,8 @@ fn parse(xml: &str) -> Option<Vec<Read1>> {
                         .find_map(|c| unhex(c.strip_prefix("SHA1:")?))
                 }
                 "data-fingerprint" => one.fingerprint = text.to_string(),
+                // ("external-session": one that's opened with the person's own password. It's no other kind)
+                "mount-type" if text.starts_with("external") => i.mount = "external".into(),
                 "mount-type" => i.mount = text.to_string(),
                 "is-encrypted" => i.sealed = text == "1",
                 "creation_time" => i.made = text.parse().unwrap_or(0),
@@ -609,6 +628,15 @@ impl Dav {
         let there = match self.propfind(&dir, "1") {
             Ok(all) => all,
             Err(No::NotFound) => {
+                // (the server may have got done with the last try only now, or somebody else put another one there: then all
+                // of it would be sent only to be refused)
+                match (self.look(up.path), up.over) {
+                    (Err(No::NotFound), None) => {}
+                    (Ok(i), Some(e)) if i.etag == e => {}
+                    (Ok(i), _) if i.dir || i.etag.is_empty() => {}
+                    (Ok(_) | Err(No::NotFound), _) => return Err(No::Changed),
+                    (Err(e), _) => return Err(e),
+                }
                 match self.simple("MKCOL", &dir, &to) {
                     // (405: made by a request whose answer was lost)
                     Ok(_) | Err(No::Refused(405, _)) => Vec::new(),
@@ -955,6 +983,10 @@ fn base64(b: &[u8]) -> String {
 #[cfg(test)]
 mod fourteenth;
 #[cfg(test)]
+mod nineteenth;
+#[cfg(test)]
 mod sixteenth;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod twentieth;

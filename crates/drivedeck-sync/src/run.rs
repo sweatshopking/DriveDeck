@@ -196,14 +196,14 @@ enum Out {
 }
 
 fn go(a: &Args, cfg: &ClientConfig, replaced: &dyn Fn() -> bool) -> Result<i32, String> {
-    // (the folder may be a link itself: what's watched and compared is where it leads)
-    let root = cfg.sync_dir();
-    let root = root.canonicalize().unwrap_or(root);
     let mut resync = a.resync;
     // 401 can pass (a server that's being updated, a database that's slow): it's asked again, less and less often, and with
     // the newest sign-in each time
     let mut waited = 0;
     loop {
+        // (the folder may be a link itself: what's watched and compared is where it leads)
+        let root = cfg.sync_dir();
+        let root = root.canonicalize().unwrap_or(root);
         let Some(who) = account(&a.confdir) else {
             say(lines::SIGN_IN);
             return Ok(WAITS);
@@ -388,6 +388,8 @@ fn stay(
     let mut looked = Instant::now();
     let mut trimmed: Option<Instant> = None;
     let (mut away, mut odd) = (0u32, 0);
+    // (and that it's the server's, not something here that a person may put right)
+    let mut there = false;
     // (many deletes with another service in the same folder: since when)
     let mut many: Option<Instant> = None;
     let mut noticed = Instant::now();
@@ -409,7 +411,9 @@ fn stay(
         if told.is_none_or(|t| t.elapsed() >= often) && away == 0 {
             say(lines::START);
         }
-        if e.disk.other_kind() {
+        // (or the folder is a link, and by now it leads somewhere else)
+        let leads = cfg.sync_dir().canonicalize();
+        if e.disk.other_kind() || leads.is_ok_and(|r| r != root) {
             return Out::Anew;
         }
         let r = e.pass(a.force, false);
@@ -470,6 +474,7 @@ fn stay(
                     last = text;
                 }
                 away += 1;
+                there = !matches!(no, No::Local(..));
                 told = None;
                 wait = match no {
                     No::Busy(Some(d), _) => d.as_secs().clamp(5, 900),
@@ -486,17 +491,28 @@ fn stay(
             trimmed = Some(Instant::now());
         }
         // changes that came in while syncing, or that come now
-        let mut news = rest(watch.as_deref(), wait);
-        // until it's quiet for a moment
-        let begin = Instant::now();
-        while (news.all || !news.dirs.is_empty()) && begin.elapsed() < Duration::from_secs(10) {
+        let until = Instant::now() + Duration::from_secs(wait);
+        loop {
+            let left = until.saturating_duration_since(Instant::now());
+            let mut news = rest(watch.as_deref(), left.as_secs_f64().ceil() as u64);
+            let any = |n: &crate::watch::News| n.all || !n.dirs.is_empty();
+            let heard = any(&news);
+            // until it's quiet for a moment
+            let begin = Instant::now();
+            while any(&news) && begin.elapsed() < Duration::from_secs(10) {
+                e.heard(news);
+                news = watch
+                    .as_deref()
+                    .map(|w| w.wait(Duration::from_secs(1)))
+                    .unwrap_or_default();
+            }
             e.heard(news);
-            news = watch
-                .as_deref()
-                .map(|w| w.wait(Duration::from_secs(1)))
-                .unwrap_or_default();
+            // (a server that's away, or that asked for time, gets it: what's heard of meanwhile is remembered)
+            let on = away > 0 && there && heard && Instant::now() < until;
+            if !on || STOP.load(Ordering::Relaxed) {
+                break;
+            }
         }
-        e.heard(news);
         if STOP.load(Ordering::Relaxed) {
             return Out::Code(0);
         }
@@ -509,3 +525,5 @@ fn stay(
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod twentieth;

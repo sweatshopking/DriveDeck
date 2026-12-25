@@ -38,7 +38,10 @@ pub struct Row {
     pub mtime: i64,
     pub can: Can,
     pub extra: bool,
+    /// How the storage is connected that it's on. (Everything in a shared folder says so, not only the folder itself)
     pub mount: String,
+    /// It's connected right here, not one of those in it
+    pub top: bool,
 }
 
 /// What was sent, and maybe never got an answer: the server may have it by now, and then nobody else wrote it.
@@ -77,7 +80,7 @@ pub struct Store {
 }
 
 /// (1 was never in anybody's hands: it's started anew)
-const FORMAT: i64 = 3;
+const FORMAT: i64 = 4;
 
 pub const NEWER: &str = "made by a newer DriveDeck";
 
@@ -126,7 +129,8 @@ impl Store {
              CREATE TABLE items(key INTEGER PRIMARY KEY AUTOINCREMENT, parent INTEGER NOT NULL, name TEXT NOT NULL, disk BLOB,
                 dir INTEGER NOT NULL, ino INTEGER NOT NULL, size INTEGER NOT NULL, htime INTEGER NOT NULL, ctime INTEGER NOT NULL,
                 hash BLOB, id INTEGER NOT NULL, etag TEXT NOT NULL, mtime INTEGER NOT NULL, can INTEGER NOT NULL,
-                extra INTEGER NOT NULL, mount TEXT NOT NULL, sum BLOB, drive INTEGER NOT NULL, there INTEGER NOT NULL);
+                extra INTEGER NOT NULL, mount TEXT NOT NULL, sum BLOB, drive INTEGER NOT NULL, there INTEGER NOT NULL,
+                top INTEGER NOT NULL);
              CREATE UNIQUE INDEX places ON items(parent, name);
              CREATE TABLE about(name TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
              CREATE TABLE doubt(key INTEGER PRIMARY KEY);
@@ -178,7 +182,7 @@ impl Store {
     /// All rows, those of folders before what's in them.
     pub fn all(&self) -> Got<Vec<Row>> {
         let mut q = self.db.prepare(
-            "SELECT key, parent, name, disk, dir, ino, size, htime, ctime, hash, id, etag, mtime, can, extra, mount, sum, drive, there FROM items ORDER BY key",
+            "SELECT key, parent, name, disk, dir, ino, size, htime, ctime, hash, id, etag, mtime, can, extra, mount, sum, drive, there, top FROM items ORDER BY key",
         )?;
         let rows = q.query_map([], |r| {
             Ok(Row {
@@ -207,6 +211,7 @@ impl Store {
                     .and_then(|h| h.try_into().ok()),
                 drive: r.get(17)?,
                 size: r.get::<_, i64>(18)? as u64,
+                top: r.get(19)?,
             })
         })?;
         let mut of: std::collections::HashMap<i64, Vec<Row>> = Default::default();
@@ -256,7 +261,7 @@ impl Store {
         }
         self.db
             .prepare_cached(
-                "INSERT OR REPLACE INTO items VALUES(nullif(?1, 0), ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)",
+                "INSERT OR REPLACE INTO items VALUES(nullif(?1, 0), ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)",
             )?
             .execute(params![
                 r.key,
@@ -278,6 +283,7 @@ impl Store {
                 r.sum.as_ref().map(|h| &h[..]),
                 r.drive,
                 r.size as i64,
+                r.top,
             ])?;
         Ok((self.db.last_insert_rowid(), other))
     }
@@ -293,6 +299,18 @@ impl Store {
             self.db.prepare_cached(sql)?.execute([key])?;
         }
         Ok(())
+    }
+
+    /// What's in this folder online isn't known for sure any more: it's to be listed again, though nothing changed in it. As it's
+    /// only found by way of those that it's in, so are they.
+    pub fn list_again(&self, folder: i64) -> Got<()> {
+        self.db
+            .prepare_cached(
+                "WITH RECURSIVE up(k) AS (VALUES(?1) UNION SELECT parent FROM items, up WHERE key = up.k)
+                 UPDATE items SET etag = '' WHERE key IN (SELECT k FROM up)",
+            )?
+            .execute([folder])?;
+        self.set_about("top", "")
     }
 
     /// Something is about to be sent: to be remembered before. `key`: `NEW` for a new one, which is known by its path there.
@@ -432,10 +450,12 @@ impl Store {
         Ok(())
     }
 
-    /// Both sides are the same again.
+    /// Both sides are the same again. (What another known one sent when it had that path is still that one's.)
     pub fn arrived(&self, key: i64, path: &str) -> Got<()> {
         self.db
-            .prepare_cached("DELETE FROM sent WHERE key = ?1 AND key > 0 OR path = ?2")?
+            .prepare_cached(
+                "DELETE FROM sent WHERE key = ?1 AND key > 0 OR path = ?2 AND key <= 0",
+            )?
             .execute(params![key, path])?;
         Ok(())
     }
@@ -672,6 +692,14 @@ impl History {
             .ok()
     }
 
+    /// All the dates that it was ever seen with, and when each first was.
+    pub fn dates_of(&self, id: i64) -> Got<Vec<(i64, i64)>> {
+        self.db
+            .prepare("SELECT mtime, min(at) FROM changes WHERE id = ?1 AND dir = 0 GROUP BY mtime")?
+            .query_map([id], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect()
+    }
+
     /// Nobody can go back further than the server keeps things.
     pub fn trim(&self, before: i64) -> Got<()> {
         self.db
@@ -714,6 +742,7 @@ mod tests {
             },
             extra: true,
             mount: "shared".into(),
+            top: true,
         };
         r.key = s.put(&r).unwrap().0;
         let mut inner = Row {

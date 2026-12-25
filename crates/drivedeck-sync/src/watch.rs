@@ -74,15 +74,22 @@ impl Watch {
         std::mem::take(&mut self.full.lock().unwrap_or_else(|e| e.into_inner()))
     }
 
-    fn ask(&self, full: &std::ffi::CStr) -> i32 {
+    fn ask(&self, rel: &Path) -> i32 {
+        // (the synced folder itself may be a link: it's the folder to which that leads)
+        let (full, mask) = match rel.as_os_str().is_empty() {
+            true => (self.root.clone(), MASK & !libc::IN_DONT_FOLLOW),
+            false => (self.root.join(rel), MASK),
+        };
+        let Ok(c) = CString::new(full.as_os_str().as_bytes()) else {
+            return -1;
+        };
         // SAFETY: a valid C string for the call
-        unsafe { libc::inotify_add_watch(self.fd.as_raw_fd(), full.as_ptr(), MASK) }
+        unsafe { libc::inotify_add_watch(self.fd.as_raw_fd(), c.as_ptr(), mask) }
     }
 
     /// Whether it's (still) that folder which is at that place.
     fn is_at(&self, wd: i32, rel: &Path) -> bool {
-        let c = CString::new(self.root.join(rel).as_os_str().as_bytes());
-        c.is_ok_and(|c| self.ask(&c) == wd)
+        self.ask(rel) == wd
     }
 
     /// Whether a folder that it doesn't know is at that place. (Not when it can't know them all.)
@@ -93,14 +100,7 @@ impl Watch {
 
     /// To be called before looking into the folder: then nothing falls in between.
     pub fn add(&self, rel: &Path) {
-        let full = match rel.as_os_str().is_empty() {
-            true => self.root.clone(),
-            false => self.root.join(rel),
-        };
-        let Ok(c) = CString::new(full.as_os_str().as_bytes()) else {
-            return;
-        };
-        let wd = self.ask(&c);
+        let wd = self.ask(rel);
         if wd < 0 {
             if io::Error::last_os_error().raw_os_error() == Some(libc::ENOSPC) {
                 *self.full.lock().unwrap_or_else(|e| e.into_inner()) = true;
@@ -140,6 +140,7 @@ impl Watch {
         let mut buf = [0u64; 8192];
         let mut from: HashMap<u32, PathBuf> = HashMap::new();
         let mut files: HashSet<u32> = HashSet::new();
+        let mut own: HashSet<u32> = HashSet::new();
         loop {
             // SAFETY: the buffer is ours and as long as said
             let n = unsafe {
@@ -169,6 +170,7 @@ impl Watch {
                     OsStr::from_bytes(name),
                     &mut from,
                     &mut files,
+                    &mut own,
                     news,
                 );
             }
@@ -206,6 +208,7 @@ impl Watch {
         name: &OsStr,
         from: &mut HashMap<u32, PathBuf>,
         files: &mut HashSet<u32>,
+        own: &mut HashSet<u32>,
         news: &mut News,
     ) {
         if mask & (libc::IN_Q_OVERFLOW | libc::IN_UNMOUNT) != 0 {
@@ -230,6 +233,10 @@ impl Watch {
             return;
         }
         if name.as_bytes().starts_with(crate::scope::PART.as_bytes()) {
+            // (what this program puts in place nobody wrote to)
+            if mask & libc::IN_MOVED_FROM != 0 {
+                own.insert(cookie);
+            }
             return;
         }
         if mask & libc::IN_ISDIR != 0 {
@@ -280,7 +287,11 @@ impl Watch {
             files.remove(&cookie);
         }
         // (or put over another one, with that one's date perhaps)
-        if mask & (libc::IN_CLOSE_WRITE | libc::IN_MOVED_TO) != 0 && mask & libc::IN_ISDIR == 0 {
+        let written = match mask & libc::IN_MOVED_TO {
+            0 => mask & libc::IN_CLOSE_WRITE != 0,
+            _ => !own.remove(&cookie),
+        };
+        if written && mask & libc::IN_ISDIR == 0 {
             news.files.insert(dir.join(name));
         }
         news.dirs.insert(dir);

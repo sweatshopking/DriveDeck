@@ -69,6 +69,16 @@ impl No {
 
 pub type Got<T> = Result<T, No>;
 
+/// Whether that's the whole server's trouble, so that nothing else needs to be tried now: it's away, or asks to come back
+/// later. One thing that never gets an answer, or a storage that's away, isn't that: then the server answers otherwise.
+pub fn whole(server: &dyn Server, e: &No) -> bool {
+    match e {
+        No::Offline(_) => server.look("").is_err(),
+        No::Busy(wait, _) => wait.is_some() || matches!(server.look(""), Err(No::Busy(..))),
+        e => e.everything(),
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Item {
     pub name: String,

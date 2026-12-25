@@ -44,6 +44,8 @@ struct Was {
     date: Option<i64>,
     /// When this computer wrote that down, by the server's clock. (None: the server itself says so)
     seen: Option<i64>,
+    /// All the dates that this computer knows of it, and since when, by the server's clock.
+    dates: Vec<(i64, i64)>,
     /// It wasn't there because it was in the recycle bin.
     binned: bool,
     /// The folder, by its id, with which it was in there.
@@ -122,6 +124,18 @@ pub struct Heard {
     pub only_since: Option<i64>,
 }
 
+/// What this computer knows of a file at that time.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Noted {
+    /// The date that it had: versions are filed under it.
+    pub date: i64,
+    /// Since when that's known, by this computer's clock. (It may have changed since then, while nobody here was looking.)
+    pub seen: i64,
+    /// All the dates that it was ever seen with, later ones too, and when each first was. A date doesn't say when a file came: a
+    /// phone's clock may be fast, and somebody may put an old one in its place.
+    pub dates: Vec<(i64, i64)>,
+}
+
 /// What to go back to.
 pub struct Back<'a> {
     /// Unix seconds, by the server's clock.
@@ -132,9 +146,8 @@ pub struct Back<'a> {
     pub inside: &'a str,
     /// The folder at the top for what's newer.
     pub aside: &'a str,
-    /// The date that a file had at that time, by its id, and since when that's known: versions are filed under it. (It may
-    /// have changed since then, while nobody here was looking.)
-    pub date: &'a dyn Fn(&str) -> Option<(i64, i64)>,
+    /// What this computer wrote down of a file, by its id.
+    pub date: &'a dyn Fn(&str) -> Option<Noted>,
     /// Whether to go on.
     pub go: &'a (dyn Fn() -> bool + Sync),
 }
@@ -247,6 +260,7 @@ fn before(events: &[Event]) -> Vec<Was> {
                 changed: e.what == What::Changed,
                 date: e.before,
                 seen: None,
+                dates: Vec::new(),
                 last: e.path.clone(),
             });
         }
@@ -591,8 +605,10 @@ impl Account {
             was = keep;
         }
         for w in was.iter_mut().filter(|w| w.changed && w.date.is_none()) {
-            if let Some((date, seen)) = (b.date)(&w.id) {
-                (w.date, w.seen) = (Some(date), Some(seen + b.ahead));
+            if let Some(n) = (b.date)(&w.id) {
+                (w.date, w.seen) = (Some(n.date), Some(n.seen + b.ahead));
+                w.dates = n.dates;
+                w.dates.iter_mut().for_each(|d| d.1 += b.ahead);
             }
         }
         let now: HashMap<String, String> = found
@@ -715,9 +731,21 @@ impl Account {
             }
             let all = none_there(self.versions_of(&w.id))?.unwrap_or_default();
             // (changed once more before then, which this computer slept through)
-            let missed = all
-                .iter()
-                .find(|(t, _)| *t <= to && w.seen.is_some_and(|s| *t > s));
+            // (not one that was there before the last that's known of then: that had a fast clock. Nor one that came later, with an
+            // older date: the server tells of something that was done to it before this computer first saw that)
+            let not = |t: i64| {
+                let known = w.dates.iter().find(|d| d.0 == t);
+                known.is_some_and(|(_, first)| {
+                    let done = |e: &Event| {
+                        e.id == w.id && e.what == What::Changed && e.when > to && e.when <= *first
+                    };
+                    w.seen.is_some_and(|s| *first <= s) || events.iter().any(done)
+                })
+            };
+            let missed = all.iter().find(|(t, _)| {
+                let slept = w.seen.is_some_and(|s| *t > s) && !not(*t);
+                *t <= to && slept && *t != present.modified
+            });
             if same && missed.is_none() {
                 return Ok(out);
             }
@@ -1689,7 +1717,13 @@ mod reader4 {
             ahead: 0,
             inside: "",
             aside: "Newer",
-            date: &|_| Some((day(9), day(9))),
+            date: &|_| {
+                Some(Noted {
+                    date: day(9),
+                    seen: day(9),
+                    dates: vec![(day(9), day(9))],
+                })
+            },
             go: &|| true,
         };
         let events = [ev(day(20), "7", What::Changed, "a.txt")];
@@ -1707,6 +1741,76 @@ mod reader4 {
             "one version back, once"
         );
         assert_eq!(again.unwrap(), [], "nothing is left to do");
+    }
+
+    /// (The twenty-first round.) The laptop was off from the 4th to the 13th. On the 10th a phone changed the file. When the
+    /// laptop came back, it heard of that and wrote it down, and on the 20th the file was changed once more. Back to the 12th
+    /// it's the one of the 10th, not that of the 3rd.
+    #[test]
+    fn changed_while_this_computer_was_off_and_heard_of_later() {
+        let me = format!("off{}", std::process::id());
+        let (a, _) = one_file(&me, day(20), &[day(10), day(3)], true);
+        let b = Back {
+            to: day(12),
+            ahead: 0,
+            inside: "",
+            aside: "Newer",
+            date: &|_| {
+                Some(Noted {
+                    date: day(3),
+                    seen: day(3) + 60,
+                    dates: vec![
+                        (day(3), day(3) + 60),
+                        (day(10), day(13)),
+                        (day(20), day(20) + 60),
+                    ],
+                })
+            },
+            go: &|| true,
+        };
+        let steps = a.way_back(&[ev(day(20), "7", What::Changed, "a.txt")], &b);
+        let _ = std::fs::remove_dir_all(a.folder());
+        let steps = steps.unwrap();
+        assert_eq!(steps[0].what, Do::Older(day(10).to_string()), "{steps:?}");
+    }
+
+    /// (The twenty-second round.) The same, only that on the 12th, after the time to go back to, the file got another name.
+    /// That says nothing about when what's in it came.
+    #[test]
+    fn changed_while_this_computer_was_off_and_renamed_before_it_heard_of_that() {
+        let me = format!("name{}", std::process::id());
+        let (a, _) = one_file(&me, day(20), &[day(10), day(3)], true);
+        let b = Back {
+            to: day(11),
+            ahead: 0,
+            inside: "",
+            aside: "Newer",
+            date: &|_| {
+                Some(Noted {
+                    date: day(3),
+                    seen: day(3) + 60,
+                    dates: vec![
+                        (day(3), day(3) + 60),
+                        (day(10), day(13)),
+                        (day(20), day(20) + 60),
+                    ],
+                })
+            },
+            go: &|| true,
+        };
+        let events = [
+            ev(day(12), "7", What::Moved("b.txt".into()), "a.txt"),
+            ev(day(20), "7", What::Changed, "a.txt"),
+        ];
+        let steps = a.way_back(&events, &b);
+        let _ = std::fs::remove_dir_all(a.folder());
+        let steps = steps.unwrap();
+        let older = steps.iter().find(|s| matches!(s.what, Do::Older(_)));
+        assert_eq!(
+            older.map(|s| &s.what),
+            Some(&Do::Older(day(10).to_string())),
+            "{steps:?}"
+        );
     }
 
     #[test]

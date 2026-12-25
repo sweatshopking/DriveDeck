@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use chrono::{DateTime, Local, NaiveDateTime, TimeZone};
 use drivedeck_core::nextcloud::Account;
-use drivedeck_core::nextcloud::timemachine::{Back, Do, Event, Step};
+use drivedeck_core::nextcloud::timemachine::{Back, Do, Event, Noted, Step};
 use drivedeck_sync::store::History;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
@@ -277,7 +277,13 @@ fn with<T>(
         ahead: f.ahead,
         inside: &f.inside,
         aside: &f.aside,
-        date: &|id| history.as_ref()?.date_at(id.parse().ok()?, f.to),
+        date: &|id| {
+            let (h, id) = (history.as_ref()?, id.parse().ok()?);
+            // (that goes by this computer's clock)
+            let (date, seen) = h.date_at(id, f.to - f.ahead)?;
+            let dates = h.dates_of(id).unwrap_or_default();
+            Some(Noted { date, seen, dates })
+        },
         go,
     })
 }
@@ -559,5 +565,254 @@ mod reader8 {
             day(3)
         );
         assert_eq!(steps[0].what, Do::Older(day(9).to_string()));
+    }
+}
+
+#[cfg(test)]
+mod reader9 {
+    use super::*;
+    use drivedeck_core::nextcloud::{self, timemachine::What};
+    use drivedeck_sync::plan::Side;
+    use drivedeck_sync::store::{Change, Kind};
+    use std::io::{BufRead, BufReader, Read, Write};
+
+    /// 1 December 2026
+    const DAY0: i64 = 20_788;
+    fn day(n: i64) -> i64 {
+        (DAY0 + n - 1) * 86_400
+    }
+
+    fn told(href: &str, date: i64, id: &str, folder: bool) -> String {
+        let kind = if folder { "<d:collection/>" } else { "" };
+        let date = DateTime::from_timestamp(date, 0)
+            .unwrap()
+            .format("%a, %d %b %Y %H:%M:%S GMT");
+        format!(
+            r#"<d:response><d:href>{href}</d:href><d:propstat><d:prop><d:getlastmodified>{date}</d:getlastmodified><d:resourcetype>{kind}</d:resourcetype><oc:fileid>{id}</oc:fileid></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"#
+        )
+    }
+
+    /// A server with one file, "a.txt" (7), its date now, and its versions.
+    fn server(user: String, now: i64, kept: Vec<i64>) -> String {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let at = format!("http://{}", l.local_addr().unwrap());
+        std::thread::spawn(move || {
+            for c in l.incoming().flatten() {
+                let (kept, user) = (kept.clone(), user.clone());
+                std::thread::spawn(move || {
+                    let mut r = BufReader::new(c.try_clone().unwrap());
+                    let mut c = c;
+                    loop {
+                        let (mut first, mut long) = (String::new(), 0);
+                        if r.read_line(&mut first).unwrap_or(0) == 0 {
+                            return;
+                        }
+                        loop {
+                            let mut l = String::new();
+                            r.read_line(&mut l).unwrap();
+                            if l.trim().is_empty() {
+                                break;
+                            }
+                            if let Some(n) = l.to_lowercase().strip_prefix("content-length:") {
+                                long = n.trim().parse().unwrap();
+                            }
+                        }
+                        r.read_exact(&mut vec![0; long]).unwrap();
+                        let q = first.split(' ').take(2).collect::<Vec<_>>().join(" ");
+                        let files = format!("/remote.php/dav/files/{user}/");
+                        let versions = format!("/remote.php/dav/versions/{user}/versions/7");
+                        let file = told(&format!("{files}a.txt"), now, "7", false);
+                        let all = if q.starts_with("SEARCH")
+                            || q == format!("PROPFIND {files}a.txt")
+                        {
+                            file
+                        } else if q == format!("PROPFIND {files}") {
+                            told(&files, now, "1", true) + &file
+                        } else if q == format!("PROPFIND {versions}") {
+                            let one = |d: &i64| told(&format!("{versions}/{d}"), *d, "9", false);
+                            let v: String = kept.iter().map(one).collect();
+                            told(&versions, now, "8", true) + &one(&now) + &v
+                        } else {
+                            String::new()
+                        };
+                        let (n, body) = match all.is_empty() {
+                            true if q.contains("shared_with_me") => {
+                                (200, r#"{"ocs":{"data":[]}}"#.into())
+                            }
+                            true => (404, String::new()),
+                            false => (
+                                207,
+                                format!(
+                                    r#"<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:oc="o">{all}</d:multistatus>"#
+                                ),
+                            ),
+                        };
+                        let _ = write!(
+                            c,
+                            "HTTP/1.1 {n} X\r\nContent-Length: {}\r\n\r\n{body}",
+                            body.len()
+                        );
+                    }
+                });
+            }
+        });
+        at
+    }
+
+    /// `noted`: when this computer saw the file with which date. `changed`: when the server was told of a change.
+    fn way(
+        me: &str,
+        now: i64,
+        kept: &[i64],
+        noted: &[(i64, i64)],
+        changed: &[i64],
+        (to, ahead): (i64, i64),
+    ) -> Vec<Step> {
+        let user = format!("reader9-{me}-{}", std::process::id());
+        let at = server(user.clone(), now, kept.to_vec());
+        let dir = nextcloud::dir().join(&user);
+        std::fs::create_dir_all(&dir).unwrap();
+        let sign_in =
+            serde_json::json!({"server": at, "login": user, "user": user, "password": "x"});
+        std::fs::write(dir.join("account.json"), sign_in.to_string()).unwrap();
+        let all = nextcloud::accounts();
+        let _ = std::fs::remove_dir_all(&dir);
+        let acc = all.into_iter().find(|a| a.server == at).unwrap();
+        std::fs::create_dir_all(acc.folder()).unwrap();
+        let history = History::open(&acc.folder().join("history.sqlite3")).unwrap();
+        for (when, mtime) in noted {
+            let c = Change {
+                when: *when,
+                kind: Kind::Edit,
+                side: Side::There,
+                dir: false,
+                id: 7,
+                path: "a.txt".into(),
+                from: None,
+                size: 1,
+                mtime: *mtime,
+                etag: String::new(),
+                hash: None,
+            };
+            history.add(&c).unwrap();
+        }
+        let f = Found {
+            // (as `search` does it)
+            to: to + ahead,
+            ahead,
+            inside: String::new(),
+            aside: "Newer".into(),
+            events: changed
+                .iter()
+                .map(|when| Event {
+                    when: *when,
+                    what: What::Changed,
+                    id: "7".into(),
+                    path: "a.txt".into(),
+                    before: None,
+                })
+                .collect(),
+            only_since: None,
+        };
+        let steps = with(&acc, &f, &|| true, |b| acc.way_back(&f.events, b)).unwrap();
+        let _ = std::fs::remove_dir_all(acc.folder());
+        steps
+    }
+
+    /// This computer was on all the time. The file is of the 3rd. On the 15th somebody put another one in its place that has
+    /// a date of its own, the 9th: uploaded on the server's page, copied from a stick, or edited on a laptop that was offline
+    /// since then. Back to the 12th, it's the one of the 3rd: this computer has it written down that the other only came on
+    /// the 15th.
+    #[test]
+    fn a_file_that_came_later_with_an_older_date_isnt_what_was_there() {
+        let steps = way(
+            "older",
+            day(9),
+            &[day(3), day(1)],
+            &[(day(3) + 60, day(3)), (day(15) + 60, day(9))],
+            &[day(15)],
+            (day(12), 0),
+        );
+        println!("{steps:?}\nnow: {}, then: {}", day(9), day(3));
+        assert_eq!(steps[0].what, Do::Older(day(3).to_string()));
+    }
+
+    /// The same, and it was changed once more since.
+    #[test]
+    fn nor_is_it_when_it_was_changed_once_more() {
+        let steps = way(
+            "older2",
+            day(20),
+            &[day(9), day(3), day(1)],
+            &[
+                (day(3) + 60, day(3)),
+                (day(15) + 60, day(9)),
+                (day(20) + 60, day(20)),
+            ],
+            &[day(15), day(20)],
+            (day(12), 0),
+        );
+        println!("{steps:?}\nthen: {}", day(3));
+        assert_eq!(steps[0].what, Do::Older(day(3).to_string()));
+    }
+
+    /// The server's clock is ten minutes behind. Saved at 11:30, 11:55, and 12:20; back to 12:00.
+    #[test]
+    fn a_server_whose_clock_is_behind() {
+        let at = |h: i64, m: i64| day(5) + h * 3600 + m * 60;
+        let steps = way(
+            "clock",
+            at(12, 20),
+            &[at(11, 55), at(11, 30)],
+            &[
+                (at(11, 30) + 5, at(11, 30)),
+                (at(11, 55) + 5, at(11, 55)),
+                (at(12, 20) + 5, at(12, 20)),
+            ],
+            &[at(12, 10)],
+            (at(12, 0), -600),
+        );
+        println!("{steps:?}\n11:55 is {}, 11:30 {}", at(11, 55), at(11, 30));
+        assert_eq!(steps[0].what, Do::Older(at(11, 55).to_string()));
+    }
+
+    /// The other way round: ten minutes ahead. Saved at 11:30 and 12:05; back to 12:00.
+    #[test]
+    fn a_server_whose_clock_is_ahead() {
+        let at = |h: i64, m: i64| day(5) + h * 3600 + m * 60;
+        let steps = way(
+            "clock2",
+            at(12, 5),
+            &[at(11, 30)],
+            &[(at(11, 30) + 5, at(11, 30)), (at(12, 5) + 5, at(12, 5))],
+            &[at(12, 15)],
+            (at(12, 0), 600),
+        );
+        println!("{steps:?}\n11:30 is {}", at(11, 30));
+        assert_eq!(
+            steps.first().map(|s| s.what.clone()),
+            Some(Do::Older(at(11, 30).to_string()))
+        );
+    }
+
+    /// Every change came here at once. A phone whose clock is ten minutes fast saved it at 10:00 (dated 10:10), somebody else
+    /// at 10:05. Back to 11:00, it's the one of 10:05.
+    #[test]
+    fn one_from_a_phone_whose_clock_is_fast_isnt_newer() {
+        let at = |h: i64, m: i64| day(5) + h * 3600 + m * 60;
+        let steps = way(
+            "phone",
+            at(12, 0),
+            &[at(10, 10), at(10, 5)],
+            &[
+                (at(10, 0) + 30, at(10, 10)),
+                (at(10, 5) + 30, at(10, 5)),
+                (at(12, 0) + 30, at(12, 0)),
+            ],
+            &[at(12, 0)],
+            (at(11, 0), 0),
+        );
+        println!("{steps:?}\n10:05 is {}", at(10, 5));
+        assert_eq!(steps[0].what, Do::Older(at(10, 5).to_string()));
     }
 }

@@ -300,7 +300,12 @@ impl Disk {
     }
 
     pub fn stat(&self, rel: &Path) -> io::Result<Stat> {
-        fs::symlink_metadata(self.full(rel)).map(|m| Stat::of(&m))
+        // (the synced folder itself may be a link: it's the folder to which that leads)
+        let m = match rel.as_os_str().is_empty() {
+            true => fs::metadata(&self.root),
+            false => fs::symlink_metadata(self.full(rel)),
+        };
+        m.map(|m| Stat::of(&m))
     }
 
     /// Every folder on the way must be a real one: through a link, things would end up somewhere else.
@@ -442,7 +447,8 @@ impl Disk {
     ) -> io::Result<Put> {
         self.way(rel)?;
         let (from, to) = (self.full(part), self.full(rel));
-        let f = File::options().write(true).open(&from)?;
+        // (not to write to it: when that's closed, the watch would take it for somebody's edit)
+        let f = File::open(&from)?;
         let mut there = fs::symlink_metadata(&to).ok();
         if there.is_some() {
             tags(&to, &f);

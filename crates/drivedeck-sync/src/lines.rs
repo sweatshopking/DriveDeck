@@ -92,6 +92,18 @@ fn why(b: &Block) -> String {
     }
 }
 
+/// Something is at another place, on either side.
+pub const MOVED: [&str; 2] = ["Moved here: ", "Moved on Nextcloud: "];
+
+/// "Moved here: this to that" -> "this to that", and for a folder made online its path.
+pub fn placed(line: &str) -> Option<&str> {
+    let made = line.strip_prefix(MADE);
+    made.or_else(|| MOVED.iter().find_map(|m| line.strip_prefix(m)))
+}
+
+/// A folder was made online.
+const MADE: &str = "Created directory on Nextcloud: ";
+
 /// "Left alone (why): path" -> (why, path)
 pub fn left_alone(line: &str) -> Option<(&str, &str)> {
     line.strip_prefix(LEFT)?.split_once("): ")
@@ -101,11 +113,11 @@ pub fn line(e: &Event) -> Vec<String> {
     let one = match e {
         Event::MakingDir(Side::Here, p) => format!("Created local directory: {}", one_line(p)),
         Event::MakingDir(Side::There, p) => {
-            format!("Created directory on Nextcloud: {}", one_line(p))
+            format!("{MADE}{}", one_line(p))
         }
-        Event::Moved(Side::Here, a, b) => format!("Moved here: {} to {}", one_line(a), one_line(b)),
-        Event::Moved(Side::There, a, b) => {
-            format!("Moved on Nextcloud: {} to {}", one_line(a), one_line(b))
+        Event::Moved(side, a, b) => {
+            let moved = MOVED[(*side == Side::There) as usize];
+            format!("{moved}{} to {}", one_line(a), one_line(b))
         }
         Event::Uploaded { path, new } => {
             let what = if *new { "new" } else { "modified" };
@@ -157,9 +169,9 @@ pub fn line(e: &Event) -> Vec<String> {
 /// What comes before a path in all these lines, but for `LEFT`
 const BEFORE: [&str; 19] = [
     "Created local directory: ",
-    "Created directory on Nextcloud: ",
-    "Moved here: ",
-    "Moved on Nextcloud: ",
+    MADE,
+    MOVED[0],
+    MOVED[1],
     "Uploading new file: ",
     "Uploading modified file: ",
     "Uploading: ",

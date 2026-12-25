@@ -597,9 +597,10 @@ impl Work<'_> {
             }
             // (it was put where the other one was, which will turn up elsewhere, or is gone: then it can keep its name)
             let o = &self.f.nodes[other];
-            let there = o.wanted_at(Side::There) == Some(&want);
+            let there = o.wanted_at(Side::There);
+            let there = there.is_some_and(|p| self.key(p) == self.key(&want));
             let came = n.base.is_none() || n.moved(Side::Here) && !n.moved(Side::There);
-            if came && n.at(Side::Here) == Some(&want) && there && o.here == Seen::Unknown {
+            if came && n.at(Side::Here) == Some(&want) && there && o.unknown() {
                 self.blocked[id] = Some(Why::Wait);
                 continue;
             }
@@ -1032,5 +1033,7 @@ fn emptied(f: &Forest, side: Side) -> Vec<Id> {
     (0..f.nodes.len()).filter(gone).collect()
 }
 
+#[cfg(test)]
+mod nineteenth;
 #[cfg(test)]
 pub mod tests;

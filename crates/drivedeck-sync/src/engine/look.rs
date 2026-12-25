@@ -100,10 +100,13 @@ impl Engine<'_> {
             }
             // what's new may be what's missing elsewhere
             let mut found = false;
-            let by_ino: HashMap<u64, Id> = missing
-                .iter()
-                .filter_map(|i| Some((p.facts[*i].row.as_ref()?.stat.ino, *i)))
-                .collect();
+            // (more than one may have that number: each drive has numbers of its own)
+            let mut by_ino: HashMap<u64, Vec<Id>> = HashMap::new();
+            for i in missing.iter().filter(|_| self.disk.steady) {
+                if let Some(r) = &p.facts[*i].row {
+                    by_ino.entry(r.stat.ino).or_default().push(*i);
+                }
+            }
             // (on a drive that takes a and A for the same there can't be another one with that name)
             let mut by_low: HashMap<(Id, String, bool), Id> = HashMap::new();
             for id in missing.iter().filter(|_| self.set.rules.one_case) {
@@ -114,12 +117,13 @@ impl Engine<'_> {
             }
             for n in std::mem::take(&mut news) {
                 let (disk, stat) = &n.what;
-                let was = by_ino.get(&stat.ino).copied().filter(|i| {
+                let mut all = by_ino.get(&stat.ino).into_iter().flatten().copied();
+                let was = all.find(|i| {
                     let r = p.facts[*i].row.as_ref().expect("missing ones have a row");
                     let at = p.disk_path(n.parent).join(disk);
-                    self.disk.steady
-                        && missing.contains(i)
+                    missing.contains(i)
                         && r.dir == n.dir
+                        && (n.dir && n.drive || self.one_drive(p, &Self::was_at(p, *i), &at))
                         && match n.dir {
                             // (a new one is given the number of a deleted one right away)
                             true => match self.disk.is(&r.stat, &at) {
@@ -284,7 +288,7 @@ impl Engine<'_> {
                 p.f.nodes[id].blind = path.is_some_and(|x| self.blind.get(&x) == Some(&true));
             }
         }
-        self.search_skipped(p)?;
+        self.search_skipped(p, &kids)?;
         if before > 0 {
             let disk = self.disk.clone();
             // (one that's gone. That a folder can't be looked into says nothing about it)
@@ -303,17 +307,21 @@ impl Engine<'_> {
         // renamed to something that can't sync: online it stays as it was
         let disk = self.disk.clone();
         self.stuck
-            .retain(|mark, at| disk.stat(at).is_ok_and(|s| disk.mark(&s) == *mark));
+            .retain(|(_, mark), at| disk.stat(at).is_ok_and(|s| disk.mark(&s) == *mark));
+        let marks: HashSet<u64> = self.stuck.keys().map(|k| k.1).collect();
         for id in 1..p.f.nodes.len() {
             let mark = p.facts[id].row.as_ref().map(|r| disk.mark(&r.stat));
-            if self.stuck.is_empty() || !matches!(p.f.nodes[id].here, Seen::Same | Seen::Gone) {
+            let mark = mark.filter(|m| marks.contains(m));
+            if mark.is_none() || !matches!(p.f.nodes[id].here, Seen::Same | Seen::Gone) {
                 continue;
             }
+            let key = (self.drive_of(p, Self::was_at(p, id).parent()), mark);
             // (a second name of the same file, a hard link, doesn't matter as long as the first is there)
             let own = p.disk_path(id);
-            if let (Some(at), Some(r)) = (mark.and_then(|m| self.stuck.get(&m)), &p.facts[id].row)
+            let stuck = key.1.and_then(|m| self.stuck.get(&(key.0, m)));
+            if let (Some(at), Some(r)) = (stuck, &p.facts[id].row)
                 && *at != own
-                && disk.is(&r.stat, at) != Is::Another
+                && self.is_this(p, &kids, id, r, at)
                 && (p.f.nodes[id].here == Seen::Gone
                     || !disk.stat(&own).is_ok_and(|s| Some(disk.mark(&s)) == mark))
             {
@@ -330,16 +338,26 @@ impl Engine<'_> {
     }
 
     /// What's gone may have been moved into a folder that doesn't sync: that's no wish to delete it online, either.
-    fn search_skipped(&mut self, p: &Pass) -> Got<()> {
+    fn search_skipped(&mut self, p: &Pass, kids: &HashMap<Id, HashMap<String, Id>>) -> Got<()> {
         let gone = |id: &Id| p.f.nodes[*id].here == Seen::Gone;
         let rows = (1..p.f.nodes.len())
             .filter(gone)
-            .filter_map(|id| p.facts[id].row.as_ref());
+            .filter_map(|id| Some((id, p.facts[id].row.as_ref()?)));
         // (without lasting numbers there's nothing to know a folder by)
-        let rows = rows.filter(|r| !r.dir || self.disk.steady);
-        let mut gone: HashMap<u64, Stat> =
-            rows.map(|r| (self.disk.mark(&r.stat), r.stat)).collect();
-        gone.retain(|m, _| !self.stuck.contains_key(m));
+        let rows = rows.filter(|(_, r)| !r.dir || self.disk.steady);
+        // (more than one may have that number: each drive has numbers of its own)
+        let marks: HashSet<u64> = self.stuck.keys().map(|k| k.1).collect();
+        let mut gone: HashMap<u64, Vec<(Id, &Row)>> = HashMap::new();
+        for (id, r) in rows {
+            let mark = self.disk.mark(&r.stat);
+            let known = marks.contains(&mark) && {
+                let drive = self.drive_of(p, Self::was_at(p, id).parent());
+                self.stuck.contains_key(&(drive, mark))
+            };
+            if !known {
+                gone.entry(mark).or_default().push((id, r));
+            }
+        }
         let mut todo: Vec<PathBuf> = match gone.is_empty() {
             true => Vec::new(),
             false => self.skipped.iter().cloned().collect(),
@@ -351,13 +369,22 @@ impl Engine<'_> {
             let Ok(all) = self.disk.list(&dir) else {
                 continue;
             };
-            for f in all.into_iter().filter(|f| f.what != What::Other) {
+            // (what a drive that's mounted there has in its own trash was put there by this program, perhaps)
+            let own = |f: &Found| crate::scope::never_syncs(&f.name.to_string_lossy());
+            for f in all.into_iter().filter(|f| f.what != What::Other && !own(f)) {
                 let (at, mark) = (dir.join(&f.name), self.disk.mark(&f.stat));
-                let was = gone.get(&mark);
-                if was.is_some_and(|w| self.disk.is(w, &at) != Is::Another) {
+                if let Some(all) = gone.get_mut(&mark)
+                    && let Some(n) = all
+                        .iter()
+                        .position(|(id, r)| self.is_this(p, kids, *id, r, &at))
+                {
                     self.blocked(&nfc(&at.to_string_lossy()), Block::LeftOut);
-                    self.stuck.insert(mark, at.clone());
-                    gone.remove(&mark);
+                    let drive = self.drive_of(p, Some(&dir));
+                    self.stuck.insert((drive, mark), at.clone());
+                    all.remove(n);
+                    if all.is_empty() {
+                        gone.remove(&mark);
+                    }
                 }
                 if f.what == What::Dir {
                     todo.push(at);
@@ -405,7 +432,8 @@ impl Engine<'_> {
     ) {
         let rel = p.disk_path(id);
         let path = p.f.path(Side::Here, id).unwrap_or_default();
-        let how = self.how(&path);
+        let (how, storage) = self.how(p, Side::Here, id, &path);
+        let of = storage.as_deref();
         // (before the look: see `stirred_here`. And before it's watched: another one in its place by then has another number)
         let time = self.disk.stat(&rel).ok();
         if let Some(w) = &self.watch {
@@ -463,6 +491,8 @@ impl Engine<'_> {
         }
         let drive = std::fs::metadata(self.disk.full(&rel)).ok();
         let drive = drive.map(|m| std::os::unix::fs::MetadataExt::dev(&m));
+        let disk = self.disk.clone();
+        let mark = |s: &Stat| (drive.filter(|_| disk.steady).unwrap_or(0), disk.mark(s));
         let none = HashMap::new();
         let was = kids.get(&id).unwrap_or(&none);
         let (mut here, mut left_out) = (HashSet::new(), false);
@@ -477,8 +507,7 @@ impl Engine<'_> {
         for f in list {
             let Some(raw) = f.name.to_str() else {
                 self.blocked(&join(&path, &f.name.to_string_lossy()), Block::BadName);
-                self.stuck
-                    .insert(self.disk.mark(&f.stat), rel.join(&f.name));
+                self.stuck.insert(mark(&f.stat), rel.join(&f.name));
                 if f.what == What::Dir {
                     self.skipped.insert(rel.join(&f.name));
                 }
@@ -491,6 +520,9 @@ impl Engine<'_> {
             }
             let full = join(&path, &name);
             let dir = f.what == What::Dir;
+            // (or it's a storage itself)
+            let itself = (dir && of.is_none()).then(|| self.far_at(&full)).flatten();
+            let of = of.or(itself.as_deref());
             if let (What::Other, Some(kid)) = (f.what, was.get(&name)) {
                 // (moved to another drive with a link in its place, perhaps: that's no wish to delete it online)
                 self.blocked(&full, Block::Link);
@@ -501,8 +533,8 @@ impl Engine<'_> {
             }
             let inside = match f.what {
                 What::Other => In::No,
-                What::Dir => self.scope.folder(&full),
-                What::File if self.scope.file(&full, f.stat.size, how) => In::Yes,
+                What::Dir => self.scope.folder_in(&full, of),
+                What::File if self.scope.file_in(&full, f.stat.size, how, of) => In::Yes,
                 What::File => In::No,
             };
             if inside == In::No {
@@ -514,14 +546,16 @@ impl Engine<'_> {
                     self.blocked(&full, Block::LeftOut);
                     here.insert(name);
                     leave(p, missing, *kid);
+                } else if itself.is_some() {
+                    // (a folder with the name of a storage that isn't ticked: the server has no place for it)
+                    self.blocked(&full, Block::LeftOut);
                 } else if p.marks.contains(&self.disk.mark(&f.stat))
                     && !crate::scope::is_copy(&name)
-                    && self.was_known(p, &f.stat, &rel.join(&f.name))
+                    && self.was_known(p, kids, &f.stat, &rel.join(&f.name))
                 {
                     // (renamed to that, or moved there: that's no wish to delete it online)
                     self.blocked(&full, Block::LeftOut);
-                    self.stuck
-                        .insert(self.disk.mark(&f.stat), rel.join(&f.name));
+                    self.stuck.insert(mark(&f.stat), rel.join(&f.name));
                 }
                 left_out = true;
                 continue;
@@ -529,8 +563,7 @@ impl Engine<'_> {
             if !here.insert(name.clone()) {
                 // (é written as one letter and as two: on the server they're one name)
                 self.blocked(&full, Block::SameName);
-                self.stuck
-                    .insert(self.disk.mark(&f.stat), rel.join(&f.name));
+                self.stuck.insert(mark(&f.stat), rel.join(&f.name));
                 left_out = true;
                 continue;
             }
@@ -546,8 +579,7 @@ impl Engine<'_> {
                     if dir {
                         self.skipped.insert(rel.join(&f.name));
                     }
-                    self.stuck
-                        .insert(self.disk.mark(&f.stat), rel.join(&f.name));
+                    self.stuck.insert(mark(&f.stat), rel.join(&f.name));
                     left_out = true;
                     continue;
                 }
@@ -557,7 +589,7 @@ impl Engine<'_> {
                     let n = self.writing(&at, false);
                     p.wet.insert((id, fold(&name)));
                     match self.disk.steady {
-                        true => drop(self.stuck.insert(f.stat.ino, at)),
+                        true => drop(self.stuck.insert(mark(&f.stat), at)),
                         // (which one, nobody can say: but not for ever)
                         false => p.unsure[0] |= n <= 10,
                     }
@@ -573,7 +605,7 @@ impl Engine<'_> {
                     continue;
                 }
                 // (nothing waits for it any more)
-                let (mark, at) = (self.disk.mark(&f.stat), rel.join(&f.name));
+                let (mark, at) = (mark(&f.stat), rel.join(&f.name));
                 if self.stuck.get(&mark) == Some(&at) {
                     self.stuck.remove(&mark);
                 }
@@ -769,7 +801,12 @@ impl Engine<'_> {
                 .iter()
                 .position(|f| f.row.as_ref().is_some_and(|r| Some(r.id) == id));
             let node = was;
-            let was = was.map(|i| (p.disk_path(i), p.facts[i].row.as_ref().and_then(|r| r.hash)));
+            // (one whose place was taken by another has no name to go by)
+            let named = |r: &&Row| !r.name.starts_with('/');
+            let was = was.and_then(|i| {
+                let r = p.facts[i].row.as_ref().filter(named)?;
+                Some((p.disk_path(i), r.hash))
+            });
             let was = was.filter(|w| w.0.parent() == Some(rel));
             if name.ends_with(".open") {
                 let name = was.map_or(rel.join("recovered"), |w| w.0);
@@ -833,11 +870,79 @@ impl Engine<'_> {
     }
 
     /// Whether this is something that did sync, and not another one that only got its number.
-    fn was_known(&self, p: &Pass, is: &Stat, at: &Path) -> bool {
+    fn was_known(
+        &self,
+        p: &Pass,
+        kids: &HashMap<Id, HashMap<String, Id>>,
+        is: &Stat,
+        at: &Path,
+    ) -> bool {
         let mark = self.disk.mark(is);
-        let rows = p.facts.iter().filter_map(|f| f.row.as_ref());
-        let mut rows = rows.filter(|r| self.disk.mark(&r.stat) == mark);
-        rows.any(|r| self.disk.is(&r.stat, at) != Is::Another)
+        let rows = p.facts.iter().map(|f| f.row.as_ref()).enumerate();
+        let mut rows = rows.filter_map(|(id, r)| Some((id, r?)));
+        rows.any(|(id, r)| self.disk.mark(&r.stat) == mark && self.is_this(p, kids, id, r, at))
+    }
+
+    /// Whether what's at `at` by now is this one, as it has its number. Each drive has numbers of its own. And without lasting
+    /// ones a folder only has its date, which many another has as well: then it has to be gone from where it was, and
+    /// something that was in it has to be in there.
+    fn is_this(
+        &self,
+        p: &Pass,
+        kids: &HashMap<Id, HashMap<String, Id>>,
+        id: Id,
+        r: &Row,
+        at: &Path,
+    ) -> bool {
+        if self.disk.is(&r.stat, at) == Is::Another {
+            return false;
+        }
+        let was = Self::was_at(p, id);
+        match self.disk.steady {
+            true => self.one_drive(p, &was, at),
+            false if r.dir => {
+                let any = kids.get(&id).is_some_and(|k| !k.is_empty());
+                let gone = self.disk.stat(&was).is_err() || self.disk.one_thing(&was, at);
+                any && gone && self.same_inside(p, kids, id, at)
+            }
+            false => true,
+        }
+    }
+
+    /// Where it is here, or was when it was last seen.
+    pub(super) fn was_at(p: &Pass, id: Id) -> PathBuf {
+        let (mut names, mut at) = (Vec::new(), id);
+        while at != ROOT && names.len() <= p.f.nodes.len() {
+            let n = &p.f.nodes[at];
+            let Some(is) = n.at(Side::Here).or(n.base.as_ref()) else {
+                break;
+            };
+            names.push(p.disk_name(at, &is.name));
+            at = is.parent;
+        }
+        names.iter().rev().collect()
+    }
+
+    /// Whether the folders that these two are in are on the same drive.
+    pub(super) fn one_drive(&self, p: &Pass, one: &Path, other: &Path) -> bool {
+        self.drive_of(p, one.parent()) == self.drive_of(p, other.parent())
+    }
+
+    /// The number of the drive that a folder is on, or what's left of the way to it.
+    fn drive_of(&self, p: &Pass, dir: Option<&Path>) -> u64 {
+        let dir = dir.unwrap_or(Path::new(""));
+        if let Some(d) = p.devs.borrow().get(dir) {
+            return *d;
+        }
+        // (without lasting numbers it's gone by size and date, which are the same on every drive)
+        if !self.disk.steady {
+            return 0;
+        }
+        let up = dir.ancestors().map(|d| self.disk.full(d));
+        let is = up.filter_map(|d| std::fs::metadata(d).ok()).next();
+        let is = is.map_or(0, |m| std::os::unix::fs::MetadataExt::dev(&m));
+        p.devs.borrow_mut().insert(dir.to_path_buf(), is);
+        is
     }
 
     fn settling(&self, s: &Stat) -> bool {
@@ -845,11 +950,36 @@ impl Engine<'_> {
         s.mtime <= now_exact() as i64 && age(s.mtime) < self.set.settle
     }
 
-    fn how(&self, path: &str) -> In {
-        match path.is_empty() {
-            true => self.scope.top(),
-            false => self.scope.folder(path),
+    /// Whether a folder syncs, and where the storage is that it's in, if that's only connected to the server.
+    fn how(&self, p: &Pass, side: Side, id: Id, path: &str) -> (In, Option<String>) {
+        if id == ROOT {
+            return (self.scope.top(), None);
         }
+        let storage = Self::storage_of(p, side, id).or_else(|| self.far_at(path));
+        (self.scope.folder_in(path, storage.as_deref()), storage)
+    }
+
+    /// The storage that a place is in, as far as the server told of any. (What's here need not have been joined with it yet.)
+    fn far_at(&self, path: &str) -> Option<String> {
+        if self.far.is_empty() {
+            return None;
+        }
+        let ends = path.match_indices('/').map(|(at, _)| at);
+        let mut ups = ends.chain([path.len()]).map(|end| &path[..end]);
+        ups.find(|up| self.far.contains(*up)).map(String::from)
+    }
+
+    /// (what was in one may be elsewhere by now, and says for a while that it's in there: only the folder that it's connected
+    /// at counts)
+    fn storage_of(p: &Pass, side: Side, id: Id) -> Option<String> {
+        let mut at = id;
+        for _ in 0..p.f.nodes.len() {
+            if p.f.nodes[at].mount && Self::mount_of(p, at) == "external" {
+                return p.f.path(side, at);
+            }
+            at = p.f.nodes[at].at(side).map(|x| x.parent)?;
+        }
+        None
     }
 
     // ---------------------------------------------------------------- the server
@@ -978,7 +1108,7 @@ impl Engine<'_> {
                         was = match at.map_or(Err(No::NotFound), |at| self.server.look(&at)) {
                             Err(No::NotFound) => Some(i),
                             Ok(now) if now.id != n.what.id => Some(i),
-                            Err(e) if e.everything() => return Err(e),
+                            Err(e) if whole(self.server, &e) => return Err(e),
                             _ => None,
                         };
                     }
@@ -1063,7 +1193,7 @@ impl Engine<'_> {
                     changed: !n.dir,
                 };
                 p.f.nodes[id].can = n.what.can;
-                p.f.nodes[id].mount = self.mounted(p, n.parent, &n.what);
+                p.f.nodes[id].mount = Self::mounted(p, n.parent, &n.what);
                 p.facts[id].item = Some(n.what);
                 if n.dir {
                     todo.push_back(id);
@@ -1086,14 +1216,14 @@ impl Engine<'_> {
     }
 
     /// Whether it's the very folder at which something is mounted, not one inside.
-    fn mounted(&self, p: &Pass, parent: Id, i: &Item) -> bool {
-        !i.mount.is_empty() && (parent == ROOT || self.mount_of(p, parent) != i.mount)
+    fn mounted(p: &Pass, parent: Id, i: &Item) -> bool {
+        !i.mount.is_empty() && (parent == ROOT || Self::mount_of(p, parent) != i.mount)
     }
 
-    fn mount_of(&self, p: &Pass, id: Id) -> String {
+    pub(super) fn mount_of(p: &Pass, id: Id) -> &str {
         let f = &p.facts[id];
-        let own = f.item.as_ref().map(|i| i.mount.clone());
-        own.or(f.row.as_ref().map(|r| r.mount.clone()))
+        let own = f.item.as_ref().map(|i| &i.mount[..]);
+        own.or(f.row.as_ref().map(|r| &r.mount[..]))
             .unwrap_or_default()
     }
 
@@ -1128,7 +1258,8 @@ impl Engine<'_> {
             for x in came_along(kids, id, |x| missing.remove(&x) | lost.remove(&x)) {
                 p.f.nodes[x].there = Seen::Same;
             }
-            if p.all || r.etag.is_empty() || r.etag != n.what.etag {
+            // (the server gives a folder and the one that it's in the same ETag: that of another one says nothing)
+            if p.all || r.etag.is_empty() || r.etag != n.what.etag || r.id != n.what.id {
                 todo.push_back(id);
             }
         }
@@ -1141,7 +1272,7 @@ impl Engine<'_> {
             changed,
         };
         p.f.nodes[id].can = n.what.can;
-        p.f.nodes[id].mount = self.mounted(p, n.parent, &n.what);
+        p.f.nodes[id].mount = Self::mounted(p, n.parent, &n.what);
         p.facts[id].item = Some(n.what);
         Ok(())
     }
@@ -1191,10 +1322,10 @@ impl Engine<'_> {
         missing: &mut HashSet<Id>,
         news: &mut Vec<New<Item>>,
     ) -> Got<()> {
-        let how = self.how(&path);
+        let (how, storage) = self.how(p, Side::There, id, &path);
         let list = match list {
             Ok(l) if !l.me.away => l,
-            Err(e) if id == ROOT || e.everything() && !self.only_that(&e) => return Err(e),
+            Err(e) if id == ROOT || whole(self.server, &e) => return Err(e),
             _ => {
                 // (what's missing elsewhere may be in there, for as long as nobody can look)
                 // (but not for ever: what's deleted here for it is in the trash, and comes back if it was in there)
@@ -1236,23 +1367,23 @@ impl Engine<'_> {
         let none = HashMap::new();
         let was = kids.get(&id).unwrap_or(&none);
         let (mut there, mut extra, mut all) = (HashSet::new(), false, Vec::new());
-        let own_mount = if id == ROOT {
-            String::new()
-        } else {
-            list.me.mount.clone()
-        };
         for i in list.items {
             let full = join(&path, &i.name);
+            let of = match i.mount == "external" {
+                true => Some(storage.as_deref().unwrap_or(&full)),
+                false => None,
+            };
+            if i.dir && of == Some(&full[..]) {
+                // (until now what's here in it was looked at as in any other folder)
+                let new = self.far.insert(full.clone()) && self.scope.only_ticked(of).is_some();
+                p.far |= new && self.disk.stat(Path::new(&full)).is_ok();
+            } else if i.dir {
+                self.far.remove(&full);
+            }
             let inside = match i.dir {
                 _ if i.sealed => In::No,
-                true if i.mount == "external"
-                    && own_mount != "external"
-                    && !self.scope.storage(&full) =>
-                {
-                    In::No
-                }
-                true => self.scope.folder(&full),
-                false if self.scope.file(&full, i.size, how) => In::Yes,
+                true => self.scope.folder_in(&full, of),
+                false if self.scope.file_in(&full, i.size, how, of) => In::Yes,
                 false => In::No,
             };
             if inside == In::No {
@@ -1340,7 +1471,7 @@ impl Engine<'_> {
                 };
             }
             p.f.nodes[kid].can = i.can;
-            p.f.nodes[kid].mount = self.mounted(p, id, &i);
+            p.f.nodes[kid].mount = Self::mounted(p, id, &i);
             p.facts[kid].item = Some(i);
         }
         p.f.nodes[id].extra = extra;
@@ -1411,11 +1542,6 @@ impl Engine<'_> {
         }
         p.facts[id].row = Some(new);
         Ok(())
-    }
-
-    /// Whether no answer for one thing is that thing's own trouble, as the server answers otherwise.
-    pub(super) fn only_that(&self, e: &No) -> bool {
-        e.no_answer() && self.server.look("").is_ok()
     }
 
     // ---------------------------------------------------------------- both

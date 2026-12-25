@@ -179,6 +179,12 @@ impl Scope {
 
     /// Whether a folder ("a/b") syncs. What's above it is taken to sync.
     pub fn folder(&self, path: &str) -> In {
+        self.folder_in(path, None)
+    }
+
+    /// The same for one in a storage that's only connected to the server. `storage`: the place of that, which is the folder
+    /// itself, or one that it's in.
+    pub fn folder_in(&self, path: &str, storage: Option<&str>) -> In {
         let name = path.rsplit('/').next().unwrap_or(path);
         if path == DELETED
             || self.left_out_name(name)
@@ -197,27 +203,57 @@ impl Scope {
         {
             return In::No;
         }
-        let Some(picks) = &self.picks else {
-            return In::Yes;
-        };
-        if picks.iter().any(|r| Self::matches(r, path)) {
+        let storage = self.only_ticked(storage);
+        if storage.is_none() && self.picks.is_none()
+            || self.ticked(storage, |r| Self::matches(r, path))
+        {
             return In::Yes;
         }
-        let on_the_way = picks
-            .iter()
-            .any(|r| r.strip_prefix('/').is_some_and(|r| within(r, path)));
         // (a pattern or a bare name can be anywhere below)
-        let maybe = picks
-            .iter()
-            .any(|r| !r.starts_with('/') && r != "*" && !r.is_empty());
-        match on_the_way || maybe {
+        let below = |r: &str| match r.strip_prefix('/') {
+            Some(r) => within(r, path),
+            None => r != "*" && !r.is_empty(),
+        };
+        match self.ticked(storage, below) {
             true => In::Through,
             false => In::No,
         }
     }
 
+    /// Such a storage (see `folder_in`), if only that syncs of it which is ticked or named in it: it isn't named itself.
+    pub fn only_ticked<'a>(&self, storage: Option<&'a str>) -> Option<&'a str> {
+        storage.filter(|s| !self.names_storage(s))
+    }
+
+    /// Whether this is so for anything that's ticked. In such a storage only what lies in it counts: "everything" doesn't.
+    fn ticked(&self, storage: Option<&str>, is: impl Fn(&str) -> bool) -> bool {
+        let Some(top) = storage else {
+            return self.picks.iter().flatten().any(|r| is(r));
+        };
+        let top = own(top);
+        let in_it = |r: &str| {
+            let Some(r) = r.strip_prefix('/') else {
+                return false;
+            };
+            // (as far as it says one place)
+            let fixed = match r.find(['*', '?']) {
+                Some(at) => r[..at].rsplit_once('/').map_or("", |r| r.0),
+                None => r,
+            };
+            within(fixed, &top)
+        };
+        let mut picks = self.picks.iter().flatten();
+        let mut named = self.outside.iter().map(|o| format!("/{}", own(o)));
+        picks.any(|r| in_it(r) && is(r)) || named.any(|r| in_it(&r) && is(&r))
+    }
+
     /// Whether a file syncs whose folder is `folder`.
     pub fn file(&self, path: &str, size: u64, folder: In) -> bool {
+        self.file_in(path, size, folder, None)
+    }
+
+    /// The same for one in a storage that's only connected (see `folder_in`).
+    pub fn file_in(&self, path: &str, size: u64, folder: In, storage: Option<&str>) -> bool {
         let (dir, name) = path.rsplit_once('/').unwrap_or(("", path));
         if is_copy(name)
             || self.guest && half_there(name)
@@ -243,10 +279,13 @@ impl Scope {
         {
             return false;
         }
-        match (folder, &self.picks) {
-            (In::Yes, _) => !dir.is_empty() || self.picks.is_none() || self.top_files || self.all(),
-            (In::Through, Some(picks)) => picks.iter().any(|r| r != "*" && Self::matches(r, path)),
-            _ => false,
+        match folder {
+            In::Yes => !dir.is_empty() || self.picks.is_none() || self.top_files || self.all(),
+            In::Through => {
+                let storage = self.only_ticked(storage);
+                self.ticked(storage, |r| r != "*" && Self::matches(r, path))
+            }
+            In::No => false,
         }
     }
 
@@ -270,16 +309,7 @@ impl Scope {
     /// Whether a storage that's only connected to the server syncs: when it's named in the settings, or when it or
     /// something in it is ticked.
     pub fn storage(&self, path: &str) -> bool {
-        let mine = own(path);
-        self.outside
-            .iter()
-            .any(|o| within(path, o) || within(o, path))
-            || self
-                .picks
-                .iter()
-                .flatten()
-                .filter_map(|r| r.strip_prefix('/'))
-                .any(|r| within(r, &mine) && !r.contains(['*', '?']))
+        self.folder_in(path, Some(path)) != In::No
     }
 }
 
@@ -375,6 +405,27 @@ mod tests {
             ..list(&[])
         };
         assert!(s.storage("OneDrive") && !s.storage("Other"));
+    }
+
+    #[test]
+    fn of_a_connected_storage_only_what_is_ticked_in_it() {
+        let is = |s: &Scope, all: [&str; 4]| all.map(|p| s.folder_in(p, Some("NAS")));
+        let all = ["NAS", "NAS/Work", "NAS/Work/x", "NAS/Other"];
+        for rules in [&["/*", "/NAS/Work/*"][..], &["*", "/NAS/Work", "Other"]] {
+            let s = list(rules);
+            assert_eq!(is(&s, all), [In::Through, In::Yes, In::Yes, In::No]);
+            assert!(!s.file_in("NAS/top.txt", 1, In::Through, Some("NAS")));
+            assert_eq!(s.folder("Else"), In::Yes);
+        }
+        assert_eq!(is(&list(&["/NAS"]), all), [In::Yes; 4]);
+        // (the settings can name one that's in it, too)
+        let mut s = list(&[]);
+        s.outside = vec!["NAS/Work".into()];
+        assert_eq!(is(&s, all), [In::Through, In::Yes, In::Yes, In::No]);
+        s.outside = vec!["NAS".into()];
+        assert_eq!(is(&s, all), [In::Yes; 4]);
+        s = list(&["/NAS/W*"]);
+        assert_eq!(is(&s, all), [In::Through, In::Yes, In::Yes, In::No]);
     }
 
     #[test]

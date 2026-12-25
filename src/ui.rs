@@ -3136,6 +3136,18 @@ pub fn add_folder(
         return Err(NotAdded::ByHand);
     }
     let rules = core::read_sync_list(&acc.confdir).map_err(failed)?;
+    // (in a storage that's only connected to the server just what's ticked in it syncs, not what's ticked around it)
+    if acc.is_nextcloud() {
+        let unknown = |e: String| NotAdded::Unknown(e);
+        let cloud = acc.nextcloud().map_err(unknown)?;
+        if let Some(top) = cloud.storage_of(path).map_err(|e| unknown(e.words))? {
+            let scope = drivedeck_sync::scope::Scope::load(&acc.confdir).map_err(failed)?;
+            return match scope.folder_in(path.trim_matches('/'), Some(&top)) {
+                drivedeck_sync::scope::In::Yes => Ok(false),
+                _ => Err(NotAdded::ByHand),
+            };
+        }
+    }
     let Some(mut tree) = with_folder(rules.clone(), path)? else {
         return Ok(false);
     };
@@ -10042,5 +10054,106 @@ mod reader8 {
         assert!(t.covered("/Work/Other") && !t.covered("/Work/NAS/A"));
         t.click_row("/Work/NAS/A", false);
         assert!(t.covered("/Work/NAS/A") && !t.covered("/Work/NAS/B"));
+    }
+}
+
+#[cfg(test)]
+mod reader9 {
+    use super::*;
+    use drivedeck_sync::scope::In;
+
+    /// "Work" is ticked, and the server shows a network drive as the folder "NAS" in it, which isn't. One folder in the NAS is
+    /// ticked, "Invoices". The tree shows its neighbour "Films" unticked: it must not be downloaded.
+    #[test]
+    fn a_neighbour_in_a_connected_storage_that_is_shown_as_unticked_doesnt_sync() {
+        let mut t = Tree::from_rules(vec!["/Work".into()]);
+        t.apart.insert("/Work/NAS".into());
+        t.click_row("/Work/NAS/Invoices", false);
+        let dir = std::env::temp_dir().join(format!("reader9-nas-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        core::write_sync_list(&dir, &t.rule_lines()).unwrap();
+        let s = drivedeck_sync::scope::Scope::load(&dir).unwrap();
+        let _ = fs::remove_dir_all(&dir);
+        // (as the sync program asks: whether the storage counts at all, then folder by folder)
+        let syncs = |p: &str| s.folder_in(p, Some("Work/NAS")) == In::Yes;
+        println!(
+            "{:?}\nshown ticked: Invoices {}, Films {}; syncs: Invoices {}, Films {}",
+            t.rule_lines(),
+            t.covered("/Work/NAS/Invoices"),
+            t.covered("/Work/NAS/Films"),
+            syncs("Work/NAS/Invoices"),
+            syncs("Work/NAS/Films")
+        );
+        assert!(t.covered("/Work/NAS/Invoices") && syncs("Work/NAS/Invoices"));
+        assert_eq!(t.covered("/Work/NAS/Films"), syncs("Work/NAS/Films"));
+    }
+
+    /// Photos asks whether a folder syncs, or shall from now on, before it puts photos there. This one is on a storage that the
+    /// server is only connected to, which nobody ticked: the sync program leaves it out.
+    #[test]
+    fn photos_isnt_told_that_a_folder_on_a_connected_storage_syncs_already() {
+        let confdir =
+            drivedeck_core::nextcloud::dir().join(format!("reader9-{}", std::process::id()));
+        // (the server: "NAS" is a storage of its own, "Trip" a folder in it)
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let at = format!("http://{}", l.local_addr().unwrap());
+        let asked = Arc::new(Mutex::new(0));
+        let n = asked.clone();
+        std::thread::spawn(move || {
+            for c in l.incoming().flatten() {
+                *n.lock().unwrap() += 1;
+                let mut c = c;
+                let mut b = [0; 4096];
+                let _ = std::io::Read::read(&mut c, &mut b);
+                let on = String::from_utf8_lossy(&b)
+                    .lines()
+                    .next()
+                    .unwrap()
+                    .contains("NAS");
+                let kind = if on { "external" } else { "" };
+                let body = r#"<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:oc="o" xmlns:nc="n"><d:response><d:href>/remote.php/dav/files/x/NAS/Trip/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype><oc:size>1</oc:size><oc:fileid>9</oc:fileid><nc:mount-type>KIND</nc:mount-type></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>"#;
+                let body = body.replace("KIND", kind);
+                let _ = std::io::Write::write_all(
+                    &mut c,
+                    format!(
+                        "HTTP/1.1 207 X\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
+                        body.len()
+                    )
+                    .as_bytes(),
+                );
+            }
+        });
+        let sync_dir = std::env::temp_dir().join(format!("reader9-photos-{}", std::process::id()));
+        fs::create_dir_all(&sync_dir).unwrap();
+        fs::create_dir_all(&confdir).unwrap();
+        fs::write(confdir.join("config"), "").unwrap();
+        let sign_in = serde_json::json!({"server": at, "login": "x", "user": "x", "password": "x"});
+        fs::write(confdir.join("account.json"), sign_in.to_string()).unwrap();
+        let acc = AccountInfo {
+            name: "Home".into(),
+            sync_dir: sync_dir.clone(),
+            confdir: confdir.clone(),
+            unit: None,
+            managed: true,
+            signed_in: true,
+            drive_id: None,
+            kind: "nextcloud".into(),
+        };
+        // "Sync everything", and "Work" ticked, with the storage in it
+        let all = add_folder(&acc, Phase::UpToDate, "/NAS/Trip", 0, true);
+        core::write_sync_list(&confdir, &["/Work".into()]).unwrap();
+        let ticked = add_folder(&acc, Phase::UpToDate, "/Work/NAS/Trip", 0, true);
+        let s = drivedeck_sync::scope::Scope::load(&confdir).unwrap();
+        for d in [&confdir, &sync_dir] {
+            let _ = fs::remove_dir_all(d);
+        }
+        println!(
+            "everything: {all:?}, Work: {ticked:?} (Ok(false) is \"already\"); the storage syncs: {}; the server was asked {} times",
+            s.storage("Work/NAS"),
+            asked.lock().unwrap()
+        );
+        assert!(!s.storage("Work/NAS"));
+        assert_ne!(ticked, Ok(false));
+        assert_ne!(all, Ok(false));
     }
 }

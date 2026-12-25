@@ -178,6 +178,29 @@ impl Account {
         Ok(out)
     }
 
+    /// The storage that a folder is in, if that's only connected to the server: the folder that it's connected at. Of one that
+    /// isn't there (yet) it's the one that it would be in.
+    pub fn storage_of(&self, path: &str) -> Got<Option<String>> {
+        let what = format!(
+            r#"<?xml version="1.0"?><d:propfind {SPACES}><d:prop><nc:mount-type/></d:prop></d:propfind>"#
+        );
+        let (mut at, mut top) = (path.trim_matches('/'), None);
+        while !at.is_empty() {
+            let mut kind = None;
+            let r = self.list_at("PROPFIND", &self.at(at), "0", &what, &mut |(_, s)| {
+                kind = Some(kind_of(s.get("mount-type").map_or("", |t| t.trim())));
+            });
+            match r {
+                Ok(_) if kind == Some(Kind::External) => top = Some(at.to_string()),
+                Ok(_) => break,
+                Err(e) if e.status == 404 && top.is_none() => {}
+                Err(e) => return Err(e),
+            }
+            at = at.rsplit_once('/').map_or("", |a| a.0);
+        }
+        Ok(top)
+    }
+
     /// What one folder holds, all in all.
     pub fn folder_size(&self, path: &str) -> Got<u64> {
         let what = format!(

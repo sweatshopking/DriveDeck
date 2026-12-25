@@ -339,8 +339,12 @@ impl ClientCheck {
 
 /// There are accounts, and none of them is on OneDrive.
 fn only_nextcloud() -> bool {
+    // (the client also runs without a "config", with its defaults)
     let onedrive = |e: fs::DirEntry| {
-        e.file_name().to_string_lossy().starts_with("onedrive") && e.path().join("config").exists()
+        e.file_name().to_string_lossy().starts_with("onedrive")
+            && ["config", "refresh_token"]
+                .iter()
+                .any(|f| e.path().join(f).exists())
     };
     !nextcloud_confdirs().is_empty()
         && !fs::read_dir(config_home())
@@ -2596,6 +2600,9 @@ pub enum LogEvent {
         kind: &'static str,
         path: String,
     },
+    /// Our own program for Nextcloud made a folder online, or moved something on either side: nothing holds that back any more.
+    /// The folder, or "this to that".
+    Placed(String),
     /// One file the client couldn't sync; the rest of the account is fine.
     Blocked {
         path: String,
@@ -2715,6 +2722,20 @@ pub struct Blocked {
 /// The journal snapshot and the tray both keep the newest 200 blocked files.
 pub const MAX_TRACKED_BLOCKED: usize = 200;
 
+/// Whether `LogEvent::Placed` is about this one. (A name may hold " to ", too: then any way to read it counts, as what still
+/// waits is told of again under its new name.)
+fn placed(what: &str, path: &str) -> bool {
+    let from = what.strip_prefix(path);
+    let to = what.strip_suffix(path);
+    what == path
+        || from.is_some_and(|r| r.starts_with(" to "))
+        || to.is_some_and(|r| r.ends_with(" to "))
+        || what.match_indices(" to ").any(|(at, _)| {
+            path.strip_prefix(&what[..at])
+                .is_some_and(|r| r.starts_with('/'))
+        })
+}
+
 /// Keeps the list of blocked files up to date with one log event.
 pub fn track_blocked(list: &mut Vec<Blocked>, ev: &LogEvent) {
     match ev {
@@ -2730,6 +2751,7 @@ pub fn track_blocked(list: &mut Vec<Blocked>, ev: &LogEvent) {
         }
         // uploaded, downloaded or deleted since: nothing left to do for it
         LogEvent::File { path, .. } => list.retain(|b| &b.path != path),
+        LogEvent::Placed(what) => list.retain(|b| !placed(what, &b.path)),
         LogEvent::ClientStart => list.clear(),
         _ => {}
     }
@@ -3128,6 +3150,9 @@ pub fn parse_log(msg: &str) -> Option<LogEvent> {
     if let Some(e) = left_alone(msg) {
         return Some(e);
     }
+    if let Some(what) = drivedeck_sync::lines::placed(msg) {
+        return Some(LogEvent::Placed(what.to_string()));
+    }
     if msg.starts_with("Starting a sync with Microsoft OneDrive") {
         return Some(LogEvent::Syncing);
     }
@@ -3391,9 +3416,11 @@ pub fn blocked_files(unit: &str) -> Vec<Blocked> {
     // A file blocked earlier may have synced since, which only the busy file lines show. Read
     // newest first and stop once each currently blocked path's latest event is known; retaining
     // the entire journal since the first block would grow with the account's lifetime.
+    let moved = drivedeck_sync::lines::MOVED.map(regex_escape);
     let pattern = list
         .iter()
         .map(|b| regex_escape(&b.path))
+        .chain(moved)
         .collect::<Vec<_>>()
         .join("|");
     let since = format!("@{}", since.timestamp());
@@ -3418,6 +3445,12 @@ impl BlockedReplay {
         let update = match event {
             LogEvent::Blocked { path, reason } => Some((path, Some(*reason))),
             LogEvent::File { path, .. } => Some((path, None)),
+            LogEvent::Placed(what) => {
+                for p in self.wanted.iter().filter(|p| placed(what, p)) {
+                    self.latest.entry(p.clone()).or_insert(None);
+                }
+                None
+            }
             _ => None,
         };
         if let Some((path, state)) = update
@@ -4026,6 +4059,9 @@ pub fn unit_action(verb: &'static str, unit: &str) {
 /// "Sync now": a fresh sync right away. Outside the schedule it's allowed for an hour, and a
 /// pause is lifted. Returns the unit (made now if the account had none).
 pub fn sync_now(info: &AccountInfo) -> Result<String, String> {
+    if sync_program(&info.confdir).is_none() {
+        return Err(crate::tr!("The OneDrive Client for Linux isn't installed.").to_string());
+    }
     if account_in_use(&info.confdir) {
         return Err(crate::tr!(
             "This account is busy with another task. Try again when it has finished."
@@ -5308,6 +5344,40 @@ ActiveEnterTimestampMonotonic=150
         assert_eq!(
             list.last().unwrap().path,
             format!("file-{MAX_TRACKED_BLOCKED}")
+        );
+    }
+
+    #[test]
+    fn what_was_moved_or_made_after_all_isnt_blocked_any_more() {
+        let all = ["Trip", "Trip/a.txt", "Trips", "From A to B", "new/Trip"];
+        let left = |line: &str| {
+            let mut list: Vec<Blocked> = Vec::new();
+            for p in all {
+                let ev = parse_log(&format!("Left alone (name): {p}")).unwrap();
+                track_blocked(&mut list, &ev);
+            }
+            assert_eq!(list.len(), all.len());
+            let mut replay = BlockedReplay::new(&list);
+            let ev = parse_log(line).unwrap();
+            replay.observe(&ev);
+            let replayed = replay.finish(&list);
+            track_blocked(&mut list, &ev);
+            assert_eq!(list, replayed);
+            list.into_iter().map(|b| b.path).collect::<Vec<_>>()
+        };
+        for line in [
+            "Moved on Nextcloud: Trip to new/Trip",
+            "Moved here: Trip to new/Trip",
+        ] {
+            assert_eq!(left(line), ["Trips", "From A to B"]);
+        }
+        assert_eq!(
+            left("Moved here: From A to B to C"),
+            ["Trip", "Trip/a.txt", "Trips", "new/Trip"]
+        );
+        assert_eq!(
+            left("Created directory on Nextcloud: Trip"),
+            ["Trip/a.txt", "Trips", "From A to B", "new/Trip"]
         );
     }
 

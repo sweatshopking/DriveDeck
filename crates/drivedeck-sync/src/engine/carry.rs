@@ -159,6 +159,17 @@ impl Engine<'_> {
             {
                 continue;
             }
+            // (nor does anything take the place of one that stays until its twin got through: that's nobody's trouble)
+            if let Step::MakeDir(Side::Here, id) | Step::Move(Side::Here, id, _) = step
+                && self.in_the_way(p, &now, plan, step).is_some_and(|w| w.0)
+            {
+                match step {
+                    Step::Move(..) => p.stayed.push((Side::Here, *id, true)),
+                    _ => drop(held.insert((Side::Here, *id))),
+                }
+                self.look_again(p, &now, *id);
+                continue;
+            }
             if !self.may_try(p, plan, step, &held) {
                 if let Some(w) = self.waits_for(p, step) {
                     self.waits.still(&w);
@@ -276,6 +287,25 @@ impl Engine<'_> {
                     if let Some(w) = self.waits_for(p, step) {
                         self.waits.done(&w);
                     }
+                    // (should it be held back again some day, or something in it, that's told again: the app takes it for done)
+                    if let Step::Move(side, id, _) | Step::MakeDir(side, id) = step
+                        && !self.said.is_empty()
+                        && let Some(was) =
+                            p.f.path(*side, *id).or_else(|| p.f.path(side.other(), *id))
+                    {
+                        let moves = matches!(step, Step::Move(..));
+                        let to = p.f.path(side.other(), *id).filter(|_| moves);
+                        self.said.retain(|s| {
+                            let rest = s.0.strip_prefix(&was[..]);
+                            let gone =
+                                rest.is_some_and(|r| r.is_empty() || moves && r.starts_with('/'));
+                            !gone && Some(&s.0) != to.as_ref()
+                        });
+                    }
+                    // (something may have waited for its place)
+                    if let Step::Delete(Side::Here, id) = step {
+                        p.again |= p.stayed.iter().any(|s| s.0 == Side::Here && s.1 == *id);
+                    }
                 }
                 Ok(()) => {}
             }
@@ -284,6 +314,30 @@ impl Engine<'_> {
         self.transfer(p, &mut now, jobs)?;
         self.finish(p, &now)?;
         Ok(End::Done(p.again))
+    }
+
+    /// Whether another one still is where a step brings something, as it couldn't be moved away. The first: it's only there
+    /// until its twin got through, and then goes. The second: it stays for long, and nothing has to ask all the time.
+    fn in_the_way(&self, p: &Pass, now: &Now, plan: &Plan, step: &Step) -> Option<(bool, bool)> {
+        let id = id_of(step);
+        let to = match step {
+            Step::Move(_, _, to) => to,
+            _ => plan.place[id].as_ref()?,
+        };
+        let moves = matches!(step, Step::Move(..));
+        let (rel, path) = (
+            now.here(to.parent).map(|up| up.join(&to.name)),
+            now.there(to.parent).map(|up| join(&up, &to.name)),
+        );
+        let is = |side: &Side, x: Id| match side {
+            Side::Here => (moves || now.here[id].is_none()) && rel.is_some() && now.here(x) == rel,
+            Side::There => {
+                (moves || now.there[id].is_none()) && path.is_some() && now.there(x) == path
+            }
+        };
+        let mut all = p.stayed.iter();
+        let (side, x, long) = all.find(|(side, x, _)| *x != id && is(side, *x))?;
+        Some((*side == Side::Here && plan.place[*x].is_none(), *long))
     }
 
     /// Whether it's one of these, or inside one of them online (or will be).
@@ -333,7 +387,7 @@ impl Engine<'_> {
     }
 
     fn failed_step(&mut self, p: &mut Pass, now: &Now, step: &Step, e: No) -> Got<()> {
-        if e.everything() && !self.only_that(&e)
+        if whole(self.server, &e)
             || matches!(&e, No::Local(ErrorKind::Other, w) if w.starts_with("the record"))
         {
             return Err(e);
@@ -452,7 +506,7 @@ impl Engine<'_> {
     /// Whether a plan has anything that may be tried now.
     pub(super) fn has_work(&self, p: &Pass, plan: &Plan) -> bool {
         let new = std::cell::OnceCell::new();
-        let held = self.held(p, plan);
+        let mut held = self.held(p, plan);
         // (where one is that doesn't go yet: see `Step::Aside` in `carry`)
         let stays: Vec<&Place> = plan
             .steps
@@ -466,6 +520,13 @@ impl Engine<'_> {
                 _ => None,
             })
             .collect();
+        for s in &plan.steps {
+            if let Step::MakeDir(Side::Here, id) = s
+                && plan.place[*id].as_ref().is_some_and(|t| stays.contains(&t))
+            {
+                held.insert((Side::Here, *id));
+            }
+        }
         plan.steps.iter().any(|s| {
             // (one that's still to arrive elsewhere isn't deleted yet, nor the folder that it was in)
             let waits = match s {
@@ -478,7 +539,10 @@ impl Engine<'_> {
                     !Self::brought_over(p, &all) || self.still_to_arrive(p, now, new, &all)
                 }
                 Step::Delete(_, id) => !Self::brought_over(p, &[*id]),
-                Step::Download(id) => plan.place[*id].as_ref().is_some_and(|t| stays.contains(&t)),
+                Step::Download(id) | Step::MakeDir(Side::Here, id) => {
+                    plan.place[*id].as_ref().is_some_and(|t| stays.contains(&t))
+                }
+                Step::Move(Side::Here, _, to) => stays.contains(&to),
                 _ => false,
             };
             !waits && self.waits_for(p, s).is_some() && self.may_try(p, plan, s, &held)
@@ -541,6 +605,7 @@ impl Engine<'_> {
             );
             if let Some(i) = p.facts[id].item.as_ref().filter(|_| !changed) {
                 new.mount.clone_from(&i.mount);
+                new.top = n.mount;
                 new.id = i.id;
                 if !n.dir {
                     new.etag.clone_from(&i.etag);
@@ -593,6 +658,7 @@ impl Engine<'_> {
                 can: i.can,
                 extra: false,
                 mount: String::new(),
+                top: false,
             })
         }) else {
             return Ok(false);
@@ -604,6 +670,7 @@ impl Engine<'_> {
         r.drive = f.drive.unwrap_or(r.drive);
         if let Some(i) = &f.item {
             (r.id, r.mtime, r.mount) = (i.id, i.mtime, i.mount.clone());
+            r.top = n.mount;
             if !n.dir {
                 r.etag.clone_from(&i.etag);
                 (r.sum, r.size) = (i.hash, i.size);
@@ -862,7 +929,7 @@ impl Engine<'_> {
                     mtime: 0,
                     hash: None,
                     can: plan::Can::ALL,
-                    mount: self.mount_there(p, place.parent),
+                    mount: Self::mount_of(p, place.parent).to_string(),
                     away: false,
                     sealed: false,
                     made: 0,
@@ -920,11 +987,32 @@ impl Engine<'_> {
         }
     }
 
-    fn mount_there(&self, p: &Pass, id: Id) -> String {
-        let f = &p.facts[id];
-        let own = f.item.as_ref().map(|i| i.mount.clone());
-        own.or(f.row.as_ref().map(|r| r.mount.clone()))
-            .unwrap_or_default()
+    /// What was moved online is on the storage that it was moved to, with all that's in it.
+    fn mounted_there(&self, p: &mut Pass, now: &Now, id: Id, parent: Id) -> Got<()> {
+        let mount = Self::mount_of(p, parent).to_string();
+        let all = match p.f.nodes[id].dir {
+            true => Self::all_in(p, now, Side::There, id),
+            false => vec![id],
+        };
+        // (what's connected somewhere stays what it is, with all that's in it)
+        let (mut rows, mut kept) = (Vec::new(), HashSet::new());
+        for x in all {
+            let up = now.there[x].as_ref().map(|t| t.0);
+            if p.f.nodes[x].mount || x != id && up.is_some_and(|up| kept.contains(&up)) {
+                kept.insert(x);
+                continue;
+            }
+            let f = &mut p.facts[x];
+            if let Some(i) = &mut f.item {
+                i.mount.clone_from(&mount);
+            }
+            if let Some(r) = f.row.as_mut().filter(|r| r.mount != mount) {
+                r.mount.clone_from(&mount);
+                rows.push(r.clone());
+            }
+        }
+        let all = || rows.iter().try_for_each(|r| self.store.put(r).map(drop));
+        self.store.together(all).map_err(broken)
     }
 
     fn move_it(&mut self, p: &mut Pass, now: &mut Now, side: Side, id: Id, to: &Place) -> Got<()> {
@@ -1016,6 +1104,7 @@ impl Engine<'_> {
                 self.begin(p, side, &from, &[id], Some(to))?;
                 self.server.rename(&from, &at, etag.as_deref())?;
                 now.there[id] = Some((to.parent, to.name.clone()));
+                self.mounted_there(p, now, id, to.parent)?;
                 (from, at)
             }
         };
@@ -1068,16 +1157,13 @@ impl Engine<'_> {
             .there(id)
             .or_else(|| Some(join(&now.there(place.parent)?, &place.name)));
         // (nor does it go where another one still is that couldn't be moved away)
-        let taken = p.stayed.iter().find(|(side, x, _)| match side {
-            Side::Here => *x != id && now.here[id].is_none() && now.here(*x) == rel,
-            Side::There => *x != id && now.there[id].is_none() && now.there(*x) == path,
-        });
-        if let (Some((.., true)), Some(what)) = (taken, self.waits_for(p, step)) {
+        let taken = self.in_the_way(p, now, plan, step);
+        if let (Some((false, true)), Some(what)) = (taken, self.waits_for(p, step)) {
             let shown = path.clone().unwrap_or_default();
             self.couldnt(what, &shown, &No::Changed, true);
         }
         // (one that stays for long is waited for without asking all the time)
-        let long = taken.is_some_and(|t| t.2);
+        let long = taken.is_some_and(|t| t.1);
         let (Some(rel), Some(path), None) = (rel, path, taken) else {
             p.again |= !long;
             self.look_again(p, now, id);
@@ -1180,6 +1266,7 @@ impl Engine<'_> {
         let slow: Mutex<Option<No>> = Mutex::default();
         let rests = Rests::default();
         let mut end = Ok(());
+        let touched = self.touched.len();
         std::thread::scope(|s| {
             let (tx, rx) = mpsc::channel();
             for _ in 0..threads {
@@ -1225,21 +1312,18 @@ impl Engine<'_> {
                         };
                         match &r {
                             Err(e) if e.everything() => over.store(true, Ordering::Relaxed),
+                            // (asked to come back later)
+                            Err(e @ No::Busy(..)) if whole(server, e) => {
+                                over.store(true, Ordering::Relaxed);
+                                let mut s = slow.lock().unwrap_or_else(|e| e.into_inner());
+                                s.get_or_insert(e.clone());
+                                r = Err(No::Stopped);
+                            }
                             Err(No::Full) => {
                                 if let Job::Up { folder, size, .. } = &job {
                                     let mut f = full.lock().unwrap_or_else(|e| e.into_inner());
                                     f.push((folder.clone(), *size));
                                 }
-                            }
-                            // (the whole server, not only a storage that's away)
-                            Err(e @ No::Busy(wait, _))
-                                if wait.is_some()
-                                    || matches!(server.look(""), Err(No::Busy(..))) =>
-                            {
-                                over.store(true, Ordering::Relaxed);
-                                let mut s = slow.lock().unwrap_or_else(|e| e.into_inner());
-                                s.get_or_insert(e.clone());
-                                r = Err(No::Stopped);
                             }
                             _ => {}
                         }
@@ -1276,6 +1360,9 @@ impl Engine<'_> {
                 }
             }
         });
+        if self.touched.len() != touched {
+            self.note_touched();
+        }
         if let Some(e) = slow.into_inner().unwrap_or_else(|e| e.into_inner()) {
             return Err(e);
         }
@@ -1353,6 +1440,8 @@ impl Engine<'_> {
         for up in [true, false] {
             self.waits.done(&(up, self.waits_as(p, id, up)));
         }
+        // (what was heard of it came before this pass, and it was read since. What somebody writes from here on is heard again)
+        self.touched.remove(rel);
         let name = path.rsplit('/').next().unwrap_or(path).to_string();
         let (new, side) = match done {
             Done::Up(stat, hash, made) => {
@@ -1385,7 +1474,7 @@ impl Engine<'_> {
                         add: false,
                         ..plan::Can::ALL
                     }),
-                    mount: self.mount_there(p, parent),
+                    mount: Self::mount_of(p, parent).to_string(),
                     away: false,
                     sealed: false,
                     made: 0,
@@ -1569,23 +1658,31 @@ impl Engine<'_> {
 
     /// The server has it at another place, to which it can't be moved here: it's fetched there, and this one goes to the
     /// trash.
-    fn bring_anew(&mut self, p: &mut Pass, now: &Now, top: Id, to: &Place) -> Got<()> {
+    fn bring_anew(&mut self, p: &mut Pass, now: &mut Now, top: Id, to: &Place) -> Got<()> {
         let all = Self::all_in(p, now, Side::Here, top);
-        // (what's new here goes online first, and what's only here stays)
+        // (what's new here goes online first, and what's only here stays. So does what was moved into it, till it's in there
+        // online, too)
         let same = |id: &Id| {
             let (n, f) = (&p.f.nodes[*id], &p.facts[*id]);
             let new = matches!(n.here, Seen::Unknown | Seen::At { changed: true, .. });
-            f.row.is_some() && now.there[*id].is_some() && (n.dir || !new)
+            let along = *id == top || !n.moved(Side::Here) || now.same_place(*id);
+            f.row.is_some() && now.there[*id].is_some() && along && (n.dir || !new)
         };
         if !all.iter().all(same) {
             return Err(No::Changed);
         }
         self.take_away(p, now, top, &all, true)?;
-        // (nothing changed there, so only the whole list tells of it)
-        if let Some(mut r) = p.facts[to.parent].row.clone() {
-            r.etag.clear();
-            self.keep(p, &r)?;
-            p.facts[to.parent].row = Some(r);
+        // (whatever else was to be done with it is done at the new place)
+        all.iter().for_each(|id| now.here[*id] = None);
+        // (nothing changed there, so only the whole list tells of it. One that was in it here may be anywhere there)
+        let mut ups: HashSet<Id> = HashSet::from([to.parent]);
+        ups.extend(all.iter().filter_map(|id| Some(now.there[*id].as_ref()?.0)));
+        for up in ups.into_iter().filter(|up| !all.contains(up)) {
+            if let Some(mut r) = p.facts[up].row.clone().filter(|r| !r.etag.is_empty()) {
+                r.etag.clear();
+                self.keep(p, &r)?;
+                p.facts[up].row = Some(r);
+            }
         }
         self.store.set_about("top", "").map_err(broken)?;
         p.again = true;
@@ -1772,27 +1869,30 @@ impl Engine<'_> {
             return false;
         }
         let steady = self.disk.steady;
-        let mut marks: HashMap<u64, Id> = HashMap::new();
+        let mut marks: HashMap<u64, Vec<Id>> = HashMap::new();
         // (where that's its size and date, an edit changes it: then the same name in another folder is enough)
         let mut names: HashSet<&str> = HashSet::new();
         for id in new {
-            marks.extend(p.stat(*id).map(|s| (self.disk.mark(&s), *id)));
+            if let Some(s) = p.stat(*id) {
+                marks.entry(self.disk.mark(&s)).or_default().push(*id);
+            }
             if !steady && p.facts[*id].row.is_none() {
                 names.extend(p.f.nodes[*id].at(Side::Here).map(|a| &a.name[..]));
             }
         }
-        // (a new one may have been given the number of one that's deleted)
-        let same = |r: &Row, id: Id| {
+        // (a new one may have been given the number of one that's deleted, or have it on another drive)
+        let same = |r: &Row, was: Id, id: Id| {
             let at = now.here(id).unwrap_or_default();
             !steady
                 || self.disk.stat(&at).is_err()
-                || self.disk.is(&r.stat, &at) != crate::gate::Is::Another
+                || self.one_drive(p, &Self::was_at(p, was), &at)
+                    && self.disk.is(&r.stat, &at) != crate::gate::Is::Another
         };
         ids.iter().any(|id| {
             let r = p.facts[*id].row.as_ref().filter(|r| !r.dir);
             r.is_some_and(|r| {
-                let one = marks.get(&self.disk.mark(&r.stat));
-                one.is_some_and(|n| n != id && same(r, *n))
+                let mut all = marks.get(&self.disk.mark(&r.stat)).into_iter().flatten();
+                all.any(|n| n != id && same(r, *id, *n))
                     || names.contains(&r.name[..])
                     // (its last upload never got through: it was edited, and what it is by now nobody knows)
                     || !steady
@@ -2077,7 +2177,12 @@ impl Worker<'_> {
     fn far<'b>(&'b self, up: bool, path: &'b str, size: u64) -> impl Fn(u64) -> bool + Sync + 'b {
         // (when it began, and with how much: some of it may be there from the last time. And what was said last, and when)
         let first: Mutex<Option<(Instant, u64, u64, Instant)>> = Mutex::new(None);
+        let still = Mutex::new(self.still());
         move |n| {
+            // (nothing goes yet, or all of it went: it's being read, or the server puts it together)
+            if n == 0 {
+                return !still.lock().unwrap_or_else(|e| e.into_inner())();
+            }
             let percent = (n * 100).checked_div(size).unwrap_or(100).min(100);
             let mut first = first.lock().unwrap_or_else(|e| e.into_inner());
             let now = Instant::now();

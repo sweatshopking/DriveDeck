@@ -1048,7 +1048,7 @@ fn apply_one(a: &mut Acc, when: DateTime<Local>, ev: LogEvent) {
             a.fresh_watch_limit |= when.timestamp() >= tray_started().timestamp();
         }
         LogEvent::Blocked { .. } | LogEvent::ClientStart | LogEvent::Progress { .. } => {}
-        LogEvent::File { .. } => {}
+        LogEvent::File { .. } | LogEvent::Placed(_) => {}
     }
 }
 

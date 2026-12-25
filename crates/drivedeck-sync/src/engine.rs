@@ -4,14 +4,14 @@
 mod carry;
 mod look;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 mod waits;
 
 use crate::local::{Disk, Hash, Stat};
 use crate::names::{composed as nfc, fold};
 use crate::plan::{self, Forest, Id, Node, ROOT, Rules, Seen, Side, Step, TooMany};
 use crate::scope::{In, Scope};
-use crate::server::{About, Got, Item, Listing, No, Server};
+use crate::server::{About, Got, Item, Listing, No, Server, whole};
 use crate::store::{Change, History, Kind, Row, Sent, Store, TOP};
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsString;
@@ -194,7 +194,10 @@ pub struct Engine<'a> {
     /// Folders here that don't sync
     skipped: HashSet<PathBuf>,
     /// Things here that can't sync under the name they have now, by file number. What they were before isn't gone.
-    stuck: HashMap<u64, PathBuf>,
+    /// Where the storages are that are only connected to the server
+    far: HashSet<String>,
+    /// (by the drive that it's on, and its mark there)
+    stuck: HashMap<(u64, u64), PathBuf>,
     /// What's being done right now (its number in the record)
     doing: Option<i64>,
     /// Those of which nobody could say whether something was done to them: for now they're left alone
@@ -229,6 +232,10 @@ struct Pass {
     twins: HashMap<Id, Id>,
     /// Folders with something in them that doesn't sync
     bare: HashSet<Id>,
+    /// The server told of a storage that nobody knew of, and here is something in it: all is looked at once more
+    far: bool,
+    /// On which drive the folders here are (see `drive_of`)
+    devs: std::cell::RefCell<HashMap<PathBuf, u64>>,
     /// Every folder on the server is to be listed
     all: bool,
     /// Downloads that wait for another try: what's there of them stays
@@ -365,6 +372,7 @@ impl<'a> Engine<'a> {
             old,
             skipped: HashSet::new(),
             stuck: HashMap::new(),
+            far: HashSet::new(),
             doing: None,
             dim: HashSet::new(),
             unfinished: HashSet::new(),
@@ -460,7 +468,7 @@ impl<'a> Engine<'a> {
                     // (another one may have its name by now)
                     Ok(i) => Some(to.is_some() == (i.id == r.id)),
                     Err(No::NotFound) => Some(to.is_none()),
-                    Err(e) if e.everything() && !self.only_that(&e) => return Err(e),
+                    Err(e) if whole(self.server, &e) => return Err(e),
                     Err(_) => None,
                 },
             };
@@ -474,7 +482,11 @@ impl<'a> Engine<'a> {
                     .together(|| {
                         // (whoever puts it back online later on means it)
                         self.store.arrived(0, &d.path)?;
+                        // (and somebody may have moved it away before it could be deleted: then it's new where it is)
                         d.keys.iter().try_for_each(|k| {
+                            if let Some(r) = rows.get(k) {
+                                self.store.list_again(r.parent)?;
+                            }
                             self.store.arrived(*k, "")?;
                             self.store.forget(*k)
                         })
@@ -484,13 +496,14 @@ impl<'a> Engine<'a> {
                     let mut r = r.clone();
                     (r.parent, r.name) = (*up, name.clone());
                     r.disk = r.disk.filter(|n| nfc(&n.to_string_lossy()) == *name);
+                    // (what's new there is only found where it's looked for)
+                    self.store.list_again(rows[&r.key].parent).map_err(broken)?;
+                    self.store.list_again(*up).map_err(broken)?;
                     self.store.put(&r).map_err(broken)?;
                 }
                 _ => {}
             }
             if done == Some(true) {
-                // (what's new there is only found where it's looked for)
-                self.store.set_about("top", "").map_err(broken)?;
                 self.dirty = None;
             }
             self.store.did(d.n).map_err(broken)?;
@@ -520,7 +533,7 @@ impl<'a> Engine<'a> {
                 // (a server may still be at it, long after anybody waited for its answer)
                 Err(No::NotFound) if now() - at < 86_400 => continue,
                 Err(No::NotFound) => None,
-                Err(e) if e.everything() && !self.only_that(&e) => return Err(e),
+                Err(e) if whole(self.server, &e) => return Err(e),
                 Err(_) => continue,
             };
             // (whatever had that name before is somewhere else there by now, as this one has it)
@@ -562,6 +575,7 @@ impl<'a> Engine<'a> {
                     can: i.can,
                     extra: false,
                     mount: i.mount,
+                    top: false,
                 };
                 self.store.put(&r).map_err(broken)?;
                 if r.dir {
@@ -829,6 +843,11 @@ impl<'a> Engine<'a> {
         self.look_here(p, dirty)?;
         let all = self.all_there()? || self.doubting;
         self.look_there(p, all)?;
+        if std::mem::take(&mut p.far) {
+            *p = self.load(p.about.clone(), dry)?;
+            self.look_here(p, None)?;
+            self.look_there(p, all)?;
+        }
         for side in [Side::Here, Side::There] {
             p.again |= p.f.untie(side);
         }
@@ -1212,7 +1231,13 @@ impl<'a> Engine<'a> {
         if all.is_empty() {
             return Ok(false);
         }
-        // (what's new online is only found where it's looked for)
+        self.new_from_now(p, &all)?;
+        Ok(true)
+    }
+
+    /// These are on one side only, and new there: that they were on both is forgotten.
+    fn new_from_now(&mut self, p: &mut Pass, all: &HashSet<Id>) -> Got<()> {
+        // (what's new online is only found where it's looked for. This pass may not get to bring it here)
         let mut look: HashSet<Id> = HashSet::new();
         for id in all.iter().filter(|id| p.f.nodes[**id].here == Seen::Gone) {
             let mut at = *id;
@@ -1235,18 +1260,18 @@ impl<'a> Engine<'a> {
             .filter_map(|id| Some(p.facts[*id].row.as_ref()?.key))
             .collect();
         let s = &self.store;
-        s.together(|| {
-            if !look.is_empty() {
-                s.set_about("top", "")?;
-            }
-            rows.iter().try_for_each(|r| s.put(r).map(drop))?;
-            keys.iter().try_for_each(|k| s.forget(*k))
-        })
-        .map_err(broken)?;
-        for id in all {
-            p.is_new(id);
+        if !p.dry {
+            s.together(|| {
+                if !look.is_empty() {
+                    s.set_about("top", "")?;
+                }
+                rows.iter().try_for_each(|r| s.put(r).map(drop))?;
+                keys.iter().try_for_each(|k| s.forget(*k))
+            })
+            .map_err(broken)?;
         }
-        Ok(true)
+        all.iter().for_each(|id| p.is_new(*id));
+        Ok(())
     }
 
     /// With a `guest`: a file has another name on one side, and on the other there's something else in it. That may be an edit
@@ -1369,7 +1394,7 @@ impl<'a> Engine<'a> {
     /// After the rules became others: what's only on one side wasn't deleted on the other, as far as anybody knows. It's
     /// new there. What's on both sides is what it was, so a rename, or an edit that waits, is still known for what it is.
     fn let_go(&mut self, p: &mut Pass) -> Got<()> {
-        let mut sure = Vec::new();
+        let (mut sure, mut new) = (Vec::new(), HashSet::new());
         let went = self.went_elsewhere(p)?;
         for id in 1..p.f.nodes.len() {
             let key = p.facts[id].row.as_ref().map(|r| r.key);
@@ -1387,11 +1412,9 @@ impl<'a> Engine<'a> {
             if here == there || went.contains(&id) {
                 continue;
             }
-            p.is_new(id);
-            if !p.dry {
-                self.store.forget(key).map_err(broken)?;
-            }
+            new.insert(id);
         }
+        self.new_from_now(p, &new)?;
         if !p.dry && !sure.is_empty() {
             self.store.sure(&sure).map_err(broken)?;
         }
@@ -1733,6 +1756,8 @@ impl<'a> Engine<'a> {
             murky: HashSet::new(),
             twins: HashMap::new(),
             bare: HashSet::new(),
+            devs: Default::default(),
+            far: false,
             busy: HashSet::new(),
             all: false,
             marks: HashSet::new(),
@@ -1753,8 +1778,9 @@ impl<'a> Engine<'a> {
             odd: odd.iter().map(|(o, n)| (o.clone(), n.0.clone())).collect(),
             whose: odd.into_iter().map(|(o, n)| (o, n.1)).collect(),
         };
-        let mut paths: HashMap<Id, (String, In)> =
-            HashMap::from([(ROOT, (String::new(), self.scope.top()))]);
+        // (and the storage that it's in, if it's one that's only connected)
+        let mut paths: HashMap<Id, (String, In, Option<String>)> =
+            HashMap::from([(ROOT, (String::new(), self.scope.top(), None))]);
         let rows = match self.fresh {
             true => Vec::new(),
             false => self.store.all().map_err(broken)?,
@@ -1767,20 +1793,27 @@ impl<'a> Engine<'a> {
                 .key
                 .get(&r.parent)
                 .and_then(|x| Some((*x, paths.get(x)?.clone())));
-            let inside = up.as_ref().map(|(_, (dir, how))| {
+            let inside = up.as_ref().map(|(_, (dir, how, storage))| {
                 let path = join(dir, &r.name);
+                let storage = match r.top {
+                    true => (r.mount == "external").then(|| path.clone()),
+                    false => storage.clone(),
+                };
+                let of = storage.as_deref();
                 let own = match r.dir {
                     _ if r.name.starts_with('/') => In::Yes,
-                    true if r.mount == "external" && !self.scope.storage(&path) => In::No,
-                    true => self.scope.folder(&path),
-                    false if self.scope.file(&path, r.size, *how) => In::Yes,
+                    true => self.scope.folder_in(&path, of),
+                    false if self.scope.file_in(&path, r.size, *how, of) => In::Yes,
                     false => In::No,
                 };
-                (path, own)
+                (path, own, storage)
             });
             let up_id = up.as_ref().map(|u| u.0);
-            let (Some((parent, _)), Some((path, how))) = (up, inside.filter(|i| i.1 != In::No))
-            else {
+            if let (true, "external", Some(i)) = (r.top, &r.mount[..], &inside) {
+                self.far.insert(i.0.clone());
+            }
+            let inside = inside.filter(|i| i.1 != In::No);
+            let (Some((parent, _)), Some((path, how, storage))) = (up, inside) else {
                 // (left out by now: it stays on both sides, and isn't looked after any more. The folder it's in has to be
                 // looked into, as that can't just be deleted online then)
                 if !dry {
@@ -1800,12 +1833,9 @@ impl<'a> Engine<'a> {
             };
             p.marks.insert(self.disk.mark(&r.stat));
             let id = p.f.nodes.len();
-            // (everything in a shared folder says so, not only the folder itself)
-            let around = p.facts[parent].row.as_ref().map_or("", |r| &r.mount);
-            let mount = !r.mount.is_empty() && r.mount != around;
             p.key.insert(r.key, id);
             if r.dir {
-                paths.insert(id, (path, how));
+                paths.insert(id, (path, how, storage));
             }
             let drive = r.drive;
             p.f.nodes.push(Node {
@@ -1819,7 +1849,7 @@ impl<'a> Engine<'a> {
                 alike: None,
                 can: r.can,
                 extra: r.extra,
-                mount,
+                mount: r.top,
                 other: false,
                 drive,
                 swapped: false,
@@ -1970,6 +2000,10 @@ impl Pass {
     }
 
     fn disk_name(&self, id: Id, name: &str) -> OsString {
+        // (its place was taken by another one: see `Store::put`. That's no name, and must not lead out of the folder)
+        if let Some(n) = name.strip_prefix('/') {
+            return format!("{}{n}", crate::scope::PART).into();
+        }
         let f = &self.facts[id];
         let own = f.disk.clone();
         own.or_else(|| f.row.as_ref().filter(|r| r.name == name)?.disk.clone())

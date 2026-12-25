@@ -546,10 +546,6 @@ fn run_add_folder(
         return 2;
     };
     rename::migrate();
-    if core::check_client() == core::ClientCheck::Missing {
-        println!("not-now");
-        return 1;
-    }
     let snapshot = ui::take_snapshot();
     let picked = match pick_accounts(&snapshot.infos, &snapshot.statuses, Some(account)) {
         Ok(p) => p,
@@ -562,6 +558,10 @@ fn run_add_folder(
         eprintln!("--account must name one account");
         return 2;
     };
+    if core::sync_program(&info.confdir).is_none() {
+        println!("not-now");
+        return 1;
+    }
     match ui::add_folder(info, status.phase, path, more.unwrap_or(0), check) {
         Ok(new) => {
             println!(
@@ -879,5 +879,118 @@ mod reader6 {
         let out = status_json(&[info], &[status], &Default::default(), None).unwrap();
         println!("{out}");
         assert!(!out.contains("Microsoft"), "{out}");
+    }
+}
+
+#[cfg(test)]
+mod reader9 {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    /// An old OneDrive account whose client was taken off the computer, and a Nextcloud. "drivedeck --sync-now --account Work"
+    /// for the OneDrive one. (This test runs itself again, in a home of its own and with a systemctl that does nothing.)
+    #[test]
+    fn a_sync_that_cant_run_isnt_said_to_be_requested() {
+        if std::env::var_os("READER9").is_some() {
+            println!("client: {:?}", core::check_client());
+            println!("exit code {}", run_sync_now(Some("Work")));
+            return;
+        }
+        let home = std::env::temp_dir().join(format!("reader9-home-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        let put = |p: &str, text: &str| {
+            let p = home.join(p);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, text).unwrap();
+        };
+        put("bin/systemctl", "#!/bin/sh\nexit 0\n");
+        let sys = home.join("bin/systemctl");
+        std::fs::set_permissions(&sys, std::fs::Permissions::from_mode(0o755)).unwrap();
+        put(
+            ".config/onedrive-work/config",
+            &format!("sync_dir = \"{}/Work\"\n", home.display()),
+        );
+        put(".config/onedrive-work/refresh_token", "x");
+        put(
+            ".config/systemd/user/onedrive-work.service",
+            &format!(
+                "[Unit]\nDescription=OneDrive sync (Work)\nConditionPathExists=/usr/bin/onedrive\n{}\n[Service]\nExecStart=\"/usr/bin/onedrive\" --monitor --confdir \"{}/.config/onedrive-work\"\n",
+                core::MANAGED_MARK,
+                home.display()
+            ),
+        );
+        put(
+            &format!(".config/{}/nextcloud/a/config", core::APP_ID),
+            &format!("sync_dir = \"{}/Cloud\"\n", home.display()),
+        );
+        for d in ["Work", "Cloud"] {
+            std::fs::create_dir_all(home.join(d)).unwrap();
+        }
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "reader9::a_sync_that_cant_run",
+                "--nocapture",
+                "--test-threads=1",
+            ])
+            .env("READER9", "1")
+            .env("HOME", &home)
+            .env("XDG_CONFIG_HOME", home.join(".config"))
+            .env("XDG_DATA_HOME", home.join(".local/share"))
+            .env("XDG_RUNTIME_DIR", &home)
+            .env(
+                "PATH",
+                format!("{}:/usr/bin:/bin", home.join("bin").display()),
+            )
+            .output()
+            .unwrap();
+        let _ = std::fs::remove_dir_all(&home);
+        let said = format!(
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        println!("{said}");
+        assert!(said.contains("client: Missing"), "the setup");
+        assert!(!said.contains("Requested a sync for Work"));
+    }
+
+    /// Somebody who has always run "onedrive" with its defaults (no "config" file) added a Nextcloud. Then a system update takes
+    /// the client away: nothing on OneDrive syncs any more.
+    #[test]
+    fn a_missing_client_is_missed_for_an_account_without_a_config_file() {
+        if std::env::var_os("READER9B").is_some() {
+            let all = core::discover(&core::AppSettings::load());
+            let one: Vec<_> = all.iter().map(|a| (a.service(), a.signed_in)).collect();
+            println!("accounts: {one:?}\nclient: {:?}", core::check_client());
+            return;
+        }
+        let home = std::env::temp_dir().join(format!("reader9b-home-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        for p in [
+            ".config/onedrive/refresh_token",
+            ".config/onedrive/items.sqlite3",
+            &format!(".config/{}/nextcloud/a/config", core::APP_ID),
+        ] {
+            let p = home.join(p);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, "").unwrap();
+        }
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "reader9::a_missing_client",
+                "--nocapture",
+                "--test-threads=1",
+            ])
+            .env("READER9B", "1")
+            .env("HOME", &home)
+            .env("XDG_CONFIG_HOME", home.join(".config"))
+            .env("PATH", "/usr/bin:/bin")
+            .output()
+            .unwrap();
+        let _ = std::fs::remove_dir_all(&home);
+        let said = String::from_utf8_lossy(&out.stdout);
+        println!("{said}");
+        assert!(said.contains("(\"OneDrive\", true)"), "the setup");
+        assert!(said.contains("client: Missing"));
     }
 }
