@@ -67,6 +67,9 @@ pub enum What {
     Dark,
 }
 
+/// Folders, and the names in them, both as one writes them and as the drive has them (None: it can't be read)
+pub type Lists = HashMap<PathBuf, Option<HashMap<String, OsString>>>;
+
 #[derive(Clone, Debug)]
 pub struct Found {
     pub name: OsString,
@@ -342,21 +345,25 @@ impl Disk {
         Ok(())
     }
 
-    /// Whether there's anything with this name, however that's written on the drive. When nobody can say, there is.
-    pub fn is_there(&self, path: &str) -> bool {
+    /// Whether there's anything with this name, however that's written on the drive. When nobody can say, there is. `lists`:
+    /// what's in the folders that were read for this already.
+    pub fn is_there(&self, path: &str, lists: &mut Lists) -> bool {
         let mut at = self.root.clone();
         for name in path.split('/') {
             let next = at.join(name);
             match fs::symlink_metadata(&next) {
                 Ok(_) => at = next,
                 Err(e) if e.kind() == io::ErrorKind::NotFound => {
-                    let Ok(all) = fs::read_dir(&at) else {
-                        return true;
-                    };
-                    let mut all = all.filter_map(|e| Some(e.ok()?.file_name()));
-                    match all.find(|n| names::composed(&n.to_string_lossy()) == name) {
-                        Some(n) => at.push(n),
-                        None => return false,
+                    let list = lists.entry(at.clone()).or_insert_with_key(|at| {
+                        let all = fs::read_dir(at).ok()?;
+                        let all = all.filter_map(|e| Some(e.ok()?.file_name()));
+                        let all = all.map(|n| (names::composed(&n.to_string_lossy()), n));
+                        Some(all.collect())
+                    });
+                    match list.as_ref().map(|l| l.get(name)) {
+                        None => return true,
+                        Some(Some(n)) => at.push(n),
+                        Some(None) => return false,
                     }
                 }
                 Err(_) => return true,

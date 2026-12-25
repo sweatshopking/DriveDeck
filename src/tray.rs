@@ -992,7 +992,7 @@ fn apply_one(a: &mut Acc, when: DateTime<Local>, ev: LogEvent) {
                 reason: *reason,
             });
         }
-        LogEvent::File { path, .. } => {
+        LogEvent::File { path, .. } | LogEvent::Settled(path) => {
             a.told_blocked.remove(path);
             a.told_blocked_order.retain(|notified| notified != path);
             prune_told_blocked_when(a, when);
@@ -1048,7 +1048,7 @@ fn apply_one(a: &mut Acc, when: DateTime<Local>, ev: LogEvent) {
             a.fresh_watch_limit |= when.timestamp() >= tray_started().timestamp();
         }
         LogEvent::Blocked { .. } | LogEvent::ClientStart | LogEvent::Progress { .. } => {}
-        LogEvent::File { .. } | LogEvent::Placed(_) => {}
+        LogEvent::File { .. } | LogEvent::Placed(_) | LogEvent::Settled(_) => {}
     }
 }
 

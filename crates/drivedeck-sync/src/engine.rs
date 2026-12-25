@@ -53,6 +53,8 @@ pub enum Event {
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Block {
     ReadOnly,
+    /// It's only online, with a name that can't be asked for
+    NameThere,
     /// Shared without the permission to download it
     NoDownload,
     Locked,
@@ -834,21 +836,49 @@ impl<'a> Engine<'a> {
         r
     }
 
-    /// What was told of as not synced and isn't there any more, on either side, is told of as settled: no other line will ever
-    /// name it. (All else is settled by the line of what was done with it.)
+    /// What was told of as not synced, and is settled without a line of its own: it's gone by now, on both sides, or it's the
+    /// same on both. (All else is settled by the line of what was done with it.)
     fn settled(&mut self, p: &Pass) {
-        let mut told: HashSet<&String> = self.said.iter().map(|s| &s.0).collect();
-        // (a name that isn't plain text is told of as well as that goes: nobody can look for it)
-        told.retain(|path| !path.contains('\u{fffd}') && !self.disk.is_there(path));
+        // (a name that isn't plain text is told of as well as that goes: nobody can look for it. And what's only online and
+        // can't come here isn't among what's known)
+        let mut told: HashSet<String> = self
+            .said
+            .iter()
+            .filter(|s| s.1 != Block::NameThere && !s.0.contains('\u{fffd}'))
+            .map(|s| s.0.clone())
+            .collect();
+        told.remove("");
         if told.is_empty() {
             return;
         }
-        let there = (1..p.f.nodes.len()).filter_map(|id| p.f.path(Side::There, id));
-        let there: HashSet<String> = there.collect();
-        let gone: HashSet<String> = told.into_iter().cloned().collect();
-        for path in gone.difference(&there) {
-            self.said.retain(|s| s.0 != *path);
-            (self.say)(Event::Settled(path.clone()));
+        let mut done = Vec::new();
+        for id in 1..p.f.nodes.len() {
+            let n = &p.f.nodes[id];
+            let here = p.f.path(Side::Here, id);
+            let is = here.as_ref().is_some_and(|x| told.remove(x));
+            if let Some(there) = p.f.path(Side::There, id) {
+                told.remove(&there);
+            }
+            let same = n.base.is_some() && !n.dir && n.here == Seen::Same && n.there == Seen::Same;
+            if let (true, true, Some(path), Some(r)) = (is, same, here, &p.facts[id].row) {
+                // (looked at once more: not each folder is, at each pass)
+                let now = self.disk.stat(&p.disk_path(id));
+                let as_known = now.is_ok_and(|s| r.stat.like(&s, self.disk.steady));
+                // (é written in two ways: it's the other one that's told of)
+                let twin = self.said.contains(&(path.clone(), Block::SameName));
+                if as_known && !twin && !self.waits.never_whole(&path) {
+                    done.push(path);
+                }
+            }
+        }
+        let mut lists = HashMap::new();
+        done.extend(
+            told.into_iter()
+                .filter(|x| !self.disk.is_there(x, &mut lists)),
+        );
+        for path in done {
+            self.said.retain(|s| s.0 != path);
+            (self.say)(Event::Settled(path));
         }
     }
 

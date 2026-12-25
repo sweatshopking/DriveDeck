@@ -79,7 +79,7 @@ fn why(b: &Block) -> String {
         Block::NoDownload => "no-download".into(),
         Block::Locked => "locked".into(),
         Block::Link => "link".into(),
-        Block::BadName => "name".into(),
+        Block::BadName | Block::NameThere => "name".into(),
         Block::SameName => "same-name".into(),
         Block::BothChanged => "both-changed".into(),
         Block::ServerFull => "server-full".into(),
@@ -99,10 +99,14 @@ pub const MOVED: [&str; 2] = ["Moved here: ", "Moved on Nextcloud: "];
 /// What was told of as not synced isn't in the way any more.
 const SETTLED: &str = "Nothing left to do for: ";
 
-/// "Moved here: this to that" -> "this to that", for a folder made online its path, and that of what's settled.
+/// "Nothing left to do for: path" -> its path
+pub fn settled(line: &str) -> Option<&str> {
+    line.strip_prefix(SETTLED)
+}
+
+/// "Moved here: this to that" -> "this to that", and for a folder made online its path.
 pub fn placed(line: &str) -> Option<&str> {
     let made = line.strip_prefix(MADE);
-    let made = made.or_else(|| line.strip_prefix(SETTLED));
     made.or_else(|| MOVED.iter().find_map(|m| line.strip_prefix(m)))
 }
 

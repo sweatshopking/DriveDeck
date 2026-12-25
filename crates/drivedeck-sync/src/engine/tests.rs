@@ -421,6 +421,7 @@ mod third;
 mod thirteenth;
 mod twelfth;
 pub(crate) mod twentieth;
+mod twentyfifth;
 mod twentyfirst;
 mod twentyfourth;
 mod twentysecond;
@@ -999,7 +1000,8 @@ fn story(seed: u64, quiet: bool, other: bool) {
         people.lock().unwrap_or_else(|e| e.into_inner()).names = long_names();
     }
     // (a share can't be put just anywhere, and what's new in one that ended stays here: both are told of)
-    let shares = |e: &Event| matches!(e, Event::Blocked(_, Block::ReadOnly)) && seed % 11 == 5;
+    let refused = |b: &Block| matches!(b, Block::ReadOnly | Block::Refused(_));
+    let shares = |e: &Event| matches!(e, Event::Blocked(_, b) if refused(b)) && seed % 11 == 5;
     let shares = || said.lock().unwrap().iter().any(shares);
     // (when all is as it should be, it's quiet)
     let calm = |e: &mut Engine| {

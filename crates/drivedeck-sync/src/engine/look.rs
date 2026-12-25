@@ -477,12 +477,12 @@ impl Engine<'_> {
                         d.insert(up.to_path_buf());
                     }
                 } else {
-                    self.unreadable(&path, &e);
+                    self.unreadable(&path, UNREADABLE, &e);
                 }
                 return;
             }
         };
-        self.readable(&path);
+        self.readable(&path, UNREADABLE);
         if id != ROOT && self.scope.nosync && list.iter().any(|f| f.name == ".nosync") {
             return leave(p, missing, id);
         }
@@ -525,13 +525,13 @@ impl Engine<'_> {
                     p.unsure[0] |= why != std::io::ErrorKind::NotConnected;
                 }
                 if self.scope.folder_in(&full, of) != In::No {
-                    self.unreadable(&full, &why);
+                    self.unreadable(&full, DARK, &why);
                 }
                 here.insert(name);
                 left_out = true;
                 continue;
             }
-            self.readable(&full);
+            self.readable(&full, DARK);
             let dir = f.what == What::Dir;
             // (or it's a storage itself)
             let itself = (dir && of.is_none()).then(|| self.far_at(&full)).flatten();
@@ -1014,8 +1014,9 @@ impl Engine<'_> {
     }
 
     /// Something here can't be read, so nothing in it syncs: that's told until it can be.
-    fn unreadable(&mut self, path: &str, e: &dyn std::fmt::Display) {
-        let why = Block::Refused(format!("{UNREADABLE}{e}"));
+    /// `what`: `UNREADABLE` for a folder's list, `DARK` for something in one.
+    fn unreadable(&mut self, path: &str, what: &str, e: &dyn std::fmt::Display) {
+        let why = Block::Refused(format!("{what}{e}"));
         match path.is_empty() {
             false => self.blocked(path, why),
             // (the synced folder itself)
@@ -1026,9 +1027,9 @@ impl Engine<'_> {
         }
     }
 
-    fn readable(&mut self, path: &str) {
+    fn readable(&mut self, path: &str, what: &str) {
         let is = |s: &(String, Block)| {
-            s.0 == path && matches!(&s.1, Block::Refused(w) if w.starts_with(UNREADABLE))
+            s.0 == path && matches!(&s.1, Block::Refused(w) if w.starts_with(what))
         };
         if !self.said.is_empty() && self.said.iter().any(is) {
             self.said.retain(|s| !is(s));
@@ -1494,7 +1495,7 @@ impl Engine<'_> {
             }
             if i.name != nfc(&i.name) {
                 // (some storages outside keep é as two letters: asked for as one, it isn't found)
-                self.blocked(&full, Block::BadName);
+                self.blocked(&full, Block::NameThere);
                 extra = true;
                 continue;
             }
@@ -1736,6 +1737,7 @@ impl Engine<'_> {
 }
 
 const UNREADABLE: &str = "it can't be read: ";
+const DARK: &str = "it can't be looked at: ";
 
 /// What was missing in a folder that turned up somewhere else is in there with it. But not what turned up in a third place
 /// itself, nor what's missing from that.

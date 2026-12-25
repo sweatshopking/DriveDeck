@@ -2603,6 +2603,8 @@ pub enum LogEvent {
     /// Our own program for Nextcloud made a folder online, or moved something on either side: nothing holds that back any more.
     /// The folder, or "this to that".
     Placed(String),
+    /// Something that didn't sync is gone, the same on both sides, or can be read again
+    Settled(String),
     /// One file the client couldn't sync; the rest of the account is fine.
     Blocked {
         path: String,
@@ -2753,7 +2755,7 @@ pub fn track_blocked(list: &mut Vec<Blocked>, ev: &LogEvent) {
             }
         }
         // uploaded, downloaded or deleted since: nothing left to do for it
-        LogEvent::File { path, .. } => list.retain(|b| &b.path != path),
+        LogEvent::File { path, .. } | LogEvent::Settled(path) => list.retain(|b| &b.path != path),
         LogEvent::Placed(what) => list.retain(|b| !placed(what, &b.path)),
         LogEvent::ClientStart => list.clear(),
         _ => {}
@@ -3158,6 +3160,9 @@ pub fn parse_log(msg: &str) -> Option<LogEvent> {
     if let Some(e) = left_alone(msg) {
         return Some(e);
     }
+    if let Some(path) = drivedeck_sync::lines::settled(msg) {
+        return Some(LogEvent::Settled(path.to_string()));
+    }
     if let Some(what) = drivedeck_sync::lines::placed(msg) {
         return Some(LogEvent::Placed(what.to_string()));
     }
@@ -3452,7 +3457,7 @@ impl BlockedReplay {
     fn observe(&mut self, event: &LogEvent) {
         let update = match event {
             LogEvent::Blocked { path, reason } => Some((path, Some(*reason))),
-            LogEvent::File { path, .. } => Some((path, None)),
+            LogEvent::File { path, .. } | LogEvent::Settled(path) => Some((path, None)),
             LogEvent::Placed(what) => {
                 for p in self.wanted.iter().filter(|p| placed(what, p)) {
                     self.latest.entry(p.clone()).or_insert(None);
