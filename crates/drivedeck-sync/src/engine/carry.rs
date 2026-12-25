@@ -299,7 +299,7 @@ impl Engine<'_> {
                             let rest = path.strip_prefix(&was[..]);
                             let gone =
                                 rest.is_some_and(|r| r.is_empty() || moves && r.starts_with('/'));
-                            !gone && Some(&*path) != to.as_ref()
+                            !gone && to.as_ref() != Some(path)
                         });
                     }
                     // (something may have waited for its place)
