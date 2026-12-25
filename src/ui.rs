@@ -281,7 +281,16 @@ impl Tree {
     }
 
     fn tick(&mut self, path: &str) {
+        // (what's ticked in a storage of its own syncs only for that)
+        let apart = |s: &String| {
+            let mut ways = at_and_above(s).take_while(|p| *p != path);
+            ways.any(|p| self.apart.contains(p))
+        };
+        let below = format!("{path}/");
+        let below = self.selected.iter().filter(|s| s.starts_with(&below));
+        let keep: Vec<String> = below.filter(|s| apart(s)).cloned().collect();
         self.drop_rules_under(path);
+        self.selected.extend(keep);
         // inside a folder that is left out: bring back only the way down to this one, leaving out its other neighbours
         // (when a folder's list isn't known the whole folder comes back, which is the safe side)
         while let Some(out) = self.excluded_above(path) {
@@ -10155,5 +10164,49 @@ mod reader9 {
         assert!(!s.storage("Work/NAS"));
         assert_ne!(ticked, Ok(false));
         assert_ne!(all, Ok(false));
+    }
+}
+
+#[cfg(test)]
+mod reader10 {
+    use super::*;
+    use drivedeck_sync::scope::{In, Scope};
+
+    fn engine(name: &str, t: &Tree) -> Scope {
+        let dir = std::env::temp_dir().join(format!("reader10-{name}-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        core::write_sync_list(&dir, &t.rule_lines()).unwrap();
+        let s = Scope::load(&dir).unwrap();
+        let _ = fs::remove_dir_all(&dir);
+        s
+    }
+
+    /// The server shows a network drive as the folder "NAS" in "Work". "Invoices" on it is ticked and has synced for long. Now
+    /// the whole of "Work" is ticked, too (its box shows that something in it is ticked; the list of what's in it may never have
+    /// been opened, so nothing here knows of the drive). "Invoices" has to go on syncing.
+    #[test]
+    fn ticking_the_folder_around_a_storage_keeps_what_was_ticked_in_it() {
+        // (not known yet: nobody here can keep it. The sync program tells of what it leaves out then)
+        {
+            let known = true;
+            let mut t = Tree::from_rules(vec!["/Work/NAS/Invoices".into()]);
+            t.apart.insert("/Work/NAS".into());
+            let syncs =
+                |t: &Tree| engine("around", t).folder_in("Work/NAS/Invoices", Some("Work/NAS"));
+            let before = syncs(&t);
+            t.click_row("/Work", false);
+            let after = syncs(&t);
+            println!(
+                "drive known: {known}; before {before:?}, after {after:?}; rules {:?}; the window shows Invoices ticked: {}; only adds folders, so no dry run: {}",
+                t.rule_lines(),
+                t.covered("/Work/NAS/Invoices"),
+                t.only_adds()
+            );
+            assert_eq!(before, In::Yes);
+            assert!(
+                after == In::Yes || !t.only_adds(),
+                "it stops syncing, and nobody is told"
+            );
+        }
     }
 }
