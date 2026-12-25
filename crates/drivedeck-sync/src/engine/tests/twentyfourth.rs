@@ -421,3 +421,122 @@ fn unticked_for_a_while_and_only_edited_here() {
     fs::remove_dir_all(dir).unwrap();
     assert_eq!(up, "Work=(dir)  Work/plan.ods=weeks of work", "here {here}");
 }
+
+/// A spreadsheet is open in a program that writes over the file itself. A newer version comes from another computer, so the
+/// open one waits, hidden, for what the program still writes to it. Then the person unticks that folder (the app starts this
+/// program anew), saves in the spreadsheet, and closes it. Where's what they wrote?
+#[test]
+fn saved_to_a_replaced_file_whose_folder_was_unticked_meanwhile() {
+    let dir = folder("untick");
+    let root = dir.join("files");
+    fs::create_dir_all(root.join("Work")).unwrap();
+    fs::write(root.join("Work/plan.ods"), "old").unwrap();
+    fs::write(root.join("other.txt"), "o").unwrap();
+    let s = made_up(|_, _| None);
+    let (stop, said) = (AtomicBool::new(false), Mutex::new(Vec::new()));
+    let say = |e: Event| said.lock().unwrap().push(e);
+    let mut e = engine(&dir, &s, &stop, &say);
+    assert!(settle(&mut e));
+    let mut open = File::options()
+        .read(true)
+        .write(true)
+        .open(root.join("Work/plan.ods"))
+        .unwrap();
+    let id = s.on().find("Work/plan.ods").unwrap();
+    s.on()
+        .write(id, b"from the other computer".to_vec(), 1_700_000_000, true);
+    let _ = e.pass(false, false);
+    assert_eq!(
+        fs::read(root.join("Work/plan.ods")).unwrap(),
+        b"from the other computer"
+    );
+    drop(e);
+    let mut e = engine(&dir, &s, &stop, &say);
+    e.scope.set_list(&["/*".into(), "!/Work/*".into()]);
+    let _ = e.pass(false, false);
+    open.write_all(b"an hour of work").unwrap();
+    drop(open);
+    for _ in 0..4 {
+        e.dirty = None;
+        let _ = e.pass(false, false);
+    }
+    drop(e);
+    let here = local(&root);
+    let was = show(here.clone());
+    fs::remove_dir_all(dir).unwrap();
+    let seen = here
+        .iter()
+        .any(|(p, t)| !p.contains(".~dd-") && t.as_deref() == Some(&b"an hour of work"[..]));
+    assert!(seen, "only under a hidden name: {was}");
+}
+
+/// The same with no other computer around, when a power cut left the only one of an edit hidden: it's found again when its
+/// folder is looked at, which nobody does when it isn't ticked any more.
+#[test]
+fn an_edit_that_a_power_cut_left_hidden_whose_folder_was_unticked() {
+    let dir = folder("untick2");
+    let root = dir.join("files");
+    fs::create_dir_all(root.join("Work")).unwrap();
+    fs::write(root.join("Work/plan.ods"), "old").unwrap();
+    let s = made_up(|_, _| None);
+    let (stop, said) = (AtomicBool::new(false), Mutex::new(Vec::new()));
+    let say = |e: Event| said.lock().unwrap().push(e);
+    let mut e = engine(&dir, &s, &stop, &say);
+    assert!(settle(&mut e));
+    let id = s.on().find("Work/plan.ods").unwrap();
+    let own = e.disk.own.clone();
+    drop(e);
+    // (right after the two changed places: see `Disk::put`)
+    fs::write(
+        root.join(format!("Work/{PART}{own}{id}-aa.swap")),
+        "an hour of work",
+    )
+    .unwrap();
+    let mut e = engine(&dir, &s, &stop, &say);
+    e.scope.set_list(&["/*".into(), "!/Work/*".into()]);
+    for _ in 0..4 {
+        e.dirty = None;
+        let _ = e.pass(false, false);
+    }
+    drop(e);
+    let here = local(&root);
+    let was = show(here.clone());
+    fs::remove_dir_all(dir).unwrap();
+    assert!(
+        !here.keys().any(|p| p.contains(".~dd-")),
+        "still hidden: {was}"
+    );
+}
+
+/// Half a film is here, and it's too much for this drive after all: the person unticks its folder. What's here of it stays
+/// under a hidden name.
+#[test]
+fn half_a_download_in_a_folder_that_was_unticked() {
+    let dir = folder("untick3");
+    let root = dir.join("files");
+    fs::create_dir_all(&root).unwrap();
+    let s = made_up(|before, what| (before && what == "body").then(|| No::Offline("cut".into())));
+    let (stop, said) = (AtomicBool::new(false), Mutex::new(Vec::new()));
+    let say = |e: Event| said.lock().unwrap().push(e);
+    let id = s.on().add(TOP_ID, "Films", None, 0, false);
+    s.on().add(id, "film.mkv", Some(vec![7; 100_000]), 5, true);
+    let mut e = engine(&dir, &s, &stop, &say);
+    let _ = e.pass(false, false);
+    drop(e);
+    let half = |root: &Path| local(root).keys().any(|p| p.contains(".~dd-"));
+    assert!(half(&root));
+    let mut e = engine(&dir, &s, &stop, &say);
+    e.scope.set_list(&["/*".into(), "!/Films/*".into()]);
+    for _ in 0..4 {
+        e.dirty = None;
+        let _ = e.pass(false, false);
+    }
+    drop(e);
+    let (is, all) = (half(&root), local(&root));
+    fs::remove_dir_all(dir).unwrap();
+    let all: Vec<_> = all
+        .into_iter()
+        .map(|(p, t)| (p, t.map(|t| t.len())))
+        .collect();
+    assert!(!is, "{all:?}");
+}

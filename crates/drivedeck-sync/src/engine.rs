@@ -1797,10 +1797,20 @@ impl<'a> Engine<'a> {
         }
         // (what's left out by now stays on both sides, and may change there. When it's ticked again, this tells on which)
         let (mut names, mut forgotten) = (HashMap::from([(TOP, String::new())]), Vec::new());
+        // (and where that is here)
+        let mut places = HashMap::from([(TOP, PathBuf::new())]);
+        let (mut folders, mut files) = (Vec::new(), HashMap::new());
         for r in rows {
             let name = names.get(&r.parent).map(|up: &String| join(up, &r.name));
             if let (true, Some(n)) = (r.dir, &name) {
                 names.insert(r.key, n.clone());
+            }
+            let named = !r.name.starts_with('/');
+            let own = || r.disk.clone().unwrap_or_else(|| r.name.clone().into());
+            let place = places.get(&r.parent).filter(|_| named);
+            let place = place.map(|up: &PathBuf| up.join(own()));
+            if let (true, Some(at)) = (r.dir, &place) {
+                places.insert(r.key, at.clone());
             }
             let up = p
                 .key
@@ -1830,10 +1840,14 @@ impl<'a> Engine<'a> {
                 // (left out by now: it stays on both sides, and isn't looked after any more. The folder it's in has to be
                 // looked into, as that can't just be deleted online then)
                 if !dry {
+                    forgotten.push(r.key);
+                    match (r.dir, place) {
+                        (true, at) => folders.extend(at),
+                        (false, at) => files.extend(at.map(|at| (r.id, (at, r.hash)))),
+                    }
                     if let (false, Some(name)) = (r.dir, name) {
                         self.old.insert(name, (r.hash, r.etag));
                     }
-                    forgotten.push(r.key);
                 }
                 match up_id {
                     Some(ROOT) if !dry => self.store.set_about("top", "").map_err(broken)?,
@@ -1877,6 +1891,9 @@ impl<'a> Engine<'a> {
                 row: Some(r),
                 ..Facts::default()
             });
+        }
+        for folder in folders {
+            self.last_look(&folder, &files);
         }
         if !forgotten.is_empty() {
             self.store.set_was(&self.old).map_err(broken)?;

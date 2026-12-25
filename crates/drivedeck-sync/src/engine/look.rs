@@ -836,6 +836,47 @@ impl Engine<'_> {
         Ok(any)
     }
 
+    /// A folder doesn't sync any more, so nobody looks into it from now on: what this account has hidden in there gets its name
+    /// back, or goes. `files`: those that were there, by their numbers online.
+    pub(super) fn last_look(&mut self, rel: &Path, files: &HashMap<i64, (PathBuf, Option<Hash>)>) {
+        // (never through a link)
+        let list = self
+            .disk
+            .way(&rel.join("x"))
+            .and_then(|_| self.disk.list(rel));
+        for f in list.unwrap_or_default() {
+            let name = f.name.to_string_lossy();
+            let own = name.strip_prefix(PART);
+            let Some(own) = own.and_then(|n| n.strip_prefix(&self.disk.own)) else {
+                continue;
+            };
+            let at = rel.join(&f.name);
+            if f.what != What::File {
+                continue;
+            }
+            if own.ends_with(".part") {
+                let _ = self.disk.drop_half(&at);
+                continue;
+            }
+            let id = own.split('-').next().and_then(|n| n.parse::<i64>().ok());
+            let was = id.and_then(|id| files.get(&id));
+            let was = was.filter(|w| w.0.parent() == Some(rel));
+            if own.ends_with(".open") {
+                let name = was.map_or(rel.join("recovered"), |w| w.0.clone());
+                self.disk.expect(at, name, None);
+                continue;
+            }
+            match self.disk.leftover(&at, was.map(|w| (w.0.as_path(), w.1))) {
+                Ok(copy) => self.found_again(was.map(|w| w.0.clone()), copy),
+                Err(e) => {
+                    let was = was.map_or(at, |w| w.0.clone());
+                    let why = format!("an edit of it is still there under a hidden name: {e}");
+                    self.blocked(&was.to_string_lossy(), Block::Refused(why));
+                }
+            }
+        }
+    }
+
     /// Something of a person's that a power cut had left hidden has a name again: that's told.
     fn found_again(&self, was: Option<PathBuf>, copy: Option<PathBuf>) {
         if let Some(c) = copy {
