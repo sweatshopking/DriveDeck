@@ -191,6 +191,19 @@ impl Forest {
         names.reverse();
         Some(names.join("/"))
     }
+
+    /// In a drive of its own that ignores capital letters.
+    pub fn on_a_blind_one(&self, mut id: Id) -> bool {
+        for _ in 0..self.nodes.len() {
+            let n = &self.nodes[id];
+            if n.blind || id == ROOT {
+                return n.blind;
+            }
+            let up = n.at(Side::Here).or(n.at(Side::There)).or(n.base.as_ref());
+            id = up.map_or(ROOT, |p| p.parent);
+        }
+        false
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -396,6 +409,10 @@ impl Work<'_> {
             return n.base.clone();
         }
         if n.base.is_none() {
+            // (their names may differ in capital letters. What only goes up is as it is here)
+            if let (false, Some(at)) = (self.rules.down, n.wanted_at(Side::Here)) {
+                return Some(at.clone());
+            }
             return n
                 .wanted_at(Side::There)
                 .or(n.wanted_at(Side::Here))
@@ -480,27 +497,11 @@ impl Work<'_> {
     }
 
     fn key(&self, p: &Place) -> (Id, String) {
-        let name = match self.rules.one_case || self.on_a_blind_one(p.parent) {
+        let name = match self.rules.one_case || self.blind && self.f.on_a_blind_one(p.parent) {
             true => p.name.to_lowercase(),
             false => p.name.clone(),
         };
         (p.parent, name)
-    }
-
-    /// In a drive of its own that ignores capital letters.
-    fn on_a_blind_one(&self, mut id: Id) -> bool {
-        if !self.blind {
-            return false;
-        }
-        for _ in 0..self.f.nodes.len() {
-            let n = &self.f.nodes[id];
-            if n.blind || id == ROOT {
-                return n.blind;
-            }
-            let up = n.at(Side::Here).or(n.at(Side::There)).or(n.base.as_ref());
-            id = up.map_or(ROOT, |p| p.parent);
-        }
-        false
     }
 
     /// Two nodes that would get one and the same name.
@@ -864,13 +865,14 @@ fn numbered(name: &str, k: usize, dir: bool) -> String {
 
 /// Whether the plan deletes more than looks right: `limit` things or more, half of all there is, or all that was in
 /// the synced folder or in something mounted in it. `lately`: how many went on each side within the hour. `other`: the
-/// synced folder isn't the one it was.
+/// synced folder isn't the one it was. `agreed`: the person was asked about that one, and said that it's fine.
 pub fn too_many(
     f: &Forest,
     plan: &Plan,
     limit: usize,
     lately: [usize; 2],
     other: bool,
+    agreed: &dyn Fn(Id) -> bool,
 ) -> Option<TooMany> {
     for side in [Side::Here, Side::There] {
         let tops: HashSet<Id> = plan
@@ -881,9 +883,6 @@ pub fn too_many(
                 _ => None,
             })
             .collect();
-        let Some(&first) = tops.iter().min() else {
-            continue;
-        };
         // (all that's in the folders that go, too)
         let mut goes: Vec<Option<bool>> = vec![None; f.nodes.len()];
         goes[ROOT] = Some(false);
@@ -907,7 +906,11 @@ pub fn too_many(
             }
             goes[id] = Some(is);
         }
-        let count = goes.iter().filter(|g| **g == Some(true)).count();
+        let mut new = (1..f.nodes.len()).filter(|id| goes[*id] == Some(true) && !agreed(*id));
+        let Some(first) = new.next() else {
+            continue;
+        };
+        let count = new.count() + 1;
         let all = f.nodes.iter().filter(|n| n.base.is_some()).count();
         let (lately, there) = (lately[(side == Side::There) as usize], side == Side::There);
         let (sum, all) = (count + lately, all + lately);

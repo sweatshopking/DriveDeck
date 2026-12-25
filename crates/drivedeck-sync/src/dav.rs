@@ -88,6 +88,17 @@ fn unhex(s: &str) -> Option<Hash> {
 
 /// How the words start when the other end hung up in the middle.
 const CUT: &str = "it was cut off: ";
+/// And when it was gone before it said anything.
+const GONE: &str = "it hung up: ";
+
+/// A server lets go of a connection that wasn't used for some seconds. That can be in the very moment in which it's used
+/// again, and says nothing about the server. (Only for what changes nothing there.)
+fn twice<T>(ask: impl Fn() -> Got<T>) -> Got<T> {
+    match ask() {
+        Err(No::Offline(w)) if w.starts_with(CUT) || w.starts_with(GONE) => ask(),
+        r => r,
+    }
+}
 
 fn offline(e: ureq::Error) -> No {
     // (these don't pass by themselves)
@@ -100,6 +111,7 @@ fn offline(e: ureq::Error) -> No {
             None if matches!(e.kind(), ErrorKind::BrokenPipe | ErrorKind::ConnectionReset) => {
                 No::Offline(format!("{CUT}{e}"))
             }
+            None if e.kind() == ErrorKind::UnexpectedEof => No::Offline(format!("{GONE}{e}")),
             None => No::Offline(e.to_string()),
         },
         e => No::Offline(e.to_string()),
@@ -359,10 +371,18 @@ impl Dav {
     }
 
     fn simple(&self, method: &str, url: &str, headers: &[(&str, &str)]) -> Got<Response<Body>> {
-        self.send(method, url, headers, SendBody::none())
+        let ask = || self.send(method, url, headers, SendBody::none());
+        match method {
+            "GET" => twice(ask),
+            _ => ask(),
+        }
     }
 
     fn propfind(&self, url: &str, depth: &str) -> Got<Vec<Read1>> {
+        twice(|| self.propfind_once(url, depth))
+    }
+
+    fn propfind_once(&self, url: &str, depth: &str) -> Got<Vec<Read1>> {
         let mut r = self.send(
             "PROPFIND",
             url,

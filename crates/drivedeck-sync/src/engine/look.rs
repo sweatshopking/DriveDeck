@@ -19,6 +19,9 @@ struct New<T> {
     drive: bool,
 }
 
+/// This many things in folders on the server are remembered from one pass to the next, for what waits.
+const MOST: usize = 200_000;
+
 /// In billionths of a second.
 const DAY: i64 = 86_400 * 1_000_000_000;
 
@@ -41,6 +44,7 @@ impl Engine<'_> {
             // (nobody could tell before)
             self.set.rules.one_case |= crate::run::one_case(&self.disk.root);
         }
+        let before = self.touched.len();
         let kids = p.kids();
         let mut missing: HashSet<Id> = HashSet::new();
         let mut news: Vec<New<(OsString, Stat)>> = Vec::new();
@@ -86,6 +90,14 @@ impl Engine<'_> {
                 .iter()
                 .filter_map(|i| Some((p.facts[*i].row.as_ref()?.stat.ino, *i)))
                 .collect();
+            // (on a drive that takes a and A for the same there can't be another one with that name)
+            let mut by_low: HashMap<(Id, String, bool), Id> = HashMap::new();
+            for id in missing.iter().filter(|_| self.set.rules.one_case) {
+                let n = &p.f.nodes[*id];
+                if let Some(b) = &n.base {
+                    by_low.insert((b.parent, b.name.to_lowercase(), n.dir), *id);
+                }
+            }
             for n in std::mem::take(&mut news) {
                 let (disk, stat) = &n.what;
                 let was = by_ino.get(&stat.ino).copied().filter(|i| {
@@ -107,18 +119,9 @@ impl Engine<'_> {
                             }
                         }
                 });
-                // (on a drive that takes a and A for the same there can't be another one with that name)
-                let one = |i: &&Id| {
-                    let (was, base) = (&p.f.nodes[**i], &p.f.nodes[**i].base);
-                    let low = n.name.to_lowercase();
-                    was.dir == n.dir
-                        && base
-                            .as_ref()
-                            .is_some_and(|b| b.parent == n.parent && b.name.to_lowercase() == low)
-                };
                 let was = was.or_else(|| {
-                    let all = missing.iter().filter(|_| self.set.rules.one_case);
-                    all.copied().find(|i| one(&i))
+                    let id = by_low.get(&(n.parent, n.name.to_lowercase(), n.dir))?;
+                    missing.contains(id).then_some(*id)
                 });
                 let Some(id) = was else {
                     news.push(n);
@@ -260,6 +263,21 @@ impl Engine<'_> {
             }
         }
         self.search_skipped(p)?;
+        if before > 0 {
+            let disk = self.disk.clone();
+            // (one that's gone. That a folder can't be looked into says nothing about it)
+            let gone = |at: &Path| {
+                let up = at.parent().unwrap_or(Path::new(""));
+                disk.stat(at).is_err() && disk.stat(up).is_ok() && disk.list(up).is_ok()
+            };
+            let all: Vec<PathBuf> = self.touched.iter().filter(|t| gone(t)).cloned().collect();
+            for t in &all {
+                self.touched.remove(t);
+            }
+            if self.touched.len() != before && !p.dry {
+                self.note_touched();
+            }
+        }
         // renamed to something that can't sync: online it stays as it was
         let disk = self.disk.clone();
         self.stuck
@@ -630,9 +648,7 @@ impl Engine<'_> {
                 };
             } else if let Some(s) = p.facts[kid].stat {
                 // (not before: this pass may fail yet, and nothing else tells of it)
-                if self.touched.remove(&rel.join(&f.name)) {
-                    self.note_touched();
-                }
+                self.touched.remove(&rel.join(&f.name));
                 let r = Row { stat: s, ..r };
                 if !p.dry {
                     let _ = self.keep(p, &r);
@@ -773,13 +789,19 @@ impl Engine<'_> {
         p.all = all;
         let kids = p.kids();
         let mut missing: HashSet<Id> = HashSet::new();
+        let mut kept = 0;
         let mut news: Vec<New<Item>> = Vec::new();
         let top = match self.fresh {
             true => String::new(),
             false => self.store.about("top").map_err(broken)?,
         };
         let mut todo: VecDeque<Id> = VecDeque::new();
-        if all || top.is_empty() || self.server.look("")?.etag != top {
+        let waits = !all && self.lists.contains_key("");
+        let is = match top.is_empty() && !waits {
+            true => String::new(),
+            false => self.server.look("")?.etag,
+        };
+        if all || top.is_empty() || is != top {
             todo.push_back(ROOT);
         }
         loop {
@@ -796,16 +818,47 @@ impl Engine<'_> {
                     .map(|id| p.f.path(Side::There, *id).unwrap_or_default())
                     .collect();
                 let server = self.server;
-                let lists: Vec<Got<Listing>> = match &paths[..] {
-                    [one] => vec![server.list(one)],
-                    all => std::thread::scope(|s| {
-                        let all: Vec<_> = all.iter().map(|p| s.spawn(|| server.list(p))).collect();
-                        all.into_iter()
-                            .map(|t| t.join().unwrap_or_else(|e| std::panic::resume_unwind(e)))
-                            .collect()
-                    }),
+                // (as it was listed before: with the same ETag it's still so)
+                let known = |id: Id, path: &str| -> Option<Listing> {
+                    let etag = match id {
+                        ROOT => &is,
+                        id => &p.facts[id].item.as_ref()?.etag,
+                    };
+                    let l = self.lists.get(path).filter(|_| !all && !etag.is_empty())?;
+                    (l.me.etag == *etag).then(|| l.clone())
                 };
+                let mut lists: Vec<Option<Got<Listing>>> = some
+                    .iter()
+                    .zip(&paths)
+                    .map(|(id, path)| known(*id, path).map(Ok))
+                    .collect();
+                let mut ask: Vec<(&String, &mut Option<Got<Listing>>)> = paths
+                    .iter()
+                    .zip(&mut lists)
+                    .filter(|(_, l)| l.is_none())
+                    .collect();
+                match &mut ask[..] {
+                    [] => {}
+                    [(path, to)] => **to = Some(server.list(path)),
+                    all => std::thread::scope(|s| {
+                        for (path, to) in all {
+                            s.spawn(|| **to = Some(server.list(path)));
+                        }
+                    }),
+                }
                 for (id, (path, list)) in some.into_iter().zip(paths.into_iter().zip(lists)) {
+                    let list = list.expect("each was asked for");
+                    // (a storage outside may change without another ETag)
+                    let far = |i: &Item| i.away || i.mount == "external";
+                    if let Ok(l) = &list
+                        && !l.me.etag.is_empty()
+                        && !far(&l.me)
+                        && !l.items.iter().any(far)
+                        && kept < MOST
+                    {
+                        kept += l.items.len() + 1;
+                        p.lists.insert(path.clone(), l.clone());
+                    }
                     self.list_there(p, &kids, id, path, list, &mut todo, &mut missing, &mut news)?;
                 }
             }
@@ -875,16 +928,38 @@ impl Engine<'_> {
                     mine.insert((place.parent, place.name.clone(), n.dir), id);
                 }
             }
-            for n in std::mem::take(&mut news) {
+            let news = std::mem::take(&mut news);
+            // (or a name that this drive takes for the same. But if the server has both, only the one that's just the same)
+            let blind = |up: Id| self.set.rules.one_case || p.f.on_a_blind_one(up);
+            let both: HashSet<(Id, &str)> = news.iter().map(|n| (n.parent, &n.name[..])).collect();
+            let mut low: HashMap<(Id, String, bool), (Id, String)> = HashMap::new();
+            let left = p.left.iter().map(|((up, name), id)| (*up, name, true, *id));
+            let mine_too = mine
+                .iter()
+                .map(|((up, name, dir), id)| (*up, name, *dir, *id));
+            for (up, name, dir, id) in mine_too.chain(left) {
+                if blind(up) && !both.contains(&(up, &name[..])) {
+                    low.insert((up, name.to_lowercase(), dir), (id, name.clone()));
+                }
+            }
+            for n in news {
                 // (new on both sides, with the same name: one node)
-                let id = mine.get(&(n.parent, n.name.clone(), n.dir)).copied();
-                let left = p.left.remove(&(n.parent, n.name.clone()));
+                let exact = mine.get(&(n.parent, n.name.clone(), n.dir)).copied();
+                let mut own = n.name.clone();
+                if exact.is_none()
+                    && !p.left.contains_key(&(n.parent, n.name.clone()))
+                    && let Some((_, name)) = low.remove(&(n.parent, n.name.to_lowercase(), n.dir))
+                {
+                    own = name;
+                }
+                let id = mine.get(&(n.parent, own.clone(), n.dir)).copied();
+                let left = p.left.remove(&(n.parent, own.clone()));
                 // (a file with its name can't come where it is: then it counts as what it is, a folder with that name)
                 if let (None, Some(id)) = (id, left) {
                     p.f.nodes[id].here = Seen::At {
                         place: Place {
                             parent: n.parent,
-                            name: n.name.clone(),
+                            name: own,
                         },
                         changed: false,
                     };
@@ -1105,9 +1180,7 @@ impl Engine<'_> {
                 self.blocked(&full, Block::Refused(why.into()));
             } else if r.etag == i.etag && r.stat.size != i.size && r.hash.is_some() {
                 // (nobody wrote another one there: ours arrived only in part. So it's sent again)
-                if let Some(r) = p.facts[kid].row.as_mut() {
-                    r.hash = None;
-                }
+                p.facts[kid].cut = true;
                 if p.f.nodes[kid].here == Seen::Same {
                     let place = p.f.nodes[kid].base.clone().expect("it was there before");
                     p.f.nodes[kid].here = Seen::At {

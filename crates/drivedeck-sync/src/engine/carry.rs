@@ -239,6 +239,7 @@ impl Engine<'_> {
         {
             return Err(e);
         }
+        self.stale |= not_as_listed(&e);
         // (something that the settings leave out has its name there)
         if let (Step::MakeDir(Side::There, id), No::Changed) = (step, &e)
             && let Some((there, at)) = self.waits_for(p, step)
@@ -584,6 +585,10 @@ impl Engine<'_> {
             }
         }
         let mut etags: HashMap<Id, String> = HashMap::new();
+        self.lists = match std::mem::take(&mut self.stale) {
+            true => HashMap::new(),
+            false => std::mem::take(&mut p.lists),
+        };
         for id in order {
             let Some((etag, inside)) = p.listed.get(&id) else {
                 continue;
@@ -601,6 +606,9 @@ impl Engine<'_> {
                         r.id == *i && etag.as_ref().unwrap_or(&r.etag) == e && !e.is_empty() && same
                     })
                 });
+            if whole && let Some(path) = now.there(id) {
+                self.lists.remove(&path);
+            }
             let etag = if whole { etag.clone() } else { String::new() };
             if id == ROOT {
                 self.store.set_about("top", &etag).map_err(broken)?;
@@ -739,6 +747,7 @@ impl Engine<'_> {
                     false => to.name.clone().into(),
                 };
                 let at = up.join(&name);
+                self.disk.can_be(&at)?;
                 let dir = p.f.nodes[id].dir;
                 if !dir {
                     self.untouched(p, id, &self.disk.stat(&from)?)?;
@@ -867,7 +876,8 @@ impl Engine<'_> {
                 p.again = true;
                 return None;
             }
-            let known = r.filter(|_| over.is_some()).and_then(|r| r.hash);
+            let known = r.filter(|_| over.is_some() && !p.facts[id].cut);
+            let known = known.and_then(|r| r.hash);
             // (should the answer never come, the old content must not be taken for what the server has by then: from now
             // on nothing on this computer is what was last the same)
             if let (Some(r), Some(is), Some(_)) = (r.cloned(), p.stat(id), &over) {
@@ -1060,6 +1070,7 @@ impl Engine<'_> {
             Ok(d) => d,
             Err(e) if e.everything() => return Err(e),
             Err(e) => {
+                self.stale |= not_as_listed(&e);
                 p.again |= !matches!(e, No::Local(ErrorKind::AlreadyExists, _));
                 self.look_again(p, now, id);
                 // (what's left of it there may not be wanted any more by then)
@@ -1273,7 +1284,7 @@ impl Engine<'_> {
     fn forget_all(&mut self, p: &mut Pass, now: &Now, side: Side, ids: &[Id]) -> Got<()> {
         let old = |id: &&Id| {
             let r = p.facts[**id].row.as_ref();
-            r.is_some_and(|r| r.key <= self.ages.0)
+            r.is_some_and(|r| r.key <= self.ages.0 && !self.agreed.contains(&r.key))
         };
         let count = ids.iter().filter(old).count();
         if count > 0 {
@@ -1635,6 +1646,14 @@ pub(super) fn wanted(p: &Pass, id: Id) -> Option<Item> {
     })
 }
 
+/// What was listed isn't what's there.
+fn not_as_listed(e: &No) -> bool {
+    matches!(
+        e,
+        No::Changed | No::NotFound | No::Denied(_) | No::Refused(..)
+    )
+}
+
 /// One name for each version, so a later run can go on with it.
 fn part_name(i: &Item) -> String {
     let tag = &Sha1::digest(i.etag.as_bytes())[..6];
@@ -1855,13 +1874,13 @@ impl Worker<'_> {
             }
         }
         // (touched since the look, perhaps written to with its date kept: only what's in it tells whether it's still known.
-        // `put` sees whether anything happens to it from here on)
+        // `put` sees whether anything happens to it from here on. A simple drive doesn't tell of a touch at all)
         if let (Some(k), Some(s), false) = (known, is, both)
-            && s != k
+            && (s != k || !self.disk.steady)
             && (k.size, k.mtime) == (s.size, s.mtime)
         {
             known = match self.disk.hash(rel, &|| self.stopped()) {
-                Ok((h, s)) if Some(h) == sum => Some(s),
+                Ok((h, s)) if sum == Some(h) || sum.is_none() && s == k => Some(s),
                 Err(e) if e.kind() == ErrorKind::Interrupted => return Err(No::Stopped),
                 _ => None,
             };

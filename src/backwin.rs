@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use chrono::{Local, NaiveDateTime, TimeZone};
+use chrono::{DateTime, Local, NaiveDateTime, TimeZone};
 use drivedeck_core::nextcloud::Account;
 use drivedeck_core::nextcloud::timemachine::{Back, Do, Event, Step};
 use drivedeck_sync::store::History;
@@ -18,6 +18,7 @@ use crate::ui::{BackRow, BackWindow, Theme, Words};
 const SHOWN: usize = 1000;
 const TIME: &str = "%Y-%m-%d %H:%M";
 const EXACT: &str = "%Y-%m-%d %H:%M:%S";
+const ZONED: &str = "%Y-%m-%d %H:%M:%S %:z";
 
 /// What was found for one time and folder.
 struct Found {
@@ -74,12 +75,21 @@ fn rows(all: Vec<BackRow>) -> ModelRc<BackRow> {
     ModelRc::new(VecModel::from(all))
 }
 
+/// A time to the second, as `time` takes it. In the hour that comes twice when the clocks go back it says which of the two.
+fn exact(t: DateTime<Local>) -> String {
+    let once = Local.from_local_datetime(&t.naive_local()).single();
+    let how = if once.is_some() { EXACT } else { ZONED };
+    t.format(how).to_string()
+}
+
 /// What was typed, as a time that has passed.
 fn time(typed: &str) -> Result<i64, String> {
+    let zoned = DateTime::parse_from_str(typed.trim(), ZONED).ok();
     let t = NaiveDateTime::parse_from_str(typed.trim(), TIME)
         .or(NaiveDateTime::parse_from_str(typed.trim(), EXACT))
         .ok()
         .and_then(|t| Local.from_local_datetime(&t).earliest())
+        .or(zoned.map(|t| t.with_timezone(&Local)))
         .ok_or_else(|| crate::tr!("Type the date and time like this: {}", "2026-12-23 18:00"))?;
     match t < Local::now() {
         true => Ok(t.timestamp()),
@@ -276,7 +286,7 @@ fn go(ui: &BackWindow, acc: &Account, found: &Arc<Mutex<Option<Found>>>, stop: &
     ui.set_going(true);
     say(ui, 3, crate::tr!("Going back…"));
     stop.store(false, Ordering::Relaxed);
-    let begin = Local::now().format(EXACT).to_string();
+    let begin = exact(Local::now());
     let (acc, stop, weak) = (acc.clone(), stop.clone(), ui.as_weak());
     std::thread::spawn(move || {
         let go = || !stop.load(Ordering::Relaxed);
@@ -339,4 +349,17 @@ fn go(ui: &BackWindow, acc: &Account, found: &Arc<Mutex<Option<Found>>>, stop: &
             }
         });
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_time_with_its_zone_is_understood() {
+        assert_eq!(time("2026-01-01 10:00:00 +10:00"), Ok(1_767_225_600));
+        let t = Local.timestamp_opt(1_767_225_600, 0).unwrap();
+        assert_eq!(time(&exact(t)), Ok(1_767_225_600));
+        assert!(time("yesterday").is_err());
+    }
 }

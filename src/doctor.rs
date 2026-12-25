@@ -378,10 +378,13 @@ impl Private {
             let (server, person) = (format!("<server {}>", n + 1), format!("<person {}>", n + 1));
             words.push((a.host().to_string(), server));
             for w in [&a.user, &a.login, &a.name] {
-                words.push((w.clone(), person.clone()));
+                // (two letters are in every other word)
+                if w.len() > 2 {
+                    words.push((w.clone(), person.clone()));
+                }
             }
         }
-        words.retain(|(w, _)| w.len() > 2);
+        words.retain(|(w, _)| !w.is_empty());
         if let Ok(user) = std::env::var("USER")
             && user.len() > 2
         {
@@ -1202,5 +1205,27 @@ mod reader2 {
             unit: Default::default(),
         };
         assert!(!first_sync_with_notices(&d, &status));
+    }
+}
+
+#[cfg(test)]
+mod reader3 {
+    use super::*;
+
+    /// An account can be called "HR" or "Me" (it was left out of reports before Nextcloud came).
+    #[test]
+    fn a_report_leaves_out_short_names_of_onedrive_accounts() {
+        let info = core::AccountInfo {
+            name: "HR".into(),
+            sync_dir: "/home/x/Files".into(),
+            confdir: "/home/x/.config/onedrive-hr".into(),
+            unit: None,
+            managed: true,
+            signed_in: true,
+            drive_id: None,
+            kind: "business".into(),
+        };
+        let p = Private::of(&[info]);
+        assert_eq!(p.scrub("✓ HR: Up to date"), "✓ Account 1: Up to date");
     }
 }

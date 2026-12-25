@@ -4,7 +4,7 @@
 use crate::local::{Hash, Stat};
 use crate::plan::{Can, Side};
 use rusqlite::{Connection, OptionalExtension, params};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ffi::OsString;
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::path::Path;
@@ -93,6 +93,10 @@ impl Store {
                 extra INTEGER NOT NULL, mount TEXT NOT NULL, sum BLOB, drive INTEGER NOT NULL);
              CREATE UNIQUE INDEX places ON items(parent, name);
              CREATE TABLE about(name TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;",
+        )?;
+        db.execute_batch(
+            "CREATE TABLE IF NOT EXISTS doubt(key INTEGER PRIMARY KEY);
+             CREATE TABLE IF NOT EXISTS was(path TEXT PRIMARY KEY, hash BLOB, etag TEXT NOT NULL) WITHOUT ROWID;",
         )?;
         // (a damaged one would be worse than none)
         let fine: String = db.query_row("PRAGMA quick_check(1)", [], |r| r.get(0))?;
@@ -252,9 +256,51 @@ impl Store {
         self.db.query_row(sql, [], |r| r.get(0))
     }
 
+    /// The rules are others now: that one of these isn't there on one side doesn't mean any more that somebody deleted it.
+    /// Until it's seen on both sides again, that is. And all has to be looked at for that.
+    pub fn doubt_all(&self) -> Got<()> {
+        self.db.execute_batch(
+            "BEGIN; INSERT OR IGNORE INTO doubt SELECT key FROM items; UPDATE items SET etag = '' WHERE dir;
+             DELETE FROM about WHERE name IN ('top', 'listed', 'joined'); COMMIT;",
+        )
+    }
+
+    pub fn doubt(&self) -> Got<HashSet<i64>> {
+        let mut q = self.db.prepare_cached("SELECT key FROM doubt")?;
+        q.query_map([], |r| r.get(0))?.collect()
+    }
+
+    pub fn sure(&self, keys: &[i64]) -> Got<()> {
+        self.together(|| {
+            let mut q = self.db.prepare_cached("DELETE FROM doubt WHERE key = ?1")?;
+            keys.iter().try_for_each(|k| q.execute([k]).map(drop))
+        })
+    }
+
+    /// What each file was when both sides were last the same, by path: kept until they're joined anew.
+    pub fn was(&self) -> Got<HashMap<String, (Option<Hash>, String)>> {
+        let mut q = self.db.prepare("SELECT path, hash, etag FROM was")?;
+        let all = q.query_map([], |r| {
+            let hash: Option<Vec<u8>> = r.get(1)?;
+            Ok((r.get(0)?, (hash.and_then(|h| h.try_into().ok()), r.get(2)?)))
+        })?;
+        all.collect()
+    }
+
+    pub fn set_was(&self, all: &HashMap<String, (Option<Hash>, String)>) -> Got<()> {
+        self.together(|| {
+            self.db.execute("DELETE FROM was", [])?;
+            let mut q = self.db.prepare("INSERT INTO was VALUES(?1, ?2, ?3)")?;
+            all.iter().try_for_each(|(path, (hash, etag))| {
+                let hash = hash.as_ref().map(|h| &h[..]);
+                q.execute(params![path, hash, etag]).map(drop)
+            })
+        })
+    }
+
     pub fn clear(&self) -> Got<()> {
         self.db
-            .execute_batch("BEGIN; DELETE FROM items; DELETE FROM about WHERE name < 'odd:' OR name >= 'odd;'; COMMIT;")
+            .execute_batch("BEGIN; DELETE FROM items; DELETE FROM doubt; DELETE FROM about WHERE name < 'odd:' OR name >= 'odd;'; COMMIT;")
     }
 
     /// Something gets a name for a moment: kept in case that this program is interrupted.

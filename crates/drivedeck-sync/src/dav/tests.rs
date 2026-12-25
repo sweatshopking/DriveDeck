@@ -307,3 +307,50 @@ fn what_was_made_is_ours() {
     let r = put(&d, b"ours", b"ours");
     assert_ne!(r.map(|m| m.etag), Ok("theirs".to_string()));
 }
+
+/// The server lets go of a connection just as it's used again.
+#[test]
+fn a_connection_that_went_away_meanwhile() {
+    use std::io::{BufRead, BufReader, Read, Write};
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let at = format!("http://{}", l.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for c in l.incoming().flatten() {
+            std::thread::spawn(move || {
+                let mut r = BufReader::new(c.try_clone().unwrap());
+                let mut c = c;
+                // (one answer, and none to what comes next)
+                for n in 0..2 {
+                    let (mut long, mut line) = (0, String::new());
+                    while r.read_line(&mut line).unwrap_or(0) > 0 && !line.trim().is_empty() {
+                        if let Some(n) = line.to_lowercase().strip_prefix("content-length:") {
+                            long = n.trim().parse().unwrap();
+                        }
+                        line.clear();
+                    }
+                    r.read_exact(&mut vec![0; long]).unwrap();
+                    if n == 1 {
+                        return;
+                    }
+                    let body = "<?xml version=\"1.0\"?><d:multistatus xmlns:d=\"DAV:\" xmlns:oc=\"o\"><d:response>\
+                        <d:href>/remote.php/dav/files/anna/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/>\
+                        </d:resourcetype><oc:fileid>1</oc:fileid><d:getetag>\"e\"</d:getetag></d:prop>\
+                        <d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>";
+                    let _ = write!(
+                        c,
+                        "HTTP/1.1 207 X\r\nContent-Length: {}\r\n\r\n{body}",
+                        body.len()
+                    );
+                }
+            });
+        }
+    });
+    let agent = Agent::config_builder()
+        .allow_non_standard_methods(true)
+        .build()
+        .into();
+    let d = Dav::new(agent, &at, "anna", "x", "anna");
+    for _ in 0..4 {
+        assert_eq!(d.look("").unwrap().etag, "e");
+    }
+}

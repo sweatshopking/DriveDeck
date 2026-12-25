@@ -325,6 +325,7 @@ mod safety;
 mod second;
 mod seventh;
 mod sixth;
+mod tenth;
 mod third;
 mod two;
 
@@ -391,6 +392,11 @@ fn local(root: &Path) -> BTreeMap<String, Option<Vec<u8>>> {
         // (it may be gone by now)
         for e in fs::read_dir(root.join(&d)).into_iter().flatten().flatten() {
             let rel = d.join(e.file_name());
+            // (what marks a simple drive for this program)
+            let name = e.file_name().to_string_lossy().into_owned();
+            if name.starts_with(crate::scope::PART) && name.ends_with("mark") {
+                continue;
+            }
             let Ok(dir) = e.file_type().map(|t| t.is_dir()) else {
                 continue;
             };
@@ -442,6 +448,7 @@ impl People {
             0..=2 => {
                 let t = self.text();
                 fs::write(&away, &t).unwrap();
+                self.date(&away);
                 match noreplace(&away, &to) {
                     Ok(()) => self.again(&to),
                     Err(_) => _ = self.dear.remove(&t),
@@ -451,7 +458,15 @@ impl People {
             4..=6 if !files.is_empty() => {
                 let (p, t) = (pick(self, &files), self.text());
                 fs::write(&away, &t).unwrap();
+                self.date(&away);
+                let was = fs::read(&p);
                 match crate::local::exchange(&away, &p) {
+                    // (some drives only put it over the other)
+                    Ok(()) if !away.exists() => {
+                        let was = was.unwrap();
+                        self.dear.remove(&was);
+                        self.old.insert(was);
+                    }
                     Ok(()) => {
                         self.old.insert(fs::read(&away).unwrap());
                         self.gone(&away)
@@ -486,6 +501,15 @@ impl People {
                     }
                 }
             }
+        }
+    }
+
+    /// (some drives have times that are only good to two seconds, and people aren't as quick as these)
+    fn date(&self, at: &Path) {
+        if std::env::var("DD_ON").is_ok() {
+            let t = std::time::UNIX_EPOCH + Duration::from_secs(1_700_000_000 + 2 * self.n as u64);
+            let f = std::fs::File::options().write(true).open(at).unwrap();
+            f.set_modified(t).unwrap();
         }
     }
 
@@ -694,7 +718,8 @@ fn settle(e: &mut Engine) -> bool {
     false
 }
 
-fn story(seed: u64, quiet: bool) {
+/// `other`: the person changes the settings all the time.
+fn story(seed: u64, quiet: bool, other: bool) {
     let dir = folder("story");
     let root = dir.join("files");
     fs::create_dir(&root).unwrap();
@@ -778,12 +803,28 @@ fn story(seed: u64, quiet: bool) {
             last[last.len().saturating_sub(few)..].join("\n")
         )
     };
+    let how = std::cell::Cell::new(0);
     let start = || {
         let mut e = engine(&dir, &*server, &stop, &say);
         e.set.settle = Duration::from_millis(3 * (seed % 2));
         // (what's careful about a second service in the folder does no harm without one)
         e.set.rules.guest = seed.is_multiple_of(3);
         e.set.patience = Duration::ZERO;
+        let how = how.get();
+        if how > 0 {
+            // (nothing is as big as that, but it's another rule)
+            e.scope.set_size((1 << 30) + how as u64 / 8);
+            match how % 8 {
+                1 => e.set.rules.up = false,
+                2 => e.set.rules.down = false,
+                3 => e.set.rules.delete_there = false,
+                4 => e.scope.set_list(&["/*".into(), "!/a/*".into()]),
+                5 => e
+                    .scope
+                    .set_list(&["/*".into(), format!("!/{}/*", names(7)[2])]),
+                _ => {}
+            }
+        }
         e
     };
     let rounds = 2 + people
@@ -804,6 +845,11 @@ fn story(seed: u64, quiet: bool) {
         [of(local(root)), of(server.on().files())]
     };
     for _ in 0..rounds {
+        if other {
+            let mut p = people.lock().unwrap_or_else(|e| e.into_inner());
+            how.set(1 + p.dice.roll(64));
+            p.log(&format!("other settings: {}", how.get()), BTreeMap::new());
+        }
         let first = places(&root);
         {
             let mut p = people.lock().unwrap_or_else(|e| e.into_inner());
@@ -859,6 +905,7 @@ fn story(seed: u64, quiet: bool) {
         trouble.store(0, Ordering::Relaxed);
     }
     let before = said.lock().unwrap().len();
+    how.set(0);
     assert!(settle(&mut start()), "{}", tell("no rest"));
     let mut here: BTreeMap<_, _> = local(&root);
     let there = server.on().files();
@@ -928,7 +975,7 @@ fn story(seed: u64, quiet: bool) {
     fs::remove_dir_all(dir).unwrap();
 }
 
-fn stories(from: u64, to: u64, quiet: bool) {
+fn stories(from: u64, to: u64, quiet: bool, other: bool) {
     std::panic::set_hook(Box::new(|i| {
         let what = i
             .payload()
@@ -948,7 +995,7 @@ fn stories(from: u64, to: u64, quiet: bool) {
                     if seed >= to {
                         return;
                     }
-                    story(seed, quiet);
+                    story(seed, quiet, other);
                 }
             });
         }
@@ -967,13 +1014,19 @@ fn how_many(n: u64) -> (u64, u64) {
 #[test]
 fn both_sides_end_the_same_and_nothing_is_lost() {
     let (a, b) = how_many(300);
-    stories(a, b, true);
+    stories(a, b, true, false);
 }
 
 #[test]
 fn also_with_lost_answers_power_cuts_and_people_in_between() {
     let (a, b) = how_many(600);
-    stories(a, b, false);
+    stories(a, b, false, false);
+}
+
+#[test]
+fn also_with_other_settings_all_the_time() {
+    let (a, b) = how_many(300);
+    stories(a, b, false, true);
 }
 
 // ---------------------------------------------------------------- one thing at a time

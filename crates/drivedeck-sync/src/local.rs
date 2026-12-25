@@ -5,6 +5,7 @@ use crate::gate::Fate;
 use crate::scope::{COPY, PART};
 use drivedeck_core::core::rename_noreplace;
 use sha1::{Digest, Sha1};
+use std::collections::HashMap;
 use std::ffi::{CString, OsStr, OsString};
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
@@ -84,6 +85,8 @@ pub struct Disk {
     host: String,
     /// Replaced files that some program still has open
     open: Mutex<Vec<Open>>,
+    /// By drive: whether two files really change places there
+    swaps: Mutex<HashMap<u64, bool>>,
 }
 
 /// A replaced file that some program has open.
@@ -114,6 +117,7 @@ impl Disk {
             kind: kind(root),
             host: host(),
             open: Mutex::default(),
+            swaps: Mutex::default(),
         }
     }
 
@@ -355,7 +359,17 @@ impl Disk {
     pub fn one_thing(&self, a: &Path, b: &Path) -> bool {
         let low = |p: &Path| p.to_string_lossy().to_lowercase();
         let ino = |p: &Path| self.stat(p).ok().map(|s| s.ino);
-        a != b && low(a) == low(b) && ino(a).is_some() && ino(a) == ino(b)
+        // (some drives give each name a number of its own. There the list tells: one of the two isn't in it)
+        let only = || {
+            let all = fs::read_dir(self.full(b.parent()?)).ok()?;
+            let is = |e: &fs::DirEntry| {
+                let low = e.file_name().to_string_lossy().to_lowercase();
+                Some(low) == b.file_name().map(|n| n.to_string_lossy().to_lowercase())
+            };
+            Some(all.flatten().filter(is).count() == 1)
+        };
+        let both = ino(a).is_some() && ino(b).is_some();
+        a != b && low(a) == low(b) && both && (ino(a) == ino(b) || only() == Some(true))
     }
 
     /// Whether something can have that name on this drive: known before it's downloaded for nothing.
@@ -462,7 +476,11 @@ impl Disk {
         let mut out = from.clone();
         // (making sure of the new one may have taken a while)
         there = fs::symlink_metadata(&to).ok();
-        match exchange(&from, &to) {
+        let swapped = match self.swaps(&from) {
+            true => exchange(&from, &to),
+            false => Err(io::Error::from_raw_os_error(libc::ENOSYS)),
+        };
+        match swapped {
             Ok(()) => {}
             Err(e) if unsupported(&e) => {
                 // (this drive can't swap: the old one steps aside first)
@@ -490,6 +508,27 @@ impl Disk {
                 Fate::Gone | Fate::Open => Put::Done(now),
             },
         )
+    }
+
+    /// Whether two files really change places on the drive that `beside` is on. (`exfat-fuse` says so, and only puts one
+    /// over the other: the other one is nowhere then.) Tried once with two that nobody needs.
+    fn swaps(&self, beside: &Path) -> bool {
+        let Ok(dev) = fs::symlink_metadata(beside).map(|m| m.dev()) else {
+            return false;
+        };
+        if self.steady && fs::metadata(&self.root).is_ok_and(|r| r.dev() == dev) {
+            return true;
+        }
+        let mut all = self.swaps.lock().unwrap_or_else(|e| e.into_inner());
+        *all.entry(dev).or_insert_with(|| {
+            let [a, b] = ["a", "b"]
+                .map(|n| beside.with_file_name(format!("{PART}{}swap {n}.part", self.own)));
+            let made = [(&a, "a"), (&b, "b")].map(|(p, t)| fs::write(p, t).is_ok());
+            let is = |p: &Path, t: &str| fs::read(p).is_ok_and(|x| x == t.as_bytes());
+            let fine = made == [true; 2] && exchange(&a, &b).is_ok() && is(&a, "b") && is(&b, "a");
+            let _ = (fs::remove_file(&a), fs::remove_file(&b));
+            fine
+        })
     }
 
     /// A replaced file that a program may still write to (".open"), and the name it had.

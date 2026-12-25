@@ -239,7 +239,7 @@ impl Account {
 
     /// For what isn't here: how its server is asked (with its certificate, and without following it
     /// elsewhere), and what the Authorization header says. Only ever to `server`.
-    pub fn connection(&self) -> (&'static ureq::Agent, String) {
+    pub fn connection(&self) -> (ureq::Agent, String) {
         let key = base64(format!("{}:{}", self.login, self.password).as_bytes());
         (agent(), format!("Basic {key}"))
     }
@@ -452,33 +452,41 @@ const PIECE: u64 = 10 << 20;
 /// As much as a list may be long: hundreds of thousands of files in one folder.
 const LIST: u64 = 2 << 30;
 
-fn agent() -> &'static ureq::Agent {
-    static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
-    AGENT.get_or_init(|| {
-        let config = ureq::Agent::config_builder()
-            .timeout_connect(Some(Duration::from_secs(15)))
-            // (a small server at home may think for long, or have to wake its drive)
-            .timeout_recv_response(Some(Duration::from_secs(if cfg!(test) { 3 } else { 120 })))
-            .http_status_as_error(false)
-            .allow_non_standard_methods(true)
-            // (the sign-in goes along, and a list can't be asked for again as something else)
-            .max_redirects(0)
-            .max_redirects_will_error(false)
-            .max_idle_connections(16)
-            .max_idle_connections_per_host(8)
-            .build();
-        let connector =
-            ().chain(crate::tailnet::Way)
-                .chain(ConnectProxyConnector::default())
-                .chain(TcpConnector::default())
-                .chain(crate::trust::Secure)
-                .chain(Silence(Duration::from_secs(if cfg!(test) {
-                    1
-                } else {
-                    60
-                })));
-        ureq::Agent::with_parts(config, connector, crate::tailnet::Names::default())
-    })
+/// Connections are kept for a while, but only as long as each server is reached the way it was.
+fn agent() -> ureq::Agent {
+    static AGENT: std::sync::Mutex<Option<(usize, ureq::Agent)>> = std::sync::Mutex::new(None);
+    let mut is = AGENT.lock().unwrap_or_else(|e| e.into_inner());
+    let turns = crate::tailnet::turns();
+    match &*is {
+        Some((t, a)) if *t == turns => a.clone(),
+        _ => is.insert((turns, new_agent())).1.clone(),
+    }
+}
+
+fn new_agent() -> ureq::Agent {
+    let config = ureq::Agent::config_builder()
+        .timeout_connect(Some(Duration::from_secs(15)))
+        // (a small server at home may think for long, or have to wake its drive)
+        .timeout_recv_response(Some(Duration::from_secs(if cfg!(test) { 3 } else { 120 })))
+        .http_status_as_error(false)
+        .allow_non_standard_methods(true)
+        // (the sign-in goes along, and a list can't be asked for again as something else)
+        .max_redirects(0)
+        .max_redirects_will_error(false)
+        .max_idle_connections(16)
+        .max_idle_connections_per_host(8)
+        .build();
+    let connector =
+        ().chain(crate::tailnet::Way)
+            .chain(ConnectProxyConnector::default())
+            .chain(TcpConnector::default())
+            .chain(crate::trust::Secure)
+            .chain(Silence(Duration::from_secs(if cfg!(test) {
+                1
+            } else {
+                60
+            })));
+    ureq::Agent::with_parts(config, connector, crate::tailnet::Names::default())
 }
 
 fn unreachable() -> No {
@@ -2020,5 +2028,46 @@ mod tests {
         assert_eq!((c.piece, c.never_in_names.len()), (Some(5), 3));
         let none = can_in(&json!({}));
         assert!(!none.bin && !none.versions && !none.links);
+    }
+}
+
+#[cfg(test)]
+mod reader3 {
+    use super::*;
+    use std::sync::{Arc, Mutex};
+
+    /// Something else on this network has the server's name. Once it's said to be on Tailscale, that one isn't asked again.
+    #[test]
+    fn an_old_connection_isnt_used_once_its_on_tailscale() {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let at = format!("http://localhost:{}", l.local_addr().unwrap().port());
+        let heard: Arc<Mutex<Vec<String>>> = Arc::default();
+        let h = heard.clone();
+        std::thread::spawn(move || {
+            for mut c in l.incoming().flatten() {
+                let h = h.clone();
+                std::thread::spawn(move || {
+                    let mut r = BufReader::new(c.try_clone().unwrap());
+                    let mut line = String::new();
+                    while r.read_line(&mut line).unwrap_or(0) > 0 {
+                        if line.trim().is_empty() {
+                            h.lock().unwrap().push("asked".into());
+                            let _ = write!(
+                                c,
+                                "HTTP/1.1 302 Found\r\nLocation: /login\r\nContent-Length: 0\r\n\r\n"
+                            );
+                        }
+                        line.clear();
+                    }
+                });
+            }
+        });
+        assert!(look_up(&at, None).is_err());
+        assert_eq!(heard.lock().unwrap().len(), 1);
+        crate::tailnet::through("localhost", true);
+        let r = look_up(&at, None);
+        println!("{r:?}");
+        crate::tailnet::through("localhost", false);
+        assert_eq!(heard.lock().unwrap().len(), 1);
     }
 }

@@ -9,7 +9,7 @@ mod tests;
 use crate::local::{Disk, Hash, Stat};
 use crate::plan::{self, Forest, Id, Node, ROOT, Rules, Seen, Side, Step, TooMany};
 use crate::scope::{In, Scope};
-use crate::server::{About, Got, Item, No, Server};
+use crate::server::{About, Got, Item, Listing, No, Server};
 use crate::store::{Change, History, Kind, Row, Store, TOP};
 use icu_normalizer::ComposingNormalizerBorrowed;
 use std::collections::{HashMap, HashSet};
@@ -119,6 +119,8 @@ struct Facts {
     drive: Option<bool>,
     disk: Option<OsString>,
     item: Option<Item>,
+    /// What's there is only a part of what was sent
+    cut: bool,
 }
 
 /// Where the nodes are at this moment, while steps are carried out.
@@ -170,6 +172,15 @@ pub struct Engine<'a> {
     clash: HashMap<String, ((String, u64, i64), Instant)>,
     /// What was deleted in the last hour, by side: when, and how many that had been there for longer than that
     deleted: [Vec<(Instant, usize)>; 2],
+    /// What was there to delete when the person said that it's fine, by row: that isn't asked about again
+    agreed: HashSet<i64>,
+    /// Folders on the server in which something waits, as they were listed last, by path: they aren't asked for again as
+    /// long as nothing changes there
+    lists: HashMap<String, Listing>,
+    /// Something wasn't there as it was listed: no list from before counts
+    stale: bool,
+    /// For a dry run with other rules: nothing's deleted for what isn't there
+    doubting: bool,
     /// The highest number that anything had an hour ago or more, and now, and since when
     ages: (i64, i64, Instant),
     /// Files that were written to, on a drive that doesn't tell
@@ -203,6 +214,10 @@ struct Pass {
     key: HashMap<i64, Id>,
     /// Folders listed on the server in this pass, with what was in them
     listed: HashMap<Id, (String, Vec<There>)>,
+    /// The same as the server told it, by path, for the next pass
+    lists: HashMap<String, Listing>,
+    /// Remembered from before the rules were others (see `let_go`)
+    doubt: HashSet<i64>,
     /// Something couldn't be looked at that may well be there in a moment
     unsure: [bool; 2],
     /// Known ones that nobody could say anything about, as their folder on the server couldn't be looked into
@@ -293,6 +308,7 @@ impl<'a> Engine<'a> {
         say: &'a (dyn Fn(Event) + Sync),
     ) -> Self {
         let newest = store.newest().unwrap_or(0);
+        let old = store.was().unwrap_or_default();
         let touched = store.about("touched").unwrap_or_default();
         let touched = touched.split('\0').filter(|t| !t.is_empty());
         let touched = touched.map(PathBuf::from).collect();
@@ -323,12 +339,16 @@ impl<'a> Engine<'a> {
             went: HashMap::new(),
             clash: HashMap::new(),
             deleted: Default::default(),
+            agreed: HashSet::new(),
+            lists: HashMap::new(),
+            stale: false,
+            doubting: false,
             ages: (newest, newest, Instant::now()),
             touched,
             writing: HashMap::new(),
             passes: 0,
             root: 0,
-            old: HashMap::new(),
+            old,
             skipped: HashSet::new(),
             resent: HashMap::new(),
             stuck: HashMap::new(),
@@ -418,6 +438,8 @@ impl<'a> Engine<'a> {
         let names = ["instance", "fingerprint"];
         let is = names.map(|n| self.store.about(n).unwrap_or_default());
         self.store.clear().map_err(broken)?;
+        // (this program may be stopped before they're joined)
+        self.store.set_was(&self.old).map_err(broken)?;
         for (name, is) in names.iter().zip(is).filter(|x| same && !x.1.is_empty()) {
             self.store.set_about(name, &is).map_err(broken)?;
         }
@@ -442,25 +464,23 @@ impl<'a> Engine<'a> {
             return Ok(());
         }
         if dry {
-            self.fresh |= !was.is_empty();
+            self.doubting |= !was.is_empty();
             return Ok(());
         }
         if !was.is_empty() {
-            // (in another folder nothing is as it was)
-            self.join(was.lines().next() == is.lines().next())?;
-            self.about = None;
+            match was.lines().next() == is.lines().next() {
+                true => self.store.doubt_all().map_err(broken)?,
+                // (in another folder nothing is as it was)
+                false => self.join(false)?,
+            }
+            (self.about, self.dirty) = (None, None);
         }
         self.store.set_about("rules", &is).map_err(broken)
     }
 
-    /// Whether this pass deleted something
+    /// Whether anything was deleted, or agreed to be
     pub fn has_deleted(&self) -> bool {
-        self.deleted.iter().any(|d| !d.is_empty())
-    }
-
-    /// The person has seen how many it is: counting starts anew.
-    pub fn count_anew(&mut self) {
-        self.deleted = Default::default();
+        !self.agreed.is_empty() || self.deleted.iter().any(|d| !d.is_empty())
     }
 
     /// How many were deleted on each side within the last hour. A slow delete is one, too.
@@ -478,9 +498,18 @@ impl<'a> Engine<'a> {
 
     /// What happened here since the last pass.
     pub fn heard(&mut self, news: crate::watch::News) {
-        if !self.disk.steady && !news.files.is_empty() {
-            self.touched.extend(news.files);
-            self.note_touched();
+        if !self.disk.steady {
+            let before = self.touched.len();
+            let may = |p: &PathBuf| {
+                let path = nfc(&p.to_string_lossy());
+                [In::Yes, In::Through]
+                    .iter()
+                    .any(|how| self.scope.file(&path, 0, *how))
+            };
+            self.touched.extend(news.files.into_iter().filter(may));
+            if self.touched.len() != before {
+                self.note_touched();
+            }
         }
         match (news.all, &mut self.dirty) {
             (true, _) => self.dirty = None,
@@ -572,6 +601,7 @@ impl<'a> Engine<'a> {
         if !dry && self.joining && r == Ok(End::Done(false)) {
             self.store.set_about("joined", "1").map_err(broken)?;
             self.old.clear();
+            self.store.set_was(&self.old).map_err(broken)?;
             let top = self.store.newest().map_err(broken)?;
             self.ages = (top, top, Instant::now());
         }
@@ -605,7 +635,7 @@ impl<'a> Engine<'a> {
         let begin = Instant::now();
         self.coming.clear();
         self.look_here(p, dirty)?;
-        let all = self.all_there()?;
+        let all = self.all_there()? || self.doubting;
         self.look_there(p, all)?;
         // (what couldn't be looked at is asked for again by itself)
         if all && !dry {
@@ -739,6 +769,7 @@ impl<'a> Engine<'a> {
                 }
             }
         }
+        self.let_go(p)?;
         if self.set.rules.guest {
             self.calm(p);
         }
@@ -756,7 +787,21 @@ impl<'a> Engine<'a> {
             !was.is_empty() && (was != number && !number.is_empty() || gone != 0 && gone != is);
         let other = other || self.other_token();
         let lately = self.lately();
-        if let Some(t) = plan::too_many(&p.f, &plan, self.set.many, lately, other)
+        if force && !dry {
+            let goes = (1..p.f.nodes.len()).filter(|id| {
+                let n = &p.f.nodes[*id];
+                plan.place[*id].is_none() && (n.here != Seen::Gone || n.there != Seen::Gone)
+            });
+            let goes = goes.filter_map(|id| Some(p.facts[id].row.as_ref()?.key));
+            self.agreed.extend(goes);
+            // (and what's looked at once more before it goes)
+            self.agreed.extend(self.gone.iter().flatten());
+        }
+        let agreed = |id: Id| {
+            let r = p.facts[id].row.as_ref();
+            r.is_some_and(|r| self.agreed.contains(&r.key))
+        };
+        if let Some(t) = plan::too_many(&p.f, &plan, self.set.many, lately, other, &agreed)
             && !force
         {
             let path = p.f.path(t.side, t.first).unwrap_or_default();
@@ -837,6 +882,115 @@ impl<'a> Engine<'a> {
             self.new_token()?;
         }
         r
+    }
+
+    /// Of what's gone here and in doubt, that which has only moved: something new here is just the same. (Where numbers
+    /// last that's known already. Elsewhere only the content tells.)
+    fn went_elsewhere(&self, p: &mut Pass) -> Got<HashSet<Id>> {
+        let gone = |p: &Pass, id: Id| {
+            let n = &p.f.nodes[id];
+            let r = p.facts[id].row.as_ref();
+            n.here == Seen::Gone && r.is_some_and(|r| p.doubt.contains(&r.key))
+        };
+        let mut out = HashSet::new();
+        let all: Vec<Id> = (1..p.f.nodes.len()).filter(|id| gone(p, *id)).collect();
+        let row = |p: &Pass, id: Id| p.facts[id].row.as_ref().map(|r| (r.stat.size, r.hash));
+        let sizes: HashSet<u64> = all.iter().filter_map(|id| Some(row(p, *id)?.0)).collect();
+        let mut new: HashSet<Hash> = HashSet::new();
+        for id in 1..p.f.nodes.len() {
+            let n = &p.f.nodes[id];
+            // (or it was brought over since)
+            let r = p.facts[id].row.as_ref();
+            if let Some(r) = r.filter(|r| !p.doubt.contains(&r.key) && n.here != Seen::Gone) {
+                new.extend(r.hash.filter(|_| r.stat.size > 0));
+            }
+            let is = n.base.is_none() && !n.dir && matches!(n.here, Seen::At { .. });
+            let size = p.stat(id).filter(|_| is).map(|s| s.size);
+            if size.is_none_or(|s| s == 0 || !sizes.contains(&s)) {
+                continue;
+            }
+            match self.disk.hash(&p.disk_path(id), &|| self.stopped()) {
+                Ok((h, _)) => drop(new.insert(h)),
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => return Err(No::Stopped),
+                Err(_) => {}
+            }
+        }
+        if new.is_empty() {
+            return Ok(out);
+        }
+        // (and a folder when that's so with all that was in it. What's in one comes after it)
+        let mut had: HashMap<Id, bool> = HashMap::new();
+        for id in all.into_iter().rev() {
+            let is = match p.f.nodes[id].dir {
+                true => had.get(&id) == Some(&true),
+                false => row(p, id).is_some_and(|r| r.1.is_some_and(|h| new.contains(&h))),
+            };
+            if is {
+                out.insert(id);
+            }
+            if let Some(b) = &p.f.nodes[id].base {
+                *had.entry(b.parent).or_insert(true) &= is;
+            }
+        }
+        Ok(out)
+    }
+
+    /// After the rules became others: what's only on one side wasn't deleted on the other, as far as anybody knows. It's
+    /// new there. What's on both sides is what it was, so a rename, or an edit that waits, is still known for what it is.
+    fn let_go(&mut self, p: &mut Pass) -> Got<()> {
+        let mut sure = Vec::new();
+        let went = self.went_elsewhere(p)?;
+        for id in 1..p.f.nodes.len() {
+            let key = p.facts[id].row.as_ref().map(|r| r.key);
+            let Some(key) = key.filter(|k| p.doubt.contains(k)) else {
+                continue;
+            };
+            let n = &p.f.nodes[id];
+            if n.here == Seen::Unknown || n.there == Seen::Unknown {
+                continue;
+            }
+            sure.push(key);
+            let (here, there) = (n.here != Seen::Gone, n.there != Seen::Gone);
+            // (nobody can be sure: what's replaced goes to the trash)
+            p.careful.insert(id);
+            if here == there || went.contains(&id) {
+                continue;
+            }
+            let stat = p.stat(id);
+            let item = carry::wanted(p, id);
+            let f = &mut p.facts[id];
+            let r = f.row.take().expect("it has a key");
+            if here {
+                f.stat = stat;
+                f.disk = f.disk.take().or(r.disk);
+            } else {
+                let dir = r.dir;
+                f.item = item.map(|i| Item { dir, ..i });
+            }
+            let n = &mut p.f.nodes[id];
+            let base = n.base.take();
+            for seen in [&mut n.here, &mut n.there] {
+                *seen = match std::mem::take(seen) {
+                    Seen::At { place, .. } => Seen::At {
+                        place,
+                        changed: !r.dir,
+                    },
+                    Seen::Same => Seen::At {
+                        place: base.clone().expect("what's remembered has a place"),
+                        changed: !r.dir,
+                    },
+                    gone => gone,
+                };
+            }
+            p.key.remove(&key);
+            if !p.dry {
+                self.store.forget(key).map_err(broken)?;
+            }
+        }
+        if !p.dry && !sure.is_empty() {
+            self.store.sure(&sure).map_err(broken)?;
+        }
+        Ok(())
     }
 
     /// Whether the folder is an older copy of itself (a clone of the drive, or one that was put back).
@@ -969,6 +1123,8 @@ impl<'a> Engine<'a> {
                     (p.facts[twin].stat, p.facts[twin].disk) = (Some(stat), disk);
                     p.f.nodes[id].here = Seen::Gone;
                     p.f.nodes[twin].here = seen;
+                    let own = p.parts.iter_mut().filter(|x| x.0 == id);
+                    own.for_each(|x| x.0 = twin);
                 }
                 if !dir {
                     continue;
@@ -1152,6 +1308,8 @@ impl<'a> Engine<'a> {
             facts: vec![Facts::default()],
             key: HashMap::from([(TOP, ROOT)]),
             listed: HashMap::new(),
+            lists: HashMap::new(),
+            doubt: self.store.doubt().map_err(broken)?,
             unsure: [false; 2],
             again: false,
             about,
@@ -1183,6 +1341,9 @@ impl<'a> Engine<'a> {
             true => Vec::new(),
             false => self.store.all().map_err(broken)?,
         };
+        if self.doubting {
+            p.doubt = rows.iter().map(|r| r.key).collect();
+        }
         for r in rows {
             let up = p
                 .key

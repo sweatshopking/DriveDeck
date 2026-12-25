@@ -341,6 +341,8 @@ fn once(a: &Args, e: &mut Engine) -> Out {
             Err(No::Stopped) => return Out::Code(0),
             Err(No::SignIn) => return Out::SignIn,
             Err(No::Changed | No::NotFound) if n < 5 => {}
+            // (it worked a moment ago)
+            Err(No::Offline(_)) if (1..5).contains(&n) => drop(rest(None, 3)),
             Err(no) => {
                 say(&trouble(&no));
                 return Out::Code(FAILED);

@@ -44,6 +44,8 @@ struct Was {
     date: Option<i64>,
     /// It wasn't there because it was in the recycle bin.
     binned: bool,
+    /// The folder, by its id, with which it was in there.
+    with: Option<String>,
     /// Where it was last heard of.
     last: String,
 }
@@ -139,77 +141,128 @@ fn within(path: &str, folder: &str) -> bool {
             .is_some_and(|r| r.is_empty() || r.starts_with('/'))
 }
 
+/// What gave a path what's there now.
+enum Past {
+    Moved {
+        from: String,
+        to: String,
+    },
+    /// Something new. Nothing is told of what came in it.
+    New(String),
+    /// Out of the recycle bin, where it was at first: the folder's id.
+    Binned(String, String),
+    /// Out of the recycle bin, where it had come from `from` when that many of these had happened. It can have another name
+    /// by then.
+    Back {
+        from: String,
+        to: String,
+        after: usize,
+    },
+}
+
+/// Where something was at first.
+enum Then {
+    At(String),
+    Nowhere,
+    /// In the recycle bin, with this folder
+    InBin(String),
+}
+
+/// Follows what's at a path now to where it came from.
+fn first(path: &str, past: &[Past]) -> Then {
+    let (mut path, mut i) = (path.to_string(), past.len());
+    let swap = |path: &mut String, to: &str, from: &str| {
+        let is = within(path, to);
+        if is {
+            *path = format!("{from}{}", &path[to.len()..]);
+        }
+        is
+    };
+    while i > 0 {
+        i -= 1;
+        match &past[i] {
+            Past::Moved { from, to } => drop(swap(&mut path, to, from)),
+            Past::New(at) if within(&path, at) => return Then::Nowhere,
+            Past::Binned(at, id) if within(&path, at) => return Then::InBin(id.clone()),
+            // (what happened meanwhile happened to another one)
+            Past::Back { from, to, after } if swap(&mut path, to, from) => i = *after,
+            _ => {}
+        }
+    }
+    Then::At(path)
+}
+
 /// How things were before all of these, oldest first.
 fn before(events: &[Event]) -> Vec<Was> {
     let mut out: Vec<Was> = Vec::new();
     let mut at: HashMap<&str, usize> = HashMap::new();
-    // (what moved since then, as a way from a path of now to one of then)
-    let mut moves: Vec<(&str, &str)> = Vec::new();
-    // (what came since then, wherever it is by now: nothing is told of what came in it)
-    let mut came: Vec<String> = Vec::new();
-    // (which of `out` are deleted, or in something that is: those don't move)
-    let mut gone: Vec<bool> = Vec::new();
+    let mut past: Vec<Past> = Vec::new();
+    // (which of `out` are deleted, or in something that is: those don't move. And when that was)
+    let mut gone: Vec<Option<usize>> = Vec::new();
     for e in events {
+        let mut back = None;
         if let Some(i) = at.get(&e.id[..]) {
             let w = &mut out[*i];
             if e.what == What::Changed && !w.changed {
                 (w.changed, w.date) = (true, e.before);
             }
+            back = Some((w.last.clone(), gone[*i].take()));
             w.last = e.path.clone();
-            gone[*i] = false;
         } else {
             let from = match &e.what {
                 What::Moved(from) => from,
                 _ => &e.path,
             };
-            let mut path = from.clone();
-            for (from, to) in moves.iter().rev() {
-                if within(&path, to) {
-                    path = format!("{from}{}", &path[to.len()..]);
-                }
-            }
-            let new = matches!(e.what, What::New | What::Restored)
-                || came.iter().any(|c| within(from, c));
+            let then = match e.what {
+                What::New | What::Restored => Then::Nowhere,
+                _ => first(from, &past),
+            };
+            let (path, with) = match then {
+                Then::At(p) => (Some(p), None),
+                Then::Nowhere => (None, None),
+                Then::InBin(id) => (None, Some(id)),
+            };
             at.insert(&e.id, out.len());
-            gone.push(false);
+            gone.push(None);
             out.push(Was {
                 id: e.id.clone(),
-                path: (!new).then_some(path),
+                path,
                 binned: e.what == What::Restored,
+                with,
                 changed: e.what == What::Changed,
                 date: e.before,
                 last: e.path.clone(),
             });
         }
+        let to = e.path.clone();
         match &e.what {
             What::Moved(from) => {
-                moves.push((from, &e.path));
                 // (what's in it went along, and nothing is told of that)
-                for (w, _) in out.iter_mut().zip(&gone).filter(|(_, gone)| !**gone) {
+                for (w, _) in out.iter_mut().zip(&gone).filter(|(_, g)| g.is_none()) {
                     if within(&w.last, from) {
-                        w.last = format!("{}{}", e.path, &w.last[from.len()..]);
+                        w.last = format!("{to}{}", &w.last[from.len()..]);
                     }
                 }
-                for c in &mut came {
-                    if within(c, from) {
-                        *c = format!("{}{}", e.path, &c[from.len()..]);
-                    }
-                }
+                let from = from.clone();
+                past.push(Past::Moved { from, to });
             }
-            // (one that was there at first and came back brought back what was in it)
-            What::New | What::Restored => {
-                if out[at[&e.id[..]]].path.is_none() {
-                    came.push(e.path.clone());
-                }
-            }
+            What::New => past.push(Past::New(to)),
+            What::Restored => past.push(match back {
+                Some((from, after)) => Past::Back {
+                    from,
+                    to,
+                    after: after.unwrap_or(past.len()),
+                },
+                None => Past::Binned(to, e.id.clone()),
+            }),
             What::Deleted => {
-                // (another one can get its name)
-                came.retain(|c| !within(c, &e.path));
-                for (w, gone) in out.iter().zip(&mut gone) {
-                    *gone |= within(&w.last, &e.path);
+                for (w, gone) in out.iter().zip(&mut gone).filter(|(_, g)| g.is_none()) {
+                    if within(&w.last, &e.path) {
+                        *gone = Some(past.len());
+                    }
                 }
             }
-            _ => {}
+            What::Changed => {}
         }
     }
     out
@@ -485,6 +538,12 @@ impl Account {
             let Some(then) = &w.path else {
                 if let Some(is) = is.filter(|p| ours(p)) {
                     match self.one(is) {
+                        // (it goes along with the folder that it was in there with)
+                        Ok(_)
+                            if w.with
+                                .as_ref()
+                                .and_then(|id| now.get(id))
+                                .is_some_and(|up| within(is, up) && bin.is_some()) => {}
                         Ok(_) if w.binned && bin.is_some() => {
                             match old.iter().any(|p| *p != is && within(p, is)) {
                                 true => add(is, Do::LetGo),
@@ -1108,5 +1167,220 @@ mod reader {
         let _ = std::fs::remove_dir_all(a.folder());
         println!("{steps:?}");
         assert_eq!(steps.unwrap()[0].what, Do::Older(at(d5).to_string()));
+    }
+}
+
+#[cfg(test)]
+mod reader3 {
+    use super::*;
+    use std::io::{BufRead, BufReader, Read, Write};
+    use std::sync::{Arc, Mutex};
+
+    fn ev(when: i64, id: &str, what: What, path: &str) -> Event {
+        Event {
+            when,
+            what,
+            id: id.into(),
+            path: path.into(),
+            before: None,
+        }
+    }
+
+    fn path_then(events: &[Event], id: &str) -> Option<String> {
+        let was = before(events);
+        was.into_iter().find(|w| w.id == id).unwrap().path
+    }
+
+    /// Someone makes a folder "Archive", moves an old folder into it, and works on a file in there.
+    #[test]
+    fn what_is_changed_in_an_old_folder_in_a_new_one_isnt_new() {
+        let all = [
+            ev(1, "10", What::New, "Archive"),
+            ev(2, "1", What::Moved("Docs".into()), "Archive/Docs"),
+            ev(3, "2", What::Changed, "Archive/Docs/a.txt"),
+        ];
+        assert_eq!(path_then(&all, "2").as_deref(), Some("Docs/a.txt"));
+    }
+
+    /// The same, and the file is deleted there: it has to come back.
+    #[test]
+    fn what_is_deleted_in_an_old_folder_in_a_new_one_was_there() {
+        let all = [
+            ev(1, "10", What::New, "Archive"),
+            ev(2, "1", What::Moved("Docs".into()), "Archive/Docs"),
+            ev(3, "2", What::Deleted, "Archive/Docs/a.txt"),
+        ];
+        assert_eq!(path_then(&all, "2").as_deref(), Some("Docs/a.txt"));
+    }
+
+    /// Nextcloud gives what comes back another name when its own is taken by then.
+    #[test]
+    fn what_is_changed_in_a_folder_that_came_back_under_another_name() {
+        let all = [
+            ev(1, "1", What::Deleted, "Docs"),
+            ev(2, "5", What::New, "Docs"),
+            ev(3, "1", What::Restored, "Docs (restored)"),
+            ev(4, "2", What::Changed, "Docs (restored)/a.txt"),
+        ];
+        assert_eq!(path_then(&all, "2").as_deref(), Some("Docs/a.txt"));
+    }
+
+    /// What the server finds by its ids: (path, id, folder).
+    fn home(me: &str, all: &'static [(&'static str, &'static str, bool)]) -> Account {
+        let u = me.to_string();
+        let d = "Thu, 10 Dec 2026 00:00:00 GMT";
+        let (at, _) = server(move |q| {
+            let files = format!("/remote.php/dav/files/{u}/");
+            let one = |p: &str, id: &str, f: bool| told_of(&format!("{files}{p}"), d, id, f);
+            if q.starts_with("SEARCH") {
+                let v: Vec<_> = all.iter().map(|(p, i, f)| one(p, i, *f)).collect();
+                return many(&v);
+            }
+            if q == format!("PROPFIND {files}") {
+                return many(&[one("", "99", true)]);
+            }
+            if let Some((p, i, f)) = all.iter().find(|x| q == format!("PROPFIND {files}{}", x.0)) {
+                return many(&[one(p, i, *f)]);
+            }
+            if q.contains("/trashbin/") {
+                return many(&[]);
+            }
+            if q.contains("shared_with_me") {
+                return Some((200, r#"{"ocs":{"data":[]}}"#.into()));
+            }
+            Some((404, String::new()))
+        });
+        account(at, me)
+    }
+
+    fn steps(a: &Account, events: &[Event]) -> Vec<Step> {
+        let b = Back {
+            to: 0,
+            ahead: 0,
+            inside: "",
+            aside: "Newer",
+            date: &|_| None,
+            go: &|| true,
+        };
+        let r = a.way_back(events, &b).unwrap();
+        println!("{r:?}");
+        r
+    }
+
+    /// Going back sets the old file aside as if it were new.
+    #[test]
+    fn an_old_file_in_a_moved_folder_isnt_set_aside() {
+        let a = home(
+            &format!("moved{}", std::process::id()),
+            &[
+                ("Archive", "10", true),
+                ("Archive/Docs", "1", true),
+                ("Archive/Docs/a.txt", "2", false),
+            ],
+        );
+        let r = steps(
+            &a,
+            &[
+                ev(1, "10", What::New, "Archive"),
+                ev(2, "1", What::Moved("Docs".into()), "Archive/Docs"),
+                ev(3, "2", What::Changed, "Archive/Docs/a.txt"),
+            ],
+        );
+        assert!(!r.iter().any(|s| matches!(s.what, Do::SetAside(_))));
+    }
+
+    /// Undoing it: "Docs" was in the recycle bin with "a.txt" in it, came back, and "a.txt" went to an older version.
+    #[test]
+    fn undone_what_was_in_the_bin_goes_back_there_whole() {
+        let a = home(
+            &format!("undo{}", std::process::id()),
+            &[("Docs", "1", true), ("Docs/a.txt", "2", false)],
+        );
+        let r = steps(
+            &a,
+            &[
+                ev(1, "1", What::Restored, "Docs"),
+                ev(2, "2", What::Changed, "Docs/a.txt"),
+            ],
+        );
+        assert!(!r.iter().any(|s| matches!(s.what, Do::SetAside(_))));
+    }
+
+    fn server(
+        answer: impl Fn(&str) -> Option<(u16, String)> + Send + Sync + 'static,
+    ) -> (String, Arc<Mutex<Vec<String>>>) {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let at = format!("http://{}", l.local_addr().unwrap());
+        let heard: Arc<Mutex<Vec<String>>> = Arc::default();
+        let (h, answer) = (heard.clone(), Arc::new(answer));
+        std::thread::spawn(move || {
+            for c in l.incoming().flatten() {
+                let (h, answer) = (h.clone(), answer.clone());
+                std::thread::spawn(move || {
+                    let mut r = BufReader::new(c.try_clone().unwrap());
+                    let mut c = c;
+                    loop {
+                        let mut first = String::new();
+                        if r.read_line(&mut first).unwrap_or(0) == 0 {
+                            return;
+                        }
+                        let mut long = 0;
+                        loop {
+                            let mut l = String::new();
+                            r.read_line(&mut l).unwrap();
+                            if l.trim().is_empty() {
+                                break;
+                            }
+                            if let Some(n) = l.to_lowercase().strip_prefix("content-length:") {
+                                long = n.trim().parse().unwrap();
+                            }
+                        }
+                        let mut b = vec![0; long];
+                        r.read_exact(&mut b).unwrap();
+                        let what: Vec<&str> = first.split(' ').take(2).collect();
+                        let what = what.join(" ");
+                        h.lock().unwrap().push(what.clone());
+                        let Some((n, body)) = answer(&what) else {
+                            return;
+                        };
+                        let _ = write!(
+                            c,
+                            "HTTP/1.1 {n} X\r\nContent-Length: {}\r\n\r\n{body}",
+                            body.len()
+                        );
+                    }
+                });
+            }
+        });
+        (at, heard)
+    }
+
+    fn account(server: String, user: &str) -> Account {
+        Account {
+            server,
+            login: user.into(),
+            user: user.into(),
+            name: String::new(),
+            certificate: None,
+            tailscale: false,
+            password: String::new(),
+        }
+    }
+
+    fn told_of(href: &str, date: &str, id: &str, folder: bool) -> String {
+        let kind = if folder { "<d:collection/>" } else { "" };
+        format!(
+            r#"<d:response><d:href>{href}</d:href><d:propstat><d:prop><d:getlastmodified>{date}</d:getlastmodified><d:resourcetype>{kind}</d:resourcetype><oc:fileid>{id}</oc:fileid></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"#
+        )
+    }
+
+    fn many(all: &[String]) -> Option<(u16, String)> {
+        Some((
+            207,
+            format!(
+                r#"<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:oc="o">{}</d:multistatus>"#,
+                all.concat()
+            ),
+        ))
     }
 }

@@ -114,10 +114,20 @@ fn marked() -> std::sync::MutexGuard<'static, HashSet<String>> {
 /// From now on, this server is reached through Tailscale (or not any more).
 pub fn through(host: &str, on: bool) {
     let host = host.to_lowercase();
-    match on {
+    let other = match on {
         true => marked().insert(host),
         false => marked().remove(&host),
     };
+    if other {
+        TURNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+static TURNS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// How often that changed. A connection from before may be one to somebody else.
+pub(crate) fn turns() -> usize {
+    TURNS.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 pub fn goes_through(host: &str) -> bool {

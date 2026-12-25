@@ -473,12 +473,10 @@ fn set_up(ctx: &Shared, a: &Nextcloud, name: &str, folder: &Path) -> Result<Acco
         .map_err(|e| crate::tr!("Couldn't create {}: {}", folder.display(), e))?;
     let confdir = a.folder();
     let mut cfg = ClientConfig::load(&confdir);
-    // (it was removed once, and its settings stayed: what's remembered of the folder it had says nothing about another one,
-    // in which it would all seem to be deleted)
-    if cfg.sync_dir() != folder {
-        for end in ["", "-wal", "-shm", "-journal"] {
-            let _ = fs::remove_file(confdir.join(format!("sync.sqlite3{end}")));
-        }
+    // (it was removed once, and its settings stayed. What was taken out of the folder since then wasn't meant for the server,
+    // and in another folder it would all seem to be deleted. So both sides are joined anew)
+    for end in ["", "-wal", "-shm", "-journal"] {
+        let _ = fs::remove_file(confdir.join(format!("sync.sqlite3{end}")));
     }
     cfg.set("sync_dir", Some(&folder.to_string_lossy()));
     cfg.set(SERVER, Some(&a.server));
@@ -573,11 +571,7 @@ fn how(a: &Nextcloud) -> (i32, String, String) {
                     crate::tr!("Tailscale asks you to sign in again on {}.", day)
                 );
             }
-            (
-                1,
-                crate::tr!("Connected to your server over Tailscale."),
-                detail,
-            )
+            (1, crate::tr!("Connected to Tailscale."), detail)
         }
         Some(Why::SignIn) => (
             2,
