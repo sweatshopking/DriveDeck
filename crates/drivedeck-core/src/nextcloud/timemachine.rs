@@ -196,7 +196,12 @@ fn before(events: &[Event]) -> Vec<Was> {
                     }
                 }
             }
-            What::New | What::Restored => came.push(e.path.clone()),
+            // (one that was there at first and came back brought back what was in it)
+            What::New | What::Restored => {
+                if out[at[&e.id[..]]].path.is_none() {
+                    came.push(e.path.clone());
+                }
+            }
             What::Deleted => {
                 // (another one can get its name)
                 came.retain(|c| !within(c, &e.path));
@@ -531,6 +536,13 @@ impl Account {
             if date.is_none() && present.modified <= to && !present.folder {
                 if went_to.get(&w.id) != Some(&present.modified) {
                     add(then, Do::NotSure);
+                    return Ok(out);
+                }
+                // (it went back further than this: there may be one in between)
+                let all = none_there(self.versions_of(&w.id))?.unwrap_or_default();
+                let newest = all.iter().find(|(t, _)| *t <= to);
+                if let Some((_, v)) = newest.filter(|(t, _)| *t > present.modified) {
+                    add(then, Do::Older(v.id.clone()));
                 }
                 return Ok(out);
             }
@@ -996,5 +1008,105 @@ mod reader {
         let _ = std::fs::remove_dir_all(a.folder());
         assert_eq!(r, Ok(true));
         assert_eq!(known[0].before, http_date("Thu, 02 Jan 2025 03:04:05 GMT"));
+    }
+
+    // ---- the third reader's ----
+
+    /// Deleted by mistake, brought back, and worked on: what's in that folder was there all along.
+    #[test]
+    fn what_is_changed_in_a_folder_that_came_back_isnt_new() {
+        let was = before(&[
+            ev(1, "1", What::Deleted, "Docs"),
+            ev(2, "1", What::Restored, "Docs"),
+            ev(3, "2", What::Changed, "Docs/a.txt"),
+        ]);
+        println!("{was:?}");
+        let a = was.iter().find(|w| w.id == "2").unwrap();
+        assert_eq!(a.path.as_deref(), Some("Docs/a.txt"));
+    }
+
+    fn told_of(href: &str, date: &str, id: &str, folder: bool) -> String {
+        let kind = if folder { "<d:collection/>" } else { "" };
+        format!(
+            r#"<d:response><d:href>{href}</d:href><d:propstat><d:prop><d:getlastmodified>{date}</d:getlastmodified><d:resourcetype>{kind}</d:resourcetype><oc:fileid>{id}</oc:fileid></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"#
+        )
+    }
+
+    fn many(all: &[String]) -> Option<(u16, String)> {
+        Some((
+            207,
+            format!(
+                r#"<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:oc="o">{}</d:multistatus>"#,
+                all.concat()
+            ),
+        ))
+    }
+
+    /// Too far back at first (to the version of the 1st), and then to the 7th, when it was the one of the 5th.
+    #[test]
+    fn too_far_and_then_less_far_finds_the_one_in_between() {
+        let (d1, d5, d10) = (
+            "Tue, 01 Dec 2026 00:00:00 GMT",
+            "Sat, 05 Dec 2026 00:00:00 GMT",
+            "Thu, 10 Dec 2026 00:00:00 GMT",
+        );
+        let at = |d: &str| http_date(d).unwrap();
+        let me = format!("far{}", std::process::id());
+        let u = me.clone();
+        let (at_server, _) = server(move |q| {
+            let files = format!("/remote.php/dav/files/{u}/");
+            let versions = format!("/remote.php/dav/versions/{u}/versions/7");
+            if q.starts_with("SEARCH") {
+                return many(&[told_of(&format!("{files}a.txt"), d1, "7", false)]);
+            }
+            if q == format!("PROPFIND {files}") {
+                return many(&[
+                    told_of(&files, d1, "1", true),
+                    told_of(&format!("{files}a.txt"), d1, "7", false),
+                ]);
+            }
+            if q == format!("PROPFIND {files}a.txt") {
+                return many(&[told_of(&format!("{files}a.txt"), d1, "7", false)]);
+            }
+            if q == format!("PROPFIND {versions}") {
+                let one = |d: &str| told_of(&format!("{versions}/{}", at(d)), d, "9", false);
+                return many(&[
+                    told_of(&versions, d1, "8", true),
+                    one(d10),
+                    one(d5),
+                    one(d1),
+                ]);
+            }
+            if q.contains("shared_with_me") {
+                return Some((200, r#"{"ocs":{"data":[]}}"#.into()));
+            }
+            Some((404, String::new()))
+        });
+        let a = account(at_server, &me);
+        // (what the first time left behind)
+        let present = Entry {
+            id: "7".into(),
+            path: "a.txt".into(),
+            modified: at(d10),
+            ..Entry::default()
+        };
+        a.goes_back(&present, &at(d1).to_string(), 0);
+        let to = at("Mon, 07 Dec 2026 00:00:00 GMT");
+        let mut events = vec![ev(at(d10), "7", What::Changed, "a.txt")];
+        events.extend(a.went_back());
+        let steps = a.way_back(
+            &events,
+            &Back {
+                to,
+                ahead: 0,
+                inside: "",
+                aside: "Newer",
+                date: &|_| None,
+                go: &|| true,
+            },
+        );
+        let _ = std::fs::remove_dir_all(a.folder());
+        println!("{steps:?}");
+        assert_eq!(steps.unwrap()[0].what, Do::Older(at(d5).to_string()));
     }
 }

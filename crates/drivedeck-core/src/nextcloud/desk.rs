@@ -94,6 +94,10 @@ fn found_exactly(v: &Value, typed: &str) -> Result<Option<(u64, String)>, ()> {
             .flatten()
             .filter_map(|p| {
                 let to = p["value"]["shareWith"].as_str()?;
+                // (anyone can call themselves "boss@example.com": an address has to be theirs)
+                let theirs = |k: &str| p[k].as_str().is_none_or(same);
+                let known = same(to) || theirs("shareWithDisplayNameUnique");
+                (known || !typed.contains('@')).then_some(())?;
                 Some((p["value"]["shareType"].as_u64()?, to))
             })
             // (an address that someone here has is theirs, whatever they're called)
@@ -525,5 +529,19 @@ mod tests {
         let group = json!({"id": 5, "share_type": 1, "permissions": 15, "share_with_displayname": "Friends"});
         let a = access_from(&group, true).unwrap();
         assert!(a.can_edit && a.inherited && a.who.starts_with("Friends"));
+    }
+}
+
+#[cfg(test)]
+mod reader2 {
+    use super::*;
+
+    /// Anyone on the server can call themselves "boss@example.com". That's not their address.
+    #[test]
+    fn a_name_that_looks_like_an_address_isnt_one() {
+        let v = json!({"exact": {"users": [{
+            "label": "boss@example.com", "shareWithDisplayNameUnique": "mallory@example.org",
+            "value": {"shareType": 0, "shareWith": "mallory"}}]}});
+        assert_eq!(found_exactly(&v, "boss@example.com"), Ok(None));
     }
 }

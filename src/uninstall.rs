@@ -249,14 +249,7 @@ pub fn remove_user_files(keep_setup: bool) -> Vec<String> {
         }
     }
 
-    // our own device in the person's Tailscale (a network that's away now only means that it stays on their list)
-    if drivedeck_core::tailnet::known()
-        && drivedeck_core::nextcloud::accounts()
-            .iter()
-            .all(|a| !a.tailscale)
-    {
-        let _ = drivedeck_core::tailnet::sign_out();
-    }
+    leave_tailscale();
 
     // the app's own bits
     let data = core::data_home();
@@ -294,6 +287,16 @@ pub fn remove_user_files(keep_setup: bool) -> Vec<String> {
         }
     }
     notes
+}
+
+/// Our own device in the person's Tailscale goes with the last account that needs it. (A network that's away now only
+/// means that it stays on their list.)
+pub fn leave_tailscale() {
+    let needed = |a: &drivedeck_core::nextcloud::Account| a.tailscale;
+    if drivedeck_core::tailnet::known() && !drivedeck_core::nextcloud::accounts().iter().any(needed)
+    {
+        let _ = drivedeck_core::tailnet::sign_out();
+    }
 }
 
 /// The app's own folder, or what's in it but the sign-ins to Nextcloud (`kept`): DriveDeck Photos may use them, too, or

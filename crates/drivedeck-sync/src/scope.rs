@@ -77,9 +77,9 @@ impl Scope {
         let cfg = ClientConfig::load(confdir);
         let mut s = Scope {
             top_files: cfg.get_bool("sync_root_files"),
-            skip_dir: cfg.get_joined("skip_dir").unwrap_or_default(),
+            skip_dir: composed(&cfg.get_joined("skip_dir").unwrap_or_default()),
             skip_dir_strict: cfg.get_bool("skip_dir_strict_match"),
-            skip_file: cfg.get_joined("skip_file").unwrap_or(SKIP_FILE.into()),
+            skip_file: composed(&cfg.get_joined("skip_file").unwrap_or(SKIP_FILE.into())),
             skip_hidden: cfg.get_bool("skip_dotfiles"),
             nosync: cfg.get_bool("check_nosync"),
             max_size: cfg
@@ -91,7 +91,7 @@ impl Scope {
                 .get("sync_external")
                 .map(|v| {
                     v.split('|')
-                        .map(|x| x.trim().trim_matches('/').into())
+                        .map(|x| composed(x.trim().trim_matches('/')))
                         .collect()
                 })
                 .unwrap_or_default(),
@@ -121,7 +121,9 @@ impl Scope {
     pub fn set_list(&mut self, rules: &[String]) {
         (self.picks, self.out) = (None, Vec::new());
         let mut picks = Vec::new();
-        for r in rules {
+        // (a name that came from a Mac may have é as two letters: here, as on the server, it's always one)
+        let rules: Vec<String> = rules.iter().map(|r| composed(r)).collect();
+        for r in &rules {
             if let Some(out) = sync_list_exclusion(r) {
                 self.out.push(out.trim_matches('/').to_string());
             } else if let Some(p) = r.strip_prefix(['!', '-']) {

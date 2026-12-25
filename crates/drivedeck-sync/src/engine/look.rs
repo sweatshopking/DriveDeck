@@ -75,6 +75,10 @@ impl Engine<'_> {
                     continue;
                 }
                 self.look_in(p, &kids, id, deep, &mut todo, &mut missing, &mut news);
+                if p.anew == Some(id) {
+                    p.anew = None;
+                    seen.remove(&id);
+                }
             }
             // what's new may be what's missing elsewhere
             let mut found = false;
@@ -255,6 +259,7 @@ impl Engine<'_> {
                 p.f.nodes[id].blind = path.is_some_and(|x| self.blind.get(&x) == Some(&true));
             }
         }
+        self.search_skipped(p)?;
         // renamed to something that can't sync: online it stays as it was
         let disk = self.disk.clone();
         self.stuck
@@ -279,6 +284,47 @@ impl Engine<'_> {
                         p.stuck.push(x);
                     }
                 }
+            }
+        }
+        Ok(())
+    }
+
+    /// What's gone may have been moved into a folder that doesn't sync: that's no wish to delete it online, either.
+    fn search_skipped(&mut self, p: &Pass) -> Got<()> {
+        let gone = |id: &Id| p.f.nodes[*id].here == Seen::Gone;
+        let rows = (1..p.f.nodes.len())
+            .filter(gone)
+            .filter_map(|id| p.facts[id].row.as_ref());
+        // (without lasting numbers there's nothing to know a folder by)
+        let rows = rows.filter(|r| !r.dir || self.disk.steady);
+        let mut gone: HashMap<u64, Stat> =
+            rows.map(|r| (self.disk.mark(&r.stat), r.stat)).collect();
+        gone.retain(|m, _| !self.stuck.contains_key(m));
+        let mut todo: Vec<PathBuf> = match gone.is_empty() {
+            true => Vec::new(),
+            false => self.skipped.iter().cloned().collect(),
+        };
+        while let Some(dir) = todo.pop() {
+            if self.stopped() {
+                return Err(No::Stopped);
+            }
+            let Ok(all) = self.disk.list(&dir) else {
+                continue;
+            };
+            for f in all.into_iter().filter(|f| f.what != What::Other) {
+                let (at, mark) = (dir.join(&f.name), self.disk.mark(&f.stat));
+                let was = gone.get(&mark);
+                if was.is_some_and(|w| self.disk.is(w, &at) != Is::Another) {
+                    self.blocked(&nfc(&at.to_string_lossy()), Block::LeftOut);
+                    self.stuck.insert(mark, at.clone());
+                    gone.remove(&mark);
+                }
+                if f.what == What::Dir {
+                    todo.push(at);
+                }
+            }
+            if gone.is_empty() {
+                break;
             }
         }
         Ok(())
@@ -342,6 +388,16 @@ impl Engine<'_> {
             });
         let list = match list {
             Ok(l) => l,
+            // (the folder around it may be another one by now, which is yet to be looked at: then this one is wherever that went)
+            Err(e)
+                if e.kind() == std::io::ErrorKind::NotFound && id != ROOT && p.twice.insert(id) =>
+            {
+                let up = p.f.nodes[id].at(Side::Here).map_or(ROOT, |x| x.parent);
+                todo.push_back((up, false));
+                todo.push_back((id, deep));
+                p.anew = Some(id);
+                return;
+            }
             Err(e) => {
                 leave(p, missing, id);
                 // (it may be gone or away by now: the next look tells. One that may not be read stays as it is)
@@ -370,6 +426,7 @@ impl Engine<'_> {
         let none = HashMap::new();
         let was = kids.get(&id).unwrap_or(&none);
         let (mut here, mut left_out) = (HashSet::new(), false);
+        self.skipped.retain(|d| d.parent() != Some(&rel));
         // (the one that's known comes before another one with its name in the other spelling)
         let mut list: Vec<&Found> = list.iter().collect();
         list.sort_by_key(|f| {
@@ -382,6 +439,9 @@ impl Engine<'_> {
                 self.blocked(&join(&path, &f.name.to_string_lossy()), Block::BadName);
                 self.stuck
                     .insert(self.disk.mark(&f.stat), rel.join(&f.name));
+                if f.what == What::Dir {
+                    self.skipped.insert(rel.join(&f.name));
+                }
                 left_out = true;
                 continue;
             };
@@ -406,6 +466,9 @@ impl Engine<'_> {
                 What::File => In::No,
             };
             if inside == In::No {
+                if dir && !crate::scope::never_syncs(&name) {
+                    self.skipped.insert(rel.join(&f.name));
+                }
                 // (it did sync, and has grown too big, say: it isn't gone)
                 if let Some(kid) = was.get(&name).filter(|k| p.f.nodes[**k].dir == dir) {
                     self.blocked(&full, Block::LeftOut);
@@ -439,6 +502,9 @@ impl Engine<'_> {
                 }
                 if !p.about.takes(&name) {
                     self.blocked(&full, Block::BadName);
+                    if dir {
+                        self.skipped.insert(rel.join(&f.name));
+                    }
                     self.stuck
                         .insert(self.disk.mark(&f.stat), rel.join(&f.name));
                     left_out = true;
@@ -603,7 +669,8 @@ impl Engine<'_> {
             let Some(name) = f.name.to_str().and_then(|n| n.strip_prefix(PART)) else {
                 continue;
             };
-            if dir == ROOT && f.name.to_str() == Some(&self.disk.mark_file()) {
+            // (this computer's mark on a simple drive, or another one's)
+            if dir == ROOT && name.ends_with("mark") {
                 continue;
             }
             let at = rel.join(&f.name);
@@ -941,6 +1008,16 @@ impl Engine<'_> {
                     )));
                 }
                 self.fail(true, &path);
+                // (it's asked for again until it can be, though the server says that nothing changed in it)
+                if let Some(mut r) = p.facts[id]
+                    .row
+                    .clone()
+                    .filter(|r| !r.etag.is_empty() && !p.dry)
+                {
+                    r.etag.clear();
+                    self.keep(p, &r)?;
+                    p.facts[id].row = Some(r);
+                }
                 return Ok(());
             }
         };
@@ -1017,6 +1094,15 @@ impl Engine<'_> {
                 if p.all || r.etag.is_empty() || r.etag != i.etag {
                     todo.push_back(kid);
                 }
+            } else if r.etag == i.etag
+                && r.stat.size != i.size
+                && r.hash.is_some()
+                && p.f.nodes[kid].here == Seen::Same
+                && self.never_whole(&full)
+            {
+                // (a storage that changes what it's given, or that counts in another way)
+                let why = "the server says that it has another size than what was sent";
+                self.blocked(&full, Block::Refused(why.into()));
             } else if r.etag == i.etag && r.stat.size != i.size && r.hash.is_some() {
                 // (nobody wrote another one there: ours arrived only in part. So it's sent again)
                 if let Some(r) = p.facts[kid].row.as_mut() {
@@ -1055,6 +1141,13 @@ impl Engine<'_> {
         }
         p.listed.insert(id, (list.me.etag, all));
         Ok(())
+    }
+
+    /// Counts how often a file was sent again for its size there. Once or twice may help.
+    fn never_whole(&mut self, path: &str) -> bool {
+        let n = self.resent.entry(path.to_string()).or_insert(0);
+        *n += 1;
+        *n > 2
     }
 
     /// Whether no answer for one thing is that thing's own trouble, as the server answers otherwise.

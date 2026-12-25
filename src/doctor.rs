@@ -267,7 +267,10 @@ fn checks_named(names: bool) -> (Vec<Check>, bool) {
 /// client sent one "Not downloaded" notification per file still to come (5,485 seen on 2026-11-17).
 /// Only reported: the setting is the user's.
 fn first_sync_with_notices(confdir: &Path, status: &core::Status) -> bool {
-    if core::ClientConfig::load(confdir).get_bool("disable_notifications") {
+    // (our own program for Nextcloud keeps no such file and shows none)
+    if core::is_nextcloud(confdir)
+        || core::ClientConfig::load(confdir).get_bool("disable_notifications")
+    {
         return false;
     }
     let no_database = !confdir.join("items.sqlite3").exists();
@@ -367,6 +370,18 @@ impl Private {
                 words.push((u.clone(), format!("<service {}>", n + 1)));
             }
         }
+        // (what a server is called says whose it is)
+        for (n, i) in infos.iter().enumerate() {
+            let Some(a) = core::nextcloud_account(&i.confdir) else {
+                continue;
+            };
+            let (server, person) = (format!("<server {}>", n + 1), format!("<person {}>", n + 1));
+            words.push((a.host().to_string(), server));
+            for w in [&a.user, &a.login, &a.name] {
+                words.push((w.clone(), person.clone()));
+            }
+        }
+        words.retain(|(w, _)| w.len() > 2);
         if let Ok(user) = std::env::var("USER")
             && user.len() > 2
         {
@@ -470,6 +485,15 @@ fn scrub_run(run: &str) -> String {
 }
 
 /// What the client says about a file ends with its name: keep the message, not the name
+/// Without what's in quotes.
+fn unquoted(l: &str) -> String {
+    let parts = l.split('"').enumerate();
+    let parts: Vec<&str> = parts
+        .map(|(n, w)| if n % 2 == 1 { "<name>" } else { w })
+        .collect();
+    parts.join("\"")
+}
+
 fn scrub_names(s: &str) -> String {
     s.lines()
         .map(|l| {
@@ -479,6 +503,8 @@ fn scrub_names(s: &str) -> String {
             match (folder, l.find(": ./").or_else(|| l.find(": /"))) {
                 (Some(i), _) => format!("{}<folder>", &l[..i]),
                 (_, Some(i)) => format!("{}: <file>", &l[..i]),
+                // (a wrong certificate is told of with the names that it's for, and the one that was asked for)
+                _ if l.contains("certificate") => unquoted(l),
                 _ => l.to_string(),
             }
         })
@@ -1135,5 +1161,46 @@ mod reader {
             let s = p.scrub(l);
             assert!(!s.contains("Smith"), "{s}");
         }
+    }
+}
+
+#[cfg(test)]
+mod reader2 {
+    use super::*;
+
+    /// Someone on a hotel's Wi-Fi: another certificate than the server's comes back, and what's said of that names it.
+    #[test]
+    fn a_report_leaves_out_the_servers_address() {
+        let info = core::AccountInfo {
+            name: "Nextcloud".into(),
+            sync_dir: "/home/x/Nextcloud".into(),
+            confdir: drivedeck_core::nextcloud::dir().join("a"),
+            unit: None,
+            managed: true,
+            signed_in: true,
+            drive_id: None,
+            kind: "nextcloud".into(),
+        };
+        let p = Private::of(&[info]);
+        let said = "Cannot connect to the Nextcloud Service: could not connect (io: invalid peer certificate: certificate not valid for name \"cloud.smith-family.example\"; certificate is only valid for DnsName(\"login.hotel.example\"))";
+        let s = p.scrub(said);
+        println!("{s}");
+        assert!(!s.contains("smith-family"), "{s}");
+    }
+
+    /// Our own program keeps no "items.sqlite3" and shows no notifications of its own.
+    #[test]
+    fn a_nextcloud_in_sync_isnt_told_to_turn_off_the_clients_notifications() {
+        let d = drivedeck_core::nextcloud::dir().join("reader2");
+        let status = core::Status {
+            phase: Phase::UpToDate,
+            last_complete: Some(chrono::Local::now()),
+            stalled_since: None,
+            last_error: None,
+            blocked: Vec::new(),
+            big_delete: None,
+            unit: Default::default(),
+        };
+        assert!(!first_sync_with_notices(&d, &status));
     }
 }

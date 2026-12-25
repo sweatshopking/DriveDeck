@@ -461,8 +461,7 @@ pub(crate) enum Open {
 /// can call Run, so only a https address, or a file inside one of the sync folders, is opened.
 pub(crate) fn open_for(id: &str, action: &str, sync_dirs: &[PathBuf]) -> Option<Open> {
     let (url, local) = decode_id(id);
-    let online = url
-        .starts_with("https://")
+    let online = (url.starts_with("https://") || on_a_server_of_theirs(url))
         .then(|| Open::Url(url.to_string()));
     let inside = |p: &Path| {
         !p.components().any(|c| c == Component::ParentDir)
@@ -482,10 +481,23 @@ pub(crate) fn open_for(id: &str, action: &str, sync_dirs: &[PathBuf]) -> Option<
     }
 }
 
+/// (a Nextcloud at home may have no certificate)
+fn on_a_server_of_theirs(url: &str) -> bool {
+    url.starts_with("http://")
+        && drivedeck_core::nextcloud::accounts()
+            .iter()
+            .any(|a| is_on(url, &a.server))
+}
+
+fn is_on(url: &str, server: &str) -> bool {
+    url.strip_prefix(server.trim_end_matches('/'))
+        .is_some_and(|rest| rest.starts_with('/'))
+}
+
 pub(crate) fn run(id: &str, action: &str) {
     let dirs: Vec<PathBuf> = accounts().into_iter().map(|a| a.sync_dir).collect();
     match open_for(id, action, &dirs) {
-        Some(Open::Url(u)) => core::run_detached("xdg-open", &[&u]),
+        Some(Open::Url(u)) => crate::webwindow::open(&u),
         Some(Open::File(p)) => core::open_path(&p),
         Some(Open::Lookup(p)) => crate::share::view_online(&p),
         None => {}
@@ -839,5 +851,18 @@ mod tests {
         let (tx, rx) = hand_over::<Vec<u8>>();
         drop(tx);
         assert!(block_on(rx).is_empty());
+    }
+}
+
+#[cfg(test)]
+mod reader2 {
+    use super::*;
+
+    /// A server at home, or on Tailscale, without https: what the search found there opens, too, and nothing else.
+    #[test]
+    fn what_was_found_on_an_open_server_opens() {
+        assert!(is_on("http://nas.local/index.php/f/7", "http://nas.local"));
+        assert!(!is_on("http://nas.local.example/x", "http://nas.local"));
+        assert!(!is_on("http://nas.local:81/x", "http://nas.local"));
     }
 }

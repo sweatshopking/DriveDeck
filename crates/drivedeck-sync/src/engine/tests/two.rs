@@ -184,3 +184,10 @@ fn two_services_in_one_folder_come_to_rest() {
     println!("{copies} of {} left a copy that nobody needs", to - from);
     assert!(copies <= 2 + (to - from) / 50);
 }
+
+/// Somebody puts a folder into a new one with its name, and does the same on the other computer through the other service: a
+/// folder's own ETag doesn't change when it's moved, and yet what's in it now has to be listed.
+#[test]
+fn a_folder_put_into_itself_is_listed_again() {
+    side_by_side(610227);
+}

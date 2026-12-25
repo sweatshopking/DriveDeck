@@ -32,7 +32,10 @@ fn host(url: &str) -> &str {
 pub fn through(url: &str) -> bool {
     // (reading the accounts marks their servers)
     nextcloud::accounts();
-    tailnet::goes_through(host(url)) && !tailnet::by_itself(url)
+    // (the server may call itself by its full name there, whatever was typed)
+    let there = host(url);
+    let there = tailnet::goes_through(there) || tailnet::used() && tailnet::surely(there);
+    there && !tailnet::by_itself(url)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -370,5 +373,21 @@ mod tests {
         );
         assert_eq!(host("http://cloud:8080/x?y"), "cloud");
         assert_eq!(host("https://[fd7a::1]:1/x"), "fd7a::1");
+    }
+}
+
+#[cfg(test)]
+mod reader2 {
+    use super::*;
+
+    /// "nas" (or its number) was typed, and the server gives its full name, as its own settings say.
+    #[test]
+    fn the_servers_full_name_goes_through_too() {
+        tailnet::through("nas", true);
+        tailnet::through("100.101.102.103", true);
+        assert!(through("https://nas/login"));
+        assert!(through(
+            "https://nas.tail1234.ts.net/index.php/login/v2/flow/x"
+        ));
     }
 }

@@ -124,6 +124,11 @@ pub fn goes_through(host: &str) -> bool {
     marked().contains(&host.to_lowercase())
 }
 
+/// Is any server reached that way?
+pub fn used() -> bool {
+    !marked().is_empty()
+}
+
 fn host(uri: &ureq::http::Uri) -> &str {
     let h = uri.host().unwrap_or_default();
     h.trim_start_matches('[').trim_end_matches(']')

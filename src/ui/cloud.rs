@@ -434,10 +434,17 @@ pub(super) fn add(ctx: &Shared) {
             };
             if !matches!(r, Ok(Some(_))) {
                 // (tried again, it's asked for as it was)
-                if let Some(h) = nextcloud::typed_host(&typed) {
+                // (not when an account that's there needs it so)
+                let needs = |h: &str| {
+                    nextcloud::accounts()
+                        .iter()
+                        .any(|a| a.tailscale && a.host().eq_ignore_ascii_case(h))
+                };
+                if let Some(h) = nextcloud::typed_host(&typed)
+                    && !needs(&h)
+                {
                     tailnet::through(&h, false);
                 }
-                nextcloud::accounts();
             }
             r
         },
@@ -466,6 +473,13 @@ fn set_up(ctx: &Shared, a: &Nextcloud, name: &str, folder: &Path) -> Result<Acco
         .map_err(|e| crate::tr!("Couldn't create {}: {}", folder.display(), e))?;
     let confdir = a.folder();
     let mut cfg = ClientConfig::load(&confdir);
+    // (it was removed once, and its settings stayed: what's remembered of the folder it had says nothing about another one,
+    // in which it would all seem to be deleted)
+    if cfg.sync_dir() != folder {
+        for end in ["", "-wal", "-shm", "-journal"] {
+            let _ = fs::remove_file(confdir.join(format!("sync.sqlite3{end}")));
+        }
+    }
     cfg.set("sync_dir", Some(&folder.to_string_lossy()));
     cfg.set(SERVER, Some(&a.server));
     cfg.set(TAILSCALE, a.tailscale.then_some("true"));

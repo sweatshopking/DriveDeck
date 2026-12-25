@@ -195,11 +195,22 @@ impl Disk {
     /// A mark on the folder itself that changes with each sync: an older copy of the drive has an older one. None: it has
     /// none, or this drive can't have one.
     pub fn token(&self) -> Option<String> {
-        let is = self.attached().or_else(|| {
-            let is = fs::read_to_string(self.full(Path::new(&self.mark_file()))).ok()?;
-            Some(is.trim().to_string())
-        })?;
+        let is = self.attached().or_else(|| self.written()?.ok())?;
         (!is.is_empty()).then_some(is)
+    }
+
+    /// Whether that mark is only there in part, after a power cut or on a stick that was pulled out: then it says nothing.
+    pub(crate) fn half_marked(&self) -> bool {
+        self.attached().is_none() && matches!(self.written(), Some(Err(())))
+    }
+
+    /// The mark in a file, if it's all there: it ends with the line.
+    fn written(&self) -> Option<Result<String, ()>> {
+        let is = fs::read(self.full(Path::new(&self.mark_file()))).ok()?;
+        let is = String::from_utf8(is).ok();
+        let is = is.and_then(|t| Some(t.strip_suffix('\n')?.to_string()));
+        let whole = |t: &String| !t.is_empty() && t.bytes().all(|b| b.is_ascii_hexdigit());
+        Some(is.filter(whole).ok_or(()))
     }
 
     fn attached(&self) -> Option<String> {
@@ -213,7 +224,7 @@ impl Disk {
 
     /// Where nothing can be attached to a folder: a small hidden file in it.
     pub(crate) fn mark_file(&self) -> String {
-        format!("{PART}{}mark", self.own)
+        format!("{PART}{}mark", self.on_this_computer())
     }
 
     pub fn set_token(&self, to: &str) -> bool {
@@ -229,7 +240,28 @@ impl Disk {
         if there.is_ok_and(|m| !m.is_file()) {
             return false;
         }
-        fs::write(&at, to).is_ok()
+        // (beside it first, so that there's always a whole one)
+        let new = at.with_file_name(format!("{}.new-mark", self.mark_file()));
+        let put = || -> io::Result<()> {
+            let mut f = File::create(&new)?;
+            f.write_all(format!("{to}\n").as_bytes())?;
+            f.sync_all()?;
+            fs::rename(&new, &at)
+        };
+        let done = put();
+        if done.is_err() {
+            let _ = fs::remove_file(&new);
+        }
+        sync_dir(&at);
+        done.is_ok()
+    }
+
+    /// Another system on this computer, or another computer with this drive, has its own.
+    fn on_this_computer(&self) -> String {
+        let id = fs::read("/etc/machine-id").unwrap_or_default();
+        Sha1::digest(id)[..4]
+            .iter()
+            .fold(self.own.clone(), |a, b| format!("{a}{b:02x}"))
     }
 
     fn token_at(&self) -> Option<(CString, CString)> {
@@ -237,11 +269,7 @@ impl Disk {
             return None;
         }
         let at = CString::new(self.root.as_os_str().as_bytes()).ok()?;
-        // (another system on this computer, or another computer with this drive, has its own)
-        let id = fs::read("/etc/machine-id").unwrap_or_default();
-        let id = Sha1::digest(id)[..4]
-            .iter()
-            .fold(self.own.clone(), |a, b| format!("{a}{b:02x}"));
+        let id = self.on_this_computer();
         let name = CString::new(format!("user.drivedeck.{id}")).ok()?;
         Some((at, name))
     }
@@ -733,19 +761,18 @@ pub(crate) fn sync_dir(p: &Path) {
 /// The desktop's trash, by its own rules (freedesktop.org): the one at home, or the drive's own.
 /// Tells where it is in there, and the note that goes with it.
 pub(crate) fn trash(p: &Path, name: &OsStr, was: &Path) -> io::Result<(PathBuf, PathBuf)> {
-    let dev = fs::symlink_metadata(p)?.dev();
+    // (its own place, wherever it's a link to: a link isn't followed)
+    let up = p.parent().ok_or(io::ErrorKind::InvalidInput)?;
+    let dev = (fs::symlink_metadata(p)?.dev(), mounted_at(up));
     let home = drivedeck_core::core::data_home().join("Trash");
     fs::create_dir_all(&home)?;
-    if fs::metadata(&home)?.dev() == dev {
+    if (fs::metadata(&home)?.dev(), mounted_at(&home)) == dev {
         return into(&home, p, name, was);
     }
     // the top of its drive
-    let mut top = p
-        .parent()
-        .ok_or(io::ErrorKind::InvalidInput)?
-        .canonicalize()?;
+    let mut top = up.canonicalize()?;
     while let Some(up) = top.parent() {
-        if fs::metadata(up)?.dev() != dev {
+        if (fs::metadata(up)?.dev(), mounted_at(up)) != dev {
             break;
         }
         top = up.to_path_buf();
@@ -765,6 +792,23 @@ pub(crate) fn trash(p: &Path, name: &OsStr, was: &Path) -> io::Result<(PathBuf, 
         Ok(at) => Ok(at),
         // (a drive on which nothing can be made at the top: over to the one at home)
         Err(_) => across(&home, p, name, was),
+    }
+}
+
+/// The number of the mount that a folder is in. A drive can be mounted in two places: nothing moves from one to the other
+/// then. 0: this Linux doesn't tell.
+fn mounted_at(dir: &Path) -> u64 {
+    let Ok(c) = CString::new(dir.as_os_str().as_bytes()) else {
+        return 0;
+    };
+    // SAFETY: c is a valid C string and st a writable statx for the call
+    unsafe {
+        let mut st: libc::statx = std::mem::zeroed();
+        let rc = libc::statx(libc::AT_FDCWD, c.as_ptr(), 0, libc::STATX_MNT_ID, &mut st);
+        match rc == 0 && st.stx_mask & libc::STATX_MNT_ID != 0 {
+            true => st.stx_mnt_id,
+            false => 0,
+        }
     }
 }
 

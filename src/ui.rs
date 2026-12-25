@@ -5059,9 +5059,17 @@ fn after_sign_in(acc: AccountInfo, enable: bool, was_active: bool) {
             // just signed in on purpose: a hold from an old big delete no longer applies
             core::release_hold(&unit);
             if enable || core::unit_state(&unit).enabled {
+                // (ours goes on by itself, but after a refused sign-in it only looks for a new one now and then)
+                let waits = acc.is_nextcloud() && core::unit_state(&unit).active;
                 let (ok, msg) = core::systemctl(&["enable", "--now", &unit]);
                 if !ok {
                     return Err(msg);
+                }
+                if waits {
+                    let (ok, msg) = core::systemctl(&["restart", &unit]);
+                    if !ok {
+                        return Err(msg);
+                    }
                 }
                 let autostart = set_autostart(true);
                 start_tray();
@@ -5253,6 +5261,7 @@ fn remove_confirm(ctx: &Shared) {
             if delete_config {
                 if acc.is_nextcloud() {
                     acc.forget_sign_in();
+                    crate::uninstall::leave_tailscale();
                 } else {
                     let _ = core::client_command()
                         .arg("--confdir")

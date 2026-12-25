@@ -144,6 +144,8 @@ pub struct Engine<'a> {
     pub(super) coming: HashSet<String>,
     /// What was listed online, and not there when it was asked for
     pub(super) absent: HashMap<String, u32>,
+    /// When it last said that it's still at it
+    beat: std::cell::Cell<Instant>,
     /// What the last look didn't find, here and there
     gone: [HashSet<i64>; 2],
     /// Called with each folder that syncs, as it's looked at
@@ -179,6 +181,10 @@ pub struct Engine<'a> {
     root: u64,
     /// Before the two sides were joined anew: what each file was when they were last the same, by path
     old: HashMap<String, (Option<Hash>, String)>,
+    /// Folders here that don't sync
+    skipped: HashSet<PathBuf>,
+    /// Files that were sent again, as the server has them in another size: how often
+    resent: HashMap<String, u32>,
     /// Things here that can't sync under the name they have now, by file number. What they were before isn't gone.
     stuck: HashMap<u64, PathBuf>,
     /// Folders with something in them that's known to be new, moved, or changed, but couldn't be carried over yet. Only a
@@ -213,6 +219,9 @@ struct Pass {
     keep: HashSet<String>,
     /// The same, by folder
     looked: HashMap<Id, Stat>,
+    /// Folders that weren't where they were thought to be, and the one that's to be looked at once more for that
+    twice: HashSet<Id>,
+    anew: Option<Id>,
     /// No folder here can have been missed
     all_here: bool,
     /// Something that's missing waits for another look
@@ -272,6 +281,8 @@ fn broken(e: rusqlite::Error) -> No {
     )
 }
 
+const STILL: &str = "Still looking at what's there";
+
 impl<'a> Engine<'a> {
     pub fn new(
         disk: Disk,
@@ -299,6 +310,7 @@ impl<'a> Engine<'a> {
             blind: HashMap::new(),
             coming: HashSet::new(),
             absent: HashMap::new(),
+            beat: std::cell::Cell::new(Instant::now()),
             watch: None,
             began: false,
             more: false,
@@ -317,12 +329,20 @@ impl<'a> Engine<'a> {
             passes: 0,
             root: 0,
             old: HashMap::new(),
+            skipped: HashSet::new(),
+            resent: HashMap::new(),
             stuck: HashMap::new(),
             unfinished: HashSet::new(),
         }
     }
 
+    /// Asked all the time while anything is looked at. That can take hours (a first sync reads all that's on both sides),
+    /// and who says nothing for that long is taken for stuck.
     fn stopped(&self) -> bool {
+        if self.beat.get().elapsed() > Duration::from_secs(600) {
+            self.beat.set(Instant::now());
+            (self.say)(Event::Trouble(STILL.into()));
+        }
         self.stop.load(Ordering::Relaxed)
     }
 
@@ -527,6 +547,7 @@ impl<'a> Engine<'a> {
             .about
             .as_ref()
             .is_some_and(|(t, _)| t.elapsed() < Duration::from_secs(3600));
+        self.beat.set(Instant::now());
         self.began = false;
         self.more = false;
         self.passes += 1;
@@ -586,8 +607,8 @@ impl<'a> Engine<'a> {
         self.look_here(p, dirty)?;
         let all = self.all_there()?;
         self.look_there(p, all)?;
-        // (not yet when something couldn't be looked at)
-        if all && !dry && p.lost.is_empty() {
+        // (what couldn't be looked at is asked for again by itself)
+        if all && !dry {
             let now = now().to_string();
             self.store.set_about("listed", &now).map_err(broken)?;
         }
@@ -822,13 +843,13 @@ impl<'a> Engine<'a> {
     fn other_token(&self) -> bool {
         let ours = ["token", "token next"].map(|n| self.store.about(n).unwrap_or_default());
         let is = self.disk.token().unwrap_or_default();
-        !ours[0].is_empty() && !ours.contains(&is)
+        !ours[0].is_empty() && !ours.contains(&is) && !self.disk.half_marked()
     }
 
     /// After work was done, or when there's none yet: only then something would be missing in an older copy.
     fn new_token(&mut self) -> Got<()> {
         let was = self.store.about("token").map_err(broken)?;
-        if !self.began && !was.is_empty() && !self.other_token() {
+        if !self.began && !was.is_empty() && !self.other_token() && !self.disk.half_marked() {
             return Ok(());
         }
         let next = format!("{:x}", now_exact());
@@ -926,7 +947,13 @@ impl<'a> Engine<'a> {
                         continue;
                     };
                     p.facts[id].item = None;
-                    p.facts[twin].item = Some(Item { dir, ..item });
+                    // (what's in it was only known in the other one: it's still to be listed, though a move is no news to a
+                    // folder's own ETag)
+                    let etag = match dir && !p.listed.contains_key(&id) {
+                        true => String::new(),
+                        false => item.etag.clone(),
+                    };
+                    p.facts[twin].item = Some(Item { dir, etag, ..item });
                     if let Some(l) = p.listed.remove(&id) {
                         p.listed.insert(twin, l);
                     }
@@ -1143,6 +1170,8 @@ impl<'a> Engine<'a> {
             keep: HashSet::new(),
             times: Vec::new(),
             looked: HashMap::new(),
+            twice: HashSet::new(),
+            anew: None,
             all_here: false,
             held: false,
             drives: Vec::new(),
