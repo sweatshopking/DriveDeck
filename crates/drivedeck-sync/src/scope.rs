@@ -74,7 +74,12 @@ pub fn never_syncs(name: &str) -> bool {
     .iter()
     .any(|p| name.starts_with(p));
     // (".sync_1f2e3d4c5b6a.db", and what a database has beside it. All else that begins like that is a person's)
-    ours || theirs || record && name.contains(".db")
+    // (a file that was deleted while some program has it open, for as long as that lasts: drives by way of FUSE, and NFS)
+    let open = [".fuse_hidden", ".nfs"].iter().any(|p| {
+        let number = name.strip_prefix(p).unwrap_or_default();
+        number.len() >= 16 && number.bytes().all(|b| b.is_ascii_hexdigit())
+    });
+    ours || theirs || record && name.contains(".db") || open
 }
 
 impl Scope {

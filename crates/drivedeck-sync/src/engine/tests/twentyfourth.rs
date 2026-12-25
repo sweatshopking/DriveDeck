@@ -645,3 +645,41 @@ fn a_persons_file_that_starts_like_nextclouds_own() {
         );
     });
 }
+
+/// On a drive by way of FUSE (NTFS with ntfs-3g, exfat-fuse, sshfs) a file that's deleted while some program has it open gets a
+/// name like ".fuse_hidden0000000200000001" till that's closed. (Tried with ntfs-3g. NFS does the same with ".nfs…".)
+/// Nextcloud's own program leaves these out.
+#[test]
+fn a_file_deleted_while_its_open_on_a_fuse_drive() {
+    for hidden in [
+        ".fuse_hidden0000000200000001",
+        ".nfs00000000012345670000000a",
+    ] {
+        with(&["a.txt", "b.txt"], |root, s, e, said| {
+            Arc::get_mut(&mut e.disk).unwrap().steady = false;
+            fs::rename(root.join("a.txt"), root.join(hidden)).unwrap();
+            for _ in 0..3 {
+                e.dirty = None;
+                e.pass(false, false).unwrap();
+            }
+            let open = there(s);
+            fs::remove_file(root.join(hidden)).unwrap();
+            for _ in 0..3 {
+                e.dirty = None;
+                e.pass(false, false).unwrap();
+            }
+            assert_eq!(there(s), ["b.txt"]);
+            let said: Vec<_> = said
+                .lock()
+                .unwrap()
+                .iter()
+                .flat_map(crate::lines::line)
+                .collect();
+            assert!(
+                !open.iter().any(|f| f == hidden),
+                "online {open:?}\n{}",
+                said.join("\n")
+            );
+        });
+    }
+}
