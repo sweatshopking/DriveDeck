@@ -683,3 +683,28 @@ fn a_file_deleted_while_its_open_on_a_fuse_drive() {
         });
     }
 }
+
+/// A date from before 1678 or after 2262 doesn't fit in a number of nanoseconds. On NTFS a file without one has 1601.
+#[test]
+fn a_file_without_a_date() {
+    with(&["a.txt"], |root, s, e, _| {
+        fs::write(root.join("b.txt"), "b").unwrap();
+        let at = std::ffi::CString::new(root.join("b.txt").to_str().unwrap()).unwrap();
+        let t = libc::timespec {
+            tv_sec: -11_644_473_600,
+            tv_nsec: 0,
+        };
+        // SAFETY: a valid C string and two times for the call
+        let r = unsafe { libc::utimensat(libc::AT_FDCWD, at.as_ptr(), [t, t].as_ptr(), 0) };
+        assert_eq!(r, 0);
+        e.dirty = None;
+        assert!(settle(e));
+        let id = s.on().find("b.txt").unwrap();
+        let there = s.on().item(id).mtime;
+        assert!(
+            there < 0,
+            "the server has it from {}",
+            1970 + there / 31_556_952
+        );
+    });
+}

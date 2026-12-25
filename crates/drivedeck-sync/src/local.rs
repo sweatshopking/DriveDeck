@@ -34,10 +34,11 @@ impl Stat {
         Stat {
             ino: m.ino(),
             size: m.len(),
+            // (NTFS has 1601 for a file without a date: the first one that fits is 1677)
             mtime: m
                 .mtime()
-                .wrapping_mul(1_000_000_000)
-                .wrapping_add(m.mtime_nsec()),
+                .saturating_mul(1_000_000_000)
+                .saturating_add(m.mtime_nsec()),
             ctime: m
                 .ctime()
                 .wrapping_mul(1_000_000_000)
