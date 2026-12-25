@@ -31,7 +31,7 @@ fn program(d: &mut Dice, root: &Path, n: &mut usize, steady: bool) -> Vec<Do> {
     let text = format!("text {k} {}", "x".repeat(k % 7));
     let mut out: Vec<Do> = Vec::new();
     macro_rules! go {
-        ($r:ident; $($e:tt)*) => { out.push(Box::new(move |$r: &Path| { let _ = (|| -> std::io::Result<()> { $($e)*; Ok(()) })(); })) };
+        ($r:ident; $($e:tt)*) => { out.push(Box::new(move |$r: &Path| { let _ = $r; let _ = (|| -> std::io::Result<()> { $($e)*; Ok(()) })(); })) };
     }
     let old = |p: &Path, s: u64| -> std::io::Result<()> {
         std::fs::File::options()

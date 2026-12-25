@@ -323,6 +323,7 @@ fn on_the_list(said: &[Event]) -> Vec<String> {
             Event::Blocked(p, _) => l.push(p.clone()),
             Event::Moved(_, a, b) => l.retain(|p| !within(p, a) && p != b),
             Event::MakingDir(Side::There, d) => l.retain(|p| p != d),
+            Event::Settled(p) => l.retain(|x| x != p),
             Event::Uploaded { path: p, .. } | Event::Downloaded(p) | Event::Deleted(_, p) => {
                 l.retain(|x| x != p)
             }
@@ -2049,4 +2050,86 @@ fours! {
     four_all: Four { late: true, ends: true, hears: true, odd: true, ..FOUR };
     four_all_rough: Four { late: true, ends: true, hears: true, odd: true, gentle: false, ..FOUR };
     four_simple: Four { steady: [false; 2], late: true, ends: true, hears: true, ..FOUR };
+}
+
+/// Something new can't go up, which is told. Then it's deleted here, or gets a name that can. The app still has it on its list
+/// ("Doesn't sync"), and nothing takes it off: no line is about that name any more.
+#[test]
+fn what_was_held_back_and_is_gone_is_taken_off_the_list() {
+    let mut left = Vec::new();
+    for act in ["deleted", "renamed", "deleted online"] {
+        let dir = folder("gone");
+        let root = dir.join("files");
+        fs::create_dir(&root).unwrap();
+        fs::write(root.join("L"), "one").unwrap();
+        let s = Stub {
+            real: Arc::new(made_up(|_, _| None)),
+            hard: Mutex::default(),
+            no: No::Denied("no".into()),
+        };
+        let (stop, said) = (AtomicBool::new(false), Mutex::new(Vec::new()));
+        let say = |e: Event| said.lock().unwrap().push(e);
+        let mut e = engine(&dir, &s, &stop, &say);
+        assert!(settle(&mut e));
+        said.lock().unwrap().clear();
+        s.hard.lock().unwrap().extend(["name", "lock"]);
+        let mut pass = |n: usize| {
+            for _ in 0..n {
+                e.waits.all_now();
+                e.dirty = None;
+                e.pass(false, false).unwrap();
+            }
+        };
+        let what = if act == "deleted online" { "L" } else { "#1" };
+        fs::write(root.join(what), "text").unwrap();
+        pass(4);
+        assert_eq!(on_the_list(&said.lock().unwrap()), [what]);
+        match act {
+            "deleted" => fs::remove_file(root.join("#1")).unwrap(),
+            "renamed" => fs::rename(root.join("#1"), root.join("fine")).unwrap(),
+            _ => {
+                let id = s.real.on().find("L").unwrap();
+                s.real.on().delete(id);
+                fs::remove_file(root.join("L")).unwrap();
+            }
+        }
+        pass(4);
+        assert_eq!(show(local(&root)), show(s.real.on().files()));
+        let list = on_the_list(&said.lock().unwrap());
+        if !list.is_empty() {
+            left.push(format!("{act}: {list:?}"));
+        }
+        drop(e);
+        fs::remove_dir_all(dir).unwrap();
+    }
+    assert!(
+        left.is_empty(),
+        "both sides are the same, and on the list: {left:?}"
+    );
+}
+
+/// The same with a name that's written in another way on the drive (as a Mac does it): it's still there, so it's still told of.
+#[test]
+fn what_is_still_there_stays_on_the_list_however_its_written() {
+    let dir = folder("spelled");
+    let root = dir.join("files");
+    fs::create_dir_all(root.join("Cafe\u{301}")).unwrap();
+    let s = Stub {
+        real: Arc::new(made_up(|_, _| None)),
+        hard: Mutex::new(["name", "lock"].into()),
+        no: No::Denied("no".into()),
+    };
+    let (stop, said) = (AtomicBool::new(false), Mutex::new(Vec::new()));
+    let say = |e: Event| said.lock().unwrap().push(e);
+    let mut e = engine(&dir, &s, &stop, &say);
+    fs::write(root.join("Cafe\u{301}/#1"), "text").unwrap();
+    for _ in 0..4 {
+        e.waits.all_now();
+        e.dirty = None;
+        e.pass(false, false).unwrap();
+    }
+    let list = on_the_list(&said.lock().unwrap());
+    drop(e);
+    fs::remove_dir_all(dir).unwrap();
+    assert_eq!(list, ["Caf\u{e9}/#1"]);
 }

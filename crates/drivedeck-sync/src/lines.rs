@@ -95,9 +95,13 @@ fn why(b: &Block) -> String {
 /// Something is at another place, on either side.
 pub const MOVED: [&str; 2] = ["Moved here: ", "Moved on Nextcloud: "];
 
-/// "Moved here: this to that" -> "this to that", and for a folder made online its path.
+/// What was told of as not synced is gone by now, on both sides.
+const SETTLED: &str = "Not there any more: ";
+
+/// "Moved here: this to that" -> "this to that", for a folder made online its path, and that of what's settled.
 pub fn placed(line: &str) -> Option<&str> {
     let made = line.strip_prefix(MADE);
+    let made = made.or_else(|| line.strip_prefix(SETTLED));
     made.or_else(|| MOVED.iter().find_map(|m| line.strip_prefix(m)))
 }
 
@@ -146,6 +150,7 @@ pub fn line(e: &Event) -> Vec<String> {
             one_line(b)
         ),
         Event::Blocked(p, b) => format!("{LEFT}{}): {}", why(b), one_line(p)),
+        Event::Settled(p) => format!("{SETTLED}{}", one_line(p)),
         Event::Trouble(t) => one_line(t),
         Event::Starting => START.into(),
         Event::Would(step, p) => {
@@ -167,9 +172,10 @@ pub fn line(e: &Event) -> Vec<String> {
 }
 
 /// What comes before a path in all these lines, but for `LEFT`
-const BEFORE: [&str; 19] = [
+const BEFORE: [&str; 20] = [
     "Created local directory: ",
     MADE,
+    SETTLED,
     MOVED[0],
     MOVED[1],
     "Uploading new file: ",

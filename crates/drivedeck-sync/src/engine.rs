@@ -43,6 +43,8 @@ pub enum Event {
     KeptBoth(String, String),
     /// One thing that doesn't sync, and why
     Blocked(String, Block),
+    /// That one is gone by now, on both sides
+    Settled(String),
     Trouble(String),
     /// What a dry run would do
     Would(Step, String),
@@ -821,7 +823,28 @@ impl<'a> Engine<'a> {
         if dry || self.more || !self.dim.is_empty() || !matches!(r, Ok(End::Done(_))) {
             self.dirty = None;
         }
+        if !dry && done {
+            self.settled(&p);
+        }
         r
+    }
+
+    /// What was told of as not synced and isn't there any more, on either side, is told of as settled: no other line will ever
+    /// name it. (All else is settled by the line of what was done with it.)
+    fn settled(&mut self, p: &Pass) {
+        let mut told: HashSet<&String> = self.said.iter().map(|s| &s.0).collect();
+        // (a name that isn't plain text is told of as well as that goes: nobody can look for it)
+        told.retain(|path| !path.contains('\u{fffd}') && !self.disk.is_there(path));
+        if told.is_empty() {
+            return;
+        }
+        let there = (1..p.f.nodes.len()).filter_map(|id| p.f.path(Side::There, id));
+        let there: HashSet<String> = there.collect();
+        let gone: HashSet<String> = told.into_iter().cloned().collect();
+        for path in gone.difference(&there) {
+            self.said.retain(|s| s.0 != *path);
+            (self.say)(Event::Settled(path.clone()));
+        }
     }
 
     /// Replaced files that some program has open, or had.

@@ -326,6 +326,29 @@ impl Disk {
         Ok(())
     }
 
+    /// Whether there's anything with this name, however that's written on the drive. When nobody can say, there is.
+    pub fn is_there(&self, path: &str) -> bool {
+        let mut at = self.root.clone();
+        for name in path.split('/') {
+            let next = at.join(name);
+            match fs::symlink_metadata(&next) {
+                Ok(_) => at = next,
+                Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                    let Ok(all) = fs::read_dir(&at) else {
+                        return true;
+                    };
+                    let mut all = all.filter_map(|e| Some(e.ok()?.file_name()));
+                    match all.find(|n| names::composed(&n.to_string_lossy()) == name) {
+                        Some(n) => at.push(n),
+                        None => return false,
+                    }
+                }
+                Err(_) => return true,
+            }
+        }
+        true
+    }
+
     /// Reads a file and says what it is, if nobody wrote to it meanwhile.
     pub fn hash(&self, rel: &Path, stop: &dyn Fn() -> bool) -> io::Result<(Hash, Stat)> {
         let mut f = File::open(self.full(rel))?;
