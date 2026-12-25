@@ -340,6 +340,12 @@ impl Disk {
         }
     }
 
+    /// A number for the drive that holds `rel`.
+    pub fn drive_of(&self, rel: &Path) -> u64 {
+        let p = self.full(rel.parent().unwrap_or(Path::new("")));
+        fs::metadata(p).map_or(0, |m| m.dev())
+    }
+
     /// Bytes free for the user on the drive that holds `rel`.
     pub fn free(&self, rel: &Path) -> Option<u64> {
         let p = self.full(rel.parent().unwrap_or(Path::new("")));
@@ -438,9 +444,6 @@ impl Disk {
         let (from, to) = (self.full(part), self.full(rel));
         let f = File::options().write(true).open(&from)?;
         let mut there = fs::symlink_metadata(&to).ok();
-        if let Some(m) = there.as_ref().filter(|m| m.is_file()) {
-            let _ = f.set_permissions(fs::Permissions::from_mode(m.permissions().mode() & 0o7777));
-        }
         if there.is_some() {
             tags(&to, &f);
         }
@@ -462,16 +465,23 @@ impl Disk {
         if there.as_ref().is_some_and(|m| m.is_dir()) {
             return Err(io::ErrorKind::AlreadyExists.into());
         }
-        // (from here on it may be the old one that has this name: should the power go, `leftover` finds it)
+        // (from here on it may be the old one that has this name: should the power go, `leftover` finds it. So it does with one
+        // that's still there)
         let part = from;
         let from = part.with_extension("swap");
-        if noreplace(&part, &from).is_err() {
-            trash(&from, to.file_name().unwrap_or_default(), &to)?;
-            noreplace(&part, &from)?;
+        noreplace(&part, &from).map_err(|e| match e.kind() {
+            io::ErrorKind::AlreadyExists => changing(),
+            _ => e,
+        })?;
+        // (only now: until it has its name somebody has to be able to go on with it)
+        let rights = f.metadata()?.permissions();
+        if let Some(m) = there.as_ref().filter(|m| m.is_file()) {
+            let _ = f.set_permissions(fs::Permissions::from_mode(m.permissions().mode() & 0o7777));
         }
         // (nothing here was touched when it can't get its name: it's only a copy of what's online)
         let undone = |e: io::Error| {
-            self.drop_new(&from);
+            let _ = f.set_permissions(rights.clone());
+            self.not_yet(&from, &part);
             Err(e)
         };
         if there.is_none() {
@@ -610,7 +620,14 @@ impl Disk {
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
             r => return r.map(|_| None),
         }
-        match hash.is_some() && Some(self.hash(rel, &|| false)?.0) == hash {
+        let (is, was) = self.hash(rel, &|| false)?;
+        // (whoever still has it open goes on writing to it)
+        let open = crate::gate::in_use(&from) == Some(true);
+        let same = Some(is) == hash && self.stat(rel)? == was;
+        if same && open && self.wait_for(&from, name, &was) {
+            return Ok(None);
+        }
+        match same {
             true => trash(
                 &from,
                 name.file_name().unwrap_or_default(),
@@ -645,7 +662,8 @@ pub fn changing() -> io::Error {
 }
 
 pub fn is_changing(e: &io::Error) -> bool {
-    e.kind() == io::ErrorKind::ResourceBusy
+    // (not when the system says so: then something holds it, like a program on another computer)
+    e.kind() == io::ErrorKind::ResourceBusy && e.raw_os_error().is_none()
 }
 
 pub fn hash_of(f: &mut dyn Read, stop: &dyn Fn() -> bool) -> io::Result<Hash> {
@@ -774,7 +792,7 @@ pub(crate) fn noreplace(from: &Path, to: &Path) -> io::Result<()> {
             Err(e) if e.kind() == io::ErrorKind::NotFound => match second_name(from, to) {
                 Err(e) if e.kind() == io::ErrorKind::AlreadyExists => Err(e),
                 Err(_) => fs::rename(from, to),
-                Ok(()) => fs::remove_file(from),
+                Ok(()) => Disk::drop_second(from, to),
             },
             Err(e) => Err(e),
         },

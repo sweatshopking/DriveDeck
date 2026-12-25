@@ -33,6 +33,10 @@ impl From<std::io::Error> for No {
     fn from(e: std::io::Error) -> Self {
         match e.kind() {
             std::io::ErrorKind::Interrupted => No::Stopped,
+            // (the system's own word: something holds it. Ours is that it's being written to)
+            std::io::ErrorKind::ResourceBusy if e.raw_os_error().is_some() => {
+                No::Local(std::io::ErrorKind::ExecutableFileBusy, e.to_string())
+            }
             k => No::Local(k, e.to_string()),
         }
     }

@@ -64,8 +64,26 @@ pub(crate) fn locate(path: &Path) -> Result<(core::AccountInfo, String), String>
     first.ok_or_else(|| crate::tr!("That isn't inside any of your OneDrive folders."))
 }
 
+/// Whether the settings of that account surely leave this out.
+fn leaves_out(a: &core::AccountInfo, rel: &str, dir: bool) -> bool {
+    let folder = match (dir, rel.rsplit_once('/')) {
+        (true, _) => rel,
+        (false, Some((up, _))) => up,
+        (false, None) => "",
+    };
+    if folder.is_empty() {
+        return false;
+    }
+    if a.is_nextcloud() {
+        let scope = drivedeck_sync::scope::Scope::load(&a.confdir);
+        return scope.is_ok_and(|s| s.folder(folder) == drivedeck_sync::scope::In::No);
+    }
+    let rules = core::read_sync_list(&a.confdir).unwrap_or_default();
+    !rules.is_empty() && core::folder_syncs(&rules, &format!("/{folder}")) == Some(false)
+}
+
 /// Every account that a local path belongs to: of nested ones the innermost first, and of two services in one folder
-/// OneDrive.
+/// the one that syncs it, or else OneDrive.
 pub(crate) fn locate_all(path: &Path) -> Result<Vec<(core::AccountInfo, String)>, String> {
     let path = path
         .canonicalize()
@@ -78,12 +96,15 @@ pub(crate) fn locate_all(path: &Path) -> Result<Vec<(core::AccountInfo, String)>
             .unwrap_or_else(|_| a.sync_dir.clone());
         if let Ok(rel) = path.strip_prefix(&root) {
             // (one that is signed out can neither share nor show anything)
+            let rel = rel.to_string_lossy().to_string();
+            // (nor one that doesn't sync this at all, when another one does)
             let order = (
                 Reverse(root.components().count()),
                 !a.signed_in,
+                leaves_out(&a, &rel, path.is_dir()),
                 a.is_nextcloud(),
             );
-            all.push((order, a, rel.to_string_lossy().to_string()));
+            all.push((order, a, rel));
         }
     }
     all.sort_by_key(|x| x.0);
@@ -351,5 +372,42 @@ mod tests {
             assert!(!body.contains("Exec=drivedeck"));
             assert!(body.contains(&format!("Exec={}", core::desktop_exec())));
         }
+    }
+}
+
+#[cfg(test)]
+mod reader8 {
+    use super::*;
+
+    /// OneDrive and a Nextcloud sync the same folder ("Sync it with both"). OneDrive only has "Work" ticked, the Nextcloud
+    /// has all of it. "Copy link" (or "Open online") on a file in "Family" in the file manager, where nobody is asked which.
+    #[test]
+    fn a_file_that_only_the_nextcloud_syncs_is_the_nextclouds() {
+        let me = format!("reader8share-{}", std::process::id());
+        let root = std::env::temp_dir().join(&me);
+        fs::create_dir_all(root.join("Family")).unwrap();
+        fs::write(root.join("Family/a.txt"), "a").unwrap();
+        let one = core::config_home().join(format!("onedrive-{me}"));
+        let next = drivedeck_core::nextcloud::dir().join(&me);
+        for d in [&one, &next] {
+            fs::create_dir_all(d).unwrap();
+            fs::write(
+                d.join("config"),
+                format!("sync_dir = \"{}\"\n", root.display()),
+            )
+            .unwrap();
+        }
+        fs::write(one.join("refresh_token"), "x").unwrap();
+        core::write_sync_list(&one, &["/Work".into()]).unwrap();
+        fs::write(next.join("account.json"), "{}").unwrap();
+        fs::write(next.join(format!("used-by-{}", core::APP_ID)), "").unwrap();
+        let found = locate(&root.join("Family/a.txt"));
+        for d in [&root, &one, &next] {
+            let _ = fs::remove_dir_all(d);
+        }
+        let (acc, rel) = found.unwrap();
+        println!("{} {rel}", acc.service());
+        assert_eq!(rel, "Family/a.txt");
+        assert_eq!(acc.service(), "Nextcloud");
     }
 }

@@ -300,8 +300,8 @@ impl Store {
     pub fn sending(&self, key: i64, path: &str, s: &Sent) -> Got<i64> {
         let last: Option<i64> = self
             .db
-            .prepare_cached("SELECT max(clock) FROM sent WHERE hash = ?1 AND new")?
-            .query_row([&s.hash[..]], |r| r.get(0))?;
+            .prepare_cached("SELECT max(clock) FROM sent WHERE new")?
+            .query_row([], |r| r.get(0))?;
         let clock = match last {
             Some(l) if s.new && l >= s.at => l + 1,
             _ => s.at,
@@ -661,13 +661,13 @@ impl History {
         .collect()
     }
 
-    /// The date that a file had then, by its id on the server.
-    pub fn date_at(&self, id: i64, when: i64) -> Option<i64> {
+    /// The date that a file had then, by its id on the server, and when that was noted.
+    pub fn date_at(&self, id: i64, when: i64) -> Option<(i64, i64)> {
         self.db
             .query_row(
-                "SELECT mtime FROM changes WHERE id = ?1 AND at <= ?2 AND dir = 0 AND kind <> 3 ORDER BY rowid DESC LIMIT 1",
+                "SELECT mtime, at FROM changes WHERE id = ?1 AND at <= ?2 AND dir = 0 AND kind <> 3 ORDER BY rowid DESC LIMIT 1",
                 [id, when],
-                |r| r.get(0),
+                |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .ok()
     }

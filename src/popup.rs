@@ -232,14 +232,10 @@ fn apply(ui: &PopupPanel, data: Data) {
         ui.set_summary(ss(summary));
         ui.set_summary_tone(tone);
         // as the tray's "Sync now": signed in, no resync running, and the client there
-        ui.set_can_sync(
-            CLIENT_OK.load(Ordering::Relaxed)
-                && data
-                    .infos
-                    .iter()
-                    .zip(&data.statuses)
-                    .any(|(i, s)| i.signed_in && s.phase != Phase::Resyncing),
-        );
+        ui.set_can_sync(data.infos.iter().zip(&data.statuses).any(|(i, s)| {
+            let ready = CLIENT_OK.load(Ordering::Relaxed) || i.is_nextcloud();
+            i.signed_in && s.phase != Phase::Resyncing && ready
+        }));
         // a newer version the tray found (it notes the one it told the user about)
         let update = data
             .settings

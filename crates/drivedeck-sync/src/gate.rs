@@ -74,9 +74,29 @@ impl Disk {
         fs::remove_file(self.full(rel))
     }
 
-    /// The same for one that's whole and couldn't get its name: it's still only a copy of what's online.
-    pub(crate) fn drop_new(&self, full: &Path) {
-        let _ = fs::remove_file(full);
+    /// The same for one that's whole and couldn't get its name: it's still only a copy of what's online. It waits as `part`.
+    pub(crate) fn not_yet(&self, full: &Path, part: &Path) {
+        if noreplace(full, part).is_err() {
+            let _ = fs::remove_file(full);
+        }
+    }
+
+    /// `from` is the second name of a file that just got another one. On a drive that knows no "only if": something else may
+    /// have been put there right now.
+    pub(crate) fn drop_second(from: &Path, to: &Path) -> io::Result<()> {
+        let is = fs::symlink_metadata(to)?;
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let mid = from.with_file_name(format!("{PART}{}-{n}.swap", std::process::id()));
+        fs::rename(from, &mid)?;
+        let m = fs::symlink_metadata(&mid)?;
+        // (not every network drive gives both names one number)
+        let like = |m: &fs::Metadata| (m.len(), m.modified().ok());
+        if (m.dev(), m.ino()) == (is.dev(), is.ino()) || like(&m) == like(&is) {
+            return fs::remove_file(&mid);
+        }
+        // (then it's as if that had come right after)
+        noreplace(&mid, from)
     }
 
     /// `out` was at `rel` until a newer one took its place just now. `known`: what it has to be to count as in sync;
@@ -99,18 +119,14 @@ impl Disk {
         if !same {
             return self.copy_name(rel, out).map(Fate::Kept);
         }
-        // (whoever has it open goes on writing to it: `look_after` sees what comes of that)
+        // (whoever has it open goes on writing to it: `look_after` sees what comes of that. And whoever closed it since the
+        // look has perhaps written to it before)
         let open = in_use(out);
-        if open == Some(true) {
-            let stem = out.file_stem().unwrap_or_default().to_string_lossy();
-            let name = format!("{stem}-{:x}-{:x}.open", was.mtime, was.size);
-            if noreplace(out, &out.with_file_name(&name)).is_ok() {
-                let at = rel.with_file_name(name);
-                let ctime = self.stat(&at).ok().filter(|_| self.steady);
-                let ctime = ctime.map(|s| s.ctime);
-                self.expect(at, rel.to_path_buf(), ctime);
-                return Ok(Fate::Open);
-            }
+        if open != Some(true) && Stat::of(&fs::symlink_metadata(out)?) != was {
+            return self.copy_name(rel, out).map(Fate::Kept);
+        }
+        if open == Some(true) && self.wait_for(out, rel, &was) {
+            return Ok(Fate::Open);
         }
         if bin || open != Some(false) {
             let to = self.full(rel);
@@ -125,6 +141,20 @@ impl Disk {
         Ok(Fate::Gone)
     }
 
+    /// A program has `out` open, which was `rel`: it's kept, hidden, till that's done.
+    pub(crate) fn wait_for(&self, out: &Path, rel: &Path, was: &Stat) -> bool {
+        let stem = out.file_stem().unwrap_or_default().to_string_lossy();
+        let name = format!("{stem}-{:x}-{:x}.open", was.mtime, was.size);
+        let done = noreplace(out, &out.with_file_name(&name)).is_ok();
+        if done {
+            let at = rel.with_file_name(name);
+            let ctime = self.stat(&at).ok().filter(|_| self.steady);
+            let ctime = ctime.map(|s| s.ctime);
+            self.expect(at, rel.to_path_buf(), ctime);
+        }
+        done
+    }
+
     /// Deletes a file here, into the trash, if it's still just what `was` tells of and nobody has it open.
     pub fn delete_file(&self, rel: &Path, was: &Stat) -> io::Result<()> {
         self.way(rel)?;
@@ -132,12 +162,14 @@ impl Disk {
             return Err(changing());
         }
         self.out(rel, &|at| {
+            // (asked before the look at its date: whoever closes it in between has written by then)
+            let used = in_use(at) == Some(true);
             let m = fs::symlink_metadata(at)?;
             let is = Stat::of(&m);
             // (copied over to another drive, whose dates may be less exact: that was looked at right there)
             let far = fs::metadata(&self.root).is_ok_and(|r| r.dev() != m.dev());
             match is.size == was.size && (is.mtime == was.mtime || far && at != self.full(rel)) {
-                _ if in_use(at) == Some(true) => Err(open()),
+                _ if used => Err(open()),
                 same => Ok(same),
             }
         })

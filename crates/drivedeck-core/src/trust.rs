@@ -50,6 +50,9 @@ static TRUSTED: Mutex<Option<HashSet<(String, String)>>> = Mutex::new(None);
 /// The last one of each server that wasn't trusted.
 static SHOWN: Mutex<Option<HashMap<String, Shown>>> = Mutex::new(None);
 
+/// The one that each server showed last, if it's only trusted because somebody said yes to it.
+static USED: Mutex<Option<HashMap<String, String>>> = Mutex::new(None);
+
 /// What the person should know of a server whose certificate isn't trusted any more: that doesn't pass by itself.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Odd {
@@ -115,6 +118,11 @@ pub fn shown(host: &str) -> Option<Shown> {
     lock(&SHOWN).as_ref()?.get(&host.to_lowercase()).cloned()
 }
 
+/// The certificate that this server is only trusted with because the person said yes to it, perhaps for another account.
+pub fn agreed_to(host: &str) -> Option<String> {
+    lock(&USED).as_ref()?.get(&host.to_lowercase()).cloned()
+}
+
 pub fn forget_shown(host: &str) {
     if let Some(all) = lock(&SHOWN).as_mut() {
         all.remove(&host.to_lowercase());
@@ -162,12 +170,18 @@ impl ServerCertVerifier for Judge {
         now: UnixTime,
     ) -> Result<ServerCertVerified, rustls::Error> {
         let why = match self.0.verify_server_cert(cert, between, name, ocsp, now) {
-            Ok(fine) => return Ok(fine),
+            Ok(fine) => {
+                if let Some(all) = lock(&USED).as_mut() {
+                    all.remove(&name.to_str().to_lowercase());
+                }
+                return Ok(fine);
+            }
             Err(e) => e,
         };
         let (host, print) = (name.to_str().to_lowercase(), fingerprint(cert));
         let known = |all: &HashSet<_>| all.contains(&(host.clone(), print.clone()));
         if lock(&TRUSTED).as_ref().is_some_and(known) {
+            lock(&USED).get_or_insert_default().insert(host, print);
             return Ok(ServerCertVerified::assertion());
         }
         use CertificateError as C;

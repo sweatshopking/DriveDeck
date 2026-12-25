@@ -225,7 +225,10 @@ impl Account {
         }
         self.give_up();
         let _ = std::fs::remove_file(self.file());
-        let _ = std::fs::remove_file(self.folder().join(timemachine::WENT_BACK));
+        // (while the account's settings stay, somebody may sign in to it again, and want to undo that)
+        if !self.folder().join("config").exists() {
+            let _ = std::fs::remove_file(self.folder().join(timemachine::WENT_BACK));
+        }
         let _ = std::fs::remove_dir(self.folder());
         true
     }
@@ -765,10 +768,15 @@ pub fn look_up(at: &str, certificate: Option<&str>) -> Result<Server, NoServer> 
                 "That server is an ownCloud or a very old Nextcloud, which isn't supported."
             )));
         }
+        // (the sync program is another one, which only knows what's saved: also when the yes was for an earlier try)
+        let agreed = match at.starts_with("https://") {
+            true => crate::trust::agreed_to(host_of(&at)),
+            false => None,
+        };
         return Ok(Server {
             at,
             version,
-            certificate: certificate.map(String::from),
+            certificate: agreed.or(certificate.map(String::from)),
         });
     }
     Err(NoServer::Words(nothing_there()))
@@ -2270,5 +2278,78 @@ mod reader7 {
         }
         println!("{:#?}", heard.lock().unwrap());
         assert!(found.is_some());
+    }
+}
+
+#[cfg(test)]
+mod reader8 {
+    use super::*;
+    use std::process::{Child, Command, Stdio};
+
+    struct Tls(Child);
+    impl Drop for Tls {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    /// A server at home with a certificate that it made itself, which only says what `status.php` says.
+    fn home(dir: &Path) -> (Tls, String) {
+        std::fs::create_dir_all(dir).unwrap();
+        std::fs::write(
+            dir.join("status.php"),
+            r#"{"installed":true,"maintenance":false,"versionstring":"34.0.4","productname":"Nextcloud"}"#,
+        )
+        .unwrap();
+        let port = std::net::TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap()
+            .port();
+        let made = Command::new("openssl")
+            .current_dir(dir)
+            .args([
+                "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "30",
+            ])
+            .args(["-subj", "/CN=localhost", "-keyout", "k", "-out", "c"])
+            .args(["-addext", "subjectAltName=DNS:localhost"])
+            .stderr(Stdio::null())
+            .status()
+            .unwrap();
+        assert!(made.success());
+        let s = Command::new("openssl")
+            .current_dir(dir)
+            .args(["s_server", "-quiet", "-WWW", "-key", "k", "-cert", "c"])
+            .args(["-accept", &port.to_string()])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        std::thread::sleep(Duration::from_millis(500));
+        (Tls(s), format!("https://localhost:{port}"))
+    }
+
+    /// They said yes to its certificate once. Then a second person's account on that server is added, or they sign out and in
+    /// again: nobody is asked any more, as this DriveDeck knows it. The sync program is another one, and only reads what's
+    /// kept with the account: without the certificate it never gets through.
+    #[test]
+    fn the_second_sign_in_keeps_the_certificate_too() {
+        let dir = std::env::temp_dir().join(format!("reader8-tls-{}", std::process::id()));
+        let (_server, at) = home(&dir);
+        let Err(NoServer::Certificate(_, shown)) = look_for(&at) else {
+            panic!("it should be asked about")
+        };
+        // ("Connect anyway")
+        let first = look_up(&at, Some(&shown.fingerprint)).unwrap();
+        assert_eq!(first.certificate.as_ref(), Some(&shown.fingerprint));
+        // the next one, as "Add an account" and "Sign in" look for it
+        let second = look_for(&at).unwrap();
+        let again = look_up(&at, None).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        println!("{second:?}\n{again:?}");
+        assert_eq!(second.certificate.as_ref(), Some(&shown.fingerprint));
+        assert_eq!(again.certificate.as_ref(), Some(&shown.fingerprint));
     }
 }

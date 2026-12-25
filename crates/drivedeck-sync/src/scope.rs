@@ -262,6 +262,11 @@ impl Scope {
         }
     }
 
+    /// Whether the settings name such a storage, whatever is ticked.
+    pub fn names_storage(&self, path: &str) -> bool {
+        self.outside.iter().any(|o| within(path, o))
+    }
+
     /// Whether a storage that's only connected to the server syncs: when it's named in the settings, or when it or
     /// something in it is ticked.
     pub fn storage(&self, path: &str) -> bool {

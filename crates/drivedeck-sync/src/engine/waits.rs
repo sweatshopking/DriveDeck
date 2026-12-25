@@ -56,7 +56,7 @@ fn patience(no: &No) -> (u32, u32) {
         // (another version by now: that happens, but not all the time)
         No::Changed => (4, 4),
         // (cut off once may be anything)
-        No::Refused(0, _) => (0, 1),
+        No::Refused(0, _) | No::Offline(_) => (0, 1),
         _ => (0, 0),
     }
 }

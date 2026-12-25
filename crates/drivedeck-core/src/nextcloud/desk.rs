@@ -163,13 +163,15 @@ impl Account {
                 return;
             }
             let inside = text("contained-folder-count").parse::<u64>();
+            let kind = kind_of(text("mount-type"));
             out.push((
                 Folder {
                     name,
                     has_children: inside.map_or(true, |n| n > 0),
                     size: text("size").parse().ok(),
+                    apart: kind == Kind::External,
                 },
-                kind_of(text("mount-type")),
+                kind,
             ));
         })?;
         out.sort_by_key(|(f, _)| f.name.to_lowercase());

@@ -302,16 +302,24 @@ fn pick_accounts<'a>(
     Ok(picked)
 }
 
-fn run_status(json: bool, files: usize) -> i32 {
-    if core::check_client() == core::ClientCheck::Missing {
+/// The OneDrive client is missing, and there's nothing here that works without it: that's said.
+fn no_client(infos: &[core::AccountInfo]) -> bool {
+    let missing = core::check_client() == core::ClientCheck::Missing
+        && !infos.iter().any(|i| i.is_nextcloud());
+    if missing {
         eprintln!(
             "The OneDrive Client for Linux isn't installed. See {}",
             core::CLIENT_INSTALL_URL
         );
+    }
+    missing
+}
+
+fn run_status(json: bool, files: usize) -> i32 {
+    let snapshot = ui::take_snapshot();
+    if no_client(&snapshot.infos) {
         return 2;
     }
-
-    let snapshot = ui::take_snapshot();
     if json {
         // recent files and transfers come from the client's log: only read when asked for
         let activity: Option<Vec<_>> = (files > 0).then(|| {
@@ -472,14 +480,10 @@ fn run_update() -> i32 {
 }
 
 fn run_sync_now(account: Option<&str>) -> i32 {
-    if core::check_client() == core::ClientCheck::Missing {
-        eprintln!(
-            "The OneDrive Client for Linux isn't installed. See {}",
-            core::CLIENT_INSTALL_URL
-        );
+    let snapshot = ui::take_snapshot();
+    if no_client(&snapshot.infos) {
         return 2;
     }
-    let snapshot = ui::take_snapshot();
     let picked = match pick_accounts(&snapshot.infos, &snapshot.statuses, account) {
         Ok(p) => p,
         Err(e) => {

@@ -2466,6 +2466,7 @@ const CLIENT_FILES: &[&str] = &[
     "sync.sqlite3.damaged",
     "history.sqlite3",
     "sync.lock",
+    "went-back.jsonl",
 ];
 
 fn is_client_file(name: &str) -> bool {

@@ -42,6 +42,8 @@ struct Was {
     changed: bool,
     /// The date it had, if that's known.
     date: Option<i64>,
+    /// When this computer wrote that down, by the server's clock. (None: the server itself says so)
+    seen: Option<i64>,
     /// It wasn't there because it was in the recycle bin.
     binned: bool,
     /// The folder, by its id, with which it was in there.
@@ -130,8 +132,9 @@ pub struct Back<'a> {
     pub inside: &'a str,
     /// The folder at the top for what's newer.
     pub aside: &'a str,
-    /// The date that a file had at that time, by its id, if that's known: versions are filed under it.
-    pub date: &'a dyn Fn(&str) -> Option<i64>,
+    /// The date that a file had at that time, by its id, and since when that's known: versions are filed under it. (It may
+    /// have changed since then, while nobody here was looking.)
+    pub date: &'a dyn Fn(&str) -> Option<(i64, i64)>,
     /// Whether to go on.
     pub go: &'a (dyn Fn() -> bool + Sync),
 }
@@ -243,6 +246,7 @@ fn before(events: &[Event]) -> Vec<Was> {
                 with,
                 changed: e.what == What::Changed,
                 date: e.before,
+                seen: None,
                 last: e.path.clone(),
             });
         }
@@ -587,7 +591,9 @@ impl Account {
             was = keep;
         }
         for w in was.iter_mut().filter(|w| w.changed && w.date.is_none()) {
-            w.date = (b.date)(&w.id);
+            if let Some((date, seen)) = (b.date)(&w.id) {
+                (w.date, w.seen) = (Some(date), Some(seen + b.ahead));
+            }
         }
         let now: HashMap<String, String> = found
             .into_iter()
@@ -699,13 +705,23 @@ impl Account {
                 Some(d) => present.modified == d,
                 None => false,
             };
-            if present.folder || same {
+            if present.folder || same && w.seen.is_none() {
+                return Ok(out);
+            }
+            // (the newest from before then, but only once)
+            let went = went_to.get(&w.id) == Some(&present.modified) && present.modified <= to;
+            if went && w.seen.is_some_and(|s| present.modified > s) {
                 return Ok(out);
             }
             let all = none_there(self.versions_of(&w.id))?.unwrap_or_default();
-            let known = all.iter().find(|(t, _)| Some(*t) == date);
-            // (the newest from before then, but only once)
-            let went = went_to.get(&w.id) == Some(&present.modified) && present.modified <= to;
+            // (changed once more before then, which this computer slept through)
+            let missed = all
+                .iter()
+                .find(|(t, _)| *t <= to && w.seen.is_some_and(|s| *t > s));
+            if same && missed.is_none() {
+                return Ok(out);
+            }
+            let known = missed.or_else(|| all.iter().find(|(t, _)| Some(*t) == date));
             let before = all.iter().find(|(t, _)| *t <= to);
             match (known, before) {
                 (Some((_, v)), _) => add(then, Do::Older(v.id.clone())),
@@ -1673,7 +1689,7 @@ mod reader4 {
             ahead: 0,
             inside: "",
             aside: "Newer",
-            date: &|_| Some(day(9)),
+            date: &|_| Some((day(9), day(9))),
             go: &|| true,
         };
         let events = [ev(day(20), "7", What::Changed, "a.txt")];
@@ -3155,5 +3171,47 @@ mod reader6 {
             println!("{:?} {:?}", w.path(old), w.n[&old]);
             assert_eq!(w.n[&old].m, had);
         }
+    }
+}
+
+#[cfg(test)]
+mod reader8 {
+    use super::*;
+
+    /// Went back in time ("To undo it, go back to 10:00:05"), then "Sign out" and "Sign in" for the same account, which
+    /// stays in DriveDeck with its settings and its history. The server doesn't tell of files that went back to an older
+    /// version: without our own note the undo leaves them old, and says "Nothing changed since then."
+    #[test]
+    fn signing_out_and_in_again_keeps_the_way_to_undo_it() {
+        let a = Account {
+            // (nobody's there)
+            server: "http://127.0.0.1:9".into(),
+            login: "x".into(),
+            user: format!("reader8-{}", std::process::id()),
+            name: String::new(),
+            certificate: None,
+            tailscale: false,
+            password: String::new(),
+        };
+        a.keep().unwrap();
+        a.used_by("drivedeck", true);
+        // (what DriveDeck keeps there when it's signed out: its settings, and the history)
+        std::fs::write(a.folder().join("config"), "").unwrap();
+        std::fs::write(a.folder().join("history.sqlite3"), "").unwrap();
+        let e = Entry {
+            id: "7".into(),
+            path: "a.txt".into(),
+            modified: 1_700_000_000,
+            ..Entry::default()
+        };
+        a.goes_back(&e, "1600000000", 0);
+        assert_eq!(a.went_back().len(), 1);
+        a.sign_out("drivedeck");
+        let config = a.folder().join("config").exists();
+        a.keep().unwrap();
+        let known = a.went_back();
+        let _ = std::fs::remove_dir_all(a.folder());
+        assert!(config, "the account is still there");
+        assert_eq!(known.len(), 1, "what the undo needs is gone");
     }
 }

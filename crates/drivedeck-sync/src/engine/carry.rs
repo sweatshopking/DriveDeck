@@ -17,6 +17,9 @@ use std::sync::mpsc;
 /// From this size on, a transfer says how far it is.
 const BIG: u64 = 8 << 20;
 
+/// How long nothing is said at most while something big is at work.
+const QUIET: Duration = Duration::from_secs(600);
+
 /// After a path in what failed: it's its name that it can't have.
 const NAME: &str = "\0";
 
@@ -53,7 +56,7 @@ enum Job {
 /// What the threads that move files tell the one that has the record.
 enum Told {
     /// Something is about to be sent. It's only sent once that's answered.
-    Sending(i64, String, Sent, mpsc::Sender<i64>),
+    Sending(Id, i64, String, Sent, mpsc::Sender<i64>),
     Done(Box<Job>, Got<Done>, bool),
 }
 
@@ -127,9 +130,21 @@ impl Engine<'_> {
         let mut jobs = VecDeque::new();
         let mut ran = false;
         let mut held = self.held(p, plan);
+        // (without an answer nobody knows where it is: nothing more is done to it in this pass)
+        let mut vague: HashSet<Id> = HashSet::new();
         for step in &plan.steps {
             if self.stopped() {
                 return Err(No::Stopped);
+            }
+            let to = match step {
+                Step::Move(_, _, to) => to.parent,
+                _ => ROOT,
+            };
+            let in_vague = |id| Self::in_any(&vague, &now, plan, id);
+            if !vague.is_empty() && (in_vague(id_of(step)) || in_vague(to)) {
+                p.again = true;
+                self.look_again(p, &now, id_of(step));
+                continue;
             }
             if matches!(step, Step::Delete(..)) && !ran {
                 ran = true;
@@ -138,6 +153,11 @@ impl Engine<'_> {
                 if self.more {
                     break;
                 }
+            }
+            if let Step::Delete(Side::Here, id) = step
+                && !Self::brought_over(p, &Self::all_in(p, &now, Side::Here, *id))
+            {
+                continue;
             }
             if !self.may_try(p, plan, step, &held) {
                 if let Some(w) = self.waits_for(p, step) {
@@ -175,6 +195,15 @@ impl Engine<'_> {
                 }
                 Step::MakeDir(side, id) => self.make_dir(p, &mut now, plan, *side, *id),
                 Step::Move(side, id, to) => self.move_it(p, &mut now, *side, *id, to),
+                // (it's to be deleted, but only once another one that has the same in it got through. Until then it stays: with a
+                // new name each time, another service would bring it back by each of them)
+                Step::Aside(Side::Here, id)
+                    if plan.place[*id].is_none()
+                        && !Self::brought_over(p, &Self::all_in(p, &now, Side::Here, *id)) =>
+                {
+                    p.stayed.push((Side::Here, *id, true));
+                    continue;
+                }
                 Step::Aside(side, id) => {
                     let to = match side {
                         Side::Here => now.here[*id]
@@ -222,7 +251,10 @@ impl Engine<'_> {
             };
             // (without an answer nobody knows: it's asked for before the next pass)
             match r.as_ref().is_err_and(|e| e.unsure() || *e == No::SignIn) {
-                true => self.doing = None,
+                true => {
+                    self.doing = None;
+                    vague.insert(id_of(step));
+                }
                 false => self.ended()?,
             }
             match r {
@@ -254,8 +286,31 @@ impl Engine<'_> {
         Ok(End::Done(p.again))
     }
 
+    /// Whether it's one of these, or inside one of them online (or will be).
+    fn in_any(these: &HashSet<Id>, now: &Now, plan: &Plan, mut id: Id) -> bool {
+        for _ in 0..now.there.len() {
+            if these.contains(&id) {
+                return true;
+            }
+            let to = || plan.place[id].as_ref().map(|t| t.parent);
+            match now.there[id].as_ref().map(|t| t.0).or_else(to) {
+                Some(up) if up != ROOT && id != ROOT => id = up,
+                _ => break,
+            }
+        }
+        false
+    }
+
     /// Parts of versions that nobody wants any more, or not there.
     fn sweep(&mut self, p: &mut Pass, now: &Now, jobs: &VecDeque<Job>) {
+        // (what's in a folder that couldn't be asked for may still be wanted)
+        let short = self.dark.is_none_or(|d| super::now() - d < 86_400);
+        if p.dark && short {
+            for (dir, _) in std::mem::take(&mut p.parts) {
+                self.look_again(p, now, dir);
+            }
+            return;
+        }
         let wanted: HashSet<PathBuf> = jobs
             .iter()
             .filter_map(|j| match j {
@@ -398,6 +453,19 @@ impl Engine<'_> {
     pub(super) fn has_work(&self, p: &Pass, plan: &Plan) -> bool {
         let new = std::cell::OnceCell::new();
         let held = self.held(p, plan);
+        // (where one is that doesn't go yet: see `Step::Aside` in `carry`)
+        let stays: Vec<&Place> = plan
+            .steps
+            .iter()
+            .filter_map(|s| match s {
+                Step::Aside(Side::Here, x)
+                    if plan.place[*x].is_none() && !Self::brought_over(p, &[*x]) =>
+                {
+                    p.f.nodes[*x].at(Side::Here)
+                }
+                _ => None,
+            })
+            .collect();
         plan.steps.iter().any(|s| {
             // (one that's still to arrive elsewhere isn't deleted yet, nor the folder that it was in)
             let waits = match s {
@@ -410,6 +478,7 @@ impl Engine<'_> {
                     !Self::brought_over(p, &all) || self.still_to_arrive(p, now, new, &all)
                 }
                 Step::Delete(_, id) => !Self::brought_over(p, &[*id]),
+                Step::Download(id) => plan.place[*id].as_ref().is_some_and(|t| stays.contains(&t)),
                 _ => false,
             };
             !waits && self.waits_for(p, s).is_some() && self.may_try(p, plan, s, &held)
@@ -651,6 +720,7 @@ impl Engine<'_> {
             }
         }
         let mut etags: HashMap<Id, String> = HashMap::new();
+        let mut top = None;
         self.lists = match std::mem::take(&mut self.stale) {
             true => HashMap::new(),
             false => std::mem::take(&mut p.lists),
@@ -677,7 +747,7 @@ impl Engine<'_> {
             }
             let etag = if whole { etag.clone() } else { String::new() };
             if id == ROOT {
-                self.store.set_about("top", &etag).map_err(broken)?;
+                top = Some(etag);
             } else if p.facts[id].row.as_ref().is_some_and(|r| r.etag != etag) {
                 etags.insert(id, etag.clone());
                 news.push((id, etag));
@@ -689,6 +759,10 @@ impl Engine<'_> {
                 self.keep(p, &r)?;
                 p.facts[id].row = Some(r);
             }
+        }
+        // (last of all: should the power go before that, all of it is asked for again)
+        if let Some(etag) = top {
+            self.store.set_about("top", &etag).map_err(broken)?;
         }
         // (one that's gone here and is still remembered has to be seen to be gone again, and one that nobody can say
         // anything about would seem to be there)
@@ -762,7 +836,22 @@ impl Engine<'_> {
                     return Err(No::Changed);
                 };
                 let path = join(&up, &place.name);
-                let made = self.server.make_dir(&path)?;
+                // (should the answer never come, that's how it's known again, whatever its name here is by then)
+                let what = p.stat(id).map(|stat| Sent {
+                    hash: [0; 20],
+                    stat,
+                    at: mark(self.server),
+                    till: 0,
+                    new: true,
+                });
+                if let Some(s) = &what {
+                    self.store.sending(NEW, &path, s).map_err(broken)?;
+                }
+                let made = self.server.make_dir(&path);
+                if what.is_some() && !made.as_ref().is_err_and(No::unsure) {
+                    self.store.arrived(NEW, &path).map_err(broken)?;
+                }
+                let made = made?;
                 (self.say)(Event::MakingDir(side, path));
                 p.facts[id].item = Some(Item {
                     name: place.name.clone(),
@@ -876,6 +965,10 @@ impl Engine<'_> {
                             let _ = self.disk.rename(&mid, &from);
                         })?
                     }
+                    // (into a folder that's a drive of its own here: nothing moves there)
+                    Err(e) if e.kind() == ErrorKind::CrossesDevices => {
+                        return self.bring_anew(p, now, id, to);
+                    }
                     r => r?,
                 };
                 // (changed just now: it has moved, but what's known of it isn't what it is)
@@ -983,8 +1076,10 @@ impl Engine<'_> {
             let shown = path.clone().unwrap_or_default();
             self.couldnt(what, &shown, &No::Changed, true);
         }
+        // (one that stays for long is waited for without asking all the time)
+        let long = taken.is_some_and(|t| t.2);
         let (Some(rel), Some(path), None) = (rel, path, taken) else {
-            p.again = true;
+            p.again |= !long;
             self.look_again(p, now, id);
             return None;
         };
@@ -1017,7 +1112,9 @@ impl Engine<'_> {
         // earlier version)
         let another = |r: &Row| r.id != item.id && r.id > 0;
         let old = r.is_some_and(|r| {
-            item.mtime < r.mtime || r.hash.is_none() || r.etag == item.etag || another(r)
+            // (or its first answer never came)
+            let first = r.etag.is_empty();
+            item.mtime < r.mtime || r.hash.is_none() || r.etag == item.etag || another(r) || first
         }) || p.careful.contains(&id);
         let sum = p.facts[id].hash.or(r.and_then(|r| r.hash));
         let both = !matches!(step, Step::Download(_));
@@ -1081,12 +1178,13 @@ impl Engine<'_> {
         let full: Mutex<Vec<(String, u64)>> = Mutex::default();
         // asked to come back later
         let slow: Mutex<Option<No>> = Mutex::default();
+        let rests = Rests::default();
         let mut end = Ok(());
         std::thread::scope(|s| {
             let (tx, rx) = mpsc::channel();
             for _ in 0..threads {
                 let (tx, disk, queue, over, full) = (tx.clone(), &disk, &queue, &over, &full);
-                let (late, slow) = (&late, &slow);
+                let (late, slow, rests) = (&late, &slow, &rests);
                 s.spawn(move || {
                     // (one at least, or a slow computer would never get anywhere)
                     let mut any = false;
@@ -1116,6 +1214,7 @@ impl Engine<'_> {
                                 stop,
                                 say,
                                 reserve,
+                                rests,
                                 tell: &tx,
                             };
                             // (one file that never gets through isn't a server that's away)
@@ -1151,18 +1250,23 @@ impl Engine<'_> {
                 });
             }
             drop(tx);
+            let mut sent: HashSet<Id> = HashSet::new();
             for told in rx {
                 let (job, r, skipped) = match told {
                     Told::Done(job, r, skipped) => (*job, r, skipped),
-                    Told::Sending(key, path, what, go) => {
+                    Told::Sending(id, key, path, what, go) => {
                         match self.store.sending(key, &path, &what) {
-                            Ok(at) => drop(go.send(at)),
+                            Ok(at) => {
+                                sent.insert(id);
+                                let _ = go.send(at);
+                            }
                             Err(e) => end = Err(broken(e)),
                         }
                         continue;
                     }
                 };
-                let r = self.transferred(p, now, job, r, skipped);
+                let went = matches!(&job, Job::Up { id, .. } if sent.remove(id));
+                let r = self.transferred(p, now, job, r, (skipped, went));
                 if let Err(e) = r {
                     over.store(true, Ordering::Relaxed);
                     // (what went wrong first, not what stopped because of it)
@@ -1182,14 +1286,14 @@ impl Engine<'_> {
         end
     }
 
-    /// `skipped`: it wasn't even tried.
+    /// `skipped`: it wasn't even tried. `sent`: at least some of it went out, as is remembered.
     fn transferred(
         &mut self,
         p: &mut Pass,
         now: &mut Now,
         job: Job,
         r: Got<Done>,
-        skipped: bool,
+        (skipped, sent): (bool, bool),
     ) -> Got<()> {
         let (id, rel, path, up) = match &job {
             Job::Up { id, rel, path, .. } => (*id, rel, path, true),
@@ -1198,7 +1302,8 @@ impl Engine<'_> {
         let done = match r {
             Ok(d) => d,
             Err(e) => {
-                if let (Job::Up { key, .. }, false) = (&job, skipped) {
+                // (what stopped it before anything was sent says nothing about the last time)
+                if let (Job::Up { key, .. }, true) = (&job, sent) {
                     let no = matches!(
                         &e,
                         No::Denied(_) | No::TooBig | No::Full | No::Refused(400..500, _)
@@ -1390,13 +1495,20 @@ impl Engine<'_> {
         }
     }
 
-    fn forget_all(&mut self, p: &mut Pass, now: &Now, side: Side, ids: &[Id]) -> Got<()> {
+    fn forget_all(
+        &mut self,
+        p: &mut Pass,
+        now: &Now,
+        side: Side,
+        ids: &[Id],
+        moved: bool,
+    ) -> Got<()> {
         let old = |id: &&Id| {
             let r = p.facts[**id].row.as_ref();
             r.is_some_and(|r| r.key <= self.ages.0 && !self.agreed.contains(&r.key))
         };
         let count = ids.iter().filter(old).count();
-        if count > 0 {
+        if count > 0 && !moved {
             self.deleted[(side == Side::There) as usize].push((Instant::now(), count));
         }
         for id in ids {
@@ -1452,6 +1564,38 @@ impl Engine<'_> {
         if let Some(d) = &mut self.dirty {
             d.insert(rel.parent().map(Path::to_path_buf).unwrap_or_default());
         }
+        self.take_away(p, now, top, &all, false)
+    }
+
+    /// The server has it at another place, to which it can't be moved here: it's fetched there, and this one goes to the
+    /// trash.
+    fn bring_anew(&mut self, p: &mut Pass, now: &Now, top: Id, to: &Place) -> Got<()> {
+        let all = Self::all_in(p, now, Side::Here, top);
+        // (what's new here goes online first, and what's only here stays)
+        let same = |id: &Id| {
+            let (n, f) = (&p.f.nodes[*id], &p.facts[*id]);
+            let new = matches!(n.here, Seen::Unknown | Seen::At { changed: true, .. });
+            f.row.is_some() && now.there[*id].is_some() && (n.dir || !new)
+        };
+        if !all.iter().all(same) {
+            return Err(No::Changed);
+        }
+        self.take_away(p, now, top, &all, true)?;
+        // (nothing changed there, so only the whole list tells of it)
+        if let Some(mut r) = p.facts[to.parent].row.clone() {
+            r.etag.clear();
+            self.keep(p, &r)?;
+            p.facts[to.parent].row = Some(r);
+        }
+        self.store.set_about("top", "").map_err(broken)?;
+        p.again = true;
+        Ok(())
+    }
+
+    /// Everything of it goes to the trash. Whatever isn't just as it was known stays, and the folders around it.
+    /// `moved`: it only makes room for itself at another place.
+    fn take_away(&mut self, p: &mut Pass, now: &Now, top: Id, all: &[Id], moved: bool) -> Got<()> {
+        let rel = now.here(top).ok_or(No::Changed)?;
         let known: HashMap<PathBuf, Id> = all
             .iter()
             .filter_map(|id| Some((now.here(*id)?, *id)))
@@ -1478,7 +1622,7 @@ impl Engine<'_> {
             }
         }
         if clean {
-            self.begin(p, Side::Here, &rel.to_string_lossy(), &all, None)?;
+            self.begin(p, Side::Here, &rel.to_string_lossy(), all, None)?;
             let gone = match p.f.nodes[top].dir {
                 true => {
                     let known: HashMap<PathBuf, Option<Stat>> = known
@@ -1502,14 +1646,14 @@ impl Engine<'_> {
                         Side::Here,
                         rel.to_string_lossy().into_owned(),
                     ));
-                    return self.forget_all(p, now, Side::Here, &all);
+                    return self.forget_all(p, now, Side::Here, all, moved);
                 }
                 // (only single files can go to a trash on another drive)
                 Err(e) if e.kind() == ErrorKind::CrossesDevices => {}
                 Err(e) => return Err(e.into()),
             }
         }
-        for id in all.into_iter().rev() {
+        for id in all.iter().rev().copied() {
             let Some(at) = now.here(id) else { continue };
             if p.f.nodes[id].dir {
                 // (stays when something's in it)
@@ -1527,7 +1671,7 @@ impl Engine<'_> {
                     at.to_string_lossy().into_owned(),
                 ));
             }
-            self.forget_all(p, now, Side::Here, &[id])?;
+            self.forget_all(p, now, Side::Here, &[id], moved)?;
         }
         Ok(())
     }
@@ -1547,10 +1691,12 @@ impl Engine<'_> {
                 match known.get(&rel) {
                     Some(None) if m.is_dir() => todo.push(rel),
                     Some(Some(was)) if m.is_file() => {
-                        if !was.like(&Stat::of(&m), self.disk.steady) {
+                        // (asked before the look at its date: whoever closes it in between has written by then)
+                        let open = crate::gate::in_use(&e.path()) == Some(true);
+                        if !was.like(&Stat::of(&e.metadata()?), self.disk.steady) {
                             return Ok(false);
                         }
-                        if crate::gate::in_use(&e.path()) == Some(true) {
+                        if open {
                             return Err(ErrorKind::ExecutableFileBusy.into());
                         }
                     }
@@ -1676,6 +1822,8 @@ impl Engine<'_> {
         if self.back_again(p, now, top) {
             return Err(No::Changed);
         }
+        // (first of all: it takes a moment, in which nobody looks at what's there)
+        self.begin(p, Side::There, &path, &all, None)?;
         let etag = match p.f.nodes[top].dir {
             true => {
                 // (the server can't be told "only this version" of a folder: it's asked right before. With things in it
@@ -1693,7 +1841,6 @@ impl Engine<'_> {
             }
             false => Some(there_etag(p, top).ok_or(No::Changed)?),
         };
-        self.begin(p, Side::There, &path, &all, None)?;
         let gone = match p.about.trash {
             true => self.server.delete(&path, etag.as_deref()),
             false => self.set_aside(&path, etag.as_deref()),
@@ -1702,7 +1849,7 @@ impl Engine<'_> {
         gone?;
         self.began = true;
         (self.say)(Event::Deleted(Side::There, path));
-        self.forget_all(p, now, Side::There, &all)
+        self.forget_all(p, now, Side::There, &all, false)
     }
 
     /// A server without a trash would delete for good: there it goes into a folder of its own.
@@ -1768,6 +1915,13 @@ pub(super) fn wanted(p: &Pass, id: Id) -> Option<Item> {
     })
 }
 
+/// The mark for something new, by which it's known again: when it's sent, by the server's clock, but for a few minutes.
+/// (Two computers may make a file of the same name in the very same second, as at midnight.)
+fn mark(server: &dyn Server) -> i64 {
+    let n = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    server.clock() - n.map_or(0, |d| d.subsec_micros() % 600) as i64
+}
+
 /// What was listed isn't what's there.
 fn not_as_listed(e: &No) -> bool {
     matches!(
@@ -1819,7 +1973,62 @@ struct Worker<'a> {
     stop: &'a AtomicBool,
     say: &'a (dyn Fn(Event) + Sync),
     reserve: u64,
+    rests: &'a Rests,
     tell: &'a mpsc::Sender<Told>,
+}
+
+/// What the downloads that are at it still need, and on which drive: several at once could fill it, each with room for
+/// itself.
+#[derive(Default)]
+struct Rests(Mutex<HashMap<u64, (u64, u64)>>);
+
+struct Rest<'a> {
+    all: &'a Rests,
+    n: u64,
+    drive: u64,
+}
+
+impl Rests {
+    fn map(&self) -> std::sync::MutexGuard<'_, HashMap<u64, (u64, u64)>> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn one(&self, drive: u64) -> Rest<'_> {
+        let mut map = self.map();
+        let n = (0..).find(|n| !map.contains_key(n)).unwrap_or(0);
+        map.insert(n, (drive, 0));
+        Rest {
+            all: self,
+            n,
+            drive,
+        }
+    }
+}
+
+impl Rest<'_> {
+    /// Takes that much, if it's there beside what the others need.
+    fn takes(&self, bytes: u64, free: impl Fn() -> Option<u64>) -> Got<()> {
+        let mut map = self.all.map();
+        let others = map
+            .iter()
+            .filter(|(n, r)| **n != self.n && r.0 == self.drive);
+        let others: u64 = others.map(|(_, r)| r.1).sum();
+        if free().is_some_and(|f| bytes.saturating_add(others) > f) {
+            return Err(No::Local(ErrorKind::StorageFull, String::new()));
+        }
+        map.insert(self.n, (self.drive, bytes));
+        Ok(())
+    }
+
+    fn left(&self, bytes: u64) {
+        self.all.map().insert(self.n, (self.drive, bytes));
+    }
+}
+
+impl Drop for Rest<'_> {
+    fn drop(&mut self) {
+        self.all.map().remove(&self.n);
+    }
 }
 
 impl Worker<'_> {
@@ -1830,6 +2039,7 @@ impl Worker<'_> {
     fn run(&self, job: &Job) -> Got<Done> {
         match job {
             Job::Up {
+                id,
                 key,
                 rel,
                 path,
@@ -1837,7 +2047,7 @@ impl Worker<'_> {
                 known,
                 was,
                 ..
-            } => self.up(*key, rel, path, over.as_deref(), *known, *was),
+            } => self.up((*id, *key), rel, path, over.as_deref(), *known, *was),
             Job::Down {
                 rel,
                 path,
@@ -1851,14 +2061,32 @@ impl Worker<'_> {
         }
     }
 
-    /// Says how far a big one is, every few percent.
+    /// Whether to stop, asked all the time while a file is read. Who says nothing for half an hour is taken for stuck.
+    fn still(&self) -> impl Fn() -> bool + '_ {
+        let last = std::cell::Cell::new(Instant::now());
+        move || {
+            if last.get().elapsed() > QUIET {
+                last.set(Instant::now());
+                (self.say)(Event::Trouble(super::STILL.into()));
+            }
+            self.stopped()
+        }
+    }
+
+    /// Says how far a big one is, every few percent, and when that takes long.
     fn far<'b>(&'b self, up: bool, path: &'b str, size: u64) -> impl Fn(u64) -> bool + Sync + 'b {
-        let (from, last) = (Instant::now(), std::sync::atomic::AtomicU64::new(0));
+        // (when it began, and with how much: some of it may be there from the last time. And what was said last, and when)
+        let first: Mutex<Option<(Instant, u64, u64, Instant)>> = Mutex::new(None);
         move |n| {
             let percent = (n * 100).checked_div(size).unwrap_or(100).min(100);
-            if size >= BIG && percent >= last.load(Ordering::Relaxed) + 5 && percent < 100 {
-                last.store(percent, Ordering::Relaxed);
-                let left = from.elapsed().as_secs_f64() / n as f64 * (size - n.min(size)) as f64;
+            let mut first = first.lock().unwrap_or_else(|e| e.into_inner());
+            let now = Instant::now();
+            let (from, had, last, said) = first.get_or_insert((now, n, percent, now));
+            let due = percent >= *last + 5 || said.elapsed() > QUIET;
+            if size >= BIG && due && percent < 100 {
+                (*last, *said) = (percent, now);
+                let each = from.elapsed().as_secs_f64() / n.saturating_sub(*had).max(1) as f64;
+                let left = each * (size - n.min(size)) as f64;
                 (self.say)(Event::Progress {
                     up,
                     path: path.into(),
@@ -1872,7 +2100,7 @@ impl Worker<'_> {
 
     fn up(
         &self,
-        key: i64,
+        (id, key): (Id, i64),
         rel: &Path,
         path: &str,
         over: Option<&str>,
@@ -1885,7 +2113,7 @@ impl Worker<'_> {
         if !same(&self.disk.stat(rel)?) {
             return Err(changing().into());
         }
-        let (hash, stat) = self.disk.hash(rel, &|| self.stopped())?;
+        let (hash, stat) = self.disk.hash(rel, &self.still())?;
         if !same(&stat) {
             return Err(changing().into());
         }
@@ -1918,11 +2146,16 @@ impl Worker<'_> {
         let what = Sent {
             hash,
             stat,
-            at: self.server.clock(),
+            at: match over {
+                None => mark(self.server),
+                Some(_) => self.server.clock(),
+            },
             till: 0,
             new: over.is_none(),
         };
-        let _ = self.tell.send(Told::Sending(key, path.into(), what, go));
+        let _ = self
+            .tell
+            .send(Told::Sending(id, key, path.into(), what, go));
         let at = may.recv().map_err(|_| No::Stopped)?;
         let far = self.far(true, path, stat.size);
         let made = self.server.put(Upload {
@@ -1952,6 +2185,7 @@ impl Worker<'_> {
         let part = self.disk.part(rel, &part_name(item));
         let full = self.disk.full(&part);
         let far = self.far(false, path, item.size);
+        let rest = self.rests.one(self.disk.drive_of(rel));
         let mut tries = 0;
         let hash = loop {
             let had = std::fs::symlink_metadata(&full)
@@ -1959,20 +2193,36 @@ impl Worker<'_> {
                 // (after a power cut its end may be nothing but zeros. With a sum that would show)
                 .filter(|m| m.is_file() && (item.hash.is_some() || !before_boot(m)))
                 .map_or(0, |m| m.len());
-            let free = self.disk.free(rel).unwrap_or(u64::MAX);
-            if item.size.saturating_sub(had).saturating_add(self.reserve) > free {
-                return Err(No::Local(ErrorKind::StorageFull, String::new()));
-            }
+            rest.takes(item.size.saturating_sub(had), || {
+                self.disk.free(rel).map(|f| f.saturating_sub(self.reserve))
+            })?;
             let had = if had <= item.size && !item.etag.is_empty() {
                 had
             } else {
                 0
             };
-            let mut f = File::options().create(true).append(true).open(&full)?;
+            let open = || File::options().create(true).append(true).open(&full);
+            let mut f = match open() {
+                // (it had the rights of the one that it replaces when the power went: nobody can go on with it)
+                Err(e) if e.kind() == ErrorKind::PermissionDenied && had > 0 => {
+                    self.disk.drop_half(&part)?;
+                    continue;
+                }
+                f => f?,
+            };
             f.set_len(had)?;
             if had < item.size || item.size == 0 {
+                let far = |n| {
+                    rest.left(item.size.saturating_sub(n));
+                    // (a server that doesn't come to an end would fill the drive)
+                    n <= item.size && far(n)
+                };
                 let got = self.server.get(path, &item.etag, had, &mut f, &far);
                 match got {
+                    Err(No::Stopped) if !self.stopped() => {
+                        let why = "more came than was promised";
+                        return Err(No::Refused(0, why.into()));
+                    }
                     // (this one can't go on in the middle, or the piece is of no use)
                     Err(No::Refused(..)) if had > 0 && tries == 0 => {
                         tries += 1;
@@ -1988,7 +2238,7 @@ impl Worker<'_> {
             }
             f.flush()?;
             drop(f);
-            let hash = hash_of(&mut File::open(&full)?, &|| self.stopped())?;
+            let hash = hash_of(&mut File::open(&full)?, &self.still())?;
             let long = std::fs::symlink_metadata(&full)?.len();
             // (a sum that some program told the server wrongly would be wrong forever: the second time it counts as it is)
             if long == item.size && (item.hash.is_none_or(|h| h == hash) || tries >= 2) {
@@ -2004,10 +2254,11 @@ impl Worker<'_> {
         let is = std::fs::symlink_metadata(self.disk.full(rel)).ok();
         let is = is.filter(|m| m.is_file()).map(|m| Stat::of(&m));
         if is.is_some_and(|s| s.size == item.size) && (both || is != known) {
-            let mine = self.disk.hash(rel, &|| self.stopped());
-            if !matches!(&mine, Ok((h, _)) if *h != hash) {
+            // (when it can't be read just now, what came is kept for the next time)
+            let (h, mine) = self.disk.hash(rel, &self.still())?;
+            if h == hash {
                 let _ = self.disk.drop_half(&part);
-                return Ok(Done::Down(mine?.1, hash, None));
+                return Ok(Done::Down(mine, hash, None));
             }
         }
         // (touched since the look, given another date, or written to with its date kept: only what's in it tells whether it's
@@ -2017,7 +2268,7 @@ impl Worker<'_> {
             && (s != k || !self.disk.steady)
             && k.size == s.size
         {
-            known = match self.disk.hash(rel, &|| self.stopped()) {
+            known = match self.disk.hash(rel, &self.still()) {
                 Ok((h, s)) if sum == Some(h) || sum.is_none() && s == k => Some(s),
                 Err(e) if e.kind() == ErrorKind::Interrupted => return Err(No::Stopped),
                 _ => None,

@@ -48,6 +48,8 @@ struct Tree {
     /// Folders left out inside a ticked one (sync_list "!/A/B/*"): path -> the rule as it is in the file
     excluded: BTreeMap<String, String>,
     excluded_original: BTreeSet<String>,
+    /// Storages that are only connected to a Nextcloud server: a ticked folder around one doesn't count for it
+    apart: BTreeSet<String>,
     sync_all_original: bool,
     root_files_original: bool,
     /// The list as it was read: Photos may add a folder to it while the window is open
@@ -140,19 +142,14 @@ impl Tree {
     /// Whether `path` is in what syncs: a ticked folder at or above it, and none left out at or above it (the client lets
     /// an exclusion win over an inclusion).
     fn covered(&self, path: &str) -> bool {
-        let mut in_list = false;
-        for p in at_and_above(path) {
-            if self.excluded.contains_key(p) {
-                return false;
-            }
-            in_list |= self.selected.contains(p);
-        }
-        in_list
+        let out = |p: &str| self.excluded.contains_key(p);
+        covered_in(&self.selected, out, &self.apart, path)
     }
     /// Whether a folder above `path` is ticked (so `path` comes with it)
     fn under_selected(&self, path: &str) -> bool {
         path.rsplit_once('/')
             .is_some_and(|(parent, _)| !parent.is_empty() && self.covered(parent))
+            && !self.apart.contains(path)
     }
     /// Whether something inside `path` is different from `path` itself: ticked inside an unticked folder, or left out inside
     /// a ticked one. Clicking such a folder ticks all of it.
@@ -213,7 +210,8 @@ impl Tree {
 
     /// Whether `path` synced as loaded: a folder ticked at or above it, none left out at or above it.
     fn covered_before(&self, path: &str) -> bool {
-        covered_in(&self.original, &self.excluded_original, path)
+        let out = |p: &str| self.excluded_original.contains(p);
+        covered_in(&self.original, out, &self.apart, path)
     }
 
     /// The folders that sync now and didn't as loaded: newly ticked ones, and left-out ones ticked again.
@@ -315,14 +313,20 @@ impl Tree {
 }
 
 /// Whether `path` is in what syncs with these ticked and left-out folders: one ticked at or above it, none left out
-/// at or above it.
-fn covered_in(selected: &BTreeSet<String>, excluded: &BTreeSet<String>, path: &str) -> bool {
-    let mut in_list = false;
+/// at or above it. (With a storage of its own in between, only what's ticked in there counts.)
+fn covered_in(
+    selected: &BTreeSet<String>,
+    excluded: impl Fn(&str) -> bool,
+    apart: &BTreeSet<String>,
+    path: &str,
+) -> bool {
+    let (mut in_list, mut inside) = (false, true);
     for p in at_and_above(path) {
-        if excluded.contains(p) {
+        if excluded(p) {
             return false;
         }
-        in_list |= selected.contains(p);
+        in_list |= inside && selected.contains(p);
+        inside &= !apart.contains(p);
     }
     in_list
 }
@@ -2526,7 +2530,16 @@ fn fetch_children(ctx: &Shared, acc: &AccountInfo, path: String, local_only: boo
                 };
                 let rules = localfolders::Rules::load(&acc.confdir);
                 let local = localfolders::list(&acc.sync_dir, &path, &rules);
-                Ok::<_, String>((t, localfolders::merge(&online, local, rules.nextcloud)))
+                // (those that the settings name sync like all others)
+                let scope = drivedeck_sync::scope::Scope::load(&acc.confdir).unwrap_or_default();
+                let named = |p: &String| scope.names_storage(p.trim_start_matches('/'));
+                let apart = online.iter().filter(|f| f.apart);
+                let apart: Vec<String> = apart
+                    .map(|f| join_path(&path, &f.name))
+                    .filter(|p| !named(p))
+                    .collect();
+                let all = localfolders::merge(&online, local, rules.nextcloud);
+                Ok::<_, String>((t, all, apart))
             }
         },
         move |ctx, r| {
@@ -2540,7 +2553,8 @@ fn fetch_children(ctx: &Shared, acc: &AccountInfo, path: String, local_only: boo
                     return;
                 }
                 match r {
-                    Ok((t, folders)) => {
+                    Ok((t, folders, apart)) => {
+                        c.tree.apart.extend(apart);
                         if let Some(t) = t {
                             c.tokens.insert(key.clone(), t);
                         }
@@ -2893,10 +2907,16 @@ impl SkipChecks {
         let dir = &self.account.sync_dir;
         core::drive_missing(&self.account).is_none()
             && fits_with_room(self.size, core::free_space(dir))
-            && !self
-                .added
-                .iter()
-                .any(|p| local_items_in(dir, p, &|q| covered_in(&self.selected, &self.excluded, q)))
+            && !self.added.iter().any(|p| {
+                local_items_in(dir, p, &|q| {
+                    covered_in(
+                        &self.selected,
+                        |p| self.excluded.contains(p),
+                        &BTreeSet::new(),
+                        q,
+                    )
+                })
+            })
     }
 }
 
@@ -9986,5 +10006,41 @@ mod reader7 {
         let s = engine("space", &t);
         println!("Docs: {:?}", s.folder("Docs"));
         assert_eq!(s.folder("Docs "), In::Yes);
+    }
+}
+
+#[cfg(test)]
+mod reader8 {
+    use super::*;
+
+    /// "Work" is ticked, and the server shows a network drive as the folder "NAS" in it. The tree shows it ticked, as all in
+    /// "Work" is. The sync program leaves it out, as nobody ticked it; and unticked and ticked again it's still the same.
+    #[test]
+    fn a_connected_storage_in_a_ticked_folder_that_is_shown_as_ticked_syncs() {
+        let engine = |t: &Tree| {
+            let dir = std::env::temp_dir().join(format!("reader8-nas-{}", std::process::id()));
+            fs::create_dir_all(&dir).unwrap();
+            core::write_sync_list(&dir, &t.rule_lines()).unwrap();
+            let s = drivedeck_sync::scope::Scope::load(&dir).unwrap();
+            let _ = fs::remove_dir_all(&dir);
+            s.storage("Work/NAS")
+        };
+        let mut t = Tree::from_rules(vec!["/Work".into()]);
+        t.apart.insert("/Work/NAS".into());
+        let before = (t.covered("/Work/NAS"), engine(&t));
+        t.click_row("/Work/NAS", false);
+        let out = (t.covered("/Work/NAS"), engine(&t));
+        t.click_row("/Work/NAS", false);
+        let after = (t.covered("/Work/NAS"), engine(&t));
+        println!(
+            "(shown ticked, syncs): {before:?}, unticked {out:?}, ticked again {after:?}, {:?}",
+            t.rule_lines()
+        );
+        assert_eq!(after, before, "what's shown is what syncs");
+        assert_eq!((before, out), ((false, false), (true, true)));
+        // (and a folder in it)
+        assert!(t.covered("/Work/Other") && !t.covered("/Work/NAS/A"));
+        t.click_row("/Work/NAS/A", false);
+        assert!(t.covered("/Work/NAS/A") && !t.covered("/Work/NAS/B"));
     }
 }

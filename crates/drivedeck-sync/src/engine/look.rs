@@ -516,6 +516,7 @@ impl Engine<'_> {
                     leave(p, missing, *kid);
                 } else if p.marks.contains(&self.disk.mark(&f.stat))
                     && !crate::scope::is_copy(&name)
+                    && self.was_known(p, &f.stat, &rel.join(&f.name))
                 {
                     // (renamed to that, or moved there: that's no wish to delete it online)
                     self.blocked(&full, Block::LeftOut);
@@ -627,8 +628,13 @@ impl Engine<'_> {
                         p.drives.push((full.clone(), number));
                     }
                 }
-                // (another folder in its place: nothing of what's in it was heard of)
-                if deep || other_letters || p.f.nodes[kid].other || p.f.nodes[kid].swapped {
+                // (another folder in its place: nothing of what's in it was heard of. On a simple drive only the watch knows)
+                let new = !self.disk.steady
+                    && self
+                        .watch
+                        .as_ref()
+                        .is_some_and(|w| w.is_new(&rel.join(&f.name)));
+                if new || deep || other_letters || p.f.nodes[kid].other || p.f.nodes[kid].swapped {
                     todo.push_back((kid, true));
                 }
                 continue;
@@ -824,6 +830,14 @@ impl Engine<'_> {
                 false => s.like(&r.stat, steady),
             })
         })
+    }
+
+    /// Whether this is something that did sync, and not another one that only got its number.
+    fn was_known(&self, p: &Pass, is: &Stat, at: &Path) -> bool {
+        let mark = self.disk.mark(is);
+        let rows = p.facts.iter().filter_map(|f| f.row.as_ref());
+        let mut rows = rows.filter(|r| self.disk.mark(&r.stat) == mark);
+        rows.any(|r| self.disk.is(&r.stat, at) != Is::Another)
     }
 
     fn settling(&self, s: &Stat) -> bool {
@@ -1093,7 +1107,7 @@ impl Engine<'_> {
         todo: &mut VecDeque<Id>,
         missing: &mut HashSet<Id>,
     ) -> Got<()> {
-        self.arrived(p, id, &n.what);
+        self.arrived(p, id, &n.what)?;
         let r = p.facts[id].row.clone().expect("it was there before");
         missing.remove(&id);
         if p.lost.remove(&id)
@@ -1286,7 +1300,7 @@ impl Engine<'_> {
                 continue;
             };
             there.insert(i.name.clone());
-            self.arrived(p, kid, &i);
+            self.arrived(p, kid, &i)?;
             let r = p.facts[kid].row.as_ref().expect("it was there before");
             if !i.dir && r.size == i.size {
                 self.waits.whole(&full);
@@ -1346,16 +1360,16 @@ impl Engine<'_> {
 
     /// An upload that never got an answer arrived all the same: then that's what both sides were last, and nobody else wrote
     /// anything there. What's here may be another one again by now, even the one from before.
-    fn arrived(&mut self, p: &mut Pass, id: Id, i: &Item) {
+    fn arrived(&mut self, p: &mut Pass, id: Id, i: &Item) -> Got<()> {
         let Some(r) = p.facts[id].row.clone() else {
-            return;
+            return Ok(());
         };
         if i.dir || r.etag == i.etag || same_content(&r, i) {
-            return;
+            return Ok(());
         }
-        let sent = self.store.sent(r.key, "").unwrap_or_default();
+        let sent = self.store.sent(r.key, "").map_err(broken)?;
         let Some(s) = sent.into_iter().find(|s| is_sent(s, i)) else {
-            return;
+            return Ok(());
         };
         let is = p.stat(id);
         let mine = match (p.f.nodes[id].here.clone(), is) {
@@ -1390,10 +1404,13 @@ impl Engine<'_> {
                 false => Seen::At { place, changed },
             };
         }
-        if !p.dry && self.keep(p, &new).is_ok() {
-            let _ = self.store.arrived(new.key, "");
+        if !p.dry {
+            // (one that isn't remembered would be asked about for ever)
+            self.keep(p, &new)?;
+            self.store.arrived(new.key, "").map_err(broken)?;
         }
         p.facts[id].row = Some(new);
+        Ok(())
     }
 
     /// Whether no answer for one thing is that thing's own trouble, as the server answers otherwise.

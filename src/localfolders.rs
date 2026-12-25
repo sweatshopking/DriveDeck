@@ -369,6 +369,7 @@ mod tests {
             name: name.into(),
             has_children: false,
             size: Some(1),
+            apart: false,
         }
     }
 

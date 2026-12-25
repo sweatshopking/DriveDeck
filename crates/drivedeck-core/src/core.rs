@@ -311,7 +311,8 @@ pub fn read_sync_list(confdir: &Path) -> std::io::Result<Vec<String>> {
     };
     Ok(String::from_utf8_lossy(&bytes)
         .lines()
-        .map(str::trim)
+        // (a name may end in one of the other kinds of space)
+        .map(|l| l.trim_matches([' ', '\t', '\r']))
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
         .map(String::from)
         .collect())
@@ -502,5 +503,25 @@ mod tests {
         assert!(!is_inside(p("/usr/bin/x"), p("/tmp/.mount_a")));
         assert!(!is_inside(p("/usr/bin/x"), None));
         assert!(!is_inside(p("/usr/bin/x"), p("")));
+    }
+}
+
+#[cfg(test)]
+mod reader8 {
+    use super::*;
+
+    /// Names on a Nextcloud can end in a wide space (as Japanese keyboards type it) or a no-break space (as Macs do).
+    #[test]
+    fn a_folder_that_ends_in_another_kind_of_space_is_ticked_too() {
+        let dir = std::env::temp_dir().join(format!("reader8-list-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let all = ["/\u{5199}\u{771f}\u{3000}", "/Docs\u{a0}", "/Docs "];
+        let rules: Vec<String> = all.iter().map(|p| as_rule(p)).collect();
+        write_sync_list(&dir, &rules).unwrap();
+        let read = read_sync_list(&dir).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        println!("{read:?}");
+        let folders: Vec<_> = read.iter().filter_map(|r| sync_list_folder(r)).collect();
+        assert_eq!(folders, all);
     }
 }

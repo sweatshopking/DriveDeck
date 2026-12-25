@@ -413,3 +413,151 @@ mod reader7 {
         assert_eq!(ran.unwrap_or_default().trim(), "--back-in-time /none");
     }
 }
+
+#[cfg(test)]
+mod reader8 {
+    use super::*;
+    use drivedeck_core::nextcloud::{self, timemachine::What};
+    use drivedeck_sync::plan::Side;
+    use drivedeck_sync::store::{Change, Kind};
+    use std::io::{BufRead, BufReader, Read, Write};
+
+    /// 1 December 2026
+    const DAY0: i64 = 20_788;
+    fn day(n: i64) -> i64 {
+        (DAY0 + n - 1) * 86_400
+    }
+
+    fn told(href: &str, date: i64, id: &str, folder: bool) -> String {
+        let kind = if folder { "<d:collection/>" } else { "" };
+        let date = format!("Thu, {:02} Dec 2026 00:00:00 GMT", date / 86_400 - DAY0 + 1);
+        format!(
+            r#"<d:response><d:href>{href}</d:href><d:propstat><d:prop><d:getlastmodified>{date}</d:getlastmodified><d:resourcetype>{kind}</d:resourcetype><oc:fileid>{id}</oc:fileid></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"#
+        )
+    }
+
+    /// A server with one file, "a.txt" (7), its date now, and its versions.
+    fn server(user: &'static str, now: i64, kept: Vec<i64>) -> String {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let at = format!("http://{}", l.local_addr().unwrap());
+        std::thread::spawn(move || {
+            for c in l.incoming().flatten() {
+                let kept = kept.clone();
+                std::thread::spawn(move || {
+                    let mut r = BufReader::new(c.try_clone().unwrap());
+                    let mut c = c;
+                    loop {
+                        let (mut first, mut long) = (String::new(), 0);
+                        if r.read_line(&mut first).unwrap_or(0) == 0 {
+                            return;
+                        }
+                        loop {
+                            let mut l = String::new();
+                            r.read_line(&mut l).unwrap();
+                            if l.trim().is_empty() {
+                                break;
+                            }
+                            if let Some(n) = l.to_lowercase().strip_prefix("content-length:") {
+                                long = n.trim().parse().unwrap();
+                            }
+                        }
+                        r.read_exact(&mut vec![0; long]).unwrap();
+                        let q = first.split(' ').take(2).collect::<Vec<_>>().join(" ");
+                        let files = format!("/remote.php/dav/files/{user}/");
+                        let versions = format!("/remote.php/dav/versions/{user}/versions/7");
+                        let file = told(&format!("{files}a.txt"), now, "7", false);
+                        let all = if q.starts_with("SEARCH")
+                            || q == format!("PROPFIND {files}a.txt")
+                        {
+                            file
+                        } else if q == format!("PROPFIND {files}") {
+                            told(&files, now, "1", true) + &file
+                        } else if q == format!("PROPFIND {versions}") {
+                            let one = |d: &i64| told(&format!("{versions}/{d}"), *d, "9", false);
+                            let v: String = kept.iter().map(one).collect();
+                            told(&versions, now, "8", true) + &one(&now) + &v
+                        } else {
+                            String::new()
+                        };
+                        let (n, body) = match all.is_empty() {
+                            true if q.contains("shared_with_me") => {
+                                (200, r#"{"ocs":{"data":[]}}"#.into())
+                            }
+                            true => (404, String::new()),
+                            false => (
+                                207,
+                                format!(
+                                    r#"<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:oc="o">{all}</d:multistatus>"#
+                                ),
+                            ),
+                        };
+                        let _ = write!(
+                            c,
+                            "HTTP/1.1 {n} X\r\nContent-Length: {}\r\n\r\n{body}",
+                            body.len()
+                        );
+                    }
+                });
+            }
+        });
+        at
+    }
+
+    /// This computer synced "a.txt" on the 3rd and was off from the 4th to the 20th (or syncing was paused). Meanwhile the
+    /// file was changed on a phone on the 9th, and again on the 15th. Back to the 12th, it was the one of the 9th.
+    #[test]
+    fn a_change_that_this_computer_slept_through_isnt_skipped() {
+        let user = "reader8";
+        let at = server(user, day(15), vec![day(9), day(3), day(1)]);
+        let dir = nextcloud::dir().join(format!("reader8-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let sign_in =
+            serde_json::json!({"server": at, "login": user, "user": user, "password": "x"});
+        std::fs::write(dir.join("account.json"), sign_in.to_string()).unwrap();
+        let all = nextcloud::accounts();
+        let _ = std::fs::remove_dir_all(&dir);
+        let acc = all.into_iter().find(|a| a.server == at).unwrap();
+        std::fs::create_dir_all(acc.folder()).unwrap();
+        // (what the sync program wrote down, each time when it brought the file here)
+        let history = History::open(&acc.folder().join("history.sqlite3")).unwrap();
+        for (when, mtime) in [(day(3) + 60, day(3)), (day(20) + 60, day(15))] {
+            let c = Change {
+                when,
+                kind: Kind::Edit,
+                side: Side::Here,
+                dir: false,
+                id: 7,
+                path: "a.txt".into(),
+                from: None,
+                size: 1,
+                mtime,
+                etag: String::new(),
+                hash: None,
+            };
+            history.add(&c).unwrap();
+        }
+        let f = Found {
+            to: day(12),
+            ahead: 0,
+            inside: String::new(),
+            aside: "Newer".into(),
+            // (what the server tells of since the 12th)
+            events: vec![Event {
+                when: day(15),
+                what: What::Changed,
+                id: "7".into(),
+                path: "a.txt".into(),
+                before: None,
+            }],
+            only_since: None,
+        };
+        let steps = with(&acc, &f, &|| true, |b| acc.way_back(&f.events, b)).unwrap();
+        let _ = std::fs::remove_dir_all(acc.folder());
+        println!(
+            "{steps:?}\nthe one of the 9th: {}, of the 3rd: {}",
+            day(9),
+            day(3)
+        );
+        assert_eq!(steps[0].what, Do::Older(day(9).to_string()));
+    }
+}

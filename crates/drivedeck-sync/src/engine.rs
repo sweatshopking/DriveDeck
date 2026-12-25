@@ -309,6 +309,11 @@ fn broken(e: rusqlite::Error) -> No {
 
 const STILL: &str = "Still looking at what's there";
 
+/// Its name as it's written here, when that's not just as the server has it.
+fn own_name(r: &Row) -> Option<&str> {
+    r.disk.as_ref()?.to_str()
+}
+
 impl<'a> Engine<'a> {
     pub fn new(
         disk: Disk,
@@ -431,11 +436,14 @@ impl<'a> Engine<'a> {
             let rows: HashMap<i64, Row> = rows.into_iter().map(|r| (r.key, r)).collect();
             let known = d.keys.first().and_then(|k| rows.get(k));
             // (to where it was to go, as that's called now)
+            // (here a name may be written in another way, as on a Mac)
+            let own = |r| own_name(r).filter(|_| !d.there);
             let to = d.to.as_ref().and_then(|(up, name)| {
-                let (mut at, mut path) = (*up, name.clone());
+                let same = known.and_then(own).filter(|n| nfc(n) == *name);
+                let (mut at, mut path) = (*up, same.unwrap_or(name).to_string());
                 while at != TOP {
                     let r = rows.get(&at)?;
-                    path = join(&r.name, &path);
+                    path = join(own(r).unwrap_or(&r.name), &path);
                     at = r.parent;
                 }
                 Some(path)
@@ -498,16 +506,11 @@ impl<'a> Engine<'a> {
             return Ok(());
         }
         let mut dirs: HashMap<i64, String> = HashMap::from([(TOP, String::new())]);
-        let mut taken: HashSet<String> = HashSet::new();
         let mut numbers: HashSet<i64> = HashSet::new();
         for r in self.store.all().map_err(broken)? {
             numbers.insert(r.id);
-            if let Some(path) = dirs.get(&r.parent).map(|up| join(up, &r.name)) {
-                taken.insert(path.clone());
-                if r.dir {
-                    dirs.insert(r.key, path);
-                }
-            }
+            let path = dirs.get(&r.parent).map(|up| join(up, &r.name));
+            dirs.extend(path.filter(|_| r.dir).map(|p| (r.key, p)));
         }
         let by_path: HashMap<String, i64> = dirs.into_iter().map(|(k, p)| (p, k)).collect();
         for (path, at, sent) in &sent {
@@ -520,29 +523,51 @@ impl<'a> Engine<'a> {
                 Err(e) if e.everything() && !self.only_that(&e) => return Err(e),
                 Err(_) => continue,
             };
-            if let (Some(i), Some(up), false) = (item, by_path.get(up), taken.contains(path))
-                && let Some(s) = sent.iter().find(|s| look::is_sent(s, &i))
-                && !(i.dir || i.away || i.sealed || numbers.contains(&i.id))
+            // (whatever had that name before is somewhere else there by now, as this one has it)
+            if let (Some(i), Some(up)) = (item, by_path.get(up))
+                && let Some((s, whole)) = match i.dir {
+                    // (an empty folder by that name: whoever made it, it's the same one)
+                    true => sent.iter().find(|s| s.hash == [0; 20]).map(|s| (s, false)),
+                    false => {
+                        let whole = sent.iter().find(|s| look::is_sent(s, &i));
+                        // (by its mark it's ours, and somebody went on with it since. With another service around, two
+                        // computers send the same new files in the same moments: then nobody can be that sure)
+                        let guest = self.set.rules.guest;
+                        let ours = || sent.iter().find(|s| s.at == i.made && !guest);
+                        let ours = || ours().filter(|s| s.till != -1 && s.hash != [0; 20]);
+                        whole.map(|s| (s, true)).or_else(|| Some((ours()?, false)))
+                    }
+                }
+                && !(i.away || i.sealed || numbers.contains(&i.id))
+                && (!i.dir || self.server.list(path).is_ok_and(|l| l.items.is_empty()))
             {
                 let r = Row {
                     key: 0,
                     parent: *up,
                     name: name.into(),
                     disk: None,
-                    dir: false,
+                    dir: i.dir,
                     stat: s.stat,
-                    hash: Some(s.hash),
-                    sum: i.hash,
+                    hash: (!i.dir).then_some(s.hash),
+                    sum: if whole {
+                        i.hash
+                    } else {
+                        (!i.dir).then_some(s.hash)
+                    },
                     drive: false,
                     id: i.id,
-                    size: i.size,
-                    etag: i.etag,
+                    size: if i.dir { 0 } else { s.stat.size },
+                    etag: if whole { i.etag } else { String::new() },
                     mtime: i.mtime,
                     can: i.can,
                     extra: false,
                     mount: i.mount,
                 };
                 self.store.put(&r).map_err(broken)?;
+                if r.dir {
+                    self.dirty = None;
+                    self.store.set_about("top", "").map_err(broken)?;
+                }
             }
             self.store.arrived(0, path).map_err(broken)?;
         }

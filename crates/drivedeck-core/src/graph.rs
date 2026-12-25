@@ -359,6 +359,8 @@ pub struct Folder {
     pub has_children: bool,
     /// Everything inside it, in bytes, when OneDrive says
     pub size: Option<u64>,
+    /// Another storage that's only connected to a Nextcloud server: it only syncs when it's ticked itself
+    pub apart: bool,
 }
 
 /// Lists the sub-folders of `path` ("/" for the top).
@@ -393,6 +395,7 @@ fn folder_from_item(item: &Value) -> Option<Folder> {
         name: item["name"].as_str().unwrap_or("").to_string(),
         has_children: folder["childCount"].as_u64().unwrap_or(1) > 0,
         size: item["size"].as_u64(),
+        apart: false,
     })
 }
 

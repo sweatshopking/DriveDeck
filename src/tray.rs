@@ -465,7 +465,9 @@ impl ksni::Tray for Tray {
         let syncable: Vec<usize> = (0..self.accs.len())
             .filter(|&i| {
                 let a = &self.accs[i];
-                a.info.signed_in && !a.resyncing && self.client_problem.is_none()
+                // (a Nextcloud doesn't need the OneDrive client)
+                let ready = self.client_problem.is_none() || a.info.is_nextcloud();
+                a.info.signed_in && !a.resyncing && ready
             })
             .collect();
         {
@@ -3145,5 +3147,52 @@ mod tests {
             a.told_blocked
                 .contains(&format!("file-{}", core::MAX_TRACKED_BLOCKED))
         );
+    }
+}
+
+#[cfg(test)]
+mod reader8 {
+    use super::*;
+    use ksni::Tray as _;
+
+    /// They moved from OneDrive to a Nextcloud and took the OneDrive client off the computer (or an update broke it), with
+    /// the old account still in the list. The Nextcloud, which syncs without it, is paused "until tomorrow morning".
+    #[test]
+    fn a_missing_onedrive_client_doesnt_take_the_nextclouds_buttons_away() {
+        let mut a = Acc::new(
+            AccountInfo {
+                name: "Home".into(),
+                confdir: drivedeck_core::nextcloud::dir().join("a"),
+                unit: Some("drivedeck-nextcloud-home.service".into()),
+                managed: true,
+                sync_dir: "/s".into(),
+                drive_id: None,
+                kind: "nextcloud".into(),
+                signed_in: true,
+            },
+            AccountPrefs::default(),
+        );
+        a.unit.enabled = true;
+        a.prefs.pause_until = Local::now().timestamp() + 3600;
+        let mut t = Tray {
+            accs: vec![a],
+            client_problem: None,
+            stop_on_quit: false,
+            update: None,
+        };
+        let works = |t: &Tray| -> Vec<String> {
+            let all = t.menu().into_iter().filter_map(|m| match m {
+                MenuItem::Standard(s) if s.enabled => Some(s.label),
+                _ => None,
+            });
+            all.filter(|l| l == "Sync now" || l == "Resume syncing")
+                .collect()
+        };
+        let fine = works(&t);
+        t.client_problem = Some("The OneDrive Client for Linux isn't installed".into());
+        let without = works(&t);
+        println!("with the client: {fine:?}, without: {without:?}");
+        assert_eq!(fine, ["Sync now", "Resume syncing"]);
+        assert_eq!(without, fine);
     }
 }

@@ -216,14 +216,14 @@ pub fn possible() -> bool {
     browser().is_some()
 }
 
-/// Which addresses go through the entrance: the server's own, and other devices' of that Tailscale.
-fn rules(host: &str, device: &str, port: u16) -> String {
+/// Which addresses go through the entrance: these servers' own, and other devices' of that Tailscale.
+fn rules(hosts: &[String], device: &str, port: u16) -> String {
     let near = device.split_once('.').map_or(String::new(), |(_, net)| {
         format!("||dnsDomainIs(h,{})", serde_json::json!(format!(".{net}")))
     });
     let pac = format!(
-        "function FindProxyForURL(u,h){{return h=={}{near}?\"SOCKS5 127.0.0.1:{port}\":\"DIRECT\"}}",
-        serde_json::json!(host)
+        "function FindProxyForURL(u,h){{return {}.indexOf(h)>=0{near}?\"SOCKS5 127.0.0.1:{port}\":\"DIRECT\"}}",
+        serde_json::json!(hosts)
     );
     format!(
         "data:application/x-ns-proxy-autoconfig,{}",
@@ -298,9 +298,13 @@ pub fn run(url: &str) -> i32 {
             }
         }
     };
+    // (the window stays open, and another server's page may come into it later on)
+    nextcloud::accounts();
+    let mut hosts = tailnet::all_through();
+    hosts.push(host(url).to_lowercase());
     let rules = way
         .as_ref()
-        .map(|(device, e)| rules(host(url), device, e.port));
+        .map(|(device, e)| rules(&hosts, device, e.port));
     let started = command(&b, url, rules.as_deref()).and_then(|mut c| {
         core::activate(&mut c)
             .stdin(Stdio::null())
@@ -359,7 +363,11 @@ mod tests {
 
     #[test]
     fn only_that_tailscale_goes_through() {
-        let r = rules("cloud", "drivedeck-laptop.tail.test", 4000);
+        let r = rules(
+            &["cloud".into(), "nas".into()],
+            "drivedeck-laptop.tail.test",
+            4000,
+        );
         let r = r
             .replace("%22", "\"")
             .replace("%28", "(")
@@ -368,7 +376,7 @@ mod tests {
             .replace("%3D", "=")
             .replace("%7C", "|");
         assert!(
-            r.contains("h==\"cloud\"||dnsDomainIs(h,\".tail.test\")"),
+            r.contains("%5B\"cloud\",\"nas\"%5D.indexOf(h)%3E=0||dnsDomainIs(h,\".tail.test\")%3F"),
             "{r}"
         );
         assert_eq!(host("http://cloud:8080/x?y"), "cloud");

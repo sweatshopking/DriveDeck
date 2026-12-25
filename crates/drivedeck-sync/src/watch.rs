@@ -85,6 +85,12 @@ impl Watch {
         c.is_ok_and(|c| self.ask(&c) == wd)
     }
 
+    /// Whether a folder that it doesn't know is at that place. (Not when it can't know them all.)
+    pub fn is_new(&self, rel: &Path) -> bool {
+        let known = self.map().by_path.get(rel).copied();
+        !self.deaf.load(Ordering::Relaxed) && !known.is_some_and(|w| self.is_at(w, rel))
+    }
+
     /// To be called before looking into the folder: then nothing falls in between.
     pub fn add(&self, rel: &Path) {
         let full = match rel.as_os_str().is_empty() {

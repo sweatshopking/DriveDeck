@@ -134,6 +134,13 @@ pub fn goes_through(host: &str) -> bool {
     marked().contains(&host.to_lowercase())
 }
 
+/// All of these servers.
+pub fn all_through() -> Vec<String> {
+    let mut all: Vec<String> = marked().iter().cloned().collect();
+    all.sort();
+    all
+}
+
 /// Is any server reached that way?
 pub fn used() -> bool {
     !marked().is_empty()
