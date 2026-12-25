@@ -356,7 +356,9 @@ impl Account {
             return Err(No {
                 status: 1,
                 wait: None,
-                words: tr!("It isn't yours alone: someone shares it with you, or it's in a team folder or a connected storage. The server doesn't tell you who else can open it."),
+                words: tr!(
+                    "It isn't yours alone: someone shares it with you, or it's in a team folder or a connected storage. The server doesn't tell you who else can open it."
+                ),
             });
         }
         Ok(out)
@@ -733,15 +735,15 @@ mod reader10 {
         for (what, mount) in [("shared", "shared"), ("a team's", "group")] {
             let a = account("access", move |q| match q.starts_with("PROPFIND") {
                 true => one("Salaries.xlsx", mount),
-                false => (
-                    200,
-                    r#"{"ocs":{"meta":{"status":"ok"},"data":[]}}"#.into(),
-                ),
+                false => (200, r#"{"ocs":{"meta":{"status":"ok"},"data":[]}}"#.into()),
             });
             let list = a.access("Salaries.xlsx");
             println!("{what}: {list:?}");
             // (an error would do, too: that's shown in its place)
-            assert!(!list.is_ok_and(|l| l.is_empty()), "\"only you can open it\"");
+            assert!(
+                !list.is_ok_and(|l| l.is_empty()),
+                "\"only you can open it\""
+            );
         }
     }
 

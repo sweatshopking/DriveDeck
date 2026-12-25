@@ -30,6 +30,9 @@ struct Found {
     only_since: Option<i64>,
 }
 
+/// One that stopped halfway: to when, in which folder, and the time that undoes all of it, from the first go on.
+static HALF: Mutex<Option<(i64, String, String)>> = Mutex::new(None);
+
 pub fn open(confdir: &Path) -> std::io::Result<()> {
     // (after an update the running program's own file is gone: the new one is where it was)
     let mut c = std::process::Command::new(core::self_command())
@@ -298,7 +301,9 @@ fn go(ui: &BackWindow, acc: &Account, found: &Arc<Mutex<Option<Found>>>, stop: &
     ui.set_going(true);
     say(ui, 3, crate::tr!("Going back…"));
     stop.store(false, Ordering::Relaxed);
-    let begin = exact(Local::now());
+    let half = HALF.lock().unwrap_or_else(|e| e.into_inner()).take();
+    let half = half.filter(|h| (h.0, &h.1) == (f.to - f.ahead, &f.inside));
+    let begin = half.map_or_else(|| exact(Local::now()), |h| h.2);
     let (acc, stop, weak) = (acc.clone(), stop.clone(), ui.as_weak());
     std::thread::spawn(move || {
         let go = || !stop.load(Ordering::Relaxed);
@@ -331,6 +336,10 @@ fn go(ui: &BackWindow, acc: &Account, found: &Arc<Mutex<Option<Found>>>, stop: &
             ui.set_busy(false);
             ui.set_going(false);
             let left = bad.len();
+            if r.is_err() || stopped || left > 0 {
+                let half = (f.to - f.ahead, f.inside, begin.clone());
+                *HALF.lock().unwrap_or_else(|e| e.into_inner()) = Some(half);
+            }
             ui.set_rows(rows(bad));
             let undo = crate::tr!("To undo it, go back to {}.", begin);
             match r {
@@ -814,5 +823,192 @@ mod reader9 {
         );
         println!("{steps:?}\n10:05 is {}", at(10, 5));
         assert_eq!(steps[0].what, Do::Older(at(10, 5).to_string()));
+    }
+}
+
+#[cfg(test)]
+mod reader10 {
+    use super::*;
+    use drivedeck_core::nextcloud;
+    use std::io::{BufRead, BufReader, Read, Write};
+
+    /// Two files that got other names an hour ago. Each move takes the server a while. (names: now, then, id)
+    fn server(user: String) -> String {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let at = format!("http://{}", l.local_addr().unwrap());
+        let files = Arc::new(Mutex::new(vec![
+            ("new a.txt".to_string(), "7"),
+            ("new b.txt".to_string(), "8"),
+        ]));
+        // (what the server tells: when, id, from, to)
+        let ago = chrono::Utc::now() - chrono::Duration::minutes(30);
+        let told = Arc::new(Mutex::new(vec![
+            (ago, "7", "a.txt".to_string(), "new a.txt".to_string()),
+            (ago, "8", "b.txt".to_string(), "new b.txt".to_string()),
+        ]));
+        std::thread::spawn(move || {
+            for c in l.incoming().flatten() {
+                let (files, told, user) = (files.clone(), told.clone(), user.clone());
+                std::thread::spawn(move || {
+                    let mut r = BufReader::new(c.try_clone().unwrap());
+                    let mut c = c;
+                    loop {
+                        let (mut first, mut long, mut dest) = (String::new(), 0, String::new());
+                        if r.read_line(&mut first).unwrap_or(0) == 0 {
+                            return;
+                        }
+                        loop {
+                            let mut l = String::new();
+                            r.read_line(&mut l).unwrap();
+                            if l.trim().is_empty() {
+                                break;
+                            }
+                            let low = l.to_lowercase();
+                            if let Some(n) = low.strip_prefix("content-length:") {
+                                long = n.trim().parse().unwrap();
+                            }
+                            if low.starts_with("destination:") {
+                                dest = l.trim().rsplit('/').next().unwrap().replace("%20", " ");
+                            }
+                        }
+                        r.read_exact(&mut vec![0; long]).unwrap();
+                        let q: Vec<&str> = first.split(' ').collect();
+                        let root = format!("/remote.php/dav/files/{user}/");
+                        let one = |(name, id): &(String, &str)| {
+                            let kind = if name.is_empty() {
+                                "<d:collection/>"
+                            } else {
+                                ""
+                            };
+                            format!(
+                                r#"<d:response><d:href>{root}{}</d:href><d:propstat><d:prop><d:getlastmodified>Thu, 10 Dec 2026 00:00:00 GMT</d:getlastmodified><d:resourcetype>{kind}</d:resourcetype><oc:fileid>{id}</oc:fileid></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"#,
+                                name.replace(' ', "%20")
+                            )
+                        };
+                        let all = files.lock().unwrap().clone();
+                        let path = q[1].strip_prefix(&root).map(|p| p.replace("%20", " "));
+                        let list = |s: String| {
+                            (
+                                207,
+                                format!(
+                                    r#"<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:oc="o">{s}</d:multistatus>"#
+                                ),
+                            )
+                        };
+                        let (n, body) = match (q[0], path) {
+                            ("SEARCH", _) => list(all.iter().map(one).collect()),
+                            ("PROPFIND", Some(p)) if p.is_empty() => {
+                                let top = one(&(String::new(), "1"));
+                                list(top + &all.iter().map(one).collect::<String>())
+                            }
+                            ("PROPFIND", Some(p)) => match all.iter().find(|f| f.0 == p) {
+                                Some(f) => list(one(f)),
+                                None => (404, String::new()),
+                            },
+                            ("MOVE", Some(p)) => {
+                                std::thread::sleep(Duration::from_millis(1500));
+                                let mut all = files.lock().unwrap();
+                                let f = all.iter_mut().find(|f| f.0 == p).unwrap();
+                                f.0 = dest.clone();
+                                let now = chrono::Utc::now();
+                                told.lock().unwrap().push((now, f.1, p, dest));
+                                (201, String::new())
+                            }
+                            _ if q[1].contains("/activity/files")
+                                && q[1].ends_with("since=0&format=json") =>
+                            {
+                                let told = told.lock().unwrap();
+                                let all = told.iter().enumerate().rev().map(|(n, (when, id, from, to))| {
+                                    serde_json::json!({"activity_id": n + 1, "datetime": when.to_rfc3339(), "type": "file_changed",
+                                        "objects": {*id: format!("/{to}")},
+                                        "subject_rich": ["", {
+                                            "newfile": {"type": "file", "id": id, "path": to},
+                                            "oldfile": {"type": "file", "id": id, "path": from}}]})
+                                });
+                                let all: Vec<_> = all.collect();
+                                (200, serde_json::json!({"ocs": {"data": all}}).to_string())
+                            }
+                            _ if q[1].contains("/activity/filter") => {
+                                let told = told.lock().unwrap();
+                                let (when, id, from, to) = &told[0];
+                                let one = serde_json::json!({"activity_id": 1, "datetime": when.to_rfc3339(), "type": "file_changed",
+                                    "objects": {*id: format!("/{to}")},
+                                    "subject_rich": ["", {
+                                        "newfile": {"type": "file", "id": id, "path": to},
+                                        "oldfile": {"type": "file", "id": id, "path": from}}]});
+                                (200, serde_json::json!({"ocs": {"data": [one]}}).to_string())
+                            }
+                            _ if q[1].contains("status.php") || q[1].contains("/ocs/") => {
+                                (200, r#"{"ocs":{"data":[]}}"#.into())
+                            }
+                            _ => (404, String::new()),
+                        };
+                        let _ = write!(
+                            c,
+                            "HTTP/1.1 {n} X\r\nContent-Length: {}\r\n\r\n{body}",
+                            body.len()
+                        );
+                    }
+                });
+            }
+        });
+        at
+    }
+
+    /// Going back is stopped after the first of two files: "Stopped halfway. Do it again to go on. To undo it, go back to
+    /// 10:00:05." That's done, and then the window says "Done. To undo it, go back to 10:00:20": that time only undoes the
+    /// second half, and the one that undoes all of it isn't shown any more. (Needs Xvfb.)
+    #[test]
+    fn the_time_to_undo_it_is_still_the_right_one_after_going_on() {
+        if let Some(dir) = std::env::var_os("READER10") {
+            crate::testdrive::take_env();
+            run(Path::new(&dir));
+            return;
+        }
+        let user = format!("reader10-{}", std::process::id());
+        let at = server(user.clone());
+        let dir = nextcloud::dir().join(&user);
+        std::fs::create_dir_all(&dir).unwrap();
+        let sign_in =
+            serde_json::json!({"server": at, "login": user, "user": user, "password": "x"});
+        std::fs::write(dir.join("account.json"), sign_in.to_string()).unwrap();
+        let acc = nextcloud::accounts().into_iter().find(|a| a.server == at);
+        let acc = acc.unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        acc.keep().unwrap();
+        let script = std::env::temp_dir().join(format!("{user}.script"));
+        std::fs::write(
+            &script,
+            "call pick 0\ncall look\nuntil busy false 10\ndump rows\ncall go\nwait 3.6\ncall stop\nuntil msg halfway 10\ndump msg\n\
+             wait 3\ncall look\nuntil busy false 10\ndump rows\ncall go\nuntil msg Done 20\ndump msg\nquit\n",
+        )
+        .unwrap();
+        let screen = format!(":{}", 90 + std::process::id() % 400);
+        let mut x = std::process::Command::new("Xvfb")
+            .args([&screen, "-screen", "0", "900x800x24"])
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        std::thread::sleep(Duration::from_secs(1));
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["backwin::reader10", "--nocapture", "--test-threads=1"])
+            .env("READER10", acc.folder())
+            .env("LODG_TEST_SCRIPT", &script)
+            .env("DISPLAY", &screen)
+            .env_remove("WAYLAND_DISPLAY")
+            .env("SLINT_BACKEND", "winit-software")
+            .output();
+        let _ = x.kill();
+        let _ = x.wait();
+        let _ = std::fs::remove_dir_all(acc.folder());
+        let _ = std::fs::remove_file(script);
+        let out = String::from_utf8_lossy(&out.unwrap().stdout).into_owned();
+        println!("{out}");
+        let times: Vec<&str> = out
+            .lines()
+            .filter_map(|l| Some(l.split_once("go back to ")?.1.trim_end_matches('.')))
+            .collect();
+        assert_eq!(times.len(), 2, "the setup");
+        assert_eq!(times[0], times[1], "what undoes all of it");
     }
 }
