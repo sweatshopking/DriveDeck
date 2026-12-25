@@ -12,4 +12,4 @@ pub mod rules;
 pub mod shared;
 pub mod signin;
 pub mod tailnet;
-mod trust;
+pub mod trust;

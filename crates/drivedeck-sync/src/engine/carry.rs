@@ -941,7 +941,7 @@ impl Engine<'_> {
             let known = known.and_then(|r| r.hash);
             let folder = path.rsplit_once('/').map_or(String::new(), |p| p.0.into());
             return Some(Job::Up {
-                key: r.map_or(0, |r| r.key),
+                key: r.map_or(crate::store::NEW, |r| r.key),
                 folder,
                 size: p.stat(id).map_or(0, |s| s.size),
                 id,
@@ -1174,6 +1174,9 @@ impl Engine<'_> {
         let name = path.rsplit('/').next().unwrap_or(path).to_string();
         let (new, side) = match done {
             Done::Up(stat, hash, made) => {
+                if p.facts[id].cut {
+                    self.waits.sent_again(path);
+                }
                 let new = now.there[id].is_none();
                 let old = p.facts[id].item.take();
                 let can = old
@@ -1252,6 +1255,7 @@ impl Engine<'_> {
                     ..r.clone()
                 };
                 self.keep(p, &r)?;
+                self.store.arrived(r.key, "").map_err(broken)?;
                 p.facts[id].row = Some(r);
             }
         }
@@ -1318,6 +1322,7 @@ impl Engine<'_> {
         }
         for id in ids {
             if let Some(r) = p.facts[*id].row.take() {
+                let path_there = now.there(*id).or_else(|| p.f.path(Side::There, *id));
                 let path = match side {
                     Side::Here => now.here(*id).map(|h| h.to_string_lossy().into_owned()),
                     Side::There => now.there(*id),
@@ -1332,6 +1337,9 @@ impl Engine<'_> {
                     &path.unwrap_or_default(),
                     None,
                 );
+                // (whoever puts it back online later on means it)
+                let sent = path_there.unwrap_or_default();
+                self.store.arrived(r.key, &sent).map_err(broken)?;
                 self.store.forget(r.key).map_err(broken)?;
             }
         }

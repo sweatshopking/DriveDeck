@@ -6,6 +6,7 @@ use crate::plan::Can;
 use crate::server::*;
 use drivedeck_core::nextcloud::BinTurn;
 use drivedeck_core::tailnet::{self, Why};
+use drivedeck_core::trust;
 use sha1::{Digest, Sha1};
 use std::io::{ErrorKind, Read, Seek, SeekFrom, Write};
 use std::sync::Mutex;
@@ -104,6 +105,9 @@ fn offline(e: ureq::Error) -> No {
     // (these don't pass by themselves)
     if let Some(w @ (Why::SignIn | Why::Approve | Why::Unknown)) = tailnet::why(&e) {
         return No::Offline(format!("{}{}", crate::lines::TAILSCALE, w.word()));
+    }
+    if let Some(w) = trust::why(&e) {
+        return No::Offline(format!("{}{}", crate::lines::CERTIFICATE, w.word()));
     }
     match e {
         ureq::Error::Io(e) => match e.get_ref().and_then(|e| e.downcast_ref::<Ours>()) {

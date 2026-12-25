@@ -1128,9 +1128,11 @@ pub fn invite(
 }
 
 /// Who a sharing link works for.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum LinkScope {
     Anyone,
+    /// Until that day ("2027-01-31"), as the server gives every link a last one.
+    AnyoneUntil(String),
     Organization,
 }
 
@@ -1164,7 +1166,7 @@ pub fn create_link(
         _ => &[("organization", LinkScope::Organization)],
     };
     let mut last = String::new();
-    for &(scope, kind) in scopes {
+    for (scope, kind) in scopes {
         let mut resp = agent()
             .post(at(&url))
             .header("Authorization", &format!("Bearer {}", tok.access))
@@ -1183,7 +1185,7 @@ pub fn create_link(
             let kind = match v["link"]["scope"].as_str() {
                 Some("anonymous") => LinkScope::Anyone,
                 Some(_) => LinkScope::Organization,
-                None => kind,
+                None => kind.clone(),
             };
             return Ok((u, kind));
         }

@@ -247,15 +247,19 @@ impl Account {
         let as_asked = |s: &Value| s["permissions"].as_u64().map(|m| m & !16) == Some(may);
         let plain = |s: &Value| {
             let none = |k: &str| s[k].as_str().is_none_or(str::is_empty);
-            s["share_type"].as_u64() == Some(3)
-                && none("share_with")
-                && none("password")
-                && none("expiration")
+            s["share_type"].as_u64() == Some(3) && none("share_with") && none("password")
+        };
+        let last_day = |s: &Value| {
+            let t = s["expiration"].as_str().unwrap_or_default();
+            t.get(..10).unwrap_or_default().to_string()
         };
         let there = self.shares_of(path)?;
-        let there = there.into_iter().find(|s| plain(s) && as_asked(s));
-        let (made, s) = match there {
-            Some(s) => (false, s),
+        let there: Vec<Value> = there
+            .into_iter()
+            .filter(|s| plain(s) && as_asked(s))
+            .collect();
+        let (made, s) = match there.iter().find(|s| last_day(s).is_empty()) {
+            Some(s) => (false, s.clone()),
             None => {
                 let (path, may) = (rooted(path), may.to_string());
                 let form = [
@@ -263,7 +267,18 @@ impl Account {
                     ("shareType", "3"),
                     ("permissions", may.as_str()),
                 ];
-                (true, self.ocs(Method::POST, SHARES, &form)?)
+                let s = self.ocs(Method::POST, SHARES, &form)?;
+                // (some servers give every link a last day: then one with the same is as good)
+                let old = there.iter().find(|x| last_day(x) == last_day(&s));
+                match old.filter(|x| x["id"] != s["id"]) {
+                    Some(old) => {
+                        if let Some(id) = id_of(&s["id"]) {
+                            let _ = self.unshare(&id);
+                        }
+                        (false, old.clone())
+                    }
+                    None => (true, s),
+                }
             }
         };
         // (never one that lets people do more than was said to the person)
@@ -283,7 +298,10 @@ impl Account {
         }
         Ok((
             kept_private(url.to_string(), &self.server),
-            LinkScope::Anyone,
+            match last_day(&s) {
+                none if none.is_empty() => LinkScope::Anyone,
+                day => LinkScope::AnyoneUntil(day),
+            },
         ))
     }
 
@@ -543,5 +561,76 @@ mod reader2 {
             "label": "boss@example.com", "shareWithDisplayNameUnique": "mallory@example.org",
             "value": {"shareType": 0, "shareWith": "mallory"}}]}});
         assert_eq!(found_exactly(&v, "boss@example.com"), Ok(None));
+    }
+}
+
+#[cfg(test)]
+mod reader5 {
+    use super::*;
+    use std::io::{BufRead, BufReader, Read, Write};
+    use std::sync::{Arc, Mutex};
+
+    /// Many servers of a company or a school give every link a last day.
+    #[test]
+    fn asking_twice_where_links_end_leaves_one() {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let at = format!("http://{}", l.local_addr().unwrap());
+        let made: Arc<Mutex<Vec<String>>> = Arc::default();
+        let m = made.clone();
+        std::thread::spawn(move || {
+            for mut c in l.incoming().flatten() {
+                let mut r = BufReader::new(c.try_clone().unwrap());
+                let (mut first, mut long) = (String::new(), 0);
+                r.read_line(&mut first).unwrap();
+                loop {
+                    let mut l = String::new();
+                    r.read_line(&mut l).unwrap();
+                    if l.trim().is_empty() {
+                        break;
+                    }
+                    if let Some(n) = l.to_lowercase().strip_prefix("content-length:") {
+                        long = n.trim().parse().unwrap()
+                    }
+                }
+                let mut b = vec![0; long];
+                r.read_exact(&mut b).unwrap();
+                let (n, body) = if first.starts_with("PROPFIND") {
+                    (207, r#"<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:oc="o"><d:response><d:href>/remote.php/dav/files/x/a.txt</d:href><d:propstat><d:prop><d:resourcetype/><oc:fileid>7</oc:fileid></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>"#.to_string())
+                } else {
+                    let mut all = m.lock().unwrap();
+                    if first.starts_with("DELETE") {
+                        all.pop();
+                        (200, r#"{"ocs":{"data":[]}}"#.into())
+                    } else if first.starts_with("POST") {
+                        let id = all.len() + 1;
+                        all.push(format!(r#"{{"id":"{id}","share_type":3,"permissions":1,"share_with":null,"password":null,"expiration":"2027-01-31 00:00:00","url":"https://x/s/{id}"}}"#));
+                        (
+                            200,
+                            format!(r#"{{"ocs":{{"data":{}}}}}"#, all.last().unwrap()),
+                        )
+                    } else {
+                        (200, format!(r#"{{"ocs":{{"data":[{}]}}}}"#, all.join(",")))
+                    }
+                };
+                let _ = write!(
+                    c,
+                    "HTTP/1.1 {n} X\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        let a = Account {
+            server: at,
+            login: "x".into(),
+            user: "x".into(),
+            name: String::new(),
+            certificate: None,
+            tailscale: false,
+            password: String::new(),
+        };
+        let one = a.shared_link("a.txt", false).unwrap().0;
+        let two = a.shared_link("a.txt", false).unwrap().0;
+        println!("{one} {two}");
+        assert_eq!(one, two);
     }
 }

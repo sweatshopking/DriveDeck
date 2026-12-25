@@ -3,6 +3,7 @@
 //! it's the very one the person said yes to for that server, having seen its fingerprint. Nothing else:
 //! what's wrong with another one is remembered, so that they can be asked.
 
+use crate::tr;
 use std::collections::{HashMap, HashSet};
 use std::io::{Read, Write};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -48,6 +49,60 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 static TRUSTED: Mutex<Option<HashSet<(String, String)>>> = Mutex::new(None);
 /// The last one of each server that wasn't trusted.
 static SHOWN: Mutex<Option<HashMap<String, Shown>>> = Mutex::new(None);
+
+/// What the person should know of a server whose certificate isn't trusted any more: that doesn't pass by itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Odd {
+    /// They said yes to one, and it shows another.
+    Another,
+    /// Its time is over.
+    Old,
+}
+
+impl Odd {
+    pub fn word(self) -> &'static str {
+        match self {
+            Odd::Another => "another",
+            Odd::Old => "old",
+        }
+    }
+
+    pub fn from(word: &str) -> Self {
+        match word {
+            "old" => Odd::Old,
+            _ => Odd::Another,
+        }
+    }
+
+    /// For the person.
+    pub fn words(self) -> String {
+        match self {
+            Odd::Another => tr!(
+                "Your server shows another certificate than the one you said yes to. If the server made a new one, sign in again to check it. If it didn't, this network may be answering in its place."
+            ),
+            Odd::Old => tr!(
+                "Your server's certificate has run out, so nothing is sent to it for now. It has to be renewed on the server. (If it hasn't run out, check this computer's date.)"
+            ),
+        }
+    }
+}
+
+thread_local! {
+    /// Why the last one was turned away, for whoever asks right after it.
+    static LAST: std::cell::Cell<Option<Odd>> = const { std::cell::Cell::new(None) };
+}
+
+/// What an error says about the server's certificate, if there's anything the person has to do about it. (With one that
+/// nobody ever vouched for, it's most likely the network: a hotel's, say, that wants a sign-in first.)
+pub fn why(e: &ureq::Error) -> Option<Odd> {
+    let bad = |e: &rustls::Error| matches!(e, rustls::Error::InvalidCertificate(_));
+    let is = match e {
+        ureq::Error::Rustls(e) => bad(e),
+        ureq::Error::Io(e) => e.get_ref().and_then(|e| e.downcast_ref()).is_some_and(bad),
+        _ => false,
+    };
+    LAST.take().filter(|_| is)
+}
 
 /// From now on this very certificate is fine for that server.
 pub fn trust(host: &str, fingerprint: &str) {
@@ -130,6 +185,12 @@ impl ServerCertVerifier for Judge {
             },
             _ => Wrong::Other,
         };
+        let agreed = |all: &HashSet<(String, String)>| all.iter().any(|(h, _)| *h == host);
+        LAST.set(match wrong {
+            _ if lock(&TRUSTED).as_ref().is_some_and(agreed) => Some(Odd::Another),
+            Wrong::Date => Some(Odd::Old),
+            _ => None,
+        });
         let it = Shown {
             fingerprint: print,
             wrong,

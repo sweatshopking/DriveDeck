@@ -154,6 +154,8 @@ pub struct Engine<'a> {
     pub watch: Option<Arc<crate::watch::Watch>>,
     /// Whether the last pass had something to do
     pub began: bool,
+    /// Since when something online can't be looked into
+    dark: Option<i64>,
     /// It stopped for time, not because it was done: the next pass should follow at once
     pub more: bool,
     /// How long looking at both sides took
@@ -250,6 +252,8 @@ struct Pass {
     careful: HashSet<Id>,
     /// Something has to be looked at again soon
     again: bool,
+    /// Something online can't be looked into
+    dark: bool,
     about: About,
     dry: bool,
     /// New folders here with nothing in them that syncs, by place: they're only of interest if the server has them, too
@@ -329,6 +333,7 @@ impl<'a> Engine<'a> {
             beat: std::cell::Cell::new(Instant::now()),
             watch: None,
             began: false,
+            dark: None,
             more: false,
             looked: Duration::ZERO,
             joining: false,
@@ -406,6 +411,61 @@ impl<'a> Engine<'a> {
         }
         self.about = Some((Instant::now(), about.clone()));
         Ok(about)
+    }
+
+    /// New files that were sent and never got an answer: if they're there, both sides had them. So what happened to them
+    /// since, on either side, is seen as with all others.
+    fn new_ones_that_arrived(&mut self) -> Got<()> {
+        let sent = self.store.sent_new().map_err(broken)?;
+        if sent.is_empty() || self.store.about("joined").map_err(broken)?.is_empty() {
+            return Ok(());
+        }
+        let mut dirs: HashMap<i64, String> = HashMap::from([(TOP, String::new())]);
+        let mut taken: HashSet<String> = HashSet::new();
+        for r in self.store.all().map_err(broken)? {
+            if let Some(path) = dirs.get(&r.parent).map(|up| join(up, &r.name)) {
+                taken.insert(path.clone());
+                if r.dir {
+                    dirs.insert(r.key, path);
+                }
+            }
+        }
+        let by_path: HashMap<String, i64> = dirs.into_iter().map(|(k, p)| (p, k)).collect();
+        for (path, sent) in &sent {
+            let (up, name) = path.rsplit_once('/').unwrap_or(("", path));
+            let item = match self.server.look(path) {
+                Ok(i) => Some(i),
+                Err(No::NotFound) => None,
+                Err(e) if e.everything() => return Err(e),
+                Err(_) => continue,
+            };
+            if let (Some(i), Some(up), false) = (item, by_path.get(up), taken.contains(path))
+                && let Some(s) = sent.iter().find(|s| look::is_sent(s, &i))
+                && !(i.dir || i.away || i.sealed)
+            {
+                let r = Row {
+                    key: 0,
+                    parent: *up,
+                    name: name.into(),
+                    disk: None,
+                    dir: false,
+                    stat: s.stat,
+                    hash: Some(s.hash),
+                    sum: i.hash,
+                    drive: false,
+                    id: i.id,
+                    size: i.size,
+                    etag: i.etag,
+                    mtime: i.mtime,
+                    can: i.can,
+                    extra: false,
+                    mount: i.mount,
+                };
+                self.store.put(&r).map_err(broken)?;
+            }
+            self.store.arrived(0, path).map_err(broken)?;
+        }
+        Ok(())
     }
 
     /// Whether another service syncs the same folder. It may start to at any time.
@@ -599,6 +659,9 @@ impl<'a> Engine<'a> {
         }
         self.waits.next();
         let about = self.meet(dry)?;
+        if !dry && !self.fresh {
+            self.new_ones_that_arrived()?;
+        }
         let mut p = self.load(about, dry)?;
         // (what's done from here on is found by the next look)
         let dirty = self.dirty.replace(HashSet::new());
@@ -665,7 +728,9 @@ impl<'a> Engine<'a> {
         for id in 1..p.f.nodes.len() {
             for (i, side) in [Side::Here, Side::There].into_iter().enumerate() {
                 let n = &mut p.f.nodes[id];
-                if let Some(at) = n.at(side)
+                // (a new one that has such a name gets the right one once it's on both sides)
+                if n.base.is_some()
+                    && let Some(at) = n.at(side)
                     && let Some(name) = p.odd.get(&at.name)
                 {
                     let (parent, name) = (at.parent, name.clone());
@@ -728,7 +793,15 @@ impl<'a> Engine<'a> {
         }
         // (gone from where it was, while some other place couldn't be looked at: it may have moved there)
         if p.unsure != [false; 2] {
+            let long = self.dark.is_some_and(|since| now() - since > 3600);
             for id in 1..p.f.nodes.len() {
+                let n = &p.f.nodes[id];
+                let mine = matches!(n.here, Seen::At { changed: true, .. });
+                if long && p.unsure[1] && mine && n.there == Seen::Gone && n.base.is_some() {
+                    let path = p.f.path(Side::Here, id).unwrap_or_default();
+                    let why = "it isn't online any more, or it's in a folder there that can't be looked into for now";
+                    self.blocked(&path, Block::Refused(why.into()));
+                }
                 for (s, unsure) in p.unsure.into_iter().enumerate() {
                     let n = &mut p.f.nodes[id];
                     let seen = if s == 0 { &mut n.here } else { &mut n.there };
@@ -1344,6 +1417,7 @@ impl<'a> Engine<'a> {
             doubt: self.store.doubt().map_err(broken)?,
             unsure: [false; 2],
             again: false,
+            dark: false,
             about,
             dry,
             left: HashMap::new(),

@@ -65,6 +65,20 @@ impl Engine<'_> {
                     .collect();
                 ids.sort_unstable();
                 ids.dedup();
+                // (a folder that had another name when something in it was written: whichever it is, it was moved since)
+                let passing = |d: &PathBuf| !by_path.contains_key(d) && !self.disk.full(d).is_dir();
+                if some.iter().any(passing) {
+                    for (at, id) in &by_path {
+                        let was = p.facts[*id].row.as_ref().map(|r| r.stat);
+                        let is = self.disk.stat(at).ok();
+                        if *id != ROOT
+                            && let (Some(was), Some(is)) = (was, is)
+                            && (!self.disk.steady || was.ctime != is.ctime)
+                        {
+                            todo.push_back((*id, true));
+                        }
+                    }
+                }
                 todo.extend(ids.into_iter().map(|i| (i, false)));
             }
         }
@@ -565,7 +579,9 @@ impl Engine<'_> {
             };
             p.facts[kid].disk = Some(f.name.clone());
             let own = (raw != name).then(|| f.name.clone());
+            let mut other_letters = false;
             if let Some(mut r) = p.facts[kid].row.clone().filter(|r| r.disk != own) {
+                other_letters = true;
                 r.disk = own;
                 if !p.dry {
                     let _ = self.keep(p, &r);
@@ -604,7 +620,7 @@ impl Engine<'_> {
                     }
                 }
                 // (another folder in its place: nothing of what's in it was heard of)
-                if deep || p.f.nodes[kid].other || p.f.nodes[kid].swapped {
+                if deep || other_letters || p.f.nodes[kid].other || p.f.nodes[kid].swapped {
                     todo.push_back((kid, true));
                 }
                 continue;
@@ -813,6 +829,21 @@ impl Engine<'_> {
     // ---------------------------------------------------------------- the server
 
     pub(super) fn look_there(&mut self, p: &mut Pass, all: bool) -> Got<()> {
+        // (since when there's been something that can't be looked into, without a break)
+        self.dark = self.store.about("dark").map_err(broken)?.parse().ok();
+        self.look_everywhere_there(p, all)?;
+        let since = match (p.dark, self.dark) {
+            (true, None) => now().to_string(),
+            (false, Some(_)) => String::new(),
+            _ => return Ok(()),
+        };
+        if !p.dry {
+            self.store.set_about("dark", &since).map_err(broken)?;
+        }
+        Ok(())
+    }
+
+    fn look_everywhere_there(&mut self, p: &mut Pass, all: bool) -> Got<()> {
         p.all = all;
         let kids = p.kids();
         let mut missing: HashSet<Id> = HashSet::new();
@@ -1053,7 +1084,17 @@ impl Engine<'_> {
         self.arrived(p, id, &n.what);
         let r = p.facts[id].row.clone().expect("it was there before");
         missing.remove(&id);
-        p.lost.remove(&id);
+        if p.lost.remove(&id)
+            && let Some(up) = p.f.nodes[id].base.as_ref().map(|b| b.parent)
+            && let Some(mut r) = p.facts[up].row.clone().filter(|r| !r.etag.is_empty())
+        {
+            // (nobody looked whether it's still there, too: that's to be done as soon as it can be)
+            r.etag.clear();
+            if !p.dry {
+                self.keep(p, &r)?;
+            }
+            p.facts[up].row = Some(r);
+        }
         if n.dir {
             self.other_rights(p, kids, id, &n.what)?;
             let r = p.facts[id].row.clone().expect("it was there before");
@@ -1130,8 +1171,9 @@ impl Engine<'_> {
             Err(e) if id == ROOT || e.everything() && !self.only_that(&e) => return Err(e),
             _ => {
                 // (what's missing elsewhere may be in there, for as long as nobody can look)
-                p.unsure[1] = true;
-                p.again = true;
+                // (but not for ever: what's deleted here for it is in the trash, and comes back if it was in there)
+                p.unsure[1] |= self.dark.is_none_or(|since| now() - since < 86_400);
+                (p.dark, p.again) = (true, true);
                 let mut at = id;
                 while let Some(up) = p.f.nodes[at].at(Side::There).map(|x| x.parent)
                     && up != ROOT
@@ -1234,6 +1276,9 @@ impl Engine<'_> {
             there.insert(i.name.clone());
             self.arrived(p, kid, &i);
             let r = p.facts[kid].row.as_ref().expect("it was there before");
+            if !i.dir && r.size == i.size {
+                self.waits.whole(&full);
+            }
             if i.dir {
                 self.other_rights(p, kids, kid, &i)?;
                 let r = p.facts[kid].row.as_ref().expect("it was there before");
@@ -1297,18 +1342,7 @@ impl Engine<'_> {
             return;
         }
         let sent = self.store.sent(r.key, "").unwrap_or_default();
-        if sent.is_empty() {
-            return;
-        }
         let Some(s) = sent.into_iter().find(|s| is_sent(s, i)) else {
-            // (or it did, and somebody wrote over it since: nobody can say any more what's here is an older one of)
-            let n = &mut p.f.nodes[id];
-            if let (Seen::Same | Seen::At { .. }, Some(place)) =
-                (&n.here, n.at(Side::Here).cloned())
-            {
-                let changed = true;
-                n.here = Seen::At { place, changed };
-            }
             return;
         };
         let is = p.stat(id);
@@ -1344,8 +1378,8 @@ impl Engine<'_> {
                 false => Seen::At { place, changed },
             };
         }
-        if !p.dry {
-            let _ = self.keep(p, &new);
+        if !p.dry && self.keep(p, &new).is_ok() {
+            let _ = self.store.arrived(new.key, "");
         }
         p.facts[id].row = Some(new);
     }
@@ -1471,7 +1505,7 @@ fn came_along(
 }
 
 /// Whether that's what was sent. (Without a sum, its size and date tell.)
-fn is_sent(s: &Sent, i: &Item) -> bool {
+pub(super) fn is_sent(s: &Sent, i: &Item) -> bool {
     let same = i.hash.map_or(s.stat.seconds() == i.mtime, |h| h == s.hash);
     s.stat.size == i.size && same
 }

@@ -16,6 +16,7 @@ pub const INTERFACE: &str = "io.github.sweatshopking.DriveDeck.Badges";
 #[derive(Clone, Debug, PartialEq)]
 pub struct AccState {
     pub root: PathBuf,
+    pub nextcloud: bool,
     pub phase: Phase,
     /// files (relative to root) being uploaded or downloaded right now
     pub moving: HashSet<String>,
@@ -26,6 +27,7 @@ pub struct AccState {
 struct IndexedAccount {
     root: PathBuf,
     root_depth: usize,
+    nextcloud: bool,
     phase: Phase,
     moving: HashSet<String>,
     blocked: HashSet<String>,
@@ -43,6 +45,7 @@ impl BadgeIndex {
             .map(|a| IndexedAccount {
                 root: a.root.clone(),
                 root_depth: a.root.components().count(),
+                nextcloud: a.nextcloud,
                 phase: a.phase,
                 moving: affected_paths(&a.moving),
                 blocked: affected_paths(&a.blocked),
@@ -55,10 +58,14 @@ impl BadgeIndex {
         // the deepest root wins, for a SharePoint library synced inside another account's folder
         let all = self.accounts.iter();
         let all = all.filter_map(|a| Some((a, path.strip_prefix(&a.root).ok()?)));
-        let deepest = all.clone().map(|(a, _)| a.root_depth).max();
-        // (two services can sync one folder: then it's as good as the worse of the two)
+        let deepest = |a: &IndexedAccount| {
+            let same = all.clone().filter(|(b, _)| b.nextcloud == a.nextcloud);
+            same.map(|(b, _)| b.root_depth).max()
+        };
+        // (two services can sync one folder, or one in the other's: then it's as good as the worse of the two)
         let worst = ["error", "syncing", "paused", "", "synced"];
-        all.filter(|(a, _)| Some(a.root_depth) == deepest)
+        all.clone()
+            .filter(|(a, _)| Some(a.root_depth) == deepest(a))
             .map(|(a, rel)| Self::of(a, rel))
             .min_by_key(|s| worst.iter().position(|w| w == s))
             .unwrap_or_default()
@@ -425,6 +432,7 @@ mod tests {
     fn acc(root: &str, phase: Phase, moving: &[&str], blocked: &[&str]) -> AccState {
         AccState {
             root: root.into(),
+            nextcloud: false,
             phase,
             moving: moving.iter().map(|s| s.to_string()).collect(),
             blocked: blocked.iter().map(|s| s.to_string()).collect(),
@@ -475,6 +483,7 @@ mod reader4 {
     fn a_file_that_one_of_two_services_left_out_has_no_green_tick() {
         let acc = |phase, blocked: &[&str]| AccState {
             root: "/h/Files".into(),
+            nextcloud: false,
             phase,
             moving: HashSet::new(),
             blocked: blocked.iter().map(|s| s.to_string()).collect(),
@@ -491,5 +500,26 @@ mod reader4 {
         );
         assert_eq!(status_of(&two, Path::new("/h/Files/a.xlsx")), "error");
         assert_eq!(status_of(&stopped, Path::new("/h/Files/a.xlsx")), "error");
+    }
+}
+
+#[cfg(test)]
+mod reader5 {
+    use super::*;
+
+    /// OneDrive syncs "Files", a Nextcloud "Files/Work" in it (the window allows that: "Sync it with both").
+    #[test]
+    fn one_in_the_other() {
+        let acc = |root: &str, blocked: &[&str]| AccState {
+            root: root.into(),
+            nextcloud: root.ends_with("Work"),
+            phase: Phase::UpToDate,
+            moving: HashSet::new(),
+            blocked: blocked.iter().map(|s| s.to_string()).collect(),
+        };
+        let two = [acc("/h/Files", &["Work/a.xlsx"]), acc("/h/Files/Work", &[])];
+        let s = status_of(&two, Path::new("/h/Files/Work/a.xlsx"));
+        println!("{s}");
+        assert_eq!(s, "error");
     }
 }

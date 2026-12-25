@@ -233,6 +233,15 @@ fn clear_name_numbered(c: &Conflict, n: u64) -> Result<PathBuf, String> {
 
 /// `nextcloud`: which service it's about. (Not every Nextcloud keeps versions.)
 pub fn settle(c: &Conflict, choice: Choice, nextcloud: bool) -> Result<String, String> {
+    settle_with(c, choice, nextcloud, &to_trash)
+}
+
+fn settle_with(
+    c: &Conflict,
+    choice: Choice,
+    nextcloud: bool,
+    to_trash: &dyn Fn(&Path) -> Result<(), String>,
+) -> Result<String, String> {
     if identity(&c.copy) != c.copy_identity || c.copy_identity.is_none() {
         return Err(crate::tr!("That copy isn't there any more."));
     }
@@ -243,13 +252,18 @@ pub fn settle(c: &Conflict, choice: Choice, nextcloud: bool) -> Result<String, S
     }
     let name = |p: &Path| {
         p.file_name()
-            .map_or_else(String::new, |n| n.to_string_lossy().to_string())
+            .map_or_else(String::new, |n| crate::core::a_name(&n.to_string_lossy()))
     };
     match choice {
         Choice::KeepMine if nextcloud && c.original_identity.is_some() => {
             // (both have a name at any time: one that's gone for a moment looks deleted)
             let swapped = drivedeck_sync::local::exchange(&c.copy, &c.original).is_ok();
-            to_trash(if swapped { &c.copy } else { &c.original })?;
+            if let Err(e) = to_trash(if swapped { &c.copy } else { &c.original }) {
+                if swapped {
+                    let _ = drivedeck_sync::local::exchange(&c.copy, &c.original);
+                }
+                return Err(e);
+            }
             if !swapped {
                 fs::rename(&c.copy, &c.original)
                     .map_err(|e| crate::tr!("Couldn't replace it: {}", e))?;
@@ -386,5 +400,34 @@ mod tests {
         let (_, note) = find(&dir, 1).unwrap();
         assert!(note.unwrap().contains("after 1 items"));
         fs::remove_dir_all(&dir).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod reader5 {
+    use super::*;
+
+    /// "Keep this computer's version" where the Trash can't take the other one: "it was left as it is", and tried again.
+    #[test]
+    fn keep_mine_without_a_trash() {
+        let dir = std::env::temp_dir().join(format!("rd6-conflict-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let none = |_: &Path| Err("no Trash here".to_string());
+        let (orig, copy) = (dir.join("a.txt"), dir.join("a-pc-safeBackup-0001.txt"));
+        fs::write(&orig, "online").unwrap();
+        fs::write(&copy, "mine").unwrap();
+        let (found, _) = find(&dir, 1000).unwrap();
+        let r = settle_with(&found[0], Choice::KeepMine, true, &none);
+        println!("{r:?}");
+        let now = fs::read_to_string(&orig).unwrap();
+        println!("a.txt after the first try: {now}");
+        // (the window reads the list again, and it's still there)
+        let (found, _) = find(&dir, 1000).unwrap();
+        let r2 = settle_with(&found[0], Choice::KeepMine, true, &none);
+        let again = fs::read_to_string(&orig).unwrap();
+        println!("{r2:?}\na.txt after the second: {again}");
+        let _ = fs::remove_dir_all(&dir);
+        assert!(r.is_err() && r2.is_err() && again == "online");
+        assert_eq!(now, "online", "left as it is");
     }
 }

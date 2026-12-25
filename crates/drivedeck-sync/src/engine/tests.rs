@@ -388,6 +388,7 @@ mod seventh;
 mod sixth;
 mod tenth;
 mod third;
+mod twelfth;
 mod two;
 
 // ---------------------------------------------------------------- people on both sides
@@ -596,7 +597,7 @@ impl People {
 
     /// (some drives have times that are only good to two seconds, and people aren't as quick as these)
     fn date(&self, at: &Path) {
-        if std::env::var("DD_ON").is_ok() {
+        if std::env::var("DD_ON").is_ok() || std::env::var("DD_DATE").is_ok() {
             let t = std::time::UNIX_EPOCH + Duration::from_secs(1_700_000_000 + 2 * self.n as u64);
             let f = std::fs::File::options().write(true).open(at).unwrap();
             f.set_modified(t).unwrap();

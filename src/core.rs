@@ -1937,6 +1937,21 @@ impl AccountInfo {
 
 pub use drivedeck_core::nextcloud::Account as Nextcloud;
 
+/// Names with "OneDrive" in them that texts were made with, the last ones.
+static NAMES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+/// Something with a name of the person's own, to be put into a text: `about_nextcloud` leaves it as it is.
+pub fn a_name(name: &str) -> String {
+    if name.contains("OneDrive") {
+        let mut all = NAMES.lock().unwrap_or_else(|e| e.into_inner());
+        all.retain(|n| n != name);
+        all.push(name.to_string());
+        let over = all.len().saturating_sub(200);
+        all.drain(..over);
+    }
+    name.to_string()
+}
+
 /// A text about OneDrive, already in the person's language, for an account on Nextcloud. What's in a path or in quotes is
 /// a name and stays: someone's folder may well be called OneDrive.
 pub fn about_nextcloud(text: &str) -> String {
@@ -1946,8 +1961,11 @@ pub fn about_nextcloud(text: &str) -> String {
     let text = text.replace("Microsoft OneDrive", "OneDrive");
     // (what a folder that was backed up is called from then on, whichever service has it)
     const KEPT: &str = "(copied to OneDrive)";
-    if let Some((a, b)) = text.split_once(KEPT) {
-        return format!("{}{KEPT}{}", about_nextcloud(a), about_nextcloud(b));
+    let names = NAMES.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let kept = names.iter().map(|n| &n[..]).chain([KEPT]);
+    let longest = kept.filter(|n| text.contains(n)).max_by_key(|n| n.len());
+    if let Some((name, (a, b))) = longest.and_then(|n| Some((n, text.split_once(n)?))) {
+        return format!("{}{name}{}", about_nextcloud(a), about_nextcloud(b));
     }
     let is_name = |w: &str| {
         let after = w.split_once("OneDrive").map_or("", |(_, r)| r);
@@ -2595,6 +2613,8 @@ pub enum LogEvent {
     },
     NeedsResync,
     NeedsLogin,
+    /// The server shows another certificate than the one that was said yes to: that's asked when signing in
+    NewCertificate,
     /// Linux's per-user limit on watched folders ran out: some folders' local changes go
     /// unnoticed until the next full check
     WatchLimit,
@@ -2751,9 +2771,9 @@ pub fn shown_name(path: &str) -> String {
         .collect();
     if name.chars().count() > 60 {
         let head: String = name.chars().take(57).collect();
-        format!("{head}…")
+        a_name(&format!("{head}…"))
     } else {
-        name
+        a_name(&name)
     }
 }
 
@@ -3130,6 +3150,12 @@ pub fn parse_log(msg: &str) -> Option<LogEvent> {
         || msg.contains("invalid_grant")
     {
         return Some(LogEvent::NeedsLogin);
+    }
+    if let Some(why) = msg.strip_prefix(drivedeck_sync::lines::CERTIFICATE) {
+        return Some(match drivedeck_core::trust::Odd::from(why) {
+            drivedeck_core::trust::Odd::Another => LogEvent::NewCertificate,
+            why => LogEvent::Error(why.words()),
+        });
     }
     if let Some(why) = msg.strip_prefix(drivedeck_sync::lines::TAILSCALE) {
         return Some(LogEvent::Error(
@@ -5779,5 +5805,36 @@ mod reader4 {
         let said = format!("Your original folder is kept at {kept}: delete it yourself.");
         println!("{}", about_nextcloud(&said));
         assert!(about_nextcloud(&said).contains(kept));
+    }
+}
+
+#[cfg(test)]
+mod reader5 {
+    use super::*;
+
+    #[test]
+    fn a_new_certificate_isnt_the_network() {
+        let is = |w: &str| parse_log(&format!("{}{w}", drivedeck_sync::lines::CERTIFICATE));
+        assert!(matches!(is("another"), Some(LogEvent::NewCertificate)));
+        assert!(matches!(is("old"), Some(LogEvent::Error(_))));
+    }
+
+    #[test]
+    fn names_with_spaces_stay() {
+        let one = |reason| Blocked {
+            path: "a/My OneDrive.zip".into(),
+            reason,
+        };
+        let t = about_nextcloud(&blocked_text(&[one(BlockReason::NotNow)]));
+        assert!(
+            t.contains("“My OneDrive.zip”") && t.contains("Nextcloud turned"),
+            "{t}"
+        );
+        let t = format!(
+            "The OneDrive folder: {}",
+            a_name("/run/media/a/Old OneDrive")
+        );
+        let t = about_nextcloud(&t);
+        assert_eq!(t, "The Nextcloud folder: /run/media/a/Old OneDrive");
     }
 }

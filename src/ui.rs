@@ -558,6 +558,10 @@ fn log_state(unit: Option<&str>) -> LogState {
                 phase = Phase::SignedOut;
                 err = Some(crate::tr!("Microsoft needs you to sign in again."));
             }
+            Some(LogEvent::NewCertificate) => {
+                phase = Phase::SignedOut;
+                err = Some(drivedeck_core::trust::Odd::Another.words());
+            }
             _ => {}
         }
     }
@@ -904,6 +908,11 @@ fn show_status(c: &Ctx, i: usize) {
         Phase::NeedsResync => crate::tr!(
             "The sync engine needs a full resync before it can continue. Open the Folders tab and press \"Apply changes…\", or turn on \"Allow full resyncs\" in Options and save."
         ),
+        Phase::SignedOut
+            if a.signed_in && s.last_error == Some(drivedeck_core::trust::Odd::Another.words()) =>
+        {
+            drivedeck_core::trust::Odd::Another.words()
+        }
         Phase::SignedOut if a.signed_in && a.is_nextcloud() => crate::tr!(
             "The server no longer accepts the saved sign-in (this happens after a password change, or when it's taken off the server's list of devices). Sign in again to continue."
         ),
@@ -930,7 +939,7 @@ fn show_status(c: &Ctx, i: usize) {
     ui.set_s_drive_moved(ss(match c.moved.get(i) {
         Some(Some(p)) => crate::tr!(
             "The drive with your OneDrive folder has a new location, so syncing is waiting. Your folder is here now: {}",
-            p.display()
+            core::a_name(&p.display().to_string())
         ),
         _ => String::new(),
     }));

@@ -505,7 +505,8 @@ pub(super) fn again(ctx: &Shared, acc: &AccountInfo) {
         )));
         return;
     };
-    let was = nextcloud_account(&confdir).and_then(|a| a.certificate);
+    let was = nextcloud_account(&confdir);
+    let old = was.clone();
     let tailscale = ClientConfig::load(&confdir).get_bool(TAILSCALE);
     start(
         ctx,
@@ -517,15 +518,30 @@ pub(super) fn again(ctx: &Shared, acc: &AccountInfo) {
                     return Ok(None);
                 }
             }
-            match w.server(nextcloud::look_up(&at, was.as_deref()))? {
-                Some(s) => w.sign_in(&s),
-                None => Ok(None),
+            let known = old.as_ref().and_then(|a| a.certificate.clone());
+            let Some(s) = w.server(nextcloud::look_up(&at, known.as_deref()))? else {
+                return Ok(None);
+            };
+            // (only the certificate is another one, and the person has just said yes to it: the sign-in is still good)
+            if let Some(mut a) = old.filter(|a| a.server == s.at && a.certificate != s.certificate)
+            {
+                a.certificate = s.certificate.clone();
+                if a.one("").is_ok() {
+                    return Ok(Some(a));
+                }
             }
+            w.sign_in(&s)
         },
         move |_, a| {
             if a.folder() != confdir {
                 let name = a.name.clone();
+                let moved = was.is_some_and(|w| w.user == a.user && w.server != a.server);
                 std::thread::spawn(move || a.give_up());
+                if moved {
+                    return Err(crate::tr!(
+                        "Your server has another address now. Remove this account (your files stay) and add it again with the new address."
+                    ));
+                }
                 return Err(crate::tr!(
                     "You signed in as {}, which is another account than this one. Sign out on the server's page first, and try again.",
                     name

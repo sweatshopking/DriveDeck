@@ -49,6 +49,9 @@ pub struct Sent {
     pub stat: Stat,
 }
 
+/// Instead of a number, for what was sent and isn't known yet.
+pub const NEW: i64 = -1;
+
 pub struct Store {
     db: Connection,
 }
@@ -268,7 +271,7 @@ impl Store {
         Ok(())
     }
 
-    /// Something is about to be sent: to be remembered before. `key`: 0 for a new one, which is known by its path there.
+    /// Something is about to be sent: to be remembered before. `key`: `NEW` for a new one, which is known by its path there.
     pub fn sending(&self, key: i64, path: &str, s: &Sent) -> Got<()> {
         self.db
             .prepare_cached("INSERT INTO sent VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)")?
@@ -285,11 +288,11 @@ impl Store {
         Ok(())
     }
 
-    /// What was sent of this one since both sides were last the same, the newest first. (`key` 0: of whatever it was that
-    /// went to that path.)
+    /// What was sent of this one since both sides were last the same, the newest first. (`key` 0: what went to that path
+    /// before the two were joined anew.)
     pub fn sent(&self, key: i64, path: &str) -> Got<Vec<Sent>> {
         let mut q = self.db.prepare_cached(
-            "SELECT hash, ino, size, htime, ctime FROM sent WHERE iif(?1 = 0, path = ?2, key = ?1) ORDER BY rowid DESC",
+            "SELECT hash, ino, size, htime, ctime FROM sent WHERE key = ?1 AND (?1 > 0 OR path = ?2) ORDER BY rowid DESC",
         )?;
         let all = q.query_map(params![key, path], |r| {
             let hash: Vec<u8> = r.get(0)?;
@@ -306,10 +309,21 @@ impl Store {
         all.collect()
     }
 
+    /// The new ones that were sent and never got an answer, and to where.
+    pub fn sent_new(&self) -> Got<Vec<(String, Vec<Sent>)>> {
+        let mut q = self
+            .db
+            .prepare_cached("SELECT DISTINCT path FROM sent WHERE key = ?1")?;
+        let paths: Vec<String> = q.query_map([NEW], |r| r.get(0))?.collect::<Got<_>>()?;
+        let all = paths.into_iter();
+        all.map(|path| Ok((path.clone(), self.sent(NEW, &path)?)))
+            .collect()
+    }
+
     /// Both sides are the same again.
     pub fn arrived(&self, key: i64, path: &str) -> Got<()> {
         self.db
-            .prepare_cached("DELETE FROM sent WHERE key = ?1 AND key <> 0 OR path = ?2")?
+            .prepare_cached("DELETE FROM sent WHERE key = ?1 AND key > 0 OR path = ?2")?
             .execute(params![key, path])?;
         Ok(())
     }
@@ -332,7 +346,7 @@ impl Store {
     pub fn doubt_all(&self) -> Got<()> {
         self.db.execute_batch(
             "BEGIN; INSERT OR IGNORE INTO doubt SELECT key FROM items; UPDATE items SET etag = '' WHERE dir;
-             DELETE FROM about WHERE name IN ('top', 'listed', 'joined'); COMMIT;",
+             UPDATE sent SET key = 0 WHERE key < 0; DELETE FROM about WHERE name IN ('top', 'listed', 'joined'); COMMIT;",
         )
     }
 

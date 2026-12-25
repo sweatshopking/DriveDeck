@@ -566,17 +566,18 @@ fn method(name: &str) -> Method {
 
 fn send(ask: ureq::http::request::Builder, body: &[u8]) -> Got<Response<ureq::Body>> {
     let ask = ask.body(body).map_err(|_| strange())?;
-    checked(
-        agent()
-            .run(ask)
-            .map_err(|e| match crate::tailnet::why(&e) {
-                Some(why) => No {
-                    words: why.words(),
-                    ..unreachable()
-                },
-                None => unreachable(),
-            })?,
-    )
+    checked(agent().run(ask).map_err(no_answer)?)
+}
+
+/// Why nothing came back, as far as that's known.
+fn no_answer(e: ureq::Error) -> No {
+    let why = crate::tailnet::why(&e).map(|w| w.words());
+    No {
+        words: why
+            .or_else(|| Some(crate::trust::why(&e)?.words()))
+            .unwrap_or_else(|| unreachable().words),
+        ..unreachable()
+    }
 }
 
 fn checked(resp: Response<ureq::Body>) -> Got<Response<ureq::Body>> {
@@ -914,7 +915,7 @@ impl Account {
         let ask = ask
             .body(form.join("&").into_bytes())
             .map_err(|_| strange())?;
-        let resp = agent().run(ask).map_err(|_| unreachable())?;
+        let resp = agent().run(ask).map_err(no_answer)?;
         let status = resp.status().as_u16();
         let wait = checked_wait(&resp);
         let v = all_of(resp);
@@ -1270,6 +1271,12 @@ impl Account {
 
     /// Where these are now, wherever they were moved to. What isn't there any more isn't told.
     pub fn find(&self, ids: &[String]) -> Got<HashMap<String, String>> {
+        let all = self.find_with_kind(ids)?.into_iter();
+        Ok(all.map(|(id, (path, _))| (id, path)).collect())
+    }
+
+    /// The same, with whose they are.
+    pub(crate) fn find_with_kind(&self, ids: &[String]) -> Got<HashMap<String, (String, Kind)>> {
         let mut out = HashMap::new();
         for some in ids.chunks(50) {
             let each: String = some
@@ -1287,13 +1294,14 @@ impl Account {
                 each
             };
             let what = format!(
-                r#"<?xml version="1.0"?><d:searchrequest {SPACES}><d:basicsearch><d:select><d:prop><oc:fileid/></d:prop></d:select><d:from><d:scope><d:href>/files/{}</d:href><d:depth>infinity</d:depth></d:scope></d:from><d:where>{each}</d:where><d:orderby/></d:basicsearch></d:searchrequest>"#,
+                r#"<?xml version="1.0"?><d:searchrequest {SPACES}><d:basicsearch><d:select><d:prop><oc:fileid/><nc:mount-type/></d:prop></d:select><d:from><d:scope><d:href>/files/{}</d:href><d:depth>infinity</d:depth></d:scope></d:from><d:where>{each}</d:where><d:orderby/></d:basicsearch></d:searchrequest>"#,
                 xml(&enc(&self.user))
             );
             let url = format!("{}/remote.php/dav/", self.server);
             self.list_at("SEARCH", &url, "infinity", &what, &mut |(href, s)| {
                 if let (Some(id), Some(p)) = (s.get("fileid"), path_in(&href, &self.user)) {
-                    out.insert(id.trim().to_string(), p);
+                    let kind = kind_of(s.get("mount-type").map_or("", |t| t.trim()));
+                    out.insert(id.trim().to_string(), (p, kind));
                 }
             })?;
         }
@@ -2074,5 +2082,94 @@ mod reader3 {
         println!("{r:?}");
         crate::tailnet::through("localhost", false);
         assert_eq!(heard.lock().unwrap().len(), 1);
+    }
+}
+
+#[cfg(test)]
+mod reader5 {
+    use super::*;
+    use std::process::{Child, Command, Stdio};
+
+    struct Tls(Child);
+    impl Drop for Tls {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    fn tls(dir: &Path, n: u32, port: u16) -> Tls {
+        let (k, c) = (dir.join(format!("k{n}")), dir.join(format!("c{n}")));
+        let made = Command::new("openssl")
+            .args([
+                "req",
+                "-x509",
+                "-newkey",
+                "rsa:2048",
+                "-nodes",
+                "-days",
+                "30",
+                "-subj",
+                "/CN=localhost",
+            ])
+            .args(["-addext", "subjectAltName=DNS:localhost"])
+            .arg("-keyout")
+            .arg(&k)
+            .arg("-out")
+            .arg(&c)
+            .stderr(Stdio::null())
+            .status()
+            .unwrap();
+        assert!(made.success());
+        let s = Command::new("openssl")
+            .args(["s_server", "-quiet", "-www", "-accept", &port.to_string()])
+            .arg("-key")
+            .arg(&k)
+            .arg("-cert")
+            .arg(&c)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        std::thread::sleep(Duration::from_millis(500));
+        Tls(s)
+    }
+
+    /// A server at home that makes its own certificate makes a new one (every year; some programs do it twice a day).
+    #[test]
+    fn a_new_certificate_is_told_of() {
+        let dir = std::env::temp_dir().join(format!("rd6-tls-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let port = std::net::TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap()
+            .port();
+        let at = format!("https://localhost:{port}");
+        let first = tls(&dir, 1, port);
+        let Err(NoServer::Certificate(_, shown)) = look_up(&at, None) else {
+            panic!()
+        };
+        crate::trust::trust("localhost", &shown.fingerprint);
+        let a = Account {
+            server: at,
+            login: "x".into(),
+            user: "x".into(),
+            name: String::new(),
+            certificate: Some(shown.fingerprint.clone()),
+            tailscale: false,
+            password: String::new(),
+        };
+        // (it's reached now: whatever it says, it isn't about the line)
+        println!("the same one: {:?}", a.one("").map(|_| ()));
+        drop(first);
+        let _next = tls(&dir, 2, port);
+        let e = a.one("").unwrap_err();
+        let now = crate::trust::shown("localhost");
+        println!("another one: {e:?}\nknown inside: {now:?}");
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(now.is_some_and(|n| n.fingerprint != shown.fingerprint));
+        assert_eq!(e.words, crate::trust::Odd::Another.words());
     }
 }

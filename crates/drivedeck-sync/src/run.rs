@@ -285,9 +285,14 @@ fn rest(watch: Option<&Watch>, secs: u64) -> crate::watch::News {
     }
 }
 
+/// Whether it's something that only the person can put right.
+fn person(line: &str) -> bool {
+    line.starts_with(lines::TAILSCALE) || line.starts_with(lines::CERTIFICATE)
+}
+
 fn trouble(e: &No) -> String {
     match e {
-        No::Offline(w) if w.starts_with(lines::TAILSCALE) => w.clone(),
+        No::Offline(w) if person(w) => w.clone(),
         No::Offline(w) => format!("{}could not connect ({w})", lines::NO_WAY),
         No::Busy(_, w) => format!(
             "{}the server is busy or in maintenance ({w})",
@@ -458,7 +463,7 @@ fn stay(
             Err(no) => {
                 // (said once, and then only if it's something else)
                 let text = trouble(&no);
-                let person = text.starts_with(lines::TAILSCALE) && last != text;
+                let person = person(&text) && last != text;
                 if away == 0 || !no.passing() || person {
                     say(&text);
                     last = text;

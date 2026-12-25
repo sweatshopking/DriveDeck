@@ -96,6 +96,9 @@ pub fn share_link(path: &Path, edit: bool) {
         Ok((link, scope)) => {
             let who = match scope {
                 graph::LinkScope::Anyone => crate::tr!("Anyone with the link"),
+                graph::LinkScope::AnyoneUntil(day) => {
+                    crate::tr!("Until {}, anyone with the link", day)
+                }
                 graph::LinkScope::Organization => {
                     crate::tr!("People in your organization with the link")
                 }

@@ -193,11 +193,18 @@ impl Waits {
         quiet >= left / 4
     }
 
-    /// Counts how often a file was sent again for its size there. Once or twice may help.
-    pub fn never_whole(&mut self, path: &str) -> bool {
-        let n = self.sizes.entry(path.into()).or_insert(0);
-        *n += 1;
-        *n > 2
+    /// A file was sent again, as only a part of it was there.
+    pub fn sent_again(&mut self, path: &str) {
+        *self.sizes.entry(path.into()).or_insert(0) += 1;
+    }
+
+    /// Whether that was for nothing. Once or twice may help.
+    pub fn never_whole(&self, path: &str) -> bool {
+        self.sizes.get(path).is_some_and(|n| *n >= 2)
+    }
+
+    pub fn whole(&mut self, path: &str) {
+        self.sizes.remove(path);
     }
 
     /// All that still waited in the last pass, and why.

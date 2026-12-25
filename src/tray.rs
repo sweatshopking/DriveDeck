@@ -820,6 +820,7 @@ fn publish_badges(t: &Tray) {
             .filter(|a| a.info.signed_in)
             .map(|a| crate::badges::AccState {
                 root: a.info.sync_dir.clone(),
+                nextcloud: a.info.is_nextcloud(),
                 phase: a.status().phase,
                 moving: a.moving.clone(),
                 blocked: a.blocked.iter().map(|b| b.path.clone()).collect(),
@@ -1032,6 +1033,10 @@ fn apply_one(a: &mut Acc, when: DateTime<Local>, ev: LogEvent) {
         LogEvent::NeedsLogin => {
             a.log_phase = Phase::SignedOut;
             a.last_error = Some(crate::tr!("Microsoft needs you to sign in again"));
+        }
+        LogEvent::NewCertificate => {
+            a.log_phase = Phase::SignedOut;
+            a.last_error = Some(drivedeck_core::trust::Odd::Another.words());
         }
         LogEvent::BigDelete => a.log_phase = Phase::BigDelete,
         // a new run checks again; until it says otherwise, the old big delete no longer applies
@@ -1838,6 +1843,12 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                     _ => Default::default(),
                 };
                 let what = core::big_delete_what(&big);
+                let words = drivedeck_core::trust::Odd::Another.words();
+                let certificate = *phase == Phase::SignedOut
+                    && handle.update(|t: &mut Tray| {
+                        let mut all = t.accs.iter();
+                        all.any(|a| a.info.key() == *key && a.last_error.as_ref() == Some(&words))
+                    }) == Some(true);
                 let big_delete_body = match big.here {
                     false => crate::tr!(
                         "{} were deleted on this computer, so syncing stopped before deleting them online. Click the OneDrive icon to choose what to do.",
@@ -1850,6 +1861,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                 };
                 let body = match phase {
                     Phase::BigDelete => big_delete_body,
+                    Phase::SignedOut if certificate => words,
                     Phase::SignedOut if info.is_nextcloud() => crate::tr!(
                         "The Nextcloud server needs you to sign in again. Open the tray menu to fix it."
                     ),
