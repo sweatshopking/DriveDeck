@@ -959,6 +959,20 @@ impl Engine<'_> {
         (self.scope.folder_in(path, storage.as_deref()), storage)
     }
 
+    /// Whether a file at this place wouldn't sync, going by the names alone.
+    pub(super) fn left_out(&self, path: &str) -> bool {
+        let mut how = self.scope.top();
+        for (end, _) in path.match_indices('/') {
+            let dir = &path[..end];
+            how = self.scope.folder_in(dir, self.far_at(dir).as_deref());
+            if how == In::No {
+                return true;
+            }
+        }
+        let storage = self.far_at(path);
+        !self.scope.file_in(path, 0, how, storage.as_deref())
+    }
+
     /// The storage that a place is in, as far as the server told of any. (What's here need not have been joined with it yet.)
     fn far_at(&self, path: &str) -> Option<String> {
         if self.far.is_empty() {

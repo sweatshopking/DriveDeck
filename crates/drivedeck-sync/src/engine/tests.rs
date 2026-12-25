@@ -422,7 +422,9 @@ mod thirteenth;
 mod twelfth;
 pub(crate) mod twentieth;
 mod twentyfirst;
+mod twentyfourth;
 mod twentysecond;
+mod twentythird;
 mod two;
 
 // ---------------------------------------------------------------- people on both sides

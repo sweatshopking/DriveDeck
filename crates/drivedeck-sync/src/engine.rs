@@ -603,8 +603,9 @@ impl<'a> Engine<'a> {
 
     /// `same`: both sides are the ones that they were, so what was last the same still tells which one changed since.
     fn join(&mut self, same: bool) -> Got<()> {
-        self.old.clear();
-        if same {
+        if !same {
+            self.old.clear();
+        } else {
             let mut paths: HashMap<i64, String> = HashMap::from([(TOP, String::new())]);
             for r in self.store.all().map_err(broken)? {
                 let Some(path) = paths.get(&r.parent).map(|up| join(up, &r.name)) else {
@@ -801,9 +802,15 @@ impl<'a> Engine<'a> {
                 .filter(|id| p.facts[*id].row.is_some())
                 .filter_map(|id| p.f.path(Side::Here, id))
                 .collect();
-            self.old
-                .retain(|path, _| r != Ok(End::Done(false)) && !there.contains(path));
-            self.store.set_was(&self.old).map_err(broken)?;
+            // (what's left out meanwhile may be ticked again next year)
+            let quiet = r == Ok(End::Done(false));
+            let mut old = std::mem::take(&mut self.old);
+            let n = old.len();
+            old.retain(|path, _| !there.contains(path) && (!quiet || self.left_out(path)));
+            self.old = old;
+            if self.old.len() != n {
+                self.store.set_was(&self.old).map_err(broken)?;
+            }
         }
         if !dry && self.joining && done {
             self.store.set_about("joined", "1").map_err(broken)?;
@@ -1788,7 +1795,13 @@ impl<'a> Engine<'a> {
         if self.doubting {
             p.doubt = rows.iter().map(|r| r.key).collect();
         }
+        // (what's left out by now stays on both sides, and may change there. When it's ticked again, this tells on which)
+        let (mut names, mut forgotten) = (HashMap::from([(TOP, String::new())]), Vec::new());
         for r in rows {
+            let name = names.get(&r.parent).map(|up: &String| join(up, &r.name));
+            if let (true, Some(n)) = (r.dir, &name) {
+                names.insert(r.key, n.clone());
+            }
             let up = p
                 .key
                 .get(&r.parent)
@@ -1817,7 +1830,10 @@ impl<'a> Engine<'a> {
                 // (left out by now: it stays on both sides, and isn't looked after any more. The folder it's in has to be
                 // looked into, as that can't just be deleted online then)
                 if !dry {
-                    self.store.forget(r.key).map_err(broken)?;
+                    if let (false, Some(name)) = (r.dir, name) {
+                        self.old.insert(name, (r.hash, r.etag));
+                    }
+                    forgotten.push(r.key);
                 }
                 match up_id {
                     Some(ROOT) if !dry => self.store.set_about("top", "").map_err(broken)?,
@@ -1861,6 +1877,11 @@ impl<'a> Engine<'a> {
                 row: Some(r),
                 ..Facts::default()
             });
+        }
+        if !forgotten.is_empty() {
+            self.store.set_was(&self.old).map_err(broken)?;
+            let all = || forgotten.iter().try_for_each(|k| self.store.forget(*k));
+            self.store.together(all).map_err(broken)?;
         }
         Ok(p)
     }
