@@ -103,7 +103,7 @@ impl Tree {
                 continue;
             }
             match core::sync_list_folder(&r) {
-                Some(f) if !r.contains('*') || r.ends_with("/*") => {
+                Some(f) if !core::patterns_of(&r).contains('*') || r.ends_with("/*") => {
                     t.selected.insert(f);
                 }
                 _ => t.extra_rules.push(r),
@@ -238,7 +238,8 @@ impl Tree {
             // ("Photos" without a slash is a folder of that name anywhere: it stays that)
             let own =
                 |r: &&String| !r.starts_with('/') && core::sync_list_folder(r).as_ref() == Some(f);
-            self.rules.iter().find(own).unwrap_or(f).clone()
+            let own = self.rules.iter().find(own).cloned();
+            own.unwrap_or_else(|| core::as_rule(f))
         }));
         lines.extend(other.into_iter().cloned());
         lines
@@ -253,7 +254,8 @@ impl Tree {
         } else {
             self.drop_rules_under(path);
             if self.covered(path) {
-                self.excluded.insert(path.to_string(), format!("!{path}/*"));
+                self.excluded
+                    .insert(path.to_string(), format!("!{}/*", core::as_rule(path)));
             }
         }
     }
@@ -300,7 +302,7 @@ impl Tree {
                     .filter(|child| *child != next)
                     .collect();
                 for child in leave {
-                    let rule = format!("!{child}/*");
+                    let rule = format!("!{}/*", core::as_rule(&child));
                     self.excluded.insert(child, rule);
                 }
                 dir = next;
@@ -2577,11 +2579,6 @@ fn fetch_children(ctx: &Shared, acc: &AccountInfo, path: String, local_only: boo
     );
 }
 
-/// Whether a folder can be picked by itself: a name with one of these would stand for others, too. (OneDrive has none.)
-fn can_be_picked(path: &str) -> bool {
-    !path.contains(['*', '?'])
-}
-
 fn render_tree(ctx: &Shared) {
     let c = ctx.borrow();
     let t = &c.tree;
@@ -2598,12 +2595,9 @@ fn render_tree(ctx: &Shared) {
             inherited: t.partial(&n.path),
             size: ss(n.size.map(graph::human_size).unwrap_or_default()),
             local_only: n.local_only,
-            blocked: n.blocked.is_some() || !can_be_picked(&n.path),
+            blocked: n.blocked.is_some(),
             note: ss(match n.blocked {
                 Some(b) => b.text(),
-                None if !can_be_picked(&n.path) => {
-                    crate::tr!("can't be picked by itself: its name has a * or ? in it")
-                }
                 None if n.local_only => crate::tr!("only on this computer"),
                 None => String::new(),
             }),
@@ -2766,9 +2760,7 @@ fn folder_check(ctx: &Shared, i: usize) {
         };
         let path = n.path.clone();
         let blocked = n.blocked.is_some();
-        if can_be_picked(&path) {
-            c.tree.click_row(&path, blocked);
-        }
+        c.tree.click_row(&path, blocked);
     }
     render_tree(ctx);
 }
@@ -8706,7 +8698,11 @@ pub fn run(account: Option<String>) {
     on!(on_open_online_page, |c, page: i32| {
         let Some(acc) = current(c) else { return };
         if page == 3 {
-            return crate::backwin::open(&acc.confdir);
+            if let Err(e) = crate::backwin::open(&acc.confdir) {
+                let words = crate::tr!("Couldn't open the window: {}", e);
+                c.borrow().ui().set_s_msg(ss(words));
+            }
+            return;
         }
         let cached = c.borrow().token(&acc.key());
         let page = match page {
@@ -9921,6 +9917,74 @@ mod reader6 {
     /// Folders of a Nextcloud can have a "*" in their name.
     #[test]
     fn a_folder_with_a_star_isnt_taken_for_a_rule() {
-        assert!(!can_be_picked("/* Important") && can_be_picked("/Important"));
+        let mut t = Tree::from_rules(vec!["/Docs".into()]);
+        t.click_row("/* Important?", false);
+        assert_eq!(t.rule_lines(), ["/\\* Important\\?", "/Docs"]);
+        let again = Tree::from_rules(t.rule_lines());
+        assert!(again.covered("/* Important?") && !again.covered("/Very Important!"));
+    }
+}
+
+#[cfg(test)]
+mod reader7 {
+    use super::*;
+
+    fn kid(name: &str) -> localfolders::Entry {
+        localfolders::Entry {
+            name: name.into(),
+            has_children: false,
+            size: None,
+            local_only: false,
+            blocked: None,
+        }
+    }
+
+    fn engine(name: &str, t: &Tree) -> drivedeck_sync::scope::Scope {
+        let dir = std::env::temp_dir().join(format!("reader7-{name}-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        core::write_sync_list(&dir, &t.rule_lines()).unwrap();
+        println!("{:?}", t.rule_lines());
+        let s = drivedeck_sync::scope::Scope::load(&dir).unwrap();
+        let _ = fs::remove_dir_all(&dir);
+        s
+    }
+
+    /// "Docs" is left out, and "Very Important" in it is ticked again: its neighbour "* Important" is written as a rule.
+    #[test]
+    fn a_neighbour_with_a_star_doesnt_leave_out_what_was_ticked() {
+        use drivedeck_sync::scope::In;
+        let mut t = Tree::from_rules(vec!["!/All/Docs/*".into(), "/All".into()]);
+        t.cache.insert(
+            "/All/Docs".into(),
+            vec![kid("* Important"), kid("Very Important")],
+        );
+        t.click_row("/All/Docs/Very Important", false);
+        assert!(t.covered("/All/Docs/Very Important"));
+        let s = engine("star", &t);
+        assert_eq!(s.folder("All/Docs/Very Important"), In::Yes);
+        // (and what's in it)
+        assert_eq!(s.folder("All/Docs/Very Important/2024"), In::Yes);
+        assert!(s.file("All/Docs/Very Important/a.txt", 1, In::Yes));
+    }
+
+    /// Unticked, saved, and opened again: it has to be shown as unticked.
+    #[test]
+    fn a_left_out_folder_with_a_bracket_is_shown_as_left_out() {
+        let mut t = Tree::from_rules(vec!["/Docs".into()]);
+        t.click_row("/Docs/[2024] Tax", false);
+        assert!(!t.covered("/Docs/[2024] Tax"));
+        let again = Tree::from_rules(t.rule_lines());
+        assert!(!again.covered("/Docs/[2024] Tax"));
+    }
+
+    /// A Nextcloud lets a name end in a space.
+    #[test]
+    fn a_folder_that_ends_in_a_space_is_the_one_that_syncs() {
+        use drivedeck_sync::scope::In;
+        let mut t = Tree::from_rules(vec!["/Other".into()]);
+        t.click_row("/Docs ", false);
+        let s = engine("space", &t);
+        println!("Docs: {:?}", s.folder("Docs"));
+        assert_eq!(s.folder("Docs "), In::Yes);
     }
 }

@@ -254,6 +254,8 @@ pub enum Why {
     SameName,
     /// Changed on both sides, and the settings don't let this computer's copy be put aside
     BothChanged,
+    /// What had its name before isn't here, and nobody can say yet where it went
+    Wait,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -591,6 +593,17 @@ impl Work<'_> {
             if n.at(Side::There) == Some(&want) {
                 // (the server has both "A" and "a": only one of them can be on this drive)
                 self.blocked[id] = Some(Why::SameName);
+                continue;
+            }
+            // (it was put where the other one was, which will turn up elsewhere, or is gone: then it can keep its name)
+            let o = &self.f.nodes[other];
+            let there = o.wanted_at(Side::There) == Some(&want);
+            if n.base.is_none()
+                && n.at(Side::Here) == Some(&want)
+                && there
+                && o.here == Seen::Unknown
+            {
+                self.blocked[id] = Some(Why::Wait);
                 continue;
             }
             if self.rules.guest {

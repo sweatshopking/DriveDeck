@@ -47,6 +47,26 @@ pub struct Sent {
     pub hash: Hash,
     /// The file here as it was sent
     pub stat: Stat,
+    /// When, by the server's clock
+    pub at: i64,
+    /// Until when the server may have taken it, by its clock. (0: this program ended in the middle)
+    pub till: i64,
+    /// Not over something else: then the server knows it by `at`, too
+    pub new: bool,
+}
+
+/// What was about to be done to one that both sides had. Should the answer never come, or this program end right then, it's
+/// looked at first whether it was done: else it would look as if somebody else had.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Doing {
+    pub n: i64,
+    pub there: bool,
+    /// Where it was
+    pub path: String,
+    /// All that it was about
+    pub keys: Vec<i64>,
+    /// Its new folder and name; None: deleted
+    pub to: Option<(i64, String)>,
 }
 
 /// Instead of a number, for what was sent and isn't known yet.
@@ -57,7 +77,7 @@ pub struct Store {
 }
 
 /// (1 was never in anybody's hands: it's started anew)
-const FORMAT: i64 = 2;
+const FORMAT: i64 = 3;
 
 pub const NEWER: &str = "made by a newer DriveDeck";
 
@@ -102,6 +122,7 @@ impl Store {
             path,
             FORMAT,
             "DROP TABLE IF EXISTS items; DROP TABLE IF EXISTS about; DROP TABLE IF EXISTS doubt; DROP TABLE IF EXISTS was;
+             DROP TABLE IF EXISTS sent; DROP TABLE IF EXISTS doing;
              CREATE TABLE items(key INTEGER PRIMARY KEY AUTOINCREMENT, parent INTEGER NOT NULL, name TEXT NOT NULL, disk BLOB,
                 dir INTEGER NOT NULL, ino INTEGER NOT NULL, size INTEGER NOT NULL, htime INTEGER NOT NULL, ctime INTEGER NOT NULL,
                 hash BLOB, id INTEGER NOT NULL, etag TEXT NOT NULL, mtime INTEGER NOT NULL, can INTEGER NOT NULL,
@@ -111,7 +132,10 @@ impl Store {
              CREATE TABLE doubt(key INTEGER PRIMARY KEY);
              CREATE TABLE was(path TEXT PRIMARY KEY, hash BLOB, etag TEXT NOT NULL) WITHOUT ROWID;
              CREATE TABLE sent(at INTEGER NOT NULL, key INTEGER NOT NULL, path TEXT NOT NULL, hash BLOB NOT NULL, ino INTEGER NOT NULL,
-                size INTEGER NOT NULL, htime INTEGER NOT NULL, ctime INTEGER NOT NULL);",
+                size INTEGER NOT NULL, htime INTEGER NOT NULL, ctime INTEGER NOT NULL, clock INTEGER NOT NULL, till INTEGER NOT NULL,
+                new INTEGER NOT NULL);
+             CREATE TABLE doing(n INTEGER PRIMARY KEY AUTOINCREMENT, there INTEGER NOT NULL, path TEXT NOT NULL, keys TEXT NOT NULL,
+                parent INTEGER, name TEXT);",
         )?;
         // (what never arrived in all that time won't)
         db.execute(
@@ -272,9 +296,20 @@ impl Store {
     }
 
     /// Something is about to be sent: to be remembered before. `key`: `NEW` for a new one, which is known by its path there.
-    pub fn sending(&self, key: i64, path: &str, s: &Sent) -> Got<()> {
+    /// Answers the moment that it's sent at: a new one gets one that no other one with the same text has.
+    pub fn sending(&self, key: i64, path: &str, s: &Sent) -> Got<i64> {
+        let last: Option<i64> = self
+            .db
+            .prepare_cached("SELECT max(clock) FROM sent WHERE hash = ?1 AND new")?
+            .query_row([&s.hash[..]], |r| r.get(0))?;
+        let clock = match last {
+            Some(l) if s.new && l >= s.at => l + 1,
+            _ => s.at,
+        };
         self.db
-            .prepare_cached("INSERT INTO sent VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)")?
+            .prepare_cached(
+                "INSERT INTO sent VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+            )?
             .execute(params![
                 super::engine::now(),
                 key,
@@ -284,15 +319,18 @@ impl Store {
                 s.stat.size as i64,
                 s.stat.mtime,
                 s.stat.ctime,
+                clock,
+                s.till,
+                s.new,
             ])?;
-        Ok(())
+        Ok(clock)
     }
 
     /// What was sent of this one since both sides were last the same, the newest first. (`key` 0: what went to that path
     /// before the two were joined anew.)
     pub fn sent(&self, key: i64, path: &str) -> Got<Vec<Sent>> {
         let mut q = self.db.prepare_cached(
-            "SELECT hash, ino, size, htime, ctime FROM sent WHERE key = ?1 AND (?1 > 0 OR path = ?2) ORDER BY rowid DESC",
+            "SELECT hash, ino, size, htime, ctime, clock, till, new FROM sent WHERE key = ?1 AND (?1 > 0 OR path = ?2) ORDER BY rowid DESC",
         )?;
         let all = q.query_map(params![key, path], |r| {
             let hash: Vec<u8> = r.get(0)?;
@@ -304,6 +342,9 @@ impl Store {
                     mtime: r.get(3)?,
                     ctime: r.get(4)?,
                 },
+                at: r.get(5)?,
+                till: r.get(6)?,
+                new: r.get(7)?,
             })
         })?;
         all.collect()
@@ -319,6 +360,66 @@ impl Store {
         let all = paths.into_iter();
         all.map(|(path, at)| Ok((path.clone(), at, self.sent(NEW, &path)?)))
             .collect()
+    }
+
+    /// No answer to the last one that was sent. Up to `till` it may still arrive. (-1: it can't.)
+    pub fn no_answer(&self, key: i64, path: &str, till: i64) -> Got<()> {
+        self.db
+            .prepare_cached(
+                "UPDATE sent SET till = ?3 WHERE rowid = (SELECT max(rowid) FROM sent WHERE key = ?1 AND path = ?2)",
+            )?
+            .execute(params![key, path, till])?;
+        Ok(())
+    }
+
+    /// See `Doing`. (On the drive before it's done: a power cut may come right after.)
+    pub fn doing(
+        &self,
+        there: bool,
+        path: &str,
+        keys: &[i64],
+        to: Option<(i64, &str)>,
+    ) -> Got<i64> {
+        let keys: Vec<String> = keys.iter().map(i64::to_string).collect();
+        self.db.pragma_update(None, "synchronous", "FULL")?;
+        let r = self
+            .db
+            .prepare_cached("INSERT INTO doing VALUES(NULL, ?1, ?2, ?3, ?4, ?5)")?
+            .execute(params![
+                there,
+                path,
+                keys.join(" "),
+                to.map(|t| t.0),
+                to.map(|t| t.1)
+            ]);
+        self.db.pragma_update(None, "synchronous", "NORMAL")?;
+        r?;
+        Ok(self.db.last_insert_rowid())
+    }
+
+    pub fn did(&self, n: i64) -> Got<()> {
+        self.db
+            .prepare_cached("DELETE FROM doing WHERE n = ?1")?
+            .execute([n])?;
+        Ok(())
+    }
+
+    pub fn all_doing(&self) -> Got<Vec<Doing>> {
+        let mut q = self
+            .db
+            .prepare_cached("SELECT n, there, path, keys, parent, name FROM doing ORDER BY n")?;
+        let all = q.query_map([], |r| {
+            let keys: String = r.get(3)?;
+            let (up, name): (Option<i64>, Option<String>) = (r.get(4)?, r.get(5)?);
+            Ok(Doing {
+                n: r.get(0)?,
+                there: r.get(1)?,
+                path: r.get(2)?,
+                keys: keys.split(' ').filter_map(|k| k.parse().ok()).collect(),
+                to: up.zip(name),
+            })
+        })?;
+        all.collect()
     }
 
     /// The last one that was sent can't have arrived.
@@ -402,19 +503,20 @@ impl Store {
             false => "DELETE FROM sent;",
         };
         self.db
-            .execute_batch(&format!("BEGIN; {sent} DELETE FROM items; DELETE FROM doubt; DELETE FROM about WHERE name < 'odd:' OR name >= 'odd;'; COMMIT;"))
+            .execute_batch(&format!("BEGIN; {sent} DELETE FROM doing; DELETE FROM items; DELETE FROM doubt; DELETE FROM about WHERE name < 'odd:' OR name >= 'odd;'; COMMIT;"))
     }
 
     /// Something gets a name for a moment: kept in case that this program is interrupted.
-    pub fn set_odd(&self, odd: &str, name: &str) -> Got<()> {
+    /// `key`: whose name it is.
+    pub fn set_odd(&self, odd: &str, name: &str, key: i64) -> Got<()> {
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
         let now = now.map_or(0, |d| d.as_secs());
         // (the name itself may be on the drive, or online, before this is)
-        self.set_about_for_good(&format!("odd:{odd}"), &format!("{now} {name}"))
+        self.set_about_for_good(&format!("odd:{odd}"), &format!("{now} {key} {name}"))
     }
 
     /// Those names, and the right ones. (After a month nobody wants to know any more.)
-    pub fn odd(&self) -> Got<HashMap<String, String>> {
+    pub fn odd(&self) -> Got<HashMap<String, (String, i64)>> {
         let mut q = self.db.prepare_cached(
             "SELECT name, value FROM about WHERE name >= 'odd:' AND name < 'odd;'",
         )?;
@@ -425,12 +527,15 @@ impl Store {
         let now = now.map_or(0, |d| d.as_secs());
         let mut out = HashMap::new();
         for (odd, v) in all {
-            let (when, name) = v.split_once(' ').unwrap_or(("0", &v));
+            let mut v = v.splitn(3, ' ');
+            let (when, key) = (v.next().unwrap_or("0"), v.next().unwrap_or("0"));
+            let name = v.next().unwrap_or_default();
             if when.parse::<u64>().unwrap_or(0) + 30 * 86_400 < now {
                 self.db
                     .execute("DELETE FROM about WHERE name = ?1", [&odd])?;
             } else {
-                out.insert(odd[4..].to_string(), name.to_string());
+                let key = key.parse().unwrap_or(0);
+                out.insert(odd[4..].to_string(), (name.to_string(), key));
             }
         }
         Ok(out)

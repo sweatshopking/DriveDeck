@@ -241,6 +241,14 @@ impl Work {
             webwindow::open(&on.page);
         }
         self.show(text, false, Some(on.page.clone()));
+        let r = self.wait_for(&on);
+        if !matches!(r, Ok(Some(_))) {
+            std::thread::spawn(move || on.give_up());
+        }
+        r
+    }
+
+    fn wait_for(&self, on: &nextcloud::SigningIn) -> Outcome {
         let since = Instant::now();
         let mut trouble = None;
         while since.elapsed() < PATIENCE {
@@ -457,8 +465,13 @@ pub(super) fn add(ctx: &Shared) {
         },
         move |ctx, a| {
             if a.folder().join("config").exists() && !removed(&a) {
-                // (its sign-in is newer now, which does no harm)
-                let _ = a.keep();
+                if a.is_used_by(APP_ID) {
+                    // (it has one already)
+                    std::thread::spawn(move || a.give_up());
+                } else {
+                    let _ = a.keep();
+                    a.used_by(APP_ID, true);
+                }
                 return Err(crate::tr!(
                     "This account is already on this computer. Pick it in the list on the left."
                 ));
@@ -553,6 +566,12 @@ pub(super) fn again(ctx: &Shared, acc: &AccountInfo) {
             a.keep()
                 .map_err(|e| crate::tr!("Couldn't save the sign-in: {}", e))?;
             a.used_by(APP_ID, true);
+            // (the one from before is of no use to anybody then. Photos may still hold it, if that's here, too)
+            if let Some(old) = was.filter(|w| !w.same_sign_in(&a))
+                && !a.used_by_others(APP_ID)
+            {
+                std::thread::spawn(move || old.give_up());
+            }
             after_sign_in(acc, true, false);
             Ok(crate::tr!(
                 "Signed in. Your files will start syncing in a moment."

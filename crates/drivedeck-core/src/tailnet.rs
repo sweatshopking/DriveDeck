@@ -176,9 +176,19 @@ impl<In: Transport> Connector<In> for Way {
         details: &ConnectionDetails,
         _: Option<In>,
     ) -> Result<Option<Line>, ureq::Error> {
+        let config = details.config;
+        let line = |end| Line {
+            end,
+            buffers: LazyBuffers::new(config.input_buffer_size(), config.output_buffer_size()),
+        };
         let host = host(details.uri);
         if !goes_through(host) {
-            return Ok(None);
+            return match config.proxy() {
+                // (whatever can't be reached at once is left to the usual way, which says why)
+                // (the way to a proxy comes past here, too)
+                Some(p) if !p.is_no_proxy(details.uri) => Ok(None),
+                _ => Ok(straight(details)?.map(|c| line(End::Tcp(c)))),
+            };
         }
         let port = match (details.uri.port_u16(), details.needs_tls()) {
             (Some(p), _) => p,
@@ -190,12 +200,48 @@ impl<In: Transport> Connector<In> for Way {
             Some(tcp) => End::Tcp(tcp),
             None => End::Ours(ask(&format!("CONNECT {host} {port}"), most)?.0),
         };
-        let config = details.config;
-        Ok(Some(Line {
-            end,
-            buffers: LazyBuffers::new(config.input_buffer_size(), config.output_buffer_size()),
-        }))
+        Ok(Some(line(end)))
     }
+}
+
+/// The usual connection, but one that notices by itself when the other end can't be reached any more, as after a laptop got
+/// another network: else what waits for an answer on it would wait for as long as it may.
+fn straight(details: &ConnectionDetails) -> Result<Option<TcpStream>, ureq::Error> {
+    let end = Instant::now() + (*details.timeout.after).min(Duration::from_secs(3600));
+    let left = details.addrs.len() as u32;
+    for (n, to) in details.addrs.iter().enumerate() {
+        // (when there are several, no single one takes all the time)
+        let most = end.saturating_duration_since(Instant::now());
+        let most = most / (left - n as u32).min(2);
+        match TcpStream::connect_timeout(to, most.max(Duration::from_millis(10))) {
+            Ok(c) => {
+                let _ = c.set_nodelay(details.config.no_delay());
+                keep_alive(&c);
+                return Ok(Some(c));
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::TimedOut && Instant::now() >= end => {
+                return Err(ureq::Error::Timeout(details.timeout.reason));
+            }
+            Err(_) => {}
+        }
+    }
+    Ok(None)
+}
+
+/// Asked after half a minute of silence, and given up after another minute without an answer from its system.
+fn keep_alive(c: &TcpStream) {
+    use std::os::fd::AsRawFd;
+    let set = |level, what, to: libc::c_int| {
+        let size = size_of::<libc::c_int>() as libc::socklen_t;
+        // SAFETY: the connection is open, and it's given a number of that size
+        unsafe { libc::setsockopt(c.as_raw_fd(), level, what, (&raw const to).cast(), size) };
+    };
+    set(libc::SOL_SOCKET, libc::SO_KEEPALIVE, 1);
+    set(libc::IPPROTO_TCP, libc::TCP_KEEPIDLE, 30);
+    set(libc::IPPROTO_TCP, libc::TCP_KEEPINTVL, 10);
+    set(libc::IPPROTO_TCP, libc::TCP_KEEPCNT, 6);
+    // (and what was sent, but never taken)
+    set(libc::IPPROTO_TCP, libc::TCP_USER_TIMEOUT, 90_000);
 }
 
 enum End {
@@ -304,6 +350,7 @@ fn by_the_computers_own(host: &str, port: u16) -> Option<TcpStream> {
         }
         let c = TcpStream::connect_timeout(&to, Duration::from_secs(3)).ok()?;
         let _ = c.set_nodelay(true);
+        keep_alive(&c);
         in_tailscale(c.local_addr().ok()?.ip()).then_some(c)
     })
 }

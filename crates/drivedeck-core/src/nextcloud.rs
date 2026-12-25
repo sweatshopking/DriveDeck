@@ -198,6 +198,10 @@ impl Account {
     }
 
     /// Does the other app use it?
+    /// Whether it's here, and that app is signed in with it.
+    pub fn is_used_by(&self, app: &str) -> bool {
+        self.file().exists() && self.folder().join(format!("used-by-{app}")).exists()
+    }
     pub fn used_by_others(&self, app: &str) -> bool {
         let mine = format!("used-by-{app}");
         std::fs::read_dir(self.folder())
@@ -805,6 +809,8 @@ pub struct SigningIn {
     server: Server,
     app: String,
     token: String,
+    /// Access was granted, which the server tells only once. Who it's for may have to be asked for again.
+    granted: std::sync::Arc<std::sync::Mutex<Option<Account>>>,
 }
 
 /// Starts signing in. `app`: what the server calls it, on that page and in its list of devices.
@@ -826,6 +832,7 @@ pub fn sign_in(server: &Server, app: &str) -> Got<SigningIn> {
         server: server.clone(),
         app: app.into(),
         token: text(&v["poll"]["token"])?,
+        granted: Default::default(),
     })
 }
 
@@ -842,39 +849,34 @@ fn kept_private(page: String, server: &str) -> String {
 
 impl SigningIn {
     /// Has it been done? To be asked every other second or so, for up to 20 minutes. It's only told
-    /// once, and isn't kept here: that's `keep`.
+    /// once, and isn't kept here: that's `keep`. (After an error it can be asked again.)
     pub fn done(&self) -> Got<Option<Account>> {
-        // (its own idea of its address may be one that can't be reached from here: ours can)
-        let ask = Request::builder()
-            .method(Method::POST)
-            .uri(format!("{}/index.php/login/v2/poll", self.server.at))
-            .header("User-Agent", &self.app)
-            .header("Content-Type", "application/x-www-form-urlencoded");
-        let v = match send(ask, format!("token={}", enc(&self.token)).as_bytes()) {
-            Err(e) if e.status == 404 => return Ok(None),
-            r => all_of(r?)?,
-        };
         let text = |v: &Value| v.as_str().map(String::from).ok_or_else(strange);
-        let mut a = Account {
-            server: self.server.at.clone(),
-            login: text(&v["loginName"])?,
-            user: String::new(),
-            name: String::new(),
-            certificate: self.server.certificate.clone(),
-            tailscale: crate::tailnet::goes_through(host_of(&self.server.at)),
-            password: text(&v["appPassword"])?,
-        };
+        let mut granted = self.granted.lock().unwrap_or_else(|e| e.into_inner());
+        if granted.is_none() {
+            // (its own idea of its address may be one that can't be reached from here: ours can)
+            let ask = Request::builder()
+                .method(Method::POST)
+                .uri(format!("{}/index.php/login/v2/poll", self.server.at))
+                .header("User-Agent", &self.app)
+                .header("Content-Type", "application/x-www-form-urlencoded");
+            let v = match send(ask, format!("token={}", enc(&self.token)).as_bytes()) {
+                Err(e) if e.status == 404 => return Ok(None),
+                r => all_of(r?)?,
+            };
+            *granted = Some(Account {
+                server: self.server.at.clone(),
+                login: text(&v["loginName"])?,
+                user: String::new(),
+                name: String::new(),
+                certificate: self.server.certificate.clone(),
+                tailscale: crate::tailnet::goes_through(host_of(&self.server.at)),
+                password: text(&v["appPassword"])?,
+            });
+        }
+        let mut a = granted.clone().expect("just put there");
         // (that password is only told once: a moment without a network doesn't lose it)
-        let mut tries = 0;
-        let who = loop {
-            match a.ocs(Method::GET, "cloud/user", &[]) {
-                Err(e) if tries < 5 && (e.status == 0 || e.status >= 500) => {
-                    tries += 1;
-                    std::thread::sleep(Duration::from_secs(2));
-                }
-                r => break r?,
-            }
-        };
+        let who = a.ocs(Method::GET, "cloud/user", &[])?;
         a.user = text(&who["id"])?;
         let name = [&who["displayname"], &who["display-name"]];
         a.name = name
@@ -882,7 +884,20 @@ impl SigningIn {
             .find_map(|n| n.as_str())
             .unwrap_or(&a.user)
             .into();
+        *granted = None;
         Ok(Some(a))
+    }
+
+    /// Nobody waits for it any more: when access was granted, the server needn't keep that.
+    pub fn give_up(&self) {
+        let a = self
+            .granted
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take();
+        if let Some(a) = a {
+            a.give_up();
+        }
     }
 }
 
@@ -2177,5 +2192,83 @@ mod reader5 {
         let _ = std::fs::remove_dir_all(&dir);
         assert!(now.is_some_and(|n| n.fingerprint != shown.fingerprint));
         assert_eq!(e.words, crate::trust::Odd::Another.words());
+    }
+}
+
+#[cfg(test)]
+mod reader7 {
+    use super::*;
+    use std::sync::{Arc, Mutex};
+
+    /// They've granted access, and just then the server is too busy to say who they are, for a quarter of a minute.
+    #[test]
+    fn a_busy_moment_after_granting_access_doesnt_lose_it() {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let at = format!("http://{}", l.local_addr().unwrap());
+        let heard: Arc<Mutex<Vec<String>>> = Arc::default();
+        let h = heard.clone();
+        let begin = std::time::Instant::now();
+        std::thread::spawn(move || {
+            let mut told = false;
+            for mut c in l.incoming().flatten() {
+                let mut r = BufReader::new(c.try_clone().unwrap());
+                let (mut first, mut long) = (String::new(), 0);
+                r.read_line(&mut first).unwrap();
+                loop {
+                    let mut l = String::new();
+                    r.read_line(&mut l).unwrap();
+                    if l.trim().is_empty() {
+                        break;
+                    }
+                    if let Some(n) = l.to_lowercase().strip_prefix("content-length:") {
+                        long = n.trim().parse().unwrap()
+                    }
+                }
+                r.read_exact(&mut vec![0; long]).unwrap();
+                let (n, body) = if first.contains("/poll") {
+                    match std::mem::replace(&mut told, true) {
+                        false => (
+                            200,
+                            r#"{"server":"x","loginName":"anna","appPassword":"p"}"#,
+                        ),
+                        true => (404, "[]"),
+                    }
+                } else if begin.elapsed() < Duration::from_secs(15) {
+                    (503, "{}")
+                } else {
+                    (
+                        200,
+                        r#"{"ocs":{"data":{"id":"anna","displayname":"Anna"}}}"#,
+                    )
+                };
+                h.lock().unwrap().push(format!("{} {n}", first.trim()));
+                let _ = write!(
+                    c,
+                    "HTTP/1.1 {n} X\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        let on = SigningIn {
+            page: String::new(),
+            server: Server {
+                at,
+                version: "34".into(),
+                certificate: None,
+            },
+            app: "DriveDeck".into(),
+            token: "t".into(),
+            granted: Default::default(),
+        };
+        // (as the window asks: every other second, and an error for less than two minutes is no reason to stop)
+        let mut found = None;
+        while found.is_none() && begin.elapsed() < Duration::from_secs(25) {
+            let r = on.done();
+            println!("{:?} {r:?}", begin.elapsed());
+            found = r.ok().flatten();
+            std::thread::sleep(Duration::from_secs(1));
+        }
+        println!("{:#?}", heard.lock().unwrap());
+        assert!(found.is_some());
     }
 }

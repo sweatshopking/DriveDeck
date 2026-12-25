@@ -44,6 +44,14 @@ impl No {
         matches!(self, No::Offline(_) | No::SignIn | No::Stopped)
     }
 
+    /// It may have been done all the same: no answer came, or one of something in between that didn't wait for it.
+    pub fn unsure(&self) -> bool {
+        matches!(
+            self,
+            No::Offline(_) | No::Busy(..) | No::Stopped | No::Refused(0 | 500.., _)
+        )
+    }
+
     /// Nothing of the server's answer could be used, which may be about the one thing that was asked for only.
     pub fn no_answer(&self) -> bool {
         matches!(self, No::Offline(_))
@@ -76,6 +84,10 @@ pub struct Item {
     pub away: bool,
     /// End-to-end encrypted: nothing in it can be read
     pub sealed: bool,
+    /// The mark that a new file was sent with (see `Upload`), or whatever else the server took for its first day. 0: not known
+    pub made: i64,
+    /// When its content came to the server, by the server's clock. 0: not known
+    pub came: i64,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -126,6 +138,9 @@ pub struct Upload<'a> {
     pub mtime: i64,
     pub hash: Hash,
     pub far: Far<'a>,
+    /// For a new file: the moment it's sent at, by the server's clock, which the server remembers as the one it was made at.
+    /// Should its answer never come, that's how it's told from another one with the same text and name.
+    pub mark: Option<i64>,
 }
 
 /// What the server says of something it just took.
@@ -154,4 +169,8 @@ pub trait Server: Sync {
     /// Never onto something else. `etag`: only this version (a folder can't be asked for that way).
     fn rename(&self, from: &str, to: &str, etag: Option<&str>) -> Got<()>;
     fn delete(&self, path: &str, etag: Option<&str>) -> Got<()>;
+    /// What time it is there, in seconds.
+    fn clock(&self) -> i64 {
+        crate::engine::now()
+    }
 }

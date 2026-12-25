@@ -197,6 +197,7 @@ fn big(d: &Dav, size: u64) -> Got<Made> {
         mtime: 1_000_000_000,
         hash,
         far: &|_| true,
+        mark: Some(1_700_000_000),
     });
     fs::remove_dir_all(dir).unwrap();
     r

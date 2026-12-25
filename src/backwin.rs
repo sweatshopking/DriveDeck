@@ -30,13 +30,14 @@ struct Found {
     only_since: Option<i64>,
 }
 
-pub fn open(confdir: &Path) {
-    if let Ok(me) = std::env::current_exe() {
-        let _ = std::process::Command::new(me)
-            .arg("--back-in-time")
-            .arg(confdir)
-            .spawn();
-    }
+pub fn open(confdir: &Path) -> std::io::Result<()> {
+    // (after an update the running program's own file is gone: the new one is where it was)
+    let mut c = std::process::Command::new(core::self_command())
+        .arg("--back-in-time")
+        .arg(confdir)
+        .spawn()?;
+    std::thread::spawn(move || c.wait());
+    Ok(())
 }
 
 fn ss(s: impl AsRef<str>) -> SharedString {
@@ -366,5 +367,49 @@ mod tests {
         let t = Local.timestamp_opt(1_767_225_600, 0).unwrap();
         assert_eq!(time(&exact(t)), Ok(1_767_225_600));
         assert!(time("yesterday").is_err());
+    }
+}
+
+#[cfg(test)]
+mod reader7 {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    /// An update came while DriveDeck's window was open: "Back in time…" has to start the new version. (This test runs a
+    /// copy of itself, whose file is then replaced as a package does it.)
+    #[test]
+    fn the_button_works_after_an_update() {
+        let dir = std::env::var_os("READER7").map(std::path::PathBuf::from);
+        if let Some(dir) = dir {
+            let new = dir.join("new");
+            std::fs::write(
+                &new,
+                format!("#!/bin/sh\necho \"$@\" > {}/ran\n", dir.display()),
+            )
+            .unwrap();
+            std::fs::set_permissions(&new, std::fs::Permissions::from_mode(0o755)).unwrap();
+            std::fs::rename(&new, dir.join("drivedeck")).unwrap();
+            println!(
+                "now at {:?}, self_command {:?}",
+                std::env::current_exe(),
+                core::self_command()
+            );
+            open(Path::new("/none")).unwrap();
+            std::thread::sleep(Duration::from_secs(1));
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("reader7-back-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::copy(std::env::current_exe().unwrap(), dir.join("drivedeck")).unwrap();
+        let out = std::process::Command::new(dir.join("drivedeck"))
+            .args(["reader7::the_button_works_after_an_update", "--nocapture"])
+            .env("READER7", &dir)
+            .env_remove("APPIMAGE")
+            .output()
+            .unwrap();
+        println!("{}", String::from_utf8_lossy(&out.stdout));
+        let ran = std::fs::read_to_string(dir.join("ran"));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(ran.unwrap_or_default().trim(), "--back-in-time /none");
     }
 }

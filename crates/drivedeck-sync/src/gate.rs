@@ -6,11 +6,14 @@
 
 use crate::local::{Disk, Stat, changing, noreplace, trash};
 use crate::scope::PART;
+use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::fs::{self, File};
 use std::io;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 /// Whether something is what was known before, whatever its name is now.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -237,11 +240,46 @@ fn is_open(p: &Path) -> bool {
     let Ok(at) = fs::canonicalize(up).map(|d| d.join(name)) else {
         return false;
     };
+    // (reading it takes some milliseconds, which for a folder of thousands of files would be minutes. So when many are asked
+    // for in a row, it's only read a few times a second)
+    static LIST: Mutex<Option<List>> = Mutex::new(None);
+    let mut list = LIST.lock().unwrap_or_else(|e| e.into_inner());
+    let now = Instant::now();
+    let ago = |t: Instant, ms| now.duration_since(t) < Duration::from_millis(ms);
+    if let Some(l) = list.as_mut().filter(|l| ago(l.asked, 100)) {
+        (l.asked, l.many) = (now, l.many + 1);
+        if l.many > 20 && ago(l.read, 200) {
+            return l.open.contains(&at);
+        }
+    }
+    let many = list
+        .take()
+        .filter(|l| ago(l.asked, 100))
+        .map_or(1, |l| l.many);
     let all = |d: PathBuf| fs::read_dir(d).into_iter().flatten().flatten();
-    all("/proc".into())
+    let open: HashSet<PathBuf> = all("/proc".into())
         .filter(|e| e.file_name().to_string_lossy().parse::<u32>().is_ok())
         .flat_map(|e| all(e.path().join("fd")))
-        .any(|fd| fs::read_link(fd.path()).is_ok_and(|x| x == at))
+        .filter_map(|fd| fs::read_link(fd.path()).ok())
+        .collect();
+    let is = open.contains(&at);
+    let read = Instant::now();
+    *list = Some(List {
+        open,
+        read,
+        asked: read,
+        many,
+    });
+    is
+}
+
+/// What the person's programs had open at that time.
+struct List {
+    open: HashSet<PathBuf>,
+    read: Instant,
+    asked: Instant,
+    /// How often it was asked for without a pause
+    many: usize,
 }
 
 /// Whether a name could be another one on this drive: FAT leaves dots and spaces off the end.

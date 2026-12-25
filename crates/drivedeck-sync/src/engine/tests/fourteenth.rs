@@ -90,8 +90,7 @@ fn arrives_late(act: impl FnOnce(&Path), want: &str) {
         // (half a minute later: still at it)
         e.pass(false, false).unwrap();
         // (now it's done. And that one's sum comes from what was sent)
-        s.on()
-            .add(TOP_ID, "film.mkv", Some(b"film".to_vec()), 5, true);
+        s.on().late("film.mkv", b"film", 5);
         act(root);
         for _ in 0..5 {
             later(e);

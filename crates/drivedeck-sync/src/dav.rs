@@ -11,12 +11,12 @@ use drivedeck_core::trust;
 use sha1::{Digest, Sha1};
 use std::io::{ErrorKind, Read, Seek, SeekFrom, Write};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::time::{Duration, Instant};
 use ureq::http::{Response, StatusCode};
 use ureq::{Agent, Body, SendBody};
 
-const ASK: &str = r#"<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns" xmlns:nc="http://nextcloud.org/ns"><d:prop><d:resourcetype/><d:getetag/><d:getcontentlength/><d:getlastmodified/><oc:fileid/><oc:id/><oc:permissions/><oc:checksums/><oc:data-fingerprint/><nc:mount-type/><nc:is-encrypted/></d:prop></d:propfind>"#;
+const ASK: &str = r#"<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns" xmlns:nc="http://nextcloud.org/ns"><d:prop><d:resourcetype/><d:getetag/><d:getcontentlength/><d:getlastmodified/><oc:fileid/><oc:id/><oc:permissions/><oc:checksums/><oc:data-fingerprint/><nc:mount-type/><nc:is-encrypted/><nc:creation_time/><nc:upload_time/></d:prop></d:propfind>"#;
 /// Files up to this size go in one request, bigger ones in pieces of it
 const PIECE: u64 = 10 << 20;
 /// How long an answer may take (a small server at home may think for long, or have to wake its drive)
@@ -70,6 +70,10 @@ pub struct Dav {
     small: AtomicBool,
     /// Whether a piece of the usual size got through
     big: AtomicBool,
+    /// By how many seconds the server's clock is ahead of the one here
+    ahead: AtomicI64,
+    /// Set when the program is to end: then nothing that takes long is waited for
+    pub stop: Option<&'static AtomicBool>,
 }
 
 /// A name as part of an address.
@@ -182,7 +186,8 @@ fn no(mut r: Response<Body>) -> No {
         423 => No::Locked,
         507 => No::Full,
         413 => No::TooBig,
-        429 | 502..=504 => No::Busy(wait, said),
+        // (520 and up: something in front of the server that doesn't reach it, or doesn't wait for it)
+        429 | 502..=504 | 520..=530 => No::Busy(wait, said),
         _ => No::Refused(status, said),
     }
 }
@@ -247,6 +252,8 @@ fn parse(xml: &str) -> Option<Vec<Read1>> {
                 mount: String::new(),
                 away: false,
                 sealed: false,
+                made: 0,
+                came: 0,
             },
             path: String::new(),
             oc_id: String::new(),
@@ -293,6 +300,8 @@ fn parse(xml: &str) -> Option<Vec<Read1>> {
                 "data-fingerprint" => one.fingerprint = text.to_string(),
                 "mount-type" => i.mount = text.to_string(),
                 "is-encrypted" => i.sealed = text == "1",
+                "creation_time" => i.made = text.parse().unwrap_or(0),
+                "upload_time" => i.came = text.parse().unwrap_or(0),
                 _ => {}
             }
         }
@@ -348,6 +357,10 @@ impl Read for Watched<'_> {
 }
 
 impl Dav {
+    fn wanted(&self) -> bool {
+        !self.stop.is_some_and(|s| s.load(Ordering::Relaxed))
+    }
+
     fn files(&self, path: &str) -> String {
         let p: String = path
             .split('/')
@@ -388,6 +401,10 @@ impl Dav {
         let r = self.agent.configure_request(r);
         let r = r.timeout_recv_response(Some(most)).build();
         let r = self.agent.run(r).map_err(offline)?;
+        if let Some(t) = header(&r, "date").and_then(when) {
+            self.ahead
+                .store(t - crate::engine::now(), Ordering::Relaxed);
+        }
         match r.status().as_u16() {
             200..=299 => Ok(r),
             // (some page in between, as on a hotel's Wi-Fi: the sign-in doesn't go there)
@@ -405,18 +422,29 @@ impl Dav {
     }
 
     /// For what a server may be at for long: a file of many gigabytes that it puts together, or a folder that goes to another
-    /// storage. As long as it's still there otherwise, its answer is waited for. (`far`: whether anybody here still wants it.)
+    /// storage. As long as it's still there otherwise, its answer is waited for. `far`: whether anybody here still wants it.
+    /// `done`: whether it was done, by what's there now: a connection can be gone without a word, as when a laptop gets
+    /// another network. (Then there's no answer: `None`.)
     fn long(
         &self,
         method: &str,
         url: &str,
         headers: &[(&str, &str)],
         far: Far,
-    ) -> Got<Response<Body>> {
-        let still = || far(0) && self.look("").is_ok();
-        patient(&still, || {
+        done: &dyn Fn() -> bool,
+    ) -> Got<Option<Response<Body>>> {
+        let is = std::cell::Cell::new(false);
+        let still = || {
+            is.set(done());
+            !is.get() && far(0) && self.look("").is_ok()
+        };
+        let r = patient(&still, || {
             self.within(PATIENCE, method, url, headers, SendBody::none())
-        })
+        });
+        match r {
+            Err(e) if e.unsure() && (is.get() || done()) => Ok(None),
+            r => r.map(Some),
+        }
     }
 
     fn propfind(&self, url: &str, depth: &str) -> Got<Vec<Read1>> {
@@ -447,7 +475,7 @@ impl Dav {
             .map_err(offline)?;
         let all = parse(&xml).filter(|a| !a.is_empty()).ok_or_else(odd)?;
         // (the first one is what was asked for)
-        let want = url.split("/remote.php/").nth(1).unwrap_or("");
+        let want = url.split_once("/remote.php/").map_or("", |u| u.1);
         let want =
             String::from_utf8(drivedeck_core::core::percent_decode(want)).unwrap_or_default();
         match all[0]
@@ -490,6 +518,7 @@ impl Dav {
     fn one_piece(&self, up: &mut Upload) -> Got<Made> {
         let (size, sum) = (up.size.to_string(), format!("SHA1:{}", hex(&up.hash)));
         let mtime = up.mtime.to_string();
+        let mark = up.mark.map(|m| m.to_string());
         let tag = up.over.map(|e| format!("\"{e}\""));
         let mut headers = vec![
             ("Content-Length", size.as_str()),
@@ -503,6 +532,9 @@ impl Dav {
         // (it doesn't take dates in the first day of all)
         if up.mtime > 86_400 {
             headers.push(("X-OC-MTime", &mtime));
+        }
+        if let Some(m) = &mark {
+            headers.push(("X-OC-CTime", m));
         }
         up.file.seek(SeekFrom::Start(0))?;
         let mut from = Watched {
@@ -622,6 +654,7 @@ impl Dav {
         }
         let sum = format!("SHA1:{}", hex(&up.hash));
         let mtime = up.mtime.to_string();
+        let mark = up.mark.map(|m| m.to_string());
         // (If-Match would be about the pieces here: this is how it's said of the file they become)
         let only = up.over.map(|e| format!("<{dest}> ([\"{e}\"])"));
         let mut headers = vec![to[0], ("OC-Total-Length", &total), ("OC-Checksum", &sum)];
@@ -633,11 +666,31 @@ impl Dav {
         if up.mtime > 86_400 {
             headers.push(("X-OC-MTime", &mtime));
         }
-        match self.long("MOVE", &format!("{dir}/.file"), &headers, up.far) {
-            Ok(r) => self.made(&r, up.path, Some(up)),
+        if let Some(m) = &mark {
+            headers.push(("X-OC-CTime", m));
+        }
+        let there = std::cell::RefCell::new(None);
+        let done = || {
+            let is = self.look(up.path).ok().filter(|i| match up.mark {
+                Some(m) => i.made == m && i.size == up.size,
+                None => Some(&i.etag[..]) != up.over && i.hash == Some(up.hash),
+            });
+            is.map(|i| there.replace(Some(i))).is_some()
+        };
+        match self.long("MOVE", &format!("{dir}/.file"), &headers, up.far, &done) {
+            Ok(Some(r)) => self.made(&r, up.path, Some(up)),
+            Ok(None) => {
+                let i = there.into_inner().ok_or(No::Changed)?;
+                Ok(Made {
+                    id: i.id,
+                    etag: i.etag,
+                })
+            }
             Err(e) => {
-                // (not when it may go on later. Locked it may be by the server itself, that's still at it)
-                let later = e.passing() || matches!(e, No::Locked | No::Full);
+                // (not when it may go on later. Locked it may be by the server itself, that's still at it, and one that had to
+                // give up, or something in front of it that did, says 5xx)
+                let later =
+                    e.passing() || matches!(e, No::Locked | No::Full | No::Refused(500.., _));
                 if !later || e == No::Changed {
                     let _ = self.simple("DELETE", &dir, &[]);
                 }
@@ -768,6 +821,10 @@ impl Server for Dav {
         }
     }
 
+    fn clock(&self) -> i64 {
+        crate::engine::now() + self.ahead.load(Ordering::Relaxed)
+    }
+
     fn put(&self, mut up: Upload) -> Got<Made> {
         // (Nextcloud takes 10,000 pieces at most)
         let mut piece = self
@@ -792,7 +849,11 @@ impl Server for Dav {
                         false => piece = LEAST,
                         // (others did get through: then it was only the line, and it goes on where it was)
                         true if cuts < 3 && (up.far)(0) => cuts += 1,
-                        true => return Err(No::Offline(w)),
+                        // (or it's another network by now, where less gets through)
+                        true => {
+                            self.big.store(false, Ordering::Relaxed);
+                            return Err(No::Offline(w));
+                        }
                     }
                 }
                 r => {
@@ -821,7 +882,12 @@ impl Server for Dav {
             headers.push(("If-Match", t));
         }
         // (to another storage it's copied, however much it is)
-        self.long("MOVE", &self.files(from), &headers, &|_| true)
+        let url = self.files(from);
+        let done = || {
+            let gone = self.propfind(&url, "0").err() == Some(No::NotFound);
+            gone && self.propfind(&to, "0").is_ok()
+        };
+        self.long("MOVE", &url, &headers, &|_| self.wanted(), &done)
             .map(|_| ())
     }
 
@@ -829,7 +895,9 @@ impl Server for Dav {
         let tag = etag.map(|e| format!("\"{e}\""));
         let headers: Vec<_> = tag.iter().map(|t| ("If-Match", t.as_str())).collect();
         let _turn = BinTurn::of(path);
-        self.long("DELETE", &self.files(path), &headers, &|_| true)
+        let done = || self.look(path).err() == Some(No::NotFound);
+        let url = self.files(path);
+        self.long("DELETE", &url, &headers, &|_| self.wanted(), &done)
             .map(|_| ())
     }
 }
@@ -845,6 +913,8 @@ impl Dav {
             piece: PIECE,
             small: AtomicBool::new(false),
             big: AtomicBool::new(false),
+            ahead: AtomicI64::new(0),
+            stop: None,
         }
     }
 
@@ -859,6 +929,8 @@ impl Dav {
             piece: PIECE,
             small: AtomicBool::new(false),
             big: AtomicBool::new(false),
+            ahead: AtomicI64::new(0),
+            stop: None,
         }
     }
 }
@@ -882,5 +954,7 @@ fn base64(b: &[u8]) -> String {
 
 #[cfg(test)]
 mod fourteenth;
+#[cfg(test)]
+mod sixteenth;
 #[cfg(test)]
 mod tests;

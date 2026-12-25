@@ -175,11 +175,8 @@ impl GnomeSearch {
         std::thread::spawn(move || {
             let all = crate::core::discover(&AppSettings::load());
             // (Microsoft's page knows nothing of what's in a Nextcloud)
-            if !all.is_empty()
-                && all.iter().all(|a| a.is_nextcloud())
-                && let Ok(me) = std::env::current_exe()
-            {
-                core::run_detached(&me.to_string_lossy(), &[]);
+            if !all.is_empty() && all.iter().all(|a| a.is_nextcloud()) {
+                core::run_detached(&crate::core::self_command().to_string_lossy(), &[]);
                 return;
             }
             core::run_detached("xdg-open", &[&office_url(&terms)]);

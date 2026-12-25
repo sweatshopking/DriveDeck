@@ -195,6 +195,10 @@ pub struct Engine<'a> {
     skipped: HashSet<PathBuf>,
     /// Things here that can't sync under the name they have now, by file number. What they were before isn't gone.
     stuck: HashMap<u64, PathBuf>,
+    /// What's being done right now (its number in the record)
+    doing: Option<i64>,
+    /// Those of which nobody could say whether something was done to them: for now they're left alone
+    dim: HashSet<i64>,
     /// Folders with something in them that's known to be new, moved, or changed, but couldn't be carried over yet. Only a
     /// look tells: they belong to every pass.
     unfinished: HashSet<PathBuf>,
@@ -244,6 +248,8 @@ struct Pass {
     drives: Vec<(String, String)>,
     /// Names that were only meant for a moment, and the right ones
     odd: HashMap<String, String>,
+    /// And whose they are
+    whose: HashMap<String, i64>,
     /// Folders here with something in them that's just being written
     busy: HashSet<Id>,
     /// What tells all that's remembered from others on this drive
@@ -354,6 +360,8 @@ impl<'a> Engine<'a> {
             old,
             skipped: HashSet::new(),
             stuck: HashMap::new(),
+            doing: None,
+            dim: HashSet::new(),
             unfinished: HashSet::new(),
         }
     }
@@ -413,6 +421,75 @@ impl<'a> Engine<'a> {
         Ok(about)
     }
 
+    /// What was about to be done when the answer didn't come, or this program ended: if it was done, that's how both sides
+    /// were last. So it's not taken for something that somebody else did.
+    fn what_was_done(&mut self) -> Got<()> {
+        self.dim.clear();
+        let all = self.store.all_doing().map_err(broken)?;
+        for d in &all {
+            let rows = self.store.all().map_err(broken)?;
+            let rows: HashMap<i64, Row> = rows.into_iter().map(|r| (r.key, r)).collect();
+            let known = d.keys.first().and_then(|k| rows.get(k));
+            // (to where it was to go, as that's called now)
+            let to = d.to.as_ref().and_then(|(up, name)| {
+                let (mut at, mut path) = (*up, name.clone());
+                while at != TOP {
+                    let r = rows.get(&at)?;
+                    path = join(&r.name, &path);
+                    at = r.parent;
+                }
+                Some(path)
+            });
+            let done = match (&d.to, to, known) {
+                (_, _, None) | (Some(_), None, _) => Some(false),
+                (None, _, _) if !d.there => Some(self.disk.stat(Path::new(&d.path)).is_err()),
+                // (a file's own content is looked at as always)
+                (_, Some(to), Some(r)) if !d.there => Some(
+                    self.disk.stat(Path::new(&d.path)).is_err()
+                        && self.disk.is(&r.stat, Path::new(&to)) != crate::gate::Is::Another,
+                ),
+                (_, to, Some(r)) => match self.server.look(to.as_ref().unwrap_or(&d.path)) {
+                    // (another one may have its name by now)
+                    Ok(i) => Some(to.is_some() == (i.id == r.id)),
+                    Err(No::NotFound) => Some(to.is_none()),
+                    Err(e) if e.everything() && !self.only_that(&e) => return Err(e),
+                    Err(_) => None,
+                },
+            };
+            match (done, &d.to, known) {
+                (None, ..) => {
+                    self.dim.extend(&d.keys);
+                    continue;
+                }
+                (Some(true), None, _) => self
+                    .store
+                    .together(|| {
+                        // (whoever puts it back online later on means it)
+                        self.store.arrived(0, &d.path)?;
+                        d.keys.iter().try_for_each(|k| {
+                            self.store.arrived(*k, "")?;
+                            self.store.forget(*k)
+                        })
+                    })
+                    .map_err(broken)?,
+                (Some(true), Some((up, name)), Some(r)) => {
+                    let mut r = r.clone();
+                    (r.parent, r.name) = (*up, name.clone());
+                    r.disk = r.disk.filter(|n| nfc(&n.to_string_lossy()) == *name);
+                    self.store.put(&r).map_err(broken)?;
+                }
+                _ => {}
+            }
+            if done == Some(true) {
+                // (what's new there is only found where it's looked for)
+                self.store.set_about("top", "").map_err(broken)?;
+                self.dirty = None;
+            }
+            self.store.did(d.n).map_err(broken)?;
+        }
+        Ok(())
+    }
+
     /// New files that were sent and never got an answer: if they're there, both sides had them. So what happened to them
     /// since, on either side, is seen as with all others.
     fn new_ones_that_arrived(&mut self) -> Got<()> {
@@ -422,7 +499,9 @@ impl<'a> Engine<'a> {
         }
         let mut dirs: HashMap<i64, String> = HashMap::from([(TOP, String::new())]);
         let mut taken: HashSet<String> = HashSet::new();
+        let mut numbers: HashSet<i64> = HashSet::new();
         for r in self.store.all().map_err(broken)? {
+            numbers.insert(r.id);
             if let Some(path) = dirs.get(&r.parent).map(|up| join(up, &r.name)) {
                 taken.insert(path.clone());
                 if r.dir {
@@ -438,12 +517,12 @@ impl<'a> Engine<'a> {
                 // (a server may still be at it, long after anybody waited for its answer)
                 Err(No::NotFound) if now() - at < 86_400 => continue,
                 Err(No::NotFound) => None,
-                Err(e) if e.everything() => return Err(e),
+                Err(e) if e.everything() && !self.only_that(&e) => return Err(e),
                 Err(_) => continue,
             };
             if let (Some(i), Some(up), false) = (item, by_path.get(up), taken.contains(path))
                 && let Some(s) = sent.iter().find(|s| look::is_sent(s, &i))
-                && !(i.dir || i.away || i.sealed)
+                && !(i.dir || i.away || i.sealed || numbers.contains(&i.id))
             {
                 let r = Row {
                     key: 0,
@@ -667,6 +746,7 @@ impl<'a> Engine<'a> {
         self.waits.next();
         let about = self.meet(dry)?;
         if !dry && !self.fresh {
+            self.what_was_done()?;
             self.new_ones_that_arrived()?;
         }
         let mut p = self.load(about, dry)?;
@@ -692,7 +772,7 @@ impl<'a> Engine<'a> {
             self.ages = (top, top, Instant::now());
         }
         // (nor is it known where what was left for want of time is)
-        if dry || self.more || !matches!(r, Ok(End::Done(_))) {
+        if dry || self.more || !self.dim.is_empty() || !matches!(r, Ok(End::Done(_))) {
             self.dirty = None;
         }
         r
@@ -750,10 +830,33 @@ impl<'a> Engine<'a> {
             }
         }
         if self.set.rules.guest {
-            Self::apart(p);
+            Self::apart(p, &|_, _, _| true);
+        } else if !self.disk.steady {
+            // (without lasting numbers, the same move on both sides looks like that, too)
+            let kids = p.kids();
+            Self::apart(p, &|p, id, twin| {
+                let r = p.facts[id].row.as_ref();
+                let same = match p.f.nodes[id].dir {
+                    true => self.same_inside(p, &kids, id, &p.disk_path(twin)),
+                    false => r
+                        .zip(p.stat(twin))
+                        .is_some_and(|(r, s)| r.stat.like(&s, false)),
+                };
+                p.f.nodes[id].here == Seen::Gone && same
+            });
         }
         self.compare(p)?;
         self.looked = begin.elapsed();
+        if !self.dim.is_empty() {
+            for id in 1..p.f.nodes.len() {
+                let key = p.facts[id].row.as_ref().map(|r| r.key);
+                if key.is_some_and(|k| self.dim.contains(&k)) {
+                    let n = &mut p.f.nodes[id];
+                    (n.here, n.there) = (Seen::Unknown, Seen::Unknown);
+                }
+            }
+            p.again = true;
+        }
         // (something moved while everything was looked at may have been missed in both places. So when anything happened
         // meanwhile, only what the look before didn't find, either, is gone)
         let gone = |p: &Pass, s: usize| -> HashSet<i64> {
@@ -1012,7 +1115,9 @@ impl<'a> Engine<'a> {
         }
         let what = |id: Id| {
             let r = p.facts[id].row.as_ref().filter(|r| r.stat.size > 0)?;
-            Some((r.hash?, r.stat.size, r.stat.mtime))
+            // (its date as it is now: that's the one it came with, when it was another one)
+            let is = p.stat(id).unwrap_or(r.stat);
+            Some((r.hash?, r.stat.size, is.mtime))
         };
         let missing: HashSet<_> = (1..p.f.nodes.len())
             .filter(|id| {
@@ -1335,12 +1440,13 @@ impl<'a> Engine<'a> {
     /// coincidence, but the same move, brought by the other service as something new. So it's taken for that: gone from
     /// where it was, and new in both places alike. (Else the two would get in each other's way, and one of them another
     /// name, which the other service brings to the next computer, and so on without end.)
-    fn apart(p: &mut Pass) {
+    /// `is`: whether the two are really one.
+    fn apart(p: &mut Pass, is: &dyn Fn(&Pass, Id, Id) -> bool) {
         // (a folder's own folders may be such pairs once it's one itself)
-        while Self::apart_once(p) {}
+        while Self::apart_once(p, is) {}
     }
 
-    fn apart_once(p: &mut Pass) -> bool {
+    fn apart_once(p: &mut Pass, is: &dyn Fn(&Pass, Id, Id) -> bool) -> bool {
         let mut new: HashMap<(plan::Place, bool), [Option<Id>; 2]> = HashMap::new();
         for (id, n) in p.f.nodes.iter().enumerate().skip(1) {
             let side = match (&n.base, &n.here, &n.there) {
@@ -1364,7 +1470,7 @@ impl<'a> Engine<'a> {
                 let (place, dir) = (n.at(side).expect("it's there").clone(), n.dir);
                 let twin = new
                     .get_mut(&(place.clone(), dir))
-                    .and_then(|t| t[(side == Side::Here) as usize].take());
+                    .and_then(|t| t[(side == Side::Here) as usize].take_if(|t| is(p, id, *t)));
                 let Some(twin) = twin else {
                     continue;
                 };
@@ -1584,6 +1690,7 @@ impl<'a> Engine<'a> {
 
     /// The last common state as a forest in which nothing has changed.
     fn load(&mut self, about: About, dry: bool) -> Got<Pass> {
+        let odd = self.store.odd().map_err(broken)?;
         let mut p = Pass {
             f: Forest::new(),
             facts: vec![Facts::default()],
@@ -1618,7 +1725,8 @@ impl<'a> Engine<'a> {
             all_here: false,
             held: false,
             drives: Vec::new(),
-            odd: self.store.odd().map_err(broken)?,
+            odd: odd.iter().map(|(o, n)| (o.clone(), n.0.clone())).collect(),
+            whose: odd.into_iter().map(|(o, n)| (o, n.1)).collect(),
         };
         let mut paths: HashMap<Id, (String, In)> =
             HashMap::from([(ROOT, (String::new(), self.scope.top()))]);

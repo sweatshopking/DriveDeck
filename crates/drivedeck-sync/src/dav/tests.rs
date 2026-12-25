@@ -30,6 +30,7 @@ fn send(d: &Dav, path: &str, over: Option<&str>, text: &[u8]) -> Got<Made> {
         mtime: 1_000_000_000,
         hash: hash_of(&mut &text[..], &|| false).unwrap(),
         far: &go,
+        mark: Some(1_700_000_000),
     });
     fs::remove_dir_all(dir).unwrap();
     r
@@ -122,6 +123,7 @@ fn a_real_server() {
             mtime: 0,
             hash,
             far,
+            mark: None,
         })
     };
     assert_eq!(up(&|n| n < LEAST + 100_000), Err(No::Stopped));
@@ -139,6 +141,7 @@ fn a_real_server() {
         mtime: 0,
         hash,
         far: &go,
+        mark: Some(1_700_000_000),
     });
     assert!(
         matches!(bad, Err(No::Local(std::io::ErrorKind::ResourceBusy, _))),
@@ -278,6 +281,7 @@ fn put(d: &Dav, on_disk: &[u8], meant: &[u8]) -> Got<Made> {
         mtime: 1_000_000_000,
         hash: hash_of(&mut &meant[..], &|| false).unwrap(),
         far: &go,
+        mark: Some(1_700_000_000),
     });
     fs::remove_dir_all(dir).unwrap();
     r

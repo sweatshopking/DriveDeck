@@ -53,7 +53,7 @@ enum Job {
 /// What the threads that move files tell the one that has the record.
 enum Told {
     /// Something is about to be sent. It's only sent once that's answered.
-    Sending(i64, String, Sent, mpsc::Sender<()>),
+    Sending(i64, String, Sent, mpsc::Sender<i64>),
     Done(Box<Job>, Got<Done>, bool),
 }
 
@@ -186,7 +186,8 @@ impl Engine<'_> {
                     let odd = aside(&name, p.f.nodes[*id].dir);
                     // (should this be interrupted, the next pass has to know)
                     let right = p.odd.get(&name).unwrap_or(&name).clone();
-                    self.store.set_odd(&odd, &right).map_err(broken)?;
+                    let key = p.facts[*id].row.as_ref().map_or(0, |r| r.key);
+                    self.store.set_odd(&odd, &right, key).map_err(broken)?;
                     let name = odd;
                     self.move_it(p, &mut now, *side, *id, &Place { parent, name })
                 }
@@ -204,6 +205,13 @@ impl Engine<'_> {
                     let path = now.here(*id).map(|h| h.to_string_lossy().into_owned());
                     let path = path.or(now.there(*id)).unwrap_or_default();
                     let why = match why {
+                        // (when nobody finds out, it's told)
+                        Why::Wait if p.held => {
+                            p.again = true;
+                            self.look_again(p, &now, *id);
+                            continue;
+                        }
+                        Why::Wait => Block::SameName,
                         Why::ReadOnly => Block::ReadOnly,
                         Why::SameName => Block::SameName,
                         Why::BothChanged => Block::BothChanged,
@@ -212,6 +220,11 @@ impl Engine<'_> {
                     Ok(())
                 }
             };
+            // (without an answer nobody knows: it's asked for before the next pass)
+            match r.as_ref().is_err_and(|e| e.unsure() || *e == No::SignIn) {
+                true => self.doing = None,
+                false => self.ended()?,
+            }
             match r {
                 Err(e) => {
                     self.failed_step(p, &now, step, e)?;
@@ -763,6 +776,8 @@ impl Engine<'_> {
                     mount: self.mount_there(p, place.parent),
                     away: false,
                     sealed: false,
+                    made: 0,
+                    came: 0,
                 });
                 p.f.nodes[id].can = plan::Can::ALL;
                 now.there[id] = Some((place.parent, place.name));
@@ -778,6 +793,42 @@ impl Engine<'_> {
             }
         }
         self.settle(p, now, id).map(|_| ())
+    }
+
+    /// Something is about to be done to these on that side: see `Doing`.
+    fn begin(
+        &mut self,
+        p: &Pass,
+        side: Side,
+        path: &str,
+        ids: &[Id],
+        to: Option<&Place>,
+    ) -> Got<()> {
+        self.ended()?;
+        let key = |id: &Id| Some(p.facts[*id].row.as_ref()?.key);
+        let keys: Vec<i64> = ids.iter().filter_map(key).collect();
+        let to = match to {
+            None => None,
+            // (a folder that isn't known yet: then nobody can say later on where it was to go)
+            Some(t) => match (t.parent, key(&t.parent)) {
+                (ROOT, _) => Some((TOP, &t.name[..])),
+                (_, Some(k)) => Some((k, &t.name[..])),
+                _ => return Ok(()),
+            },
+        };
+        if !keys.is_empty() {
+            let n = self.store.doing(side == Side::There, path, &keys, to);
+            self.doing = Some(n.map_err(broken)?);
+        }
+        Ok(())
+    }
+
+    /// It was done, or it certainly wasn't.
+    fn ended(&mut self) -> Got<()> {
+        match self.doing.take() {
+            Some(n) => self.store.did(n).map_err(broken),
+            None => Ok(()),
+        }
     }
 
     fn mount_there(&self, p: &Pass, id: Id) -> String {
@@ -805,6 +856,10 @@ impl Engine<'_> {
                 if !dir {
                     self.untouched(p, id, &self.disk.stat(&from)?)?;
                 }
+                // (elsewhere its number tells where it went)
+                if !self.disk.steady {
+                    self.begin(p, side, &from.to_string_lossy(), &[id], Some(to))?;
+                }
                 let stat = match self.disk.rename(&from, &at) {
                     // (only its capital letters change, which this drive takes for the same name: by way of another one)
                     Err(e)
@@ -813,7 +868,8 @@ impl Engine<'_> {
                     {
                         let right = nfc(&old.to_string_lossy());
                         let odd = aside(&right, dir);
-                        self.store.set_odd(&odd, &right).map_err(broken)?;
+                        let key = p.facts[id].row.as_ref().map_or(0, |r| r.key);
+                        self.store.set_odd(&odd, &right, key).map_err(broken)?;
                         let mid = from.with_file_name(&odd);
                         self.disk.rename(&from, &mid)?;
                         self.disk.rename(&mid, &at).inspect_err(|_| {
@@ -864,6 +920,7 @@ impl Engine<'_> {
                 };
                 let etag = (!p.f.nodes[id].dir).then(|| there_etag(p, id)).flatten();
                 let at = join(&up, &to.name);
+                self.begin(p, side, &from, &[id], Some(to))?;
                 self.server.rename(&from, &at, etag.as_deref())?;
                 now.there[id] = Some((to.parent, to.name.clone()));
                 (from, at)
@@ -956,10 +1013,12 @@ impl Engine<'_> {
         let item = wanted(p, id)?;
         let known = now.here[id].as_ref().and_then(|_| p.stat(id));
         // (an older one comes instead of a newer one: perhaps the server was put back to an old state. Or nobody ever
-        // looked whether what's here was the same as there, for want of a sum)
-        let old = r
-            .is_some_and(|r| item.mtime < r.mtime || r.hash.is_none() || r.etag == item.etag)
-            || p.careful.contains(&id);
+        // looked whether what's here was the same as there, for want of a sum. Or it's another file, of which the server has no
+        // earlier version)
+        let another = |r: &Row| r.id != item.id && r.id > 0;
+        let old = r.is_some_and(|r| {
+            item.mtime < r.mtime || r.hash.is_none() || r.etag == item.etag || another(r)
+        }) || p.careful.contains(&id);
         let sum = p.facts[id].hash.or(r.and_then(|r| r.hash));
         let both = !matches!(step, Step::Download(_));
         Some(Job::Down {
@@ -1029,10 +1088,12 @@ impl Engine<'_> {
                 let (tx, disk, queue, over, full) = (tx.clone(), &disk, &queue, &over, &full);
                 let (late, slow) = (&late, &slow);
                 s.spawn(move || {
+                    // (one at least, or a slow computer would never get anywhere)
+                    let mut any = false;
                     loop {
                         let job = queue.lock().unwrap_or_else(|e| e.into_inner()).pop_front();
                         let Some(job) = job else { return };
-                        if begin.elapsed() > slice {
+                        if std::mem::replace(&mut any, true) && begin.elapsed() > slice {
                             late.store(true, Ordering::Relaxed);
                             return;
                         }
@@ -1095,7 +1156,7 @@ impl Engine<'_> {
                     Told::Done(job, r, skipped) => (*job, r, skipped),
                     Told::Sending(key, path, what, go) => {
                         match self.store.sending(key, &path, &what) {
-                            Ok(()) => drop(go.send(())),
+                            Ok(at) => drop(go.send(at)),
                             Err(e) => end = Err(broken(e)),
                         }
                         continue;
@@ -1136,8 +1197,23 @@ impl Engine<'_> {
         };
         let done = match r {
             Ok(d) => d,
-            Err(e) if e.everything() => return Err(e),
             Err(e) => {
+                if let (Job::Up { key, .. }, false) = (&job, skipped) {
+                    let no = matches!(
+                        &e,
+                        No::Denied(_) | No::TooBig | No::Full | No::Refused(400..500, _)
+                    );
+                    let s = &self.store;
+                    match no {
+                        true if *key == NEW => s.not_sent(NEW, path),
+                        true => s.no_answer(*key, path, -1),
+                        false => s.no_answer(*key, path, self.server.clock()),
+                    }
+                    .map_err(broken)?;
+                }
+                if e.everything() {
+                    return Err(e);
+                }
                 self.stale |= not_as_listed(&e);
                 p.again |= !matches!(e, No::Local(ErrorKind::AlreadyExists, _));
                 self.look_again(p, now, id);
@@ -1147,13 +1223,6 @@ impl Engine<'_> {
                 }
                 if skipped {
                     return Ok(());
-                }
-                let no = matches!(
-                    &e,
-                    No::Denied(_) | No::TooBig | No::Full | No::Refused(400..500, _)
-                );
-                if let (Job::Up { key: NEW, .. }, true) = (&job, no) {
-                    self.store.not_sent(NEW, path).map_err(broken)?;
                 }
                 if matches!(e, No::Local(ErrorKind::ResourceBusy, _)) {
                     self.writing(rel, true);
@@ -1214,6 +1283,8 @@ impl Engine<'_> {
                     mount: self.mount_there(p, parent),
                     away: false,
                     sealed: false,
+                    made: 0,
+                    came: 0,
                 };
                 p.f.nodes[id].can = item.can;
                 p.facts[id].item = Some(item);
@@ -1407,6 +1478,7 @@ impl Engine<'_> {
             }
         }
         if clean {
+            self.begin(p, Side::Here, &rel.to_string_lossy(), &all, None)?;
             let gone = match p.f.nodes[top].dir {
                 true => {
                     let known: HashMap<PathBuf, Option<Stat>> = known
@@ -1448,6 +1520,7 @@ impl Engine<'_> {
                 }
             } else {
                 let was = p.stat(id).ok_or(No::Changed)?;
+                self.begin(p, Side::Here, &at.to_string_lossy(), &[id], None)?;
                 self.disk.delete_file(&at, &was)?;
                 (self.say)(Event::Deleted(
                     Side::Here,
@@ -1620,6 +1693,7 @@ impl Engine<'_> {
             }
             false => Some(there_etag(p, top).ok_or(No::Changed)?),
         };
+        self.begin(p, Side::There, &path, &all, None)?;
         let gone = match p.about.trash {
             true => self.server.delete(&path, etag.as_deref()),
             false => self.set_aside(&path, etag.as_deref()),
@@ -1688,6 +1762,8 @@ pub(super) fn wanted(p: &Pass, id: Id) -> Option<Item> {
             mount: r.mount.clone(),
             away: false,
             sealed: false,
+            made: 0,
+            came: 0,
         })
     })
 }
@@ -1834,11 +1910,20 @@ impl Worker<'_> {
         }
         // (after a power cut it must not be an empty one here that's taken for the newer one)
         let _ = file.sync_all();
+        if !self.disk.steady {
+            self.disk.stays(rel);
+        }
         // (should the answer never come, that's how it's known again)
         let (go, may) = mpsc::channel();
-        let what = Sent { hash, stat };
+        let what = Sent {
+            hash,
+            stat,
+            at: self.server.clock(),
+            till: 0,
+            new: over.is_none(),
+        };
         let _ = self.tell.send(Told::Sending(key, path.into(), what, go));
-        may.recv().map_err(|_| No::Stopped)?;
+        let at = may.recv().map_err(|_| No::Stopped)?;
         let far = self.far(true, path, stat.size);
         let made = self.server.put(Upload {
             path,
@@ -1848,6 +1933,7 @@ impl Worker<'_> {
             mtime: stat.seconds(),
             hash,
             far: &far,
+            mark: over.is_none().then_some(at),
         })?;
         Ok(Done::Up(stat, hash, made))
     }

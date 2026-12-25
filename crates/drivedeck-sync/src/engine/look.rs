@@ -133,6 +133,14 @@ impl Engine<'_> {
                             }
                         }
                 });
+                // (one that made room for another, when its number says nothing)
+                let was = was.or_else(|| {
+                    let key = p.whose.get(&n.name).filter(|_| !self.disk.steady)?;
+                    let (id, at) = (*p.key.get(key)?, p.disk_path(n.parent).join(disk));
+                    let r = p.facts[id].row.as_ref()?;
+                    let is = missing.contains(&id) && r.dir == n.dir;
+                    (is && self.disk.is(&r.stat, &at) != Is::Another).then_some(id)
+                });
                 let was = was.or_else(|| {
                     let id = by_low.get(&(n.parent, fold(&n.name), n.dir))?;
                     missing.contains(id).then_some(*id)
@@ -398,11 +406,11 @@ impl Engine<'_> {
         let rel = p.disk_path(id);
         let path = p.f.path(Side::Here, id).unwrap_or_default();
         let how = self.how(&path);
+        // (before the look: see `stirred_here`. And before it's watched: another one in its place by then has another number)
+        let time = self.disk.stat(&rel).ok();
         if let Some(w) = &self.watch {
             w.add(&rel);
         }
-        // (before the look: see `stirred_here`)
-        let time = self.disk.stat(&rel).ok();
         p.looked.extend(time.map(|t| (id, t)));
         p.times.extend(time.map(|t| (rel.clone(), t)));
         let leave = |p: &mut Pass, missing: &mut HashSet<Id>, id: Id| {
@@ -795,21 +803,25 @@ impl Engine<'_> {
     }
 
     /// Whether anything that was in this folder is in the one at `at`.
-    fn same_inside(
+    pub(super) fn same_inside(
         &self,
         p: &Pass,
         kids: &HashMap<Id, HashMap<String, Id>>,
         id: Id,
         at: &Path,
     ) -> bool {
+        let steady = self.disk.steady;
+        if !steady && kids.get(&id).is_none_or(HashMap::is_empty) {
+            return true;
+        }
         kids.get(&id).into_iter().flatten().any(|(name, kid)| {
             let Some(r) = &p.facts[*kid].row else {
                 return false;
             };
             let name = r.disk.clone().unwrap_or_else(|| name.into());
             self.disk.stat(&at.join(name)).is_ok_and(|s| match r.dir {
-                true => s.ino == r.stat.ino,
-                false => s.like(&r.stat, true),
+                true => !steady || s.ino == r.stat.ino,
+                false => s.like(&r.stat, steady),
             })
         })
     }
@@ -1505,10 +1517,18 @@ fn came_along(
     out
 }
 
-/// Whether that's what was sent. (Without a sum, its size and date tell.)
+/// Whether that's what was sent, and not the same thing that somebody else put there. (Without a sum, its size and date
+/// tell. And without a word of the server on when it came, nobody can say: then it's taken for somebody else's.)
 pub(super) fn is_sent(s: &Sent, i: &Item) -> bool {
     let same = i.hash.map_or(s.stat.seconds() == i.mtime, |h| h == s.hash);
-    s.stat.size == i.size && same
+    let ours = match (s.new, s.till) {
+        (_, -1) => false,
+        (true, _) => i.made == s.at,
+        // (one that's put together may take the server long after nobody waits for it any more)
+        (_, 0) => (s.at - 2..s.at + 86_400).contains(&i.came),
+        (_, till) => (s.at - 2..till + 3600).contains(&i.came),
+    };
+    s.stat.size == i.size && same && ours
 }
 
 /// Another ETag with the same content: only something about the file changed, not the file.

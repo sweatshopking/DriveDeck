@@ -741,6 +741,7 @@ fn a_file_from_the_first_day_of_1970() {
         mtime: 1,
         hash: hash_of(&mut &b"x"[..], &|| false).unwrap(),
         far: &|_| true,
+        mark: Some(1_700_000_000),
     });
     t.join().unwrap();
     fs::remove_dir_all(dir).unwrap();

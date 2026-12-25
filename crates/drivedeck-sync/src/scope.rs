@@ -43,6 +43,17 @@ pub enum In {
     Through,
 }
 
+/// A * or ? that's really in a name, as our rules have it here: one that stands for nothing else.
+fn own(name: &str) -> String {
+    name.replace('*', "\u{F02A}").replace('?', "\u{F03F}")
+}
+
+/// The same for a rule as it's written, where a \ marks them. (See `as_rule` in core.)
+fn own_rule(rule: &str) -> String {
+    let r = rule.replace("\\*", "\u{F02A}").replace("\\?", "\u{F03F}");
+    r.replace("\\s", " ")
+}
+
 fn within(path: &str, folder: &str) -> bool {
     path == folder
         || path
@@ -119,13 +130,13 @@ impl Scope {
         let rules: Vec<String> = rules.iter().map(|r| composed(r)).collect();
         for r in &rules {
             if let Some(out) = sync_list_exclusion(r) {
-                self.out.push(out.trim_matches('/').to_string());
+                self.out.push(own(out.trim_matches('/')));
             } else if let Some(p) = r.strip_prefix(['!', '-']) {
-                self.out.push(p.trim_end_matches('/').to_string());
+                self.out.push(own_rule(p.trim_end_matches('/')));
             } else {
                 picks.push(match is_everything(r) {
                     true => "*".to_string(),
-                    false => r.trim_end_matches("/*").trim_end_matches('/').to_string(),
+                    false => own_rule(r.trim_end_matches("/*").trim_end_matches('/')),
                 });
             }
         }
@@ -172,13 +183,17 @@ impl Scope {
         if path == DELETED
             || self.left_out_name(name)
             || skip_dir_matches(&self.skip_dir, self.skip_dir_strict, path)
-            || self
-                .out
-                .iter()
-                .any(|r| match r.contains(['*', '?']) || r.starts_with('/') {
-                    true => Self::matches(r, path),
-                    false => within(path, r),
-                })
+        {
+            return In::No;
+        }
+        let path = &own(path)[..];
+        if self
+            .out
+            .iter()
+            .any(|r| match r.contains(['*', '?']) || r.starts_with('/') {
+                true => Self::matches(r, path),
+                false => within(path, r),
+            })
         {
             return In::No;
         }
@@ -217,10 +232,14 @@ impl Scope {
                         || wildcard(p, path)
                         || p.strip_prefix('/').is_some_and(|p| wildcard(p, path))
                 })
-            || self
-                .out
-                .iter()
-                .any(|r| r.contains(['*', '?']) && Self::matches(r, path))
+        {
+            return false;
+        }
+        let path = &own(path)[..];
+        if self
+            .out
+            .iter()
+            .any(|r| r.contains(['*', '?']) && Self::matches(r, path))
         {
             return false;
         }
@@ -246,6 +265,7 @@ impl Scope {
     /// Whether a storage that's only connected to the server syncs: when it's named in the settings, or when it or
     /// something in it is ticked.
     pub fn storage(&self, path: &str) -> bool {
+        let mine = own(path);
         self.outside
             .iter()
             .any(|o| within(path, o) || within(o, path))
@@ -254,7 +274,7 @@ impl Scope {
                 .iter()
                 .flatten()
                 .filter_map(|r| r.strip_prefix('/'))
-                .any(|r| within(r, path) && !r.contains(['*', '?']))
+                .any(|r| within(r, &mine) && !r.contains(['*', '?']))
     }
 }
 

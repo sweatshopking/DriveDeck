@@ -128,7 +128,10 @@ fn a_shared_folder_deleted_here_that_takes_a_while_to_come_back() {
     slow.store(true, Ordering::Relaxed);
     let first = (e.pass(false, false), e.more);
     // (without lasting numbers it waits a while whether they turn up elsewhere)
-    assert!(first == (Ok(End::Done(true)), true) || !e.disk.steady, "{first:?}");
+    assert!(
+        first == (Ok(End::Done(true)), true) || !e.disk.steady,
+        "{first:?}"
+    );
     e.set.slice = Duration::from_secs(600);
     for _ in 0..4 {
         later(&mut e);

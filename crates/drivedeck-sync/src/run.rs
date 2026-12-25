@@ -120,6 +120,7 @@ fn account(confdir: &Path) -> Option<Account> {
 fn server(a: &Account, cfg: &ClientConfig) -> Dav {
     let mut d = Dav::of(a);
     d.speed = Speed::new(number(cfg, "rate_limit").unwrap_or(0));
+    d.stop = Some(&STOP);
     d
 }
 

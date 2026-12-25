@@ -349,12 +349,35 @@ pub fn write_sync_list(confdir: &Path, entries: &[String]) -> std::io::Result<()
     atomic_write(&p, s.as_bytes())
 }
 
+/// A folder's path as it's written in a sync_list: a * or ? that's really in its name (which only a Nextcloud allows) isn't
+/// one that stands for others, and a space at its end isn't lost with the line's.
+pub fn as_rule(path: &str) -> String {
+    let (path, end) = match path.strip_suffix(' ') {
+        Some(p) => (p, "\\s"),
+        None => (path, ""),
+    };
+    let mut out = path.replace('*', "\\*").replace('?', "\\?");
+    out.push_str(end);
+    out
+}
+
+/// The other way round.
+fn from_rule(rule: &str) -> String {
+    let r = rule.replace("\\*", "*").replace("\\?", "?");
+    r.replace("\\s", " ")
+}
+
+/// Without what's marked as really being in a name: what's left of * and ? stands for others.
+pub fn patterns_of(rule: &str) -> String {
+    rule.replace("\\*", "").replace("\\?", "")
+}
+
 /// Turns a sync_list line into the folder path it selects ("/A/B"), if it is a plain folder rule.
 pub fn sync_list_folder(rule: &str) -> Option<String> {
     if rule.starts_with('!') || rule.starts_with('-') {
         return None;
     }
-    let r = rule.trim_end_matches("/*").trim_end_matches('/');
+    let r = from_rule(rule.trim_end_matches("/*").trim_end_matches('/'));
     let r = if r.starts_with('/') {
         r.to_string()
     } else {
@@ -371,10 +394,10 @@ pub fn sync_list_exclusion(rule: &str) -> Option<String> {
         return None;
     }
     let r = rest.trim_end_matches("/*").trim_end_matches('/');
-    if r.contains(['*', '?', '[']) {
+    if patterns_of(r).contains(['*', '?']) {
         return None;
     }
-    (r.len() > 1).then(|| r.to_string())
+    (r.len() > 1).then(|| from_rule(r))
 }
 
 /// A sync_list rule that lets in all there is.
@@ -406,7 +429,7 @@ pub fn folder_syncs(rules: &[String], path: &str) -> Option<bool> {
             continue;
         }
         match sync_list_folder(r) {
-            Some(f) if !r.trim_end_matches("/*").contains(['*', '?', '[']) => {
+            Some(f) if !patterns_of(r.trim_end_matches("/*")).contains(['*', '?']) => {
                 // (without a slash it's a name that counts anywhere, also as a part of another one)
                 ticked |= within(&f);
                 anywhere |= !r.starts_with('/') && !within(&f);

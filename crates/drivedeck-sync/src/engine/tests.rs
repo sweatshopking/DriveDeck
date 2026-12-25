@@ -19,6 +19,9 @@ struct Thing {
     mtime: i64,
     hashed: bool,
     mount: &'static str,
+    /// What it was sent with, and when its text came
+    made: i64,
+    came: i64,
 }
 
 #[derive(Default)]
@@ -29,6 +32,8 @@ struct Shelf {
     /// A folder that's shared by itself as well as in the one around it: its name at the top, and its number. All in it is
     /// there twice, with the same numbers.
     also: Option<(String, i64)>,
+    /// What was last sent to each path, arrived or not
+    marks: HashMap<String, i64>,
 }
 
 const TOP_ID: i64 = 1;
@@ -104,15 +109,25 @@ impl Shelf {
                 mtime,
                 hashed,
                 mount: "",
+                made: 0,
+                came: crate::engine::now(),
             },
         );
         self.touch(id);
+        id
+    }
+    /// What was sent to that path arrives only now.
+    fn late(&mut self, path: &str, text: &[u8], mtime: i64) -> i64 {
+        let (dir, name) = self.split(path).unwrap();
+        let id = self.add(dir, &name, Some(text.to_vec()), mtime, true);
+        self.things.get_mut(&id).unwrap().made = self.marks[path];
         id
     }
     fn write(&mut self, id: i64, text: Vec<u8>, mtime: i64, hashed: bool) {
         let etag = format!("e{}", self.stamp());
         let t = self.things.get_mut(&id).unwrap();
         (t.text, t.etag, t.mtime, t.hashed) = (Some(text), etag, mtime, hashed);
+        t.came = crate::engine::now();
         self.touch(id);
     }
     fn below(&self, id: i64) -> Vec<i64> {
@@ -159,6 +174,8 @@ impl Shelf {
             mount: t.mount.into(),
             away: false,
             sealed: false,
+            made: t.made,
+            came: t.came,
         }
     }
     fn files(&self) -> BTreeMap<String, Option<Vec<u8>>> {
@@ -222,6 +239,8 @@ fn made_up(mood: impl Fn(bool, &str) -> Option<No> + Send + Sync + 'static) -> M
             mtime: 0,
             hashed: false,
             mount: "",
+            made: 0,
+            came: 0,
         },
     );
     let about = About {
@@ -304,6 +323,9 @@ impl Server for Made0 {
         if hash_of(&mut &text[..], &|| false)? != up.hash {
             return Err(crate::local::changing().into());
         }
+        if let Some(m) = up.mark {
+            self.on().marks.insert(up.path.into(), m);
+        }
         self.ask("put", |s| {
             let id = match (s.find(up.path), up.over) {
                 (Some(id), Some(e)) if s.things[&id].etag == e => {
@@ -312,7 +334,9 @@ impl Server for Made0 {
                 }
                 (None, None) => {
                     let (dir, name) = s.split(up.path)?;
-                    s.add(dir, &name, Some(text), up.mtime, true)
+                    let id = s.add(dir, &name, Some(text), up.mtime, true);
+                    s.things.get_mut(&id).unwrap().made = up.mark.unwrap_or(0);
+                    id
                 }
                 _ => return Err(No::Changed),
             };
@@ -377,6 +401,7 @@ impl Server for Made0 {
 
 mod eighth;
 mod eleventh;
+mod fifteenth;
 mod fifth;
 mod fourteenth;
 mod fourth;
@@ -386,6 +411,7 @@ mod running;
 mod safety;
 mod second;
 mod seventh;
+mod sixteenth;
 mod sixth;
 mod tenth;
 mod third;
@@ -969,7 +995,8 @@ fn story(seed: u64, quiet: bool, other: bool) {
     let shares = || said.lock().unwrap().iter().any(shares);
     // (when all is as it should be, it's quiet)
     let calm = |e: &mut Engine| {
-        if seed % 11 == 5 {
+        // (what one place of a folder that's there twice got shows in the other one at the next look, and so on)
+        for _ in 0..if seed % 11 == 5 { 3 } else { 0 } {
             let _ = e.pass(false, false);
         }
         let before = said.lock().unwrap().len();
@@ -979,7 +1006,16 @@ fn story(seed: u64, quiet: bool, other: bool) {
         }
         let n = server.asked.load(Ordering::Relaxed);
         // (whether one of the two that have one number is still there is asked each time that something of it waits)
-        let most = if seed % 11 == 5 { 60 } else { 9 };
+        // (and a folder there whose name a file here has is looked into)
+        let clash = |e: &Event| matches!(e, Event::Blocked(_, Block::SameName));
+        let clash = said.lock().unwrap().iter().any(clash);
+        let most = if seed % 11 == 5 {
+            60
+        } else if clash {
+            15
+        } else {
+            9
+        };
         assert!(n <= most, "{}", tell(&format!("{n} questions at rest")));
         let begins = said.lock().unwrap()[before..].contains(&Event::Starting);
         assert!(!begins, "{}", tell("it begins at rest"));

@@ -558,8 +558,17 @@ impl Account {
         let ids: Vec<String> = was.iter().map(|w| w.id.clone()).collect();
         let found = self.find_with_kind(&ids)?;
         // (a team's folder, or a place outside, can be further down, too: only the things themselves tell)
-        if b.inside.is_empty() || self.one(b.inside)?.kind == Kind::Own {
-            let mut known: HashMap<String, Kind> = HashMap::new();
+        let mut known: HashMap<String, Kind> = HashMap::new();
+        let kind = match b.inside.is_empty() {
+            true => Kind::Own,
+            false => match self.one(b.inside) {
+                Ok(e) => e.kind,
+                // (it was deleted, or has another name by now)
+                Err(e) if e.status == 404 => self.kind_around(b.inside, &mut known)?,
+                Err(e) => return Err(e),
+            },
+        };
+        if kind == Kind::Own {
             let mut keep = Vec::new();
             for w in was {
                 let kind = match found.get(&w.id) {
@@ -860,7 +869,18 @@ impl Account {
                 }
             }
             Do::Older(v) | Do::EvenOlder(v, _) => {
-                let is = self.one(&s.path)?;
+                // (wherever it is: another one may have its place)
+                let mut is = self.one(&s.path);
+                if is
+                    .as_ref()
+                    .map_or_else(|e| e.status == 404, |e| e.id != s.id)
+                    && let Some((at, _)) = self
+                        .find_with_kind(std::slice::from_ref(&s.id))?
+                        .remove(&s.id)
+                {
+                    is = self.one(&at);
+                }
+                let is = is?;
                 Ok(is.id == s.id && self.to_version(&is, v, b.ahead).map(|_| true)?)
             }
             // (the server can't be told "only if it's still empty", but what's deleted goes into the recycle bin)
@@ -3051,5 +3071,89 @@ mod reader6 {
             println!("{}", b.1);
         }
         assert!(bad.is_empty());
+    }
+
+    mod reader7 {
+        use super::*;
+
+        fn only(name: &str, w: World, to: i64, inside: &str) -> (Got<()>, World) {
+            let w = Arc::new(Mutex::new(w));
+            let a = serve(w.clone(), format!("r7{name}{}", std::process::id()));
+            let (r, said) = back(&a, &w, to, "Newer", inside);
+            let _ = std::fs::remove_dir_all(a.folder());
+            println!("{r:?} said {said:?}");
+            let mut w = w.lock().unwrap();
+            println!("{:?}", w.all());
+            (r, std::mem::take(&mut *w))
+        }
+
+        /// "Trips" was deleted, and it's the one that's wanted back: "Only this folder: Trips".
+        #[test]
+        fn a_folder_that_was_deleted_comes_back() {
+            let mut w = World::new();
+            let trips = w.make(0, "Trips", true).unwrap();
+            w.make(trips, "a.txt", false).unwrap();
+            w.tick();
+            let (to, then) = (w.now, w.all());
+            w.del(trips);
+            w.tick();
+            let (r, w) = only("del", w, to, "Trips");
+            assert!(r.is_ok());
+            assert_eq!(w.all(), then);
+        }
+
+        /// The same for one that was renamed, which is asked for by its old name.
+        #[test]
+        fn a_folder_that_was_renamed_comes_back() {
+            let mut w = World::new();
+            let trips = w.make(0, "Trips", true).unwrap();
+            w.make(trips, "a.txt", false).unwrap();
+            w.tick();
+            let (to, then) = (w.now, w.all());
+            w.mv(trips, 0, "Trips old");
+            w.tick();
+            let (r, w) = only("ren", w, to, "Trips");
+            assert!(r.is_ok());
+            assert_eq!(w.all(), then);
+        }
+
+        /// The same folder by its new name: it's back under the old one, with what was in it then.
+        #[test]
+        fn a_folder_that_was_renamed_goes_back_by_its_new_name() {
+            let mut w = World::new();
+            let trips = w.make(0, "Trips", true).unwrap();
+            let a = w.make(trips, "a.txt", false).unwrap();
+            let b = w.make(trips, "b.txt", false).unwrap();
+            w.tick();
+            let (to, then) = (w.now, w.all());
+            w.mv(trips, 0, "Trips old");
+            w.write(a);
+            w.del(b);
+            w.make(trips, "new.txt", false).unwrap();
+            w.tick();
+            let (r, w) = only("ren2", w, to, "Trips old");
+            assert!(r.is_ok());
+            let mut now = w.all();
+            now.retain(|p, _| !within(p, "Newer"));
+            assert_eq!(now, then);
+        }
+
+        /// A file went into "Archive", was changed there, and another one has its old place by now.
+        #[test]
+        fn one_that_goes_out_again_gets_its_content_back_too() {
+            let mut w = World::new();
+            let archive = w.make(0, "Archive", true).unwrap();
+            let old = w.make(0, "Budget.xlsx", false).unwrap();
+            let had = w.n[&old].m;
+            w.tick();
+            let to = w.now;
+            w.mv(old, archive, "Budget.xlsx");
+            w.write(old);
+            w.make(0, "Budget.xlsx", false).unwrap();
+            w.tick();
+            let (_, w) = only("cont", w, to, "Archive");
+            println!("{:?} {:?}", w.path(old), w.n[&old]);
+            assert_eq!(w.n[&old].m, had);
+        }
     }
 }

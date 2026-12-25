@@ -289,6 +289,16 @@ impl Disk {
         }
     }
 
+    /// That it's there is on the drive for good, too: on a stick that's pulled out it could be gone again, and it must not
+    /// look as if somebody had deleted it.
+    pub fn stays(&self, rel: &Path) {
+        let mut at = self.full(rel);
+        while at.starts_with(&self.root) && at != self.root {
+            sync_dir(&at);
+            at.pop();
+        }
+    }
+
     pub fn stat(&self, rel: &Path) -> io::Result<Stat> {
         fs::symlink_metadata(self.full(rel)).map(|m| Stat::of(&m))
     }

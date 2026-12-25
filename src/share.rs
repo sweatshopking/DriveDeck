@@ -77,7 +77,12 @@ pub(crate) fn locate_all(path: &Path) -> Result<Vec<(core::AccountInfo, String)>
             .canonicalize()
             .unwrap_or_else(|_| a.sync_dir.clone());
         if let Ok(rel) = path.strip_prefix(&root) {
-            let order = (Reverse(root.components().count()), a.is_nextcloud());
+            // (one that is signed out can neither share nor show anything)
+            let order = (
+                Reverse(root.components().count()),
+                !a.signed_in,
+                a.is_nextcloud(),
+            );
             all.push((order, a, rel.to_string_lossy().to_string()));
         }
     }
