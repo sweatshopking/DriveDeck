@@ -580,8 +580,9 @@ impl<'a> Engine<'a> {
                     top: false,
                 };
                 self.store.put(&r).map_err(broken)?;
+                // (it may be gone here by now, which nobody will tell of again)
+                self.dirty = None;
                 if r.dir {
-                    self.dirty = None;
                     self.store.set_about("top", "").map_err(broken)?;
                 }
             }

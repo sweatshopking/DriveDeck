@@ -2133,3 +2133,51 @@ fn what_is_still_there_stays_on_the_list_however_its_written() {
     fs::remove_dir_all(dir).unwrap();
     assert_eq!(list, ["Caf\u{e9}/#1"]);
 }
+
+/// A new file is sent and there's no answer. It's deleted here, and only then the server is done with it. Another computer
+/// may get it meanwhile. That it's deleted has to be seen when it arrives, not at the next look at everything, in an hour.
+#[test]
+fn deleted_before_it_arrives() {
+    let dir = folder("late");
+    let root = dir.join("files");
+    fs::create_dir(&root).unwrap();
+    let log = Log::default();
+    let real = Arc::new(made_up(|_, _| None));
+    let s = Tardy::new(real.clone(), 1, log.clone());
+    let stop = AtomicBool::new(false);
+    let say = |e: Event| println!("{e:?}");
+    let mut e = engine(&dir, &s, &stop, &say);
+    fs::write(root.join("x"), "x").unwrap();
+    assert!(settle(&mut e));
+    e.watch = Some(Arc::new(crate::watch::Watch::new(&root).unwrap()));
+    e.dirty = None;
+    e.pass(false, false).unwrap();
+    let pass = |e: &mut Engine| {
+        let news = e.watch.clone().unwrap().wait(Duration::ZERO);
+        println!("news {news:?}");
+        e.heard(news);
+        e.waits.all_now();
+        let r = e.pass(false, false).unwrap();
+        println!("{r:?} began {} dirty {:?}", e.began, e.dirty);
+    };
+    fs::write(root.join("c"), "text").unwrap();
+    s.late.store(1, Ordering::Relaxed);
+    s.on.on().next += 1;
+    pass(&mut e);
+    s.late.store(0, Ordering::Relaxed);
+    assert_eq!(s.waits.lock().unwrap().len(), 1);
+    let w = s.waits.lock().unwrap().remove(0);
+    fs::remove_file(root.join("c")).unwrap();
+    pass(&mut e);
+    pass(&mut e);
+    s.waits.lock().unwrap().push(w);
+    s.all();
+    for _ in 0..6 {
+        pass(&mut e);
+    }
+    let up = show(real.on().files());
+    let here = show(local(&root));
+    drop(e);
+    fs::remove_dir_all(dir).unwrap();
+    assert_eq!((&here[..], &up[..]), ("x=x", "x=x"));
+}
