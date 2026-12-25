@@ -46,6 +46,7 @@ impl Engine<'_> {
         let mut news: Vec<New<(OsString, Stat)>> = Vec::new();
         // (folder, and whether those in it are to be looked at as well)
         let mut todo: VecDeque<(Id, bool)> = VecDeque::new();
+        p.all_here = dirty.is_none();
         match &dirty {
             None => todo.push_back((ROOT, true)),
             Some(some) => {
@@ -95,7 +96,11 @@ impl Engine<'_> {
                                 Is::Unsure => self.same_inside(p, &kids, *i, &at),
                                 is => is == Is::Same,
                             },
-                            false => r.stat.size == stat.size && r.stat.mtime == stat.mtime,
+                            // (or edited, too)
+                            false => {
+                                r.stat.size == stat.size && r.stat.mtime == stat.mtime
+                                    || self.disk.is(&r.stat, &at) == Is::Same
+                            }
                         }
                 });
                 // (on a drive that takes a and A for the same there can't be another one with that name)
@@ -168,6 +173,28 @@ impl Engine<'_> {
             }
             if found || !todo.is_empty() {
                 continue;
+            }
+            // (what's missing may be in a folder that nobody told of, like one that can't be watched: those that aren't as
+            // they were are looked at, too)
+            if !p.all_here && !missing.is_empty() {
+                p.all_here = true;
+                for id in 0..p.f.nodes.len() {
+                    let n = &p.f.nodes[id];
+                    if !n.dir || n.here != Seen::Same || seen.contains(&id) {
+                        continue;
+                    }
+                    let was = p.facts[id]
+                        .row
+                        .as_ref()
+                        .map(|r| (r.stat.ctime, r.stat.mtime));
+                    let is = self.disk.stat(&p.disk_path(id)).ok();
+                    if was != is.map(|s| (s.ctime, s.mtime)) {
+                        todo.push_back((id, false));
+                    }
+                }
+                if !todo.is_empty() {
+                    continue;
+                }
             }
             if news.is_empty() {
                 break;
@@ -298,6 +325,7 @@ impl Engine<'_> {
         }
         // (before the look: see `stirred_here`)
         let time = self.disk.stat(&rel).ok();
+        p.looked.extend(time.map(|t| (id, t)));
         p.times.extend(time.map(|t| (rel.clone(), t)));
         let leave = |p: &mut Pass, missing: &mut HashSet<Id>, id: Id| {
             for x in Pass::below(kids, id) {
@@ -575,6 +603,9 @@ impl Engine<'_> {
             let Some(name) = f.name.to_str().and_then(|n| n.strip_prefix(PART)) else {
                 continue;
             };
+            if dir == ROOT && f.name.to_str() == Some(&self.disk.mark_file()) {
+                continue;
+            }
             let at = rel.join(&f.name);
             let Some(name) = name.strip_prefix(&self.disk.own) else {
                 // (whoever it was hasn't come back for it in days: it may be the only one of an edit)

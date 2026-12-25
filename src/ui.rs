@@ -2515,7 +2515,7 @@ fn fetch_children(ctx: &Shared, acc: &AccountInfo, path: String, local_only: boo
                 };
                 let rules = localfolders::Rules::load(&acc.confdir);
                 let local = localfolders::list(&acc.sync_dir, &path, &rules);
-                Ok::<_, String>((t, localfolders::merge(&online, local)))
+                Ok::<_, String>((t, localfolders::merge(&online, local, rules.nextcloud)))
             }
         },
         move |ctx, r| {
@@ -3339,6 +3339,7 @@ struct PreviewLog {
     uploads: u64,
     online_deletions: u64,
     local_deletions: u64,
+    moves: u64,
     online_samples: Vec<String>,
     local_samples: Vec<String>,
     errors: u64,
@@ -3377,6 +3378,8 @@ impl PreviewLog {
         {
             self.local_deletions = self.local_deletions.saturating_add(1);
             add_preview_sample(&mut self.local_samples, path);
+        } else if line.starts_with("Would move: ") {
+            self.moves = self.moves.saturating_add(1);
         } else if line.starts_with("ERROR") {
             self.errors = self.errors.saturating_add(1);
             if self.first_error.is_none() {
@@ -3880,6 +3883,10 @@ fn summarize_preview(output: &PreviewLog, ok: bool, folders_changed: bool) -> Su
         "  •  upload {} item(s) to OneDrive\n",
         output.uploads
     ));
+    // (the OneDrive client doesn't tell of these)
+    if output.moves > 0 {
+        text.push_str(&format!("  •  move or rename {} item(s)\n", output.moves));
+    }
     text.push_str(&format!(
         "  •  delete {} item(s) online\n",
         output.online_deletions
@@ -5302,7 +5309,7 @@ fn prepare_add_page(ctx: &Shared) {
     let business: Vec<SharedString> = c
         .accounts
         .iter()
-        .filter(|a| a.signed_in && a.kind != "sharepoint" && a.kind != "personal")
+        .filter(|a| can_have_libraries(a))
         .map(|a| ss(&a.name))
         .collect();
     ui.set_add_from_index(if business.is_empty() { -1 } else { 0 });
@@ -5325,10 +5332,15 @@ fn unique_name(c: &Ctx, base: &str) -> String {
         .unwrap()
 }
 
+/// SharePoint is Microsoft's.
+fn can_have_libraries(a: &AccountInfo) -> bool {
+    a.signed_in && !a.is_nextcloud() && a.kind != "sharepoint" && a.kind != "personal"
+}
+
 fn business_accounts(c: &Ctx) -> Vec<AccountInfo> {
     c.accounts
         .iter()
-        .filter(|a| a.signed_in && a.kind != "sharepoint" && a.kind != "personal")
+        .filter(|a| can_have_libraries(a))
         .cloned()
         .collect()
 }
@@ -8631,6 +8643,12 @@ pub fn run(account: Option<String>) {
         ui.set_u_remove_app_label(ss(crate::uninstall::removal_summary(
             &crate::uninstall::installed(),
         )));
+        let cloud = |on: bool| c.borrow().accounts.iter().any(|a| a.is_nextcloud() == on);
+        ui.set_u_services(match (cloud(false), cloud(true)) {
+            (_, false) => 0,
+            (true, true) => 1,
+            (false, true) => 2,
+        });
         ui.set_u_keep_setup(true);
         ui.set_u_result(ss(""));
         ui.set_u_visible(true);

@@ -10,6 +10,8 @@ pub const DONE: &str = "Sync with Nextcloud is complete";
 pub const NO_WAY: &str = "Cannot connect to the Nextcloud Service: ";
 pub const BACK: &str = "Successfully reached the Nextcloud Service";
 pub const SIGN_IN: &str = "This Nextcloud account requires authentication: sign in again";
+/// Only the person can bring us through Tailscale again; then why, as one word (see `tailnet::Why`)
+pub const TAILSCALE: &str = "ERROR: Tailscale needs you: ";
 pub const BIG_DELETE: &str =
     "ERROR: An attempt to remove a large volume of data from Nextcloud has been detected";
 /// The other way round: it vanished from the server

@@ -57,6 +57,7 @@ fn row(s: &Step) -> BackRow {
         Do::BinAgain | Do::LetGo => crate::tr!("Back to the recycle bin"),
         Do::Gone => crate::tr!("Gone for good"),
         Do::NoVersion => crate::tr!("No version from then"),
+        Do::NotSure => crate::tr!("May be newer: see its versions"),
     };
     let path = match &s.what {
         Do::SetAside(from) => from,
@@ -147,13 +148,23 @@ pub fn run(confdir: &Path) {
         }
     });
     let weak = ui.as_weak();
-    ui.on_close_window(move || {
-        if let Some(ui) = weak.upgrade() {
-            let _ = ui.hide();
-        }
+    ui.on_close_window(move || match weak.upgrade() {
+        Some(ui) if ui.get_going() => ui.invoke_stop(),
+        Some(ui) => _ = ui.hide(),
+        None => {}
     });
     #[cfg(feature = "test-driver")]
     let _driver = crate::testdrive::start(&ui);
+    // (closed in the middle, it would end there: the first time it only stops, and says how to go on or undo it)
+    let weak = ui.as_weak();
+    ui.window()
+        .on_close_requested(move || match weak.upgrade() {
+            Some(ui) if ui.get_going() => {
+                ui.invoke_stop();
+                slint::CloseRequestResponse::KeepWindowShown
+            }
+            _ => slint::CloseRequestResponse::HideWindow,
+        });
     let _ = ui.run();
 }
 
@@ -212,7 +223,8 @@ fn search(
             };
             let steps: Vec<Step> = steps.into_iter().filter(Step::told).collect();
             let works = steps.iter().filter(|s| s.works()).count();
-            let lost = steps.len() - works;
+            let unsure = steps.iter().filter(|s| s.what == Do::NotSure).count();
+            let lost = steps.len() - works - unsure;
             ui.set_works(works as i32);
             ui.set_rows(rows(steps.iter().take(SHOWN).map(row).collect()));
             ui.set_ask_text(ss(crate::tr!(
@@ -223,13 +235,14 @@ fn search(
             let since = f.only_since;
             *found.lock().unwrap_or_else(|e| e.into_inner()) = Some(f);
             let text = match (works, lost) {
+                (0, 0) if unsure > 0 => crate::tr!("{} files may be newer than that, though their date is older. Look at their versions.", unsure),
                 (0, 0) => crate::tr!("Nothing changed since then."),
                 (_, 0) => crate::tr!("{} changes", works),
                 _ => crate::tr!("{} changes. {} files can't come back: the server didn't keep them.", works, lost),
             };
             match since.and_then(|t| Local.timestamp_opt(t, 0).earliest()) {
                 Some(t) => say(&ui, 2, format!("{text} {}", crate::tr!("The server only remembers what was done since {}. Earlier changes stay as they are.", t.format(TIME)))),
-                None => say(&ui, if works + lost == 0 { 0 } else { 3 }, text),
+                None => say(&ui, if works + lost + unsure == 0 { 0 } else { 3 }, text),
             }
         });
     });
@@ -260,6 +273,7 @@ fn go(ui: &BackWindow, acc: &Account, found: &Arc<Mutex<Option<Found>>>, stop: &
     let all = ui.get_works();
     ui.set_busy(true);
     ui.set_works(0);
+    ui.set_going(true);
     say(ui, 3, crate::tr!("Going back…"));
     stop.store(false, Ordering::Relaxed);
     let begin = Local::now().format(EXACT).to_string();
@@ -267,6 +281,12 @@ fn go(ui: &BackWindow, acc: &Account, found: &Arc<Mutex<Option<Found>>>, stop: &
     std::thread::spawn(move || {
         let go = || !stop.load(Ordering::Relaxed);
         let (mut done, mut bad) = (0, Vec::new());
+        // (the server counts in whole seconds, and its clock may be a little behind: "back to {begin}" is to undo all of it)
+        for _ in 0..30 {
+            if go() {
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        }
         let r = with(&acc, &f, &go, |b| {
             acc.go_back(&f.events, b, &mut |s, r| {
                 match r {
@@ -287,6 +307,7 @@ fn go(ui: &BackWindow, acc: &Account, found: &Arc<Mutex<Option<Found>>>, stop: &
         let stopped = !go();
         let _ = weak.upgrade_in_event_loop(move |ui| {
             ui.set_busy(false);
+            ui.set_going(false);
             let left = bad.len();
             ui.set_rows(rows(bad));
             let undo = crate::tr!("To undo it, go back to {}.", begin);

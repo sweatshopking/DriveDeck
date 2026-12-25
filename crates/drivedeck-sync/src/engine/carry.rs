@@ -287,7 +287,11 @@ impl Engine<'_> {
     pub(super) fn has_work(&self, p: &Pass, plan: &Plan) -> bool {
         plan.steps.iter().any(|s| {
             // (one that's still to arrive elsewhere isn't deleted yet)
-            let waits = matches!(s, Step::Delete(_, id) if !Self::brought_over(p, &[*id]));
+            let waits = match s {
+                Step::Delete(Side::There, id) if self.still_to_arrive(p, &[*id]) => true,
+                Step::Delete(_, id) => !Self::brought_over(p, &[*id]),
+                _ => false,
+            };
             self.waits_for(p, s)
                 .is_some_and(|w| !waits && self.may_try(w.0, &w.1))
         })
@@ -350,7 +354,13 @@ impl Engine<'_> {
                 can: n.can,
                 extra: n.extra,
                 // (a folder's, that is: what tells it from another one that takes its place)
-                stat: p.facts[id].stat.filter(|_| n.dir).unwrap_or(r.stat),
+                // (and as it was before it was looked into: what came later is still to be seen)
+                stat: match (n.dir, n.other) {
+                    (true, true) => p.facts[id].stat.or(p.looked.get(&id).copied()),
+                    (true, _) => p.looked.get(&id).copied(),
+                    _ => None,
+                }
+                .unwrap_or(r.stat),
                 drive: p.facts[id].drive.unwrap_or(r.drive),
                 ..r.clone()
             };
@@ -1024,11 +1034,21 @@ impl Engine<'_> {
                 let taken =
                     matches!((&job, &e), (Job::Up { over: None, .. }, No::Changed)) && !skipped;
                 // (it's listed, but the server can't find it: once is a coincidence)
-                let lost = !up && e == No::NotFound && !self.absent.insert(path.clone());
+                let odd = matches!(e, No::NotFound | No::Changed) && !skipped && !taken;
+                let lost =
+                    odd && {
+                        let n = self.absent.entry(path.clone()).or_insert(0);
+                        *n += 1;
+                        // (another version by now: that happens, but not all the time)
+                        *n >= if e == No::NotFound { 2 } else { 5 }
+                    } && !(up && e == No::NotFound);
                 if lost {
                     let was = p.f.path(Side::Here, id).or(p.f.path(Side::There, id));
-                    self.fail(false, &was.unwrap_or_default());
-                    let why = "the server lists it, but doesn't find it";
+                    self.fail(up, &was.unwrap_or_default());
+                    let why = match e {
+                        No::NotFound => "the server lists it, but doesn't find it",
+                        _ => "it's never the version that the server lists",
+                    };
                     self.blocked(path, Block::Refused(why.into()));
                 } else if taken {
                     let at = |s| p.f.path(s, id);
@@ -1243,6 +1263,10 @@ impl Engine<'_> {
         let Some(rel) = now.here(top) else {
             return Ok(());
         };
+        // (what a program wrote to a replaced file gets its own name first)
+        if p.f.nodes[top].dir && self.look_after().iter().any(|c| c.starts_with(&rel)) {
+            return Err(No::Changed);
+        }
         // (another one of the same name may have waited for it to go)
         if let Some(d) = &mut self.dirty {
             d.insert(rel.parent().map(Path::to_path_buf).unwrap_or_default());
@@ -1391,6 +1415,34 @@ impl Engine<'_> {
         }
     }
 
+    /// Whether something new here, which may be one of these moved and changed, isn't on the server yet: no room there, or
+    /// it may not go where it is now. Until then the old one is all there is.
+    fn still_to_arrive(&self, p: &Pass, ids: &[Id]) -> bool {
+        let new: Vec<Id> = (1..p.f.nodes.len())
+            .filter(|id| {
+                let n = &p.f.nodes[*id];
+                let here = matches!(n.here, Seen::At { .. });
+                here && !n.dir && n.base.is_none() && p.facts[*id].row.is_none()
+            })
+            .collect();
+        let marks: HashSet<u64> = new
+            .iter()
+            .filter_map(|id| Some(self.disk.mark(&p.stat(*id)?)))
+            .collect();
+        // (where that's its size and date, an edit changes it: then the same name in another folder is enough)
+        let names: HashSet<&str> = new
+            .iter()
+            .filter(|_| !self.disk.steady)
+            .filter_map(|id| Some(&p.f.nodes[*id].at(Side::Here)?.name[..]))
+            .collect();
+        ids.iter().any(|id| {
+            let r = p.facts[*id].row.as_ref().filter(|r| !r.dir);
+            r.is_some_and(|r| {
+                marks.contains(&self.disk.mark(&r.stat)) || names.contains(&r.name[..])
+            })
+        })
+    }
+
     fn delete_there(&mut self, p: &mut Pass, now: &Now, plan: &Plan, top: Id) -> Got<()> {
         let all = Self::all_in(p, now, Side::There, top);
         if !Self::brought_over(p, &all) {
@@ -1403,6 +1455,11 @@ impl Engine<'_> {
         let Some(path) = now.there(top) else {
             return Ok(());
         };
+        if self.still_to_arrive(p, &all) {
+            // (it's told of why it doesn't)
+            self.look_again(p, now, top);
+            return Ok(());
+        }
         if self.back_again(p, now, top) {
             return Err(No::Changed);
         }

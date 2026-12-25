@@ -32,6 +32,8 @@ pub struct Rules {
     pub upload_only: bool,
     /// The client leaves links out (skip_symlinks); by default it follows them and uploads what they point at
     pub skip_symlinks: bool,
+    /// OneDrive's own rules for names don't count: "Docs" and "docs" are two, and nearly every name will do
+    pub nextcloud: bool,
 }
 
 impl Rules {
@@ -45,6 +47,7 @@ impl Rules {
             download_only: cfg.get_bool("download_only"),
             upload_only: cfg.get_bool("upload_only"),
             skip_symlinks: cfg.get_bool("skip_symlinks"),
+            nextcloud: crate::core::is_nextcloud(confdir),
         }
     }
 }
@@ -151,6 +154,9 @@ pub fn list(sync_dir: &Path, path: &str, rules: &Rules) -> Vec<LocalDir> {
         let Some(name) = entry.file_name().to_str().map(str::to_string) else {
             continue; // not UTF-8: OneDrive can't take it and sync_list can't name it
         };
+        if rules.nextcloud && drivedeck_sync::scope::never_syncs(&name) {
+            continue; // our own program's
+        }
         let rel = join(path, &name);
         // a link is uploaded like a folder unless the account skips links (it isn't walked into here, though)
         let blocked = if is_link && rules.skip_symlinks {
@@ -171,15 +177,19 @@ pub fn list(sync_dir: &Path, path: &str, rules: &Rules) -> Vec<LocalDir> {
 }
 
 /// The online folders, with the folders that are only on this computer added in name order. OneDrive
-/// ignores case, so a local "docs" next to an online "Docs" is the same folder, not a new one.
-pub fn merge(online: &[graph::Folder], local: Vec<LocalDir>) -> Vec<Entry> {
-    let known: std::collections::HashSet<String> =
-        online.iter().map(|f| f.name.to_lowercase()).collect();
+/// ignores case, so a local "docs" next to an online "Docs" is the same folder, not a new one. A Nextcloud (`exact`) has
+/// both.
+pub fn merge(online: &[graph::Folder], local: Vec<LocalDir>, exact: bool) -> Vec<Entry> {
+    let same = |n: &str| match exact {
+        true => drivedeck_sync::scope::composed(n),
+        false => n.to_lowercase(),
+    };
+    let known: std::collections::HashSet<String> = online.iter().map(|f| same(&f.name)).collect();
     let mut out: Vec<Entry> = online.iter().map(Entry::online).collect();
     out.extend(
         local
             .into_iter()
-            .filter(|l| !known.contains(&l.name.to_lowercase()))
+            .filter(|l| !known.contains(&same(&l.name)))
             .map(|l| Entry {
                 name: l.name,
                 has_children: l.has_children,
@@ -198,7 +208,7 @@ pub fn blocked(sync_dir: &Path, rel: &str, rules: &Rules) -> Option<Blocked> {
     if rules.download_only {
         return Some(Blocked::DownloadOnly);
     }
-    if !valid_name(rel) {
+    if !rules.nextcloud && !valid_name(rel) {
         return Some(Blocked::BadName);
     }
     if rules.skip_dotfiles && name.starts_with('.') {
@@ -461,7 +471,9 @@ mod tests {
                 blocked: None,
             },
         ];
-        let out = merge(&[online("Docs"), online("Zed")], local);
+        let both = merge(&[online("Docs"), online("Zed")], local.clone(), true);
+        assert!(both.len() > 2 && both.iter().any(|e| e.name == "docs" && e.local_only));
+        let out = merge(&[online("Docs"), online("Zed")], local, false);
         let names: Vec<(&str, bool)> = out
             .iter()
             .map(|e| (e.name.as_str(), e.local_only))

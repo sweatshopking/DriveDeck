@@ -472,9 +472,15 @@ fn scrub_run(run: &str) -> String {
 /// What the client says about a file ends with its name: keep the message, not the name
 fn scrub_names(s: &str) -> String {
     s.lines()
-        .map(|l| match l.find(": ./").or_else(|| l.find(": /")) {
-            Some(i) => format!("{}: <file>", &l[..i]),
-            None => l.to_string(),
+        .map(|l| {
+            // (our own sync program's words come before the name, or around it)
+            let folder = ["look into", "read"].map(|w| format!("Unable to {w} the folder "));
+            let folder = folder.iter().find_map(|w| Some(l.find(&w[..])? + w.len()));
+            match (folder, l.find(": ./").or_else(|| l.find(": /"))) {
+                (Some(i), _) => format!("{}<folder>", &l[..i]),
+                (_, Some(i)) => format!("{}: <file>", &l[..i]),
+                _ => l.to_string(),
+            }
         })
         .collect::<Vec<_>>()
         .join("\n")
@@ -1108,5 +1114,26 @@ mod tests {
             }
         }
         String::from_utf8(out).expect("UTF-8 body")
+    }
+}
+
+#[cfg(test)]
+mod reader {
+    use super::*;
+
+    /// What our own sync program says of a folder it can't read has the folder's name in it.
+    #[test]
+    fn a_report_leaves_out_the_folders_our_own_program_names() {
+        let p = Private {
+            paths: vec![],
+            words: vec![],
+        };
+        for l in [
+            "Unable to look into the folder Clients/Smith divorce on the server for now",
+            "Unable to read the folder Clients/Smith divorce: Permission denied (os error 13)",
+        ] {
+            let s = p.scrub(l);
+            assert!(!s.contains("Smith"), "{s}");
+        }
     }
 }

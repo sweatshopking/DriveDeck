@@ -1403,7 +1403,11 @@ pub fn write_managed_unit(unit: &str, name: &str, confdir: &Path) -> std::io::Re
         mark_for(confdir),
         exec_line(&client, first, confdir),
         // (it waits for the person then: `drivedeck_sync::run::WAITS`)
-        if first.is_empty() { "" } else { " 77" },
+        // (and it has no window: a DriveDeck from before 2.0 in its place, which doesn't know that option, would open one)
+        match first.is_empty() {
+            true => "",
+            false => " 77\nUnsetEnvironment=DISPLAY WAYLAND_DISPLAY",
+        },
     );
     atomic_write(&path, body.as_bytes())?;
     let (ok, err) = systemctl(&["daemon-reload"]);
@@ -3121,6 +3125,11 @@ pub fn parse_log(msg: &str) -> Option<LogEvent> {
         || msg.contains("invalid_grant")
     {
         return Some(LogEvent::NeedsLogin);
+    }
+    if let Some(why) = msg.strip_prefix(drivedeck_sync::lines::TAILSCALE) {
+        return Some(LogEvent::Error(
+            drivedeck_core::tailnet::Why::from(why).words(),
+        ));
     }
     // the client's three lines before it exits; checked before the general ERROR rule
     if msg.contains("An attempt to remove a large volume of data from OneDrive has been detected")

@@ -287,6 +287,7 @@ fn rest(watch: Option<&Watch>, secs: u64) -> crate::watch::News {
 
 fn trouble(e: &No) -> String {
     match e {
+        No::Offline(w) if w.starts_with(lines::TAILSCALE) => w.clone(),
         No::Offline(w) => format!("{}could not connect ({w})", lines::NO_WAY),
         No::Busy(_, w) => format!(
             "{}the server is busy or in maintenance ({w})",
@@ -374,6 +375,8 @@ fn stay(
     e.watch = watch.clone();
     let blind = std::cell::Cell::new(watch.is_none());
     let mut told: Option<Instant> = None;
+    // (the last trouble that was said)
+    let mut last = String::new();
     let mut looked = Instant::now();
     let mut trimmed: Option<Instant> = None;
     let (mut away, mut odd) = (0u32, 0);
@@ -427,7 +430,7 @@ fn stay(
             }
             Ok(End::Done(_)) => {
                 many = None;
-                if e.began || told.is_none_or(|t| t.elapsed() >= often) {
+                if !e.more && (e.began || told.is_none_or(|t| t.elapsed() >= often)) {
                     say(lines::DONE);
                     told = Some(Instant::now());
                 }
@@ -452,8 +455,11 @@ fn stay(
             }
             Err(no) => {
                 // (said once, and then only if it's something else)
-                if away == 0 || !no.passing() {
-                    say(&trouble(&no));
+                let text = trouble(&no);
+                let person = text.starts_with(lines::TAILSCALE) && last != text;
+                if away == 0 || !no.passing() || person {
+                    say(&text);
+                    last = text;
                 }
                 away += 1;
                 told = None;

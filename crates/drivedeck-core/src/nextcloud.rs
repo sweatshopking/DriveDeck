@@ -8,7 +8,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
 use quick_xml::events::Event;
@@ -72,6 +72,50 @@ fn file_name(text: &str) -> String {
         (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)
     });
     format!("{short}-{sum:016x}")
+}
+
+/// Things of one name don't go to the recycle bin within one second: Nextcloud files them there by name and second, and
+/// throws away what's there under both already. (Hold it until the server has answered.)
+pub struct BinTurn(String);
+
+impl BinTurn {
+    /// `path`: what's to be deleted. Waits when one of that name was only just deleted, or is being deleted.
+    pub fn of(path: &str) -> Self {
+        let path = path.trim_end_matches('/');
+        let name = path.rsplit('/').next().unwrap_or(path).to_string();
+        loop {
+            let mut all = Self::all();
+            let free = match all.get(&name) {
+                None => true,
+                Some(Some(at)) => at.elapsed() > Self::APART,
+                Some(None) => false,
+            };
+            if free {
+                all.insert(name.clone(), None);
+                return BinTurn(name);
+            }
+            drop(all);
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+
+    /// (from one answer to the next question, so that the server's clock shows another second)
+    const APART: Duration = Duration::from_millis(1050);
+
+    /// When it was answered last, by name. None: it's being asked.
+    fn all() -> std::sync::MutexGuard<'static, HashMap<String, Option<std::time::Instant>>> {
+        static ALL: OnceLock<Mutex<HashMap<String, Option<std::time::Instant>>>> = OnceLock::new();
+        let all = ALL.get_or_init(Default::default);
+        all.lock().unwrap_or_else(|e| e.into_inner())
+    }
+}
+
+impl Drop for BinTurn {
+    fn drop(&mut self) {
+        let mut all = Self::all();
+        all.retain(|_, at| at.is_none_or(|t| t.elapsed() <= Self::APART));
+        all.insert(std::mem::take(&mut self.0), Some(std::time::Instant::now()));
+    }
 }
 
 impl Account {
@@ -1335,7 +1379,9 @@ impl Account {
                 words: words(403),
             });
         }
-        send(over(self.dav("DELETE", &self.at(path))?, etag), &[]).map(|_| ())
+        let ask = over(self.dav("DELETE", &self.at(path))?, etag);
+        let _turn = BinTurn::of(path);
+        send(ask, &[]).map(|_| ())
     }
 
     /// Takes something out of the recycle bin again: to where it was, under another name if that's taken.

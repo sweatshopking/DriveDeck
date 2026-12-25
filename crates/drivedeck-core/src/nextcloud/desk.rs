@@ -458,7 +458,12 @@ impl Account {
     }
 
     /// Makes a version the file again. As it is now, it becomes a version itself.
-    pub fn restore_version(&self, id: &str, version: &str) -> Got<()> {
+    pub fn restore_version(&self, e: &Entry, version: &str) -> Got<()> {
+        self.to_version(e, version, self.ahead()?)
+    }
+
+    pub(super) fn to_version(&self, e: &Entry, version: &str, ahead: i64) -> Got<()> {
+        self.goes_back(e, version, ahead);
         let to = format!(
             "{}/remote.php/dav/versions/{}/restore/target",
             self.server,
@@ -467,7 +472,7 @@ impl Account {
         let ask = self
             .dav(
                 "MOVE",
-                &format!("{}/{}", self.versions_at(id), enc(version)),
+                &format!("{}/{}", self.versions_at(&e.id), enc(version)),
             )?
             .header("Destination", to);
         send(ask, &[]).map(|_| ())

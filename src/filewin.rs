@@ -117,10 +117,16 @@ fn version_copy_path(file: &Path, v: &Version) -> Result<PathBuf, String> {
         })
         .unwrap_or_else(|_| "older version".into());
     // two versions saved in the same minute need different names: a short, stable tag of the
-    // version id (FNV-1a) tells them apart without a long id in the window title
-    let tag = v.id.bytes().fold(0x811c_9dc5u32, |h, b| {
-        (h ^ u32::from(b)).wrapping_mul(0x0100_0193)
-    });
+    // version id (FNV-1a) tells them apart without a long id in the window title. (A Nextcloud
+    // names versions by their date alone, so the file's place counts, too)
+    let place = file.as_os_str().as_encoded_bytes().iter().copied();
+    let tag =
+        v.id.bytes()
+            .chain([0])
+            .chain(place)
+            .fold(0x811c_9dc5u32, |h, b| {
+                (h ^ u32::from(b)).wrapping_mul(0x0100_0193)
+            });
     let suffix = format!(" ({stamp}, {tag:08x})");
     let fixed_len = suffix.len() + ext.len();
     if fixed_len >= 255 {
@@ -556,7 +562,10 @@ fn share(ui: &FileWindow, weak: &slint::Weak<FileWindow>, acc: AccountInfo, rel:
         let count = emails.len();
         bg(
             &weak2,
-            move || Online::of(&acc)?.invite(&rel, &emails, edit, &message),
+            move || {
+                let to = Online::of(&acc).map_err(|e| (e, emails.clone()))?;
+                to.invite(&rel, &emails, edit, &message)
+            },
             move |ui, r| {
                 ui.set_busy(false);
                 match r {
@@ -575,7 +584,11 @@ fn share(ui: &FileWindow, weak: &slint::Weak<FileWindow>, acc: AccountInfo, rel:
                             },
                         );
                     }
-                    Err(e) => say(ui, 2, e),
+                    Err((e, left)) => {
+                        // (once more is only for those it didn't work with)
+                        ui.set_emails(ss(left.join(", ")));
+                        say(ui, 2, e)
+                    }
                 }
             },
         );
@@ -675,5 +688,23 @@ mod tests {
             "an interrupted download must be cleaned up"
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod reader {
+    use super::*;
+
+    /// A Nextcloud names a version by its date alone: two files of one name and date are still two.
+    #[test]
+    fn copies_of_two_files_are_two() {
+        let v = Version {
+            id: "1700000000".into(),
+            modified: "2023-11-14T22:13:20Z".into(),
+            size: 1,
+            by: String::new(),
+        };
+        let at = |p: &str| version_copy_path(Path::new(p), &v).unwrap();
+        assert_ne!(at("/n/a/README.md"), at("/n/b/README.md"));
     }
 }

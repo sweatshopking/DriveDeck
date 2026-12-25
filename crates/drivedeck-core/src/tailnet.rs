@@ -41,7 +41,18 @@ pub enum Why {
 }
 
 impl Why {
-    fn from(word: &str) -> Self {
+    pub fn word(self) -> &'static str {
+        match self {
+            Why::SignIn => "signin",
+            Why::Approve => "approve",
+            Why::Offline => "offline",
+            Why::Unknown => "unknown",
+            Why::Away => "away",
+            Why::Broken => "broken",
+        }
+    }
+
+    pub fn from(word: &str) -> Self {
         match word {
             "signin" => Why::SignIn,
             "approve" => Why::Approve,

@@ -119,11 +119,32 @@ fn what_the_app_shows_and_does() {
     a.save_version(&file, &vs[0].id, &dest).unwrap();
     assert_eq!(std::fs::read(&dest).unwrap(), b"three");
     std::fs::remove_file(&dest).unwrap();
-    a.restore_version(&e.id, &vs[1].id).unwrap();
+    a.restore_version(&a.one(&file).unwrap(), &vs[1].id)
+        .unwrap();
     a.save(&file, &dest, &mut |_| true).unwrap();
     assert_eq!(std::fs::read(&dest).unwrap(), b"one");
     std::fs::remove_file(&dest).unwrap();
     let vs = a.versions(&file).unwrap();
     assert_eq!((vs[0].size, vs[1].size), (3, 5), "{vs:?}");
+    // the recycle bin keeps things of one name, though they were deleted at once
+    let same: Vec<String> = ["x", "y", "z", "w"]
+        .iter()
+        .map(|d| {
+            a.make_folder(&format!("{top}/{d}")).unwrap();
+            let p = format!("{top}/{d}/same {top}.txt");
+            a.put(&p, d.as_bytes(), Over::Nothing, 1_700_000_000)
+                .unwrap();
+            p
+        })
+        .collect();
+    std::thread::scope(|s| {
+        for p in &same {
+            s.spawn(|| a.delete(p, "").unwrap());
+        }
+    });
+    let bin = a.in_bin().unwrap();
+    for p in &same {
+        assert!(bin.iter().any(|b| b.from.trim_matches('/') == p), "{p}");
+    }
     a.delete(&top, "").unwrap();
 }

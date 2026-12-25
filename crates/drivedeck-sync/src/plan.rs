@@ -824,7 +824,13 @@ impl Work<'_> {
     fn deletes(&self, side: Side, out: &mut Vec<Step>) {
         // (not one with something in it that can't leave it for now)
         let mut held = HashSet::new();
-        for id in (1..self.f.nodes.len()).filter(|id| self.stays_away(*id)) {
+        let waits = |s: &Step| match s {
+            Step::Blocked(id, _) => Some(*id),
+            _ => None,
+        };
+        let waits: Vec<Id> = out.iter().filter_map(waits).collect();
+        let away = (1..self.f.nodes.len()).filter(|id| self.stays_away(*id));
+        for id in away.chain(waits) {
             let mut at = id;
             while let Some(up) = self.f.nodes[at].at(side).map(|p| p.parent) {
                 if up == ROOT || !held.insert(up) {

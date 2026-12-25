@@ -77,6 +77,8 @@ pub struct Disk {
     pub steady: bool,
     /// What this account's half-finished files start with, after `PART`
     pub own: String,
+    /// Nothing can be attached to a folder on this drive (exFAT; set by tests)
+    pub plain: bool,
     /// What kind of drive that is
     kind: u32,
     host: String,
@@ -108,6 +110,7 @@ impl Disk {
             root: root.to_path_buf(),
             steady: steady(kind(root)),
             own: String::new(),
+            plain: false,
             kind: kind(root),
             host: host(),
             open: Mutex::default(),
@@ -192,6 +195,14 @@ impl Disk {
     /// A mark on the folder itself that changes with each sync: an older copy of the drive has an older one. None: it has
     /// none, or this drive can't have one.
     pub fn token(&self) -> Option<String> {
+        let is = self.attached().or_else(|| {
+            let is = fs::read_to_string(self.full(Path::new(&self.mark_file()))).ok()?;
+            Some(is.trim().to_string())
+        })?;
+        (!is.is_empty()).then_some(is)
+    }
+
+    fn attached(&self) -> Option<String> {
         let (at, name) = self.token_at()?;
         let mut is = [0u8; 64];
         // SAFETY: valid C strings, and a buffer as long as said
@@ -200,17 +211,31 @@ impl Disk {
         String::from_utf8(is.to_vec()).ok()
     }
 
+    /// Where nothing can be attached to a folder: a small hidden file in it.
+    pub(crate) fn mark_file(&self) -> String {
+        format!("{PART}{}mark", self.own)
+    }
+
     pub fn set_token(&self, to: &str) -> bool {
-        let Some((at, name)) = self.token_at() else {
+        if let Some((at, name)) = self.token_at() {
+            let (from, long) = (to.as_ptr().cast(), to.len());
+            // SAFETY: as above
+            if unsafe { libc::setxattr(at.as_ptr(), name.as_ptr(), from, long, 0) } == 0 {
+                return true;
+            }
+        }
+        let at = self.full(Path::new(&self.mark_file()));
+        let there = fs::symlink_metadata(&at);
+        if there.is_ok_and(|m| !m.is_file()) {
             return false;
-        };
-        // SAFETY: as above
-        let r =
-            unsafe { libc::setxattr(at.as_ptr(), name.as_ptr(), to.as_ptr().cast(), to.len(), 0) };
-        r == 0
+        }
+        fs::write(&at, to).is_ok()
     }
 
     fn token_at(&self) -> Option<(CString, CString)> {
+        if self.plain {
+            return None;
+        }
         let at = CString::new(self.root.as_os_str().as_bytes()).ok()?;
         // (another system on this computer, or another computer with this drive, has its own)
         let id = fs::read("/etc/machine-id").unwrap_or_default();

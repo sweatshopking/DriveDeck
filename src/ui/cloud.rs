@@ -354,11 +354,22 @@ pub(super) fn go_on(ctx: &Shared) {
     }
 }
 
-/// The accounts that DriveDeck Photos is signed in to and that don't sync here.
+/// The accounts that this computer is signed in to and that don't sync here: DriveDeck Photos has them, or they were
+/// removed without signing out.
 fn known() -> Vec<Nextcloud> {
     let mut all = nextcloud::accounts();
-    all.retain(|a| !a.folder().join("config").exists());
+    all.retain(|a| !a.folder().join("config").exists() || removed(a));
     all
+}
+
+fn removed(a: &Nextcloud) -> bool {
+    let key = a.folder().to_string_lossy().into_owned();
+    AppSettings::load().hidden.contains(&key)
+}
+
+thread_local! {
+    /// What the list on the page shows after "Another account", by their folders.
+    static OFFERED: RefCell<Vec<PathBuf>> = const { RefCell::new(Vec::new()) };
 }
 
 /// "Nextcloud" on the page for adding an account.
@@ -369,11 +380,13 @@ pub(super) fn choose(ctx: &Shared) {
     ui.set_add_folder(ss(own_folder(&core::home(), &name).to_string_lossy()));
     ui.set_add_server(ss(""));
     let mut all = vec![ss(crate::tr!("Another account"))];
+    let known = known();
     all.extend(
-        known()
+        known
             .iter()
             .map(|a| ss(format!("{} ({})", a.name, a.host()))),
     );
+    OFFERED.set(known.iter().map(|a| a.folder()).collect());
     ui.set_add_known_index(i32::from(all.len() > 1));
     ui.set_add_known(ModelRc::new(VecModel::from(all)));
 }
@@ -394,10 +407,13 @@ pub(super) fn add(ctx: &Shared) {
         Err(why) => return ui.set_add_msg(ss(why)),
     };
     ui.set_add_msg(ss(""));
-    if let Some(i) = usize::try_from(ui.get_add_known_index() - 1).ok()
-        && let Some(a) = known().get(i)
-    {
-        match set_up(ctx, a, &name, &folder) {
+    if let Ok(i) = usize::try_from(ui.get_add_known_index() - 1) {
+        let at = OFFERED.with_borrow(|all| all.get(i).cloned());
+        let Some(a) = known().into_iter().find(|a| Some(a.folder()) == at) else {
+            // (it was signed out, or added, meanwhile)
+            return choose(ctx);
+        };
+        match set_up(ctx, &a, &name, &folder) {
             Ok(acc) => after_sign_in(acc, true, false),
             Err(why) => ui.set_add_msg(ss(why)),
         }
@@ -426,7 +442,7 @@ pub(super) fn add(ctx: &Shared) {
             r
         },
         move |ctx, a| {
-            if a.folder().join("config").exists() {
+            if a.folder().join("config").exists() && !removed(&a) {
                 // (its sign-in is newer now, which does no harm)
                 let _ = a.keep();
                 return Err(crate::tr!(

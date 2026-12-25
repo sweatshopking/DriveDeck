@@ -152,6 +152,26 @@ pub fn profile() -> PathBuf {
         .join("window")
 }
 
+/// All that such windows have kept, whichever browser it was.
+pub fn profiles() -> Vec<PathBuf> {
+    let home = core::home();
+    let inside = |dir: &str, then: &str| {
+        let all = std::fs::read_dir(home.join(dir))
+            .into_iter()
+            .flatten()
+            .flatten();
+        let all = all.map(|e| e.path().join(then).join("drivedeck-window"));
+        all.filter(|p| p.join(LOCK).is_file()).collect::<Vec<_>>()
+    };
+    let mut all = vec![profile()];
+    all.extend(inside(".var/app", "data"));
+    all.extend(inside("snap", "common"));
+    all
+}
+
+/// Whoever has it is the first window, and holds the way in open.
+const LOCK: &str = "drivedeck.lock";
+
 /// The person's own browser, or else one that's there and can do it.
 fn browser() -> Option<Browser> {
     let (home, own) = (core::home(), profile());
@@ -263,7 +283,7 @@ pub fn run(url: &str) -> i32 {
         return failed(&e.to_string());
     }
     // One of these for the profile: a second page goes to the browser that's there already, and its way in.
-    let lock = std::fs::File::create(b.profile.join("drivedeck.lock"));
+    let lock = std::fs::File::create(b.profile.join(LOCK));
     let first = lock.as_ref().is_ok_and(|f| f.try_lock().is_ok());
     let way = match first {
         false => None,

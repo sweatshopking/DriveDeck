@@ -49,6 +49,29 @@ fn within(path: &str, folder: &str) -> bool {
             .is_some_and(|r| r.starts_with('/'))
 }
 
+/// The programs' own things, by whatever setting.
+pub fn never_syncs(name: &str) -> bool {
+    let ours = name.starts_with(PART) || name.starts_with(".Trash-");
+    // (what Nextcloud's and ownCloud's own programs keep in a folder they sync)
+    let theirs = [
+        ".sync_",
+        "._sync_",
+        ".csync_journal.db",
+        ".owncloudsync.log",
+        ".nextcloudsync.log",
+    ]
+    .iter()
+    .any(|p| name.starts_with(p));
+    ours || theirs
+}
+
+/// "é" as one letter, as the server has it.
+pub fn composed(name: &str) -> String {
+    icu_normalizer::ComposingNormalizerBorrowed::new_nfc()
+        .normalize(name)
+        .into_owned()
+}
+
 impl Scope {
     pub fn load(confdir: &Path) -> std::io::Result<Self> {
         let cfg = ClientConfig::load(confdir);
@@ -144,18 +167,7 @@ impl Scope {
     }
 
     fn left_out_name(&self, name: &str) -> bool {
-        let ours = name.starts_with(PART) || name.starts_with(".Trash-");
-        // (what Nextcloud's and ownCloud's own programs keep in a folder they sync)
-        let theirs = [
-            ".sync_",
-            "._sync_",
-            ".csync_journal.db",
-            ".owncloudsync.log",
-            ".nextcloudsync.log",
-        ]
-        .iter()
-        .any(|p| name.starts_with(p));
-        ours || theirs || self.skip_hidden && name.starts_with('.')
+        never_syncs(name) || self.skip_hidden && name.starts_with('.')
     }
 
     /// Whether a folder ("a/b") syncs. What's above it is taken to sync.

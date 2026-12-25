@@ -143,7 +143,7 @@ pub struct Engine<'a> {
     /// Changed on both sides, and still waited for whether another service brings one of them
     pub(super) coming: HashSet<String>,
     /// What was listed online, and not there when it was asked for
-    pub(super) absent: HashSet<String>,
+    pub(super) absent: HashMap<String, u32>,
     /// What the last look didn't find, here and there
     gone: [HashSet<i64>; 2],
     /// Called with each folder that syncs, as it's looked at
@@ -211,6 +211,10 @@ struct Pass {
     all: bool,
     /// Downloads that wait for another try: what's there of them stays
     keep: HashSet<String>,
+    /// The same, by folder
+    looked: HashMap<Id, Stat>,
+    /// No folder here can have been missed
+    all_here: bool,
     /// Something that's missing waits for another look
     held: bool,
     /// The folders that were looked at here, as they were right before
@@ -294,7 +298,7 @@ impl<'a> Engine<'a> {
             gone: Default::default(),
             blind: HashMap::new(),
             coming: HashSet::new(),
-            absent: HashSet::new(),
+            absent: HashMap::new(),
             watch: None,
             began: false,
             more: false,
@@ -514,14 +518,7 @@ impl<'a> Engine<'a> {
     pub fn pass(&mut self, force: bool, dry: bool) -> Got<End> {
         self.same_rules(dry)?;
         if !dry {
-            let (kept, done) = self.disk.look_after();
-            for (name, copy) in kept {
-                let text = |p: PathBuf| p.to_string_lossy().into_owned();
-                (self.say)(Event::KeptBoth(text(name), text(copy)));
-            }
-            if let Some(d) = &mut self.dirty {
-                d.extend(done);
-            }
+            self.look_after();
         }
         // (nothing new anywhere: one small question is all it takes)
         let top = self.store.about("top").map_err(broken)?;
@@ -561,6 +558,20 @@ impl<'a> Engine<'a> {
             self.dirty = None;
         }
         r
+    }
+
+    /// Replaced files that some program has open, or had.
+    pub(super) fn look_after(&mut self) -> Vec<PathBuf> {
+        let (kept, done) = self.disk.look_after();
+        let copies = kept.iter().map(|k| k.1.clone()).collect();
+        for (name, copy) in kept {
+            let text = |p: PathBuf| p.to_string_lossy().into_owned();
+            (self.say)(Event::KeptBoth(text(name), text(copy)));
+        }
+        if let Some(d) = &mut self.dirty {
+            d.extend(done);
+        }
+        copies
     }
 
     fn inner(
@@ -1131,6 +1142,8 @@ impl<'a> Engine<'a> {
             parts: Vec::new(),
             keep: HashSet::new(),
             times: Vec::new(),
+            looked: HashMap::new(),
+            all_here: false,
             held: false,
             drives: Vec::new(),
             odd: self.store.odd().map_err(broken)?,

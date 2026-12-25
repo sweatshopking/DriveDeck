@@ -131,25 +131,22 @@ impl Online {
         }
     }
 
-    pub fn invite(&self, rel: &str, people: &[String], edit: bool, message: &str) -> Got<()> {
+    /// What went wrong, and who it isn't shared with yet.
+    pub fn invite(
+        &self,
+        rel: &str,
+        people: &[String],
+        edit: bool,
+        message: &str,
+    ) -> Result<(), (String, Vec<String>)> {
         match self {
             Microsoft { token, drive, .. } => {
                 graph::invite(token, drive.as_deref(), rel, people, edit, message)
+                    .map_err(|e| (e, people.to_vec()))
             }
-            Cloud(a) => {
-                for (i, p) in people.iter().enumerate() {
-                    a.share_with(rel, p, edit, message).map_err(|e| match i {
-                        0 => e.words,
-                        _ => crate::tr!(
-                            "Shared with {}, but not with {}: {}",
-                            people[..i].join(", "),
-                            p,
-                            e.words
-                        ),
-                    })?;
-                }
-                Ok(())
-            }
+            Cloud(a) => each(people, |p| {
+                a.share_with(rel, p, edit, message).map_err(words)
+            }),
         }
     }
 
@@ -177,8 +174,64 @@ impl Online {
             }
             Cloud(a) => a
                 .one(rel)
-                .and_then(|e| a.restore_version(&e.id, id))
+                .and_then(|e| a.restore_version(&e, id))
                 .map_err(words),
         }
+    }
+}
+
+/// One after the other, all of them.
+fn each(
+    people: &[String],
+    mut share: impl FnMut(&str) -> Got<()>,
+) -> Result<(), (String, Vec<String>)> {
+    let (mut done, mut left, mut why) = (Vec::new(), Vec::new(), Vec::<String>::new());
+    for p in people {
+        match share(p) {
+            Ok(()) => done.push(p.clone()),
+            Err(e) => {
+                left.push(p.clone());
+                if !why.contains(&e) {
+                    why.push(e);
+                }
+            }
+        }
+    }
+    let why = why.join(" ");
+    match (left.is_empty(), done.is_empty()) {
+        (true, _) => Ok(()),
+        (_, true) => Err((why, left)),
+        _ => {
+            let text = crate::tr!(
+                "Shared with {}, but not with {}: {}",
+                done.join(", "),
+                left.join(", "),
+                why
+            );
+            Err((text, left))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_that_fails_doesnt_stop_the_others() {
+        let all = ["a", "b", "c", "d"].map(String::from);
+        let mut asked = Vec::new();
+        let r = each(&all, |p| {
+            asked.push(p.to_string());
+            match p {
+                "b" | "c" => Err("Nobody.".into()),
+                _ => Ok(()),
+            }
+        });
+        let (text, left) = r.unwrap_err();
+        assert_eq!(asked, all);
+        assert_eq!(left, ["b", "c"]);
+        assert_eq!(text, "Shared with a, d, but not with b, c: Nobody.");
+        assert!(each(&all, |_| Ok(())).is_ok());
     }
 }

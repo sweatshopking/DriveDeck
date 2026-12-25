@@ -8,6 +8,7 @@ use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 /// What happened since the last time.
@@ -32,6 +33,8 @@ pub struct Watch {
     map: Mutex<Map>,
     /// Linux's limit of watched folders was reached
     full: Mutex<bool>,
+    /// And so some folders are never heard of
+    pub(crate) deaf: AtomicBool,
 }
 
 const MASK: u32 = libc::IN_CREATE
@@ -58,6 +61,7 @@ impl Watch {
             root: root.to_path_buf(),
             map: Mutex::default(),
             full: Mutex::new(false),
+            deaf: AtomicBool::new(false),
         })
     }
 
@@ -94,6 +98,7 @@ impl Watch {
         if wd < 0 {
             if io::Error::last_os_error().raw_os_error() == Some(libc::ENOSPC) {
                 *self.full.lock().unwrap_or_else(|e| e.into_inner()) = true;
+                self.deaf.store(true, Ordering::Relaxed);
             }
             return;
         }
@@ -128,6 +133,7 @@ impl Watch {
         // (aligned for the event's numbers)
         let mut buf = [0u64; 8192];
         let mut from: HashMap<u32, PathBuf> = HashMap::new();
+        let mut files: HashSet<u32> = HashSet::new();
         loop {
             // SAFETY: the buffer is ours and as long as said
             let n = unsafe {
@@ -150,9 +156,19 @@ impl Watch {
                 let name = &all[at + 16..(at + 16 + len).min(all.len())];
                 let name = &name[..name.iter().position(|b| *b == 0).unwrap_or(name.len())];
                 at += 16 + len;
-                self.one(wd, mask, cookie, OsStr::from_bytes(name), &mut from, news);
+                self.one(
+                    wd,
+                    mask,
+                    cookie,
+                    OsStr::from_bytes(name),
+                    &mut from,
+                    &mut files,
+                    news,
+                );
             }
         }
+        // (into a folder that can't be watched, perhaps)
+        news.all |= !files.is_empty() && self.deaf.load(Ordering::Relaxed);
         // what was moved away for good
         let mut m = self.map();
         for gone in from.into_values() {
@@ -171,6 +187,7 @@ impl Watch {
         }
     }
 
+    #[allow(clippy::too_many_arguments)] // (they all belong to the loop above)
     fn one(
         &self,
         wd: i32,
@@ -178,6 +195,7 @@ impl Watch {
         cookie: u32,
         name: &OsStr,
         from: &mut HashMap<u32, PathBuf>,
+        files: &mut HashSet<u32>,
         news: &mut News,
     ) {
         if mask & (libc::IN_Q_OVERFLOW | libc::IN_UNMOUNT) != 0 {
@@ -207,8 +225,12 @@ impl Watch {
         if mask & libc::IN_ISDIR != 0 {
             if mask & libc::IN_MOVED_FROM != 0 {
                 from.insert(cookie, dir.join(name));
-            } else if let (true, Some(was)) = (mask & libc::IN_MOVED_TO != 0, from.remove(&cookie))
-            {
+            } else if mask & libc::IN_MOVED_TO != 0 {
+                let Some(was) = from.remove(&cookie) else {
+                    // (from outside: it may be one that just went out, which nobody watches any more)
+                    news.all = true;
+                    return;
+                };
                 let to = dir.join(name);
                 let moved: Vec<(PathBuf, i32)> = m
                     .by_path
@@ -242,8 +264,13 @@ impl Watch {
                         .insert(to.join(d.strip_prefix(&was).unwrap_or(Path::new(""))));
                 }
             }
+        } else if mask & libc::IN_MOVED_FROM != 0 {
+            files.insert(cookie);
+        } else if mask & libc::IN_MOVED_TO != 0 {
+            files.remove(&cookie);
         }
-        if mask & libc::IN_CLOSE_WRITE != 0 {
+        // (or put over another one, with that one's date perhaps)
+        if mask & (libc::IN_CLOSE_WRITE | libc::IN_MOVED_TO) != 0 && mask & libc::IN_ISDIR == 0 {
             news.files.insert(dir.join(name));
         }
         news.dirs.insert(dir);

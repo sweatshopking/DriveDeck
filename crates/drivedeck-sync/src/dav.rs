@@ -4,6 +4,8 @@
 use crate::local::Hash;
 use crate::plan::Can;
 use crate::server::*;
+use drivedeck_core::nextcloud::BinTurn;
+use drivedeck_core::tailnet::{self, Why};
 use sha1::{Digest, Sha1};
 use std::io::{ErrorKind, Read, Seek, SeekFrom, Write};
 use std::sync::Mutex;
@@ -88,6 +90,10 @@ fn unhex(s: &str) -> Option<Hash> {
 const CUT: &str = "it was cut off: ";
 
 fn offline(e: ureq::Error) -> No {
+    // (these don't pass by themselves)
+    if let Some(w @ (Why::SignIn | Why::Approve | Why::Unknown)) = tailnet::why(&e) {
+        return No::Offline(format!("{}{}", crate::lines::TAILSCALE, w.word()));
+    }
     match e {
         ureq::Error::Io(e) => match e.get_ref().and_then(|e| e.downcast_ref::<Ours>()) {
             Some(Ours(no)) => no.clone(),
@@ -747,6 +753,7 @@ impl Server for Dav {
     fn delete(&self, path: &str, etag: Option<&str>) -> Got<()> {
         let tag = etag.map(|e| format!("\"{e}\""));
         let headers: Vec<_> = tag.iter().map(|t| ("If-Match", t.as_str())).collect();
+        let _turn = BinTurn::of(path);
         self.simple("DELETE", &self.files(path), &headers)
             .map(|_| ())
     }

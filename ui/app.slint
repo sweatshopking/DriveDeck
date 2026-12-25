@@ -1207,6 +1207,10 @@ export component AppWindow inherits Window {
     in property <bool> u-busy;
     in property <string> u-result; // set when done
     in property <string> u-remove-app-label;
+    in property <int> u-services; // 0: OneDrive, 1: Nextcloud, too, 2: only Nextcloud
+    pure function u-cloud-stops() -> string {
+        return @tr("Nextcloud accounts stop syncing until DriveDeck is installed again. Their sign-in and settings are kept.");
+    }
     callback app-uninstall();
 
     // ---------------- sync client check
@@ -3735,7 +3739,7 @@ export component AppWindow inherits Window {
                     }
                     UninstallChoice {
                         title: Words.of(@tr("Keep my OneDrive setup"), Words.nextcloud);
-                        detail: @tr("Only this app is removed. Your accounts keep syncing in the background with the OneDrive Client for Linux, which you can keep using from the command line.");
+                        detail: root.u-services == 2 ? root.u-cloud-stops() : @tr("Only this app is removed. Your accounts keep syncing in the background with the OneDrive Client for Linux, which you can keep using from the command line.") + (root.u-services == 1 ? " " + root.u-cloud-stops() : "");
                         selected: root.u-keep-setup;
                         enabled: !root.u-busy;
                         clicked => {
@@ -5356,6 +5360,7 @@ export component BackWindow inherits Window {
     in-out property <string> when; // "2026-12-23 18:00"
     in-out property <string> folder;
     in property <bool> busy;
+    in property <bool> going; // back, and not only looking
     in property <string> msg;
     in property <int> msg-tone; // 0 ok, 2 problem, 3 plain
     in property <[BackRow]> rows;

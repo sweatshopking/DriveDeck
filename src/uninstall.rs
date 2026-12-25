@@ -264,7 +264,6 @@ pub fn remove_user_files(keep_setup: bool) -> Vec<String> {
     for f in own_things(&core::app_dir(), kept)
         .into_iter()
         .chain([
-            crate::webwindow::profile(),
             core::config_home()
                 .join("autostart")
                 .join(format!("{}.desktop", core::APP_ID)),
@@ -277,6 +276,7 @@ pub fn remove_user_files(keep_setup: bool) -> Vec<String> {
             data.join("kio/servicemenus")
                 .join(format!("{}-office.desktop", core::APP_ID)),
         ])
+        .chain(crate::webwindow::profiles())
         .chain(crate::share::user_icon_files())
         .chain(crate::rename::old_user_files())
         // file manager badges: the pictures and the Nemo / Caja extension

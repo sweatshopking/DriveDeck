@@ -315,6 +315,7 @@ impl Server for Made0 {
     }
 }
 
+mod eighth;
 mod fifth;
 mod fourth;
 mod known;
@@ -336,7 +337,8 @@ struct People {
     dear: HashSet<Vec<u8>>,
     /// What someone moved since the last sync: where (true: on the server), and the texts in it, with how deep in it. That
     /// the other side deleted it as a whole doesn't take them away.
-    moved: Vec<(bool, Texts)>,
+    /// (what's left of it, then all of it)
+    moved: Vec<(bool, Texts, Texts)>,
     /// What was deleted since, in the same way
     cut: Vec<(bool, Texts)>,
     /// Where the deleted ones were (true: on the server): another one with that name is taken for an edit
@@ -515,15 +517,15 @@ impl People {
     }
 
     fn put_there(&mut self, there: bool, texts: Texts) {
-        let mut m = (there, texts);
+        let mut m = (there, texts.clone(), texts);
         self.cut.iter().for_each(|c| Self::less(&mut m, c));
         self.moved.push(m);
     }
 
-    fn less((at, texts): &mut (bool, Texts), (there, gone): &(bool, Texts)) {
-        // (the very thing that was moved on the other side, or something around it)
+    fn less((at, texts, all): &mut (bool, Texts, Texts), (there, gone): &(bool, Texts)) {
+        // (the very thing that was moved on the other side, or something around it, but not the last of what was in it)
         let whole = |(t, deep): (&Vec<u8>, &usize)| gone.get(t).is_some_and(|d| d >= deep);
-        if at == there || !texts.iter().all(whole) {
+        if at == there || !all.iter().all(whole) {
             texts.retain(|t, _| !gone.contains_key(t));
         }
     }
@@ -818,7 +820,7 @@ fn story(seed: u64, quiet: bool) {
             let live: HashSet<Vec<u8>> = live.flatten().collect();
             let mut p = people.lock().unwrap_or_else(|e| e.into_inner());
             (p.cut, p.was) = Default::default();
-            for (there, texts) in std::mem::take(&mut p.moved) {
+            for (there, texts, _) in std::mem::take(&mut p.moved) {
                 // (there and back again is no move)
                 let side = &sides[there as usize];
                 // (and another file where it was is an edit of it, though its folder may have another name by then)
@@ -827,9 +829,7 @@ fn story(seed: u64, quiet: bool) {
                 let went = |t: &&Vec<u8>| {
                     let from = side.0.get(*t);
                     from != side.1.get(*t)
-                        && !other
-                            .values()
-                            .any(|p| last(p) == from.and_then(|f| last(f)))
+                        && !other.values().any(|p| last(p) == from.and_then(last))
                 };
                 for t in texts.keys().filter(|t| !p.old.contains(*t)).filter(went) {
                     let text = String::from_utf8_lossy(t);

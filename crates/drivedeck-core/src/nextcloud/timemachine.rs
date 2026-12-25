@@ -68,6 +68,8 @@ pub enum Do {
     Gone,
     /// The server didn't keep a version from before then.
     NoVersion,
+    /// It was changed since then, but has a date from before: nobody can say what it was.
+    NotSure,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -81,7 +83,7 @@ pub struct Step {
 impl Step {
     /// Whether it does something, and not only tells what can't be done.
     pub fn works(&self) -> bool {
-        !matches!(self.what, Do::Gone | Do::NoVersion)
+        !matches!(self.what, Do::Gone | Do::NoVersion | Do::NotSure)
     }
 
     /// Whether it's worth showing.
@@ -100,7 +102,7 @@ impl Step {
             Do::MoveBack(_) => (4, deep),
             Do::Older(_) => (5, deep),
             Do::Clear => (6, -deep),
-            Do::Gone | Do::NoVersion => (7, deep),
+            Do::Gone | Do::NoVersion | Do::NotSure => (7, deep),
         }
     }
 }
@@ -196,6 +198,8 @@ fn before(events: &[Event]) -> Vec<Was> {
             }
             What::New | What::Restored => came.push(e.path.clone()),
             What::Deleted => {
+                // (another one can get its name)
+                came.retain(|c| !within(c, &e.path));
                 for (w, gone) in out.iter().zip(&mut gone) {
                     *gone |= within(&w.last, &e.path);
                 }
@@ -392,19 +396,29 @@ impl Account {
         Ok(out)
     }
 
-    fn older(&self, s: &Step, version: &str, ahead: i64) -> Got<()> {
-        let is = self.one(&s.path)?;
-        self.restore_version(&s.id, version)?;
-        let when = now() + ahead;
-        let line =
-            serde_json::json!({"when": when, "id": s.id, "path": s.path, "before": is.modified});
+    /// Notes that a file goes back to an older version, before it does: the answer may get lost, and the server doesn't tell
+    /// of it. (Noted for nothing it does no harm: then the file still has its date.)
+    pub(super) fn goes_back(&self, e: &Entry, version: &str, ahead: i64) {
+        let line = serde_json::json!({
+            "when": now() + ahead, "id": e.id, "path": e.path, "before": e.modified, "to": version,
+        });
         let dir = self.folder();
         let _ = crate::core::create_private_dir(&dir).and_then(|_| {
             let mut to = std::fs::OpenOptions::new();
             let mut f = to.create(true).append(true).open(dir.join(WENT_BACK))?;
             f.write_all(format!("{line}\n").as_bytes())
         });
-        Ok(())
+    }
+
+    /// By file, the version that it went back to last.
+    fn went_to(&self) -> HashMap<String, i64> {
+        let text = std::fs::read_to_string(self.folder().join(WENT_BACK)).unwrap_or_default();
+        let one = |l: &str| {
+            let v: Value = serde_json::from_str(l).ok()?;
+            // (named by its date)
+            Some((v["id"].as_str()?.into(), v["to"].as_str()?.parse().ok()?))
+        };
+        text.lines().filter_map(one).collect()
     }
 
     fn activity(&self, what: &str) -> Got<Vec<Value>> {
@@ -438,6 +452,7 @@ impl Account {
         for w in was.iter_mut().filter(|w| w.changed && w.date.is_none()) {
             w.date = (b.date)(&w.id);
         }
+        let went_to = self.went_to();
         let ids: Vec<String> = was.iter().map(|w| w.id.clone()).collect();
         let now = self.find(&ids)?;
         // (None: this server has no recycle bin)
@@ -512,9 +527,16 @@ impl Account {
                 Err(e) => return Err(e),
             };
             let date = w.date;
+            // (another one was put in its place, with an older date)
+            if date.is_none() && present.modified <= to && !present.folder {
+                if went_to.get(&w.id) != Some(&present.modified) {
+                    add(then, Do::NotSure);
+                }
+                return Ok(out);
+            }
             let same = match date {
                 Some(d) => present.modified == d,
-                None => present.modified <= to,
+                None => false,
             };
             if present.folder || same {
                 return Ok(out);
@@ -675,7 +697,10 @@ impl Account {
                     None => Ok(false),
                 }
             }
-            Do::Older(v) => Ok(still()? && self.older(s, v, ahead).map(|_| true)?),
+            Do::Older(v) => {
+                let is = self.one(&s.path)?;
+                Ok(is.id == s.id && self.to_version(&is, v, ahead).map(|_| true)?)
+            }
             // (the server can't be told "only if it's still empty", but what's deleted goes into the recycle bin)
             Do::Clear => {
                 let (is, inside) = self.list(&s.path)?;
@@ -687,7 +712,7 @@ impl Account {
             Do::BinAgain => Ok(still()? && self.delete(&s.path, "").map(|_| true)?),
             Do::LetGo if s.path.ends_with(LET_GO) => Ok(true),
             Do::LetGo => self.put_at(&s.path, id, &format!("{}{LET_GO}", s.path), true),
-            Do::Gone | Do::NoVersion => Ok(true),
+            Do::Gone | Do::NoVersion | Do::NotSure => Ok(true),
         }
     }
 
@@ -842,5 +867,134 @@ mod tests {
         let paths: Vec<_> = was.iter().map(|w| w.path.as_deref()).collect();
         assert_eq!(paths, [None, None, Some("bb")]);
         assert!(was[0].binned && !was[1].binned);
+    }
+}
+
+#[cfg(test)]
+mod reader {
+    use super::*;
+    use std::io::{BufRead, BufReader, Read, Write};
+    use std::sync::{Arc, Mutex};
+
+    fn ev(when: i64, id: &str, what: What, path: &str) -> Event {
+        Event {
+            when,
+            what,
+            id: id.into(),
+            path: path.into(),
+            before: None,
+        }
+    }
+
+    /// A new folder that was deleted again, and an old one that got its name: what's in the old one isn't new.
+    #[test]
+    fn a_deleted_new_folders_name_says_nothing_of_the_next_one() {
+        let was = before(&[
+            ev(1, "1", What::New, "Trips"),
+            ev(2, "1", What::Deleted, "Trips"),
+            ev(3, "2", What::Moved("Trips 2026".into()), "Trips"),
+            ev(4, "3", What::Changed, "Trips/plan.txt"),
+        ]);
+        let plan = was.iter().find(|w| w.id == "3").unwrap();
+        assert_eq!(plan.path.as_deref(), Some("Trips 2026/plan.txt"));
+    }
+
+    /// A little server: `answer` gets "METHOD path" and says (status, body), or None: it hangs up.
+    fn server(
+        answer: impl Fn(&str) -> Option<(u16, String)> + Send + Sync + 'static,
+    ) -> (String, Arc<Mutex<Vec<String>>>) {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let at = format!("http://{}", l.local_addr().unwrap());
+        let heard: Arc<Mutex<Vec<String>>> = Arc::default();
+        let (h, answer) = (heard.clone(), Arc::new(answer));
+        std::thread::spawn(move || {
+            for c in l.incoming().flatten() {
+                let (h, answer) = (h.clone(), answer.clone());
+                std::thread::spawn(move || {
+                    let mut r = BufReader::new(c.try_clone().unwrap());
+                    let mut c = c;
+                    loop {
+                        let mut first = String::new();
+                        if r.read_line(&mut first).unwrap_or(0) == 0 {
+                            return;
+                        }
+                        let mut long = 0;
+                        loop {
+                            let mut l = String::new();
+                            r.read_line(&mut l).unwrap();
+                            if l.trim().is_empty() {
+                                break;
+                            }
+                            if let Some(n) = l.to_lowercase().strip_prefix("content-length:") {
+                                long = n.trim().parse().unwrap();
+                            }
+                        }
+                        let mut b = vec![0; long];
+                        r.read_exact(&mut b).unwrap();
+                        let what: Vec<&str> = first.split(' ').take(2).collect();
+                        let what = what.join(" ");
+                        h.lock().unwrap().push(what.clone());
+                        let Some((n, body)) = answer(&what) else {
+                            return;
+                        };
+                        let _ = write!(
+                            c,
+                            "HTTP/1.1 {n} X\r\nContent-Length: {}\r\n\r\n{body}",
+                            body.len()
+                        );
+                    }
+                });
+            }
+        });
+        (at, heard)
+    }
+
+    fn account(server: String, user: &str) -> Account {
+        Account {
+            server,
+            login: user.into(),
+            user: user.into(),
+            name: String::new(),
+            certificate: None,
+            tailscale: false,
+            password: String::new(),
+        }
+    }
+
+    /// The answer to a restore gets lost: it's done again, and what the file was before must still be known.
+    #[test]
+    fn a_lost_answer_does_not_lose_the_way_back() {
+        let done = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let d = done.clone();
+        let (at, heard) = server(move |q| {
+            let restored = d.load(std::sync::atomic::Ordering::SeqCst);
+            if q.starts_with("PROPFIND") {
+                let date = if restored {
+                    "Thu, 02 Jan 2020 03:04:05 GMT"
+                } else {
+                    "Thu, 02 Jan 2025 03:04:05 GMT"
+                };
+                return Some((
+                    207,
+                    format!(
+                        r#"<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:oc="o"><d:response><d:href>/remote.php/dav/files/lost/a.txt</d:href><d:propstat><d:prop><d:getlastmodified>{date}</d:getlastmodified><oc:fileid>7</oc:fileid></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>"#
+                    ),
+                ));
+            }
+            d.store(true, std::sync::atomic::Ordering::SeqCst);
+            restored.then(|| (201, String::new()))
+        });
+        let a = account(at, &format!("lost{}", std::process::id()));
+        let s = Step {
+            id: "7".into(),
+            path: "a.txt".into(),
+            what: Do::Older("1577934245".into()),
+        };
+        let r = patient(&|| true, || a.step(&s, 0, 0, &RefCell::default()));
+        println!("{r:?} {:?}", heard.lock().unwrap());
+        let known = a.went_back();
+        let _ = std::fs::remove_dir_all(a.folder());
+        assert_eq!(r, Ok(true));
+        assert_eq!(known[0].before, http_date("Thu, 02 Jan 2025 03:04:05 GMT"));
     }
 }
