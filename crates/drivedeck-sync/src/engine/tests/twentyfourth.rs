@@ -540,3 +540,88 @@ fn half_a_download_in_a_folder_that_was_unticked() {
         .collect();
     assert!(!is, "{all:?}");
 }
+
+/// Something in the synced folder may not be read, as the folders of databases in containers. It never syncs. "Unable to read
+/// the folder" makes the app show an error, which "Sync with Nextcloud is complete" takes away again right after (see
+/// `LogEvent::Complete` in tray.rs), and it's said only once. So nobody hears of it: that takes a line of `lines::LEFT`.
+#[test]
+fn a_folder_that_may_not_be_read_is_told_of() {
+    with(&["a.txt"], |root, s, e, said| {
+        use std::os::unix::fs::PermissionsExt;
+        let may = |p: &Path, m| fs::set_permissions(p, fs::Permissions::from_mode(m)).unwrap();
+        may(root, 0o777);
+        fs::create_dir(root.join("db")).unwrap();
+        fs::write(root.join("db/data"), "x").unwrap();
+        may(&root.join("db"), 0o700);
+        // SAFETY: only for this thread, which nobody uses after this test. (Without it root may read anything)
+        unsafe { libc::setfsuid(65534) };
+        let mut r = Vec::new();
+        for _ in 0..4 {
+            e.dirty = None;
+            e.waits.all_now();
+            r.push(e.pass(false, false));
+        }
+        e.tell_waiting();
+        // SAFETY: as above
+        unsafe { libc::setfsuid(0) };
+        let all: Vec<_> = said
+            .lock()
+            .unwrap()
+            .iter()
+            .flat_map(crate::lines::line)
+            .collect();
+        assert!(!there(s).iter().any(|p| p == "db/data"));
+        assert!(!told(said).is_empty(), "{r:?}\n{}", all.join("\n"));
+    });
+}
+
+/// A drive by way of FUSE is mounted in the synced folder, like a vault or a folder of another computer, and its program
+/// crashed: whoever looks at it is told "Transport endpoint is not connected". Everything beside it is as well as ever.
+#[test]
+#[ignore = "needs root and ntfs-3g"]
+fn a_mount_in_the_folder_that_crashed() {
+    let sh = |c: &str| {
+        let r = std::process::Command::new("sh").args(["-c", c]).status();
+        assert!(r.unwrap().success(), "{c}");
+    };
+    with(&["a.txt", "d/b.txt"], |root, s, e, said| {
+        let (at, img) = (root.join("Vault"), root.with_file_name("img"));
+        fs::create_dir(&at).unwrap();
+        let (at, img) = (at.display(), img.display());
+        sh(&format!(
+            "truncate -s 16M {img} && mkfs.ntfs -F -q {img} >/dev/null 2>&1 && ntfs-3g {img} {at}"
+        ));
+        e.dirty = None;
+        for _ in 0..3 {
+            e.pass(false, false).unwrap();
+        }
+        sh(&format!("pkill -9 -f 'ntfs-[3]g {img}'"));
+        std::thread::sleep(Duration::from_millis(300));
+        said.lock().unwrap().clear();
+        fs::write(root.join("new.txt"), "new").unwrap();
+        fs::write(root.join("d/b.txt"), "an edit").unwrap();
+        s.on()
+            .add(TOP_ID, "online.txt", Some(b"o".to_vec()), 5, true);
+        let mut r = Vec::new();
+        for _ in 0..4 {
+            e.dirty = None;
+            e.waits.all_now();
+            r.push(e.pass(false, false));
+        }
+        e.tell_waiting();
+        let said: Vec<_> = said
+            .lock()
+            .unwrap()
+            .iter()
+            .flat_map(crate::lines::line)
+            .collect();
+        let (up, edit) = (there(s), online(s, "d/b.txt"));
+        let here = root.join("online.txt").exists();
+        sh(&format!("umount -l {at}"));
+        assert!(
+            up.contains(&"new.txt".into()) && edit.as_deref() == Some(b"an edit") && here,
+            "{r:?}\nonline {up:?} {here}\n{}",
+            said.join("\n")
+        );
+    });
+}

@@ -371,7 +371,8 @@ impl Engine<'_> {
             };
             // (what a drive that's mounted there has in its own trash was put there by this program, perhaps)
             let own = |f: &Found| crate::scope::never_syncs(&f.name.to_string_lossy());
-            for f in all.into_iter().filter(|f| f.what != What::Other && !own(f)) {
+            let real = |f: &Found| matches!(f.what, What::File | What::Dir);
+            for f in all.into_iter().filter(|f| real(f) && !own(f)) {
                 let (at, mark) = (dir.join(&f.name), self.disk.mark(&f.stat));
                 if let Some(all) = gone.get_mut(&mark)
                     && let Some(n) = all
@@ -475,17 +476,13 @@ impl Engine<'_> {
                     if let (Some(d), Some(up)) = (&mut self.dirty, rel.parent()) {
                         d.insert(up.to_path_buf());
                     }
-                } else if self
-                    .said
-                    .insert((path.clone(), Block::Refused(e.to_string())))
-                {
-                    (self.say)(Event::Trouble(format!(
-                        "Unable to read the folder {path}: {e}"
-                    )));
+                } else {
+                    self.unreadable(&path, &e);
                 }
                 return;
             }
         };
+        self.readable(&path);
         if id != ROOT && self.scope.nosync && list.iter().any(|f| f.name == ".nosync") {
             return leave(p, missing, id);
         }
@@ -519,6 +516,22 @@ impl Engine<'_> {
                 continue;
             }
             let full = join(&path, &name);
+            if let Some(why) = f.why {
+                // (whatever it is, it's there. And something that's missing may be this, but for a drive whose program crashed:
+                // that can last)
+                if let Some(kid) = was.get(&name) {
+                    leave(p, missing, *kid);
+                } else {
+                    p.unsure[0] |= why != std::io::ErrorKind::NotConnected;
+                }
+                if self.scope.folder_in(&full, of) != In::No {
+                    self.unreadable(&full, &why);
+                }
+                here.insert(name);
+                left_out = true;
+                continue;
+            }
+            self.readable(&full);
             let dir = f.what == What::Dir;
             // (or it's a storage itself)
             let itself = (dir && of.is_none()).then(|| self.far_at(&full)).flatten();
@@ -532,7 +545,7 @@ impl Engine<'_> {
                 continue;
             }
             let inside = match f.what {
-                What::Other => In::No,
+                What::Other | What::Dark => In::No,
                 What::Dir => self.scope.folder_in(&full, of),
                 What::File if self.scope.file_in(&full, f.stat.size, how, of) => In::Yes,
                 What::File => In::No,
@@ -998,6 +1011,31 @@ impl Engine<'_> {
         }
         let storage = Self::storage_of(p, side, id).or_else(|| self.far_at(path));
         (self.scope.folder_in(path, storage.as_deref()), storage)
+    }
+
+    /// Something here can't be read, so nothing in it syncs: that's told until it can be.
+    fn unreadable(&mut self, path: &str, e: &dyn std::fmt::Display) {
+        let why = Block::Refused(format!("{UNREADABLE}{e}"));
+        match path.is_empty() {
+            false => self.blocked(path, why),
+            // (the synced folder itself)
+            true if self.said.insert((String::new(), why)) => {
+                (self.say)(Event::Trouble(format!("Unable to read the folder: {e}")));
+            }
+            true => {}
+        }
+    }
+
+    fn readable(&mut self, path: &str) {
+        let is = |s: &(String, Block)| {
+            s.0 == path && matches!(&s.1, Block::Refused(w) if w.starts_with(UNREADABLE))
+        };
+        if !self.said.is_empty() && self.said.iter().any(is) {
+            self.said.retain(|s| !is(s));
+            if !path.is_empty() {
+                (self.say)(Event::Settled(path.to_string()));
+            }
+        }
     }
 
     /// Whether a file at this place wouldn't sync, going by the names alone.
@@ -1695,6 +1733,8 @@ impl Engine<'_> {
         }
     }
 }
+
+const UNREADABLE: &str = "it can't be read: ";
 
 /// What was missing in a folder that turned up somewhere else is in there with it. But not what turned up in a third place
 /// itself, nor what's missing from that.

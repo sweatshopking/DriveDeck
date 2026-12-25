@@ -95,8 +95,8 @@ fn why(b: &Block) -> String {
 /// Something is at another place, on either side.
 pub const MOVED: [&str; 2] = ["Moved here: ", "Moved on Nextcloud: "];
 
-/// What was told of as not synced is gone by now, on both sides.
-const SETTLED: &str = "Not there any more: ";
+/// What was told of as not synced isn't in the way any more.
+const SETTLED: &str = "Nothing left to do for: ";
 
 /// "Moved here: this to that" -> "this to that", for a folder made online its path, and that of what's settled.
 pub fn placed(line: &str) -> Option<&str> {

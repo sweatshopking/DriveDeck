@@ -62,6 +62,8 @@ pub enum What {
     File,
     /// Links, sockets, devices: never synced
     Other,
+    /// It's there, and can't be looked at: a drive whose program crashed, say
+    Dark,
 }
 
 #[derive(Clone, Debug)]
@@ -70,6 +72,8 @@ pub struct Found {
     pub what: What,
     pub stat: Stat,
     pub dev: u64,
+    /// Why it can't be looked at
+    pub why: Option<io::ErrorKind>,
 }
 
 pub struct Disk {
@@ -134,7 +138,7 @@ impl Disk {
         }
     }
 
-    /// What's in a folder. One thing that can't be looked at makes the whole folder unknown: it isn't gone.
+    /// What's in a folder. (If nothing in it may be looked at, the whole folder is unknown: it isn't gone.)
     pub fn list(&self, rel: &Path) -> io::Result<Vec<Found>> {
         let mut out = Vec::new();
         for e in fs::read_dir(self.full(rel))? {
@@ -143,7 +147,17 @@ impl Disk {
                 Ok(m) => m,
                 // (deleted just now)
                 Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
-                Err(e) => return Err(e),
+                Err(e) if e.kind() == io::ErrorKind::PermissionDenied => return Err(e),
+                Err(why) => {
+                    out.push(Found {
+                        name: e.file_name(),
+                        what: What::Dark,
+                        stat: Stat::default(),
+                        dev: 0,
+                        why: Some(why.kind()),
+                    });
+                    continue;
+                }
             };
             let t = m.file_type();
             out.push(Found {
@@ -155,6 +169,7 @@ impl Disk {
                 },
                 stat: Stat::of(&m),
                 dev: m.dev(),
+                why: None,
             });
         }
         Ok(out)

@@ -5380,7 +5380,7 @@ ActiveEnterTimestampMonotonic=150
             ["Trip/a.txt", "Trips", "From A to B", "new/Trip"]
         );
         assert_eq!(
-            left("Not there any more: Trip"),
+            left("Nothing left to do for: Trip"),
             ["Trip/a.txt", "Trips", "From A to B", "new/Trip"]
         );
     }

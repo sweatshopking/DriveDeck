@@ -43,7 +43,7 @@ pub enum Event {
     KeptBoth(String, String),
     /// One thing that doesn't sync, and why
     Blocked(String, Block),
-    /// That one is gone by now, on both sides
+    /// Nothing is left to do for that one: it's gone by now, on both sides, or can be read again
     Settled(String),
     Trouble(String),
     /// What a dry run would do
