@@ -342,10 +342,11 @@ fn load_access(weak: &slint::Weak<FileWindow>, acc: &AccountInfo, rel: &str) {
         say(&ui, 3, crate::tr!("Checking who has access…"));
     }
     let (acc, rel) = (acc.clone(), rel.to_string());
+    let nextcloud = acc.is_nextcloud();
     bg(
         weak,
         move || Online::of(&acc)?.access(&rel),
-        |ui, r| {
+        move |ui, r| {
             ui.set_busy(false);
             match r {
                 Ok(list) => {
@@ -364,8 +365,10 @@ fn load_access(weak: &slint::Weak<FileWindow>, acc: &AccountInfo, rel: &str) {
                 }
                 Err(e) => {
                     // (what was there may be what was just ended)
-                    ui.set_access_rows(Default::default());
-                    ACCESS.with(|l| l.borrow_mut().clear());
+                    if nextcloud {
+                        ui.set_access_rows(Default::default());
+                        ACCESS.with(|l| l.borrow_mut().clear());
+                    }
                     say(ui, 2, e)
                 }
             }
