@@ -1506,6 +1506,7 @@ impl Engine<'_> {
                 // (a storage that isn't there right now: what was in it isn't gone)
                 there.insert(i.name.clone());
                 extra = true;
+                p.away.extend(known);
                 for x in known.into_iter().flat_map(|k| Pass::below(kids, k)) {
                     p.f.nodes[x].there = Seen::Unknown;
                 }

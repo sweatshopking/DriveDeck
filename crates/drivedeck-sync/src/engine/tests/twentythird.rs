@@ -2181,3 +2181,93 @@ fn deleted_before_it_arrives() {
     fs::remove_dir_all(dir).unwrap();
     assert_eq!((&here[..], &up[..]), ("x=x", "x=x"));
 }
+
+/// A storage that's connected to the server isn't there for now (a NAS that's off). What somebody writes in it here waits.
+/// Nothing else would tell the person that it isn't online.
+#[test]
+fn an_edit_in_a_storage_thats_away_is_told_of() {
+    let dir = folder("away");
+    let root = dir.join("files");
+    fs::create_dir_all(root.join("S")).unwrap();
+    fs::write(root.join("S/a.txt"), "a").unwrap();
+    let s = Stub {
+        real: Arc::new(made_up(|_, _| None)),
+        hard: Mutex::default(),
+        no: No::NotFound,
+    };
+    let (stop, said) = (AtomicBool::new(false), Mutex::new(Vec::new()));
+    let say = |e: Event| said.lock().unwrap().push(e);
+    let mut e = engine(&dir, &s, &stop, &say);
+    e.scope.set_list(&["/*".into(), "/S".into()]);
+    assert!(settle(&mut e));
+    said.lock().unwrap().clear();
+    s.hard.lock().unwrap().insert("away");
+    s.real.on().touch(TOP_ID);
+    fs::write(root.join("S/a.txt"), "edited").unwrap();
+    fs::write(root.join("S/new.txt"), "new").unwrap();
+    for _ in 0..12 {
+        e.waits.all_now();
+        e.dirty = None;
+        let r = e.pass(false, false);
+        println!("{r:?} began {}", e.began);
+    }
+    e.tell_waiting();
+    let said: Vec<Event> = said.lock().unwrap().clone();
+    let up = show(s.real.on().files());
+    drop(e);
+    fs::remove_dir_all(dir).unwrap();
+    assert_eq!(up, "S=(dir)  S/a.txt=a");
+    let told = said
+        .iter()
+        .any(|e| !matches!(e, Event::Trouble(t) if t.starts_with('[')) && *e != Event::Starting);
+    assert!(told, "not a word of it: {said:?}");
+}
+
+/// The same with a folder that the server can't list, for days (an error of its own). That the folder can't be looked into is
+/// one line in the log. That what's written in it isn't online is on no list.
+#[test]
+fn an_edit_in_a_folder_that_cant_be_listed_is_told_of() {
+    let dir = folder("dark");
+    let root = dir.join("files");
+    fs::create_dir_all(root.join("X")).unwrap();
+    fs::write(root.join("X/a.txt"), "a").unwrap();
+    let s = Stub {
+        real: Arc::new(made_up(|_, _| None)),
+        hard: Mutex::default(),
+        no: No::NotFound,
+    };
+    let (stop, said) = (AtomicBool::new(false), Mutex::new(Vec::new()));
+    let say = |e: Event| said.lock().unwrap().push(e);
+    let mut e = engine(&dir, &s, &stop, &say);
+    assert!(settle(&mut e));
+    said.lock().unwrap().clear();
+    s.hard.lock().unwrap().insert("dark");
+    let x = s.real.on().find("X").unwrap();
+    s.real.on().touch(x);
+    fs::write(root.join("X/a.txt"), "edited").unwrap();
+    fs::write(root.join("X/new.txt"), "new").unwrap();
+    for n in 0..12 {
+        if n == 4 {
+            e.store
+                .set_about("dark", &(now() - 3 * 86_400).to_string())
+                .unwrap();
+        }
+        e.waits.all_now();
+        e.dirty = None;
+        e.pass(false, false).unwrap();
+    }
+    // (that's how it runs all the time: only a sync by hand tells of the folder itself in the end, see `tell_waiting`)
+    let list = on_the_list(&said.lock().unwrap());
+    let up = show(s.real.on().files());
+    drop(e);
+    fs::remove_dir_all(dir).unwrap();
+    println!("online {up}, on the list {list:?}");
+    assert!(
+        up.contains("edited") || list.iter().any(|p| within("X/a.txt", p)),
+        "the edit: online {up}, on the list {list:?}"
+    );
+    assert!(
+        up.contains("new") || list.iter().any(|p| within("X/new.txt", p)),
+        "the new one: online {up}, on the list {list:?}"
+    );
+}

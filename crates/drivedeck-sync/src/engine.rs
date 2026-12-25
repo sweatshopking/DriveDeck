@@ -230,6 +230,8 @@ struct Pass {
     unsure: [bool; 2],
     /// Known ones that nobody could say anything about, as their folder on the server couldn't be looked into
     lost: HashSet<Id>,
+    /// Storages that are connected to the server and out of its reach right now
+    away: HashSet<Id>,
     /// Folders on the server that hold one that couldn't be looked into: they aren't deleted for now
     murky: HashSet<Id>,
     /// What was taken for new where it had moved to, by what it was: only once the new one is settled may the old one go
@@ -864,6 +866,29 @@ impl<'a> Engine<'a> {
         copies
     }
 
+    /// What somebody did here in a place that can't be reached online for now: that can last, and nothing else tells of it.
+    fn tell_out_of_reach(&mut self, p: &Pass) {
+        // (one folder that can't be listed may be in the next minute)
+        let long = self.dark.is_some_and(|since| now() - since > 3600);
+        if p.away.is_empty() && !(long && !p.lost.is_empty()) {
+            return;
+        }
+        for id in 1..p.f.nodes.len() {
+            if !matches!(p.f.nodes[id].here, Seen::At { .. }) {
+                continue;
+            }
+            let ups =
+                std::iter::successors(Some(id), |x| Some(p.f.nodes[*x].at(Side::Here)?.parent));
+            let mut ups = ups.take_while(|x| *x != ROOT).take(p.f.nodes.len());
+            if ups.any(|x| p.away.contains(&x) || long && p.lost.contains(&x))
+                && let Some(path) = p.f.path(Side::Here, id)
+            {
+                let why = "the server can't reach the place that it's in for now";
+                self.blocked(&path, Block::Refused(why.into()));
+            }
+        }
+    }
+
     fn inner(
         &mut self,
         p: &mut Pass,
@@ -923,6 +948,7 @@ impl<'a> Engine<'a> {
             });
         }
         self.compare(p)?;
+        self.tell_out_of_reach(p);
         self.looked = begin.elapsed();
         if !self.dim.is_empty() {
             for id in 1..p.f.nodes.len() {
@@ -1786,6 +1812,7 @@ impl<'a> Engine<'a> {
             dry,
             left: HashMap::new(),
             lost: HashSet::new(),
+            away: HashSet::new(),
             murky: HashSet::new(),
             twins: HashMap::new(),
             bare: HashSet::new(),
