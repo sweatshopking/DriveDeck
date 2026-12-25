@@ -61,9 +61,12 @@ fn patience(no: &No) -> (u32, u32) {
     }
 }
 
-fn told(no: &No) -> Block {
+/// `there`: it's something that was to be done online.
+fn told(no: &No, there: bool) -> Block {
     match no {
-        No::Denied(_) => Block::ReadOnly,
+        // (what the server says may not be changed isn't even tried: so this is about something else)
+        No::Denied(w) if there => Block::Refused(w.clone()),
+        No::Denied(_) => Block::NoDownload,
         No::Locked => Block::Locked,
         No::Full => Block::ServerFull,
         No::TooBig => Block::TooBig,
@@ -96,7 +99,8 @@ impl Waits {
             No::Locked => MINUTE * 5,
             _ => MINUTE * 64,
         };
-        self.wait(what, shown, told(no), patience(no), most)
+        let why = told(no, what.0);
+        self.wait(what, shown, why, patience(no), most)
     }
 
     /// The same, when something that nobody sees here has its name.

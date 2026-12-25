@@ -708,3 +708,50 @@ fn a_file_without_a_date() {
         );
     });
 }
+
+/// Somebody shares a folder and doesn't allow downloads ("Allow download and sync" is off): the server lists the files, and
+/// answers 403 to whoever wants one. The app says "Didn't upload: shared with you read-only" for "read-only".
+#[test]
+fn a_file_that_may_not_be_downloaded_isnt_an_upload() {
+    let dir = folder("nodownload");
+    fs::create_dir(dir.join("files")).unwrap();
+    let s = made_up(|before, what| {
+        (before && what == "get").then(|| No::Denied("download permission is disabled".into()))
+    });
+    let (stop, said) = (AtomicBool::new(false), Mutex::new(Vec::new()));
+    let say = |e: Event| said.lock().unwrap().push(e);
+    let mut e = engine(&dir, &s, &stop, &say);
+    let id = s.on().add(TOP_ID, "Plans", None, 0, false);
+    s.on().add(id, "a.pdf", Some(b"a".to_vec()), 5, true);
+    for _ in 0..3 {
+        let _ = e.pass(false, false);
+    }
+    drop(e);
+    fs::remove_dir_all(dir).unwrap();
+    let all = told(&said);
+    assert!(!all.is_empty());
+    assert!(!all.iter().any(|l| l.contains("(read-only)")), "{all:?}");
+}
+
+/// A virus scanner, an access rule, or a firewall in front of the server says no to one file, in a folder of the person's
+/// own, and says why.
+#[test]
+fn a_file_that_a_rule_refuses_isnt_shared_read_only() {
+    let dir = folder("refused");
+    fs::create_dir(dir.join("files")).unwrap();
+    let s = made_up(|before, what| {
+        (before && what == "put").then(|| No::Denied("Virus Eicar is detected in the file".into()))
+    });
+    let (stop, said) = (AtomicBool::new(false), Mutex::new(Vec::new()));
+    let say = |e: Event| said.lock().unwrap().push(e);
+    let mut e = engine(&dir, &s, &stop, &say);
+    fs::write(dir.join("files/a.zip"), "a").unwrap();
+    for _ in 0..3 {
+        let _ = e.pass(false, false);
+    }
+    drop(e);
+    fs::remove_dir_all(dir).unwrap();
+    let all = told(&said);
+    assert!(!all.is_empty());
+    assert!(!all.iter().any(|l| l.contains("(read-only)")), "{all:?}");
+}

@@ -2666,6 +2666,8 @@ pub enum BlockReason {
     Open,
     /// Written to all the time
     Writing,
+    /// The server, or this computer, said no for a reason of its own (which is in the log)
+    Refused,
 }
 
 /// "Left alone (why): path"
@@ -2676,6 +2678,7 @@ fn left_alone(msg: &str) -> Option<LogEvent> {
         reason: match why {
             "locked" => BlockReason::InUse,
             "read-only" => BlockReason::ReadOnly,
+            "no-download" => BlockReason::NoDownload,
             "name" => BlockReason::Name,
             "same-name" => BlockReason::SameName,
             "both-changed" => BlockReason::BothChanged,
@@ -2687,7 +2690,7 @@ fn left_alone(msg: &str) -> Option<LogEvent> {
             "left-out" => BlockReason::LeftOut,
             "open" => BlockReason::Open,
             "writing" => BlockReason::Writing,
-            _ => BlockReason::NotNow,
+            _ => BlockReason::Refused,
         },
     })
 }
@@ -2769,13 +2772,14 @@ impl BlockReason {
             BlockReason::SameName => "Doesn't sync: another one has the same name",
             BlockReason::BothChanged => "Doesn't sync: changed here and online",
             BlockReason::ServerFull => "Didn't upload: no room left online",
-            BlockReason::DiskFull => "Not downloaded: no room left on this PC",
+            BlockReason::DiskFull => "Waits: no room left on this PC",
             BlockReason::TooBig => "Didn't upload: too big for the server",
             BlockReason::InUse => "Didn't upload: in use on the server",
             BlockReason::Link => "Doesn't sync: it's a link to somewhere else now",
             BlockReason::Away => "Doesn't sync: its drive isn't connected",
             BlockReason::LeftOut => "Doesn't sync: your settings leave it out",
-            BlockReason::Open => "Not deleted here yet: a program has it open",
+            BlockReason::Open => "Waits: a program has it open",
+            BlockReason::Refused => "Doesn't sync for now: it was refused",
             BlockReason::Writing => "Didn't upload: it's being written to all the time",
         }
     }
@@ -2842,7 +2846,7 @@ pub fn blocked_text(list: &[Blocked]) -> String {
                 name
             ),
             BlockReason::DiskFull => crate::tr!(
-                "“{}” wasn't downloaded: there's no room left on this PC.",
+                "“{}” waits: there's no room left on this PC.",
                 name
             ),
             BlockReason::TooBig => crate::tr!(
@@ -2862,7 +2866,11 @@ pub fn blocked_text(list: &[Blocked]) -> String {
                 name
             ),
             BlockReason::Open => crate::tr!(
-                "“{}” was deleted online, but a program on this PC has it open. It stays here until that's closed.",
+                "“{}” waits until it's closed: a program has it open.",
+                name
+            ),
+            BlockReason::Refused => crate::tr!(
+                "“{}” doesn't sync for now: the server or this computer refused it. It's tried again by itself.",
                 name
             ),
             BlockReason::Writing => crate::tr!(

@@ -53,6 +53,8 @@ pub enum Event {
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Block {
     ReadOnly,
+    /// Shared without the permission to download it
+    NoDownload,
     Locked,
     /// A link (or something else that's no file) where a file or folder was
     Link,

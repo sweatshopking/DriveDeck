@@ -76,6 +76,7 @@ fn one_line(p: &str) -> String {
 fn why(b: &Block) -> String {
     match b {
         Block::ReadOnly => "read-only".into(),
+        Block::NoDownload => "no-download".into(),
         Block::Locked => "locked".into(),
         Block::Link => "link".into(),
         Block::BadName => "name".into(),
