@@ -65,16 +65,16 @@ fn within(path: &str, folder: &str) -> bool {
 pub fn never_syncs(name: &str) -> bool {
     let ours = name.starts_with(PART) || name.starts_with(".Trash-");
     // (what Nextcloud's and ownCloud's own programs keep in a folder they sync)
+    let record = name.starts_with(".sync_") || name.starts_with("._sync_");
     let theirs = [
-        ".sync_",
-        "._sync_",
         ".csync_journal.db",
         ".owncloudsync.log",
         ".nextcloudsync.log",
     ]
     .iter()
     .any(|p| name.starts_with(p));
-    ours || theirs
+    // (".sync_1f2e3d4c5b6a.db", and what a database has beside it. All else that begins like that is a person's)
+    ours || theirs || record && name.contains(".db")
 }
 
 impl Scope {

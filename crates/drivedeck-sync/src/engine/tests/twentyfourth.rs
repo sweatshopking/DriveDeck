@@ -625,3 +625,23 @@ fn a_mount_in_the_folder_that_crashed() {
         );
     });
 }
+
+/// Nextcloud's own program has its record in ".sync_1f2e3d4c5b6a.db". These are a person's.
+#[test]
+fn a_persons_file_that_starts_like_nextclouds_own() {
+    with(&["a.txt"], |root, s, e, said| {
+        fs::write(root.join(".sync_settings.json"), "{}").unwrap();
+        fs::create_dir(root.join(".sync_scripts")).unwrap();
+        fs::write(root.join(".sync_scripts/backup.sh"), "#!/bin/sh").unwrap();
+        e.dirty = None;
+        for _ in 0..3 {
+            e.pass(false, false).unwrap();
+            e.dirty = None;
+        }
+        let (all, up) = (told(said), there(s));
+        assert!(
+            up.len() == 3 || all.len() == 2,
+            "online {up:?}, told {all:?}"
+        );
+    });
+}
