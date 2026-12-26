@@ -570,6 +570,11 @@ Tests: `cargo test`. The window can also be driven by a script for end-to-end te
 `src/testdrive.rs`, built with `--features test-driver`), and `packaging/smoke-test.sh` installs a built
 package on a fresh system and checks that it opens.
 
+## Support
+
+DriveDeck is free, and always will be. If you'd like to say thanks anyway, you can
+[buy me a coffee](https://buymeacoffee.com/sweatshopking).
+
 ## License and credits
 
 GPL-3.0-or-later; see [LICENSE](LICENSE).
