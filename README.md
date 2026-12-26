@@ -7,6 +7,8 @@
 [**⬇ Download the latest version**](https://github.com/sweatshopking/DriveDeck/releases/latest)
 · one file, double-click, done · `.deb` · `.rpm` · AppImage · x86-64 and ARM
 
+Free, always. If you'd like to say thanks, you can [buy me a coffee](https://buymeacoffee.com/sweatshopking).
+
 **Entirely unofficial, and not endorsed by Microsoft at all.**
 
 ![Status page](docs/screenshots/status-light.png)
@@ -569,11 +571,6 @@ packaging/build-in-containers.sh   # .deb + AppImage on Ubuntu 22.04, .rpm on Fe
 Tests: `cargo test`. The window can also be driven by a script for end-to-end tests (see
 `src/testdrive.rs`, built with `--features test-driver`), and `packaging/smoke-test.sh` installs a built
 package on a fresh system and checks that it opens.
-
-## Support
-
-DriveDeck is free, and always will be. If you'd like to say thanks anyway, you can
-[buy me a coffee](https://buymeacoffee.com/sweatshopking).
 
 ## License and credits
 
