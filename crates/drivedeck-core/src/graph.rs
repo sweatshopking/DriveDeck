@@ -391,11 +391,15 @@ pub fn list_folders(
 /// Where a path at or inside a shortcut to a shared folder really is, as an address; None when it isn't in one.
 fn shared_target(tok: &Token, base: &str, path: &str) -> Option<String> {
     let parts: Vec<String> = path.split('/').map(enc).collect();
-    (1..=parts.len()).find_map(|n| {
+    for n in 1..=parts.len() {
         let above = parts[..n].join("/");
+        // (from the top down, so a shortcut is met before anything inside it: an answer that fails ends the search)
         let item = get(tok, &format!("{base}/root:/{above}?$select=id,remoteItem")).ok()?;
-        remote_address(&tok.graph, &item, &parts[n..])
-    })
+        if let Some(there) = remote_address(&tok.graph, &item, &parts[n..]) {
+            return Some(there);
+        }
+    }
+    None
 }
 
 /// The address of `rest` inside the folder a shortcut points at.
