@@ -361,7 +361,8 @@ pub struct Folder {
     pub size: Option<u64>,
 }
 
-/// Lists the sub-folders of `path` ("/" for the top).
+/// Lists the sub-folders of `path` ("/" for the top). A folder shared by someone else is in "My files" as a
+/// shortcut: what's inside it is in the owner's drive, so when the path itself gives nothing it's read from there.
 pub fn list_folders(
     tok: &Token,
     drive_id: Option<&str>,
@@ -377,7 +378,42 @@ pub fn list_folders(
             p.split('/').map(enc).collect::<Vec<_>>().join("/")
         )
     };
-    let mut url = format!("{item}/children?$select=name,folder,size&$top=999");
+    let listed = folders_in(tok, &item);
+    if p.is_empty() || listed.as_ref().is_ok_and(|f| !f.is_empty()) {
+        return listed;
+    }
+    match shared_target(tok, &base, p) {
+        Some(there) => folders_in(tok, &there),
+        None => listed,
+    }
+}
+
+/// Where a path at or inside a shortcut to a shared folder really is, as an address; None when it isn't in one.
+fn shared_target(tok: &Token, base: &str, path: &str) -> Option<String> {
+    let parts: Vec<String> = path.split('/').map(enc).collect();
+    (1..=parts.len()).find_map(|n| {
+        let above = parts[..n].join("/");
+        let item = get(tok, &format!("{base}/root:/{above}?$select=id,remoteItem")).ok()?;
+        remote_address(&tok.graph, &item, &parts[n..])
+    })
+}
+
+/// The address of `rest` inside the folder a shortcut points at.
+fn remote_address(graph: &str, item: &Value, rest: &[String]) -> Option<String> {
+    let remote = &item["remoteItem"];
+    let drive = enc(remote["parentReference"]["driveId"].as_str()?);
+    let id = enc(remote["id"].as_str()?);
+    let there = format!("{graph}/drives/{drive}/items/{id}");
+    Some(if rest.is_empty() {
+        there
+    } else {
+        format!("{there}:/{}:", rest.join("/"))
+    })
+}
+
+/// The folders directly inside the item at this address.
+fn folders_in(tok: &Token, item: &str) -> Result<Vec<Folder>, String> {
+    let mut url = format!("{item}/children?$select=name,folder,size,remoteItem&$top=999");
     let mut out = Vec::new();
     for_each_page(tok, &mut url, |items| {
         out.extend(items.iter().filter_map(folder_from_item));
@@ -387,12 +423,22 @@ pub fn list_folders(
     Ok(out)
 }
 
+/// An item's folder details and size. A shortcut to a shared folder has them in `remoteItem`. None for a file.
+pub fn folder_details(item: &Value) -> Option<(&Value, Option<u64>)> {
+    let own = item.get("folder").filter(|f| f.is_object());
+    let remote = &item["remoteItem"];
+    let folder = own.or_else(|| remote.get("folder").filter(|f| f.is_object()))?;
+    // (a shortcut's own size can be 0: the shared folder's is the real one)
+    let size = remote["size"].as_u64().or(item["size"].as_u64());
+    Some((folder, size))
+}
+
 fn folder_from_item(item: &Value) -> Option<Folder> {
-    let folder = item.get("folder")?;
+    let (folder, size) = folder_details(item)?;
     Some(Folder {
         name: item["name"].as_str().unwrap_or("").to_string(),
         has_children: folder["childCount"].as_u64().unwrap_or(1) > 0,
-        size: item["size"].as_u64(),
+        size,
     })
 }
 
@@ -628,6 +674,29 @@ mod tests {
             "https://x/sites/a/models/forms",
             "https://x/sites/a/model"
         ));
+    }
+
+    #[test]
+    fn a_shortcut_to_a_shared_folder_is_a_folder() {
+        let shared = serde_json::json!({"name": "Shared Folder", "size": 0, "remoteItem": {
+            "id": "ABC!12", "size": 500, "folder": {"childCount": 2}, "parentReference": {"driveId": "abc"}}});
+        let f = folder_from_item(&shared).unwrap();
+        assert_eq!(
+            (f.name.as_str(), f.has_children, f.size),
+            ("Shared Folder", true, Some(500))
+        );
+        // a shared file isn't one
+        let file = serde_json::json!({"name": "a.txt", "remoteItem": {"id": "x", "file": {}}});
+        assert!(folder_from_item(&file).is_none());
+
+        let top = format!("https://g/drives/abc/items/{}", enc("ABC!12"));
+        assert_eq!(remote_address("https://g", &shared, &[]), Some(top.clone()));
+        assert_eq!(
+            remote_address("https://g", &shared, &["A".into(), "B%20C".into()]),
+            Some(format!("{top}:/A/B%20C:"))
+        );
+        let own = serde_json::json!({"name": "Docs", "folder": {}});
+        assert_eq!(remote_address("https://g", &own, &[]), None);
     }
 
     #[test]

@@ -3240,13 +3240,13 @@ fn online_folder(acc: &AccountInfo, path: &str) -> Result<(u64, Option<String>),
         .map(cloud::part)
         .collect();
     let url = format!(
-        "{}/root:/{}?$select=size,folder,name,parentReference",
+        "{}/root:/{}?$select=size,folder,name,parentReference,remoteItem",
         cloud::drive(&token, acc.drive_id.as_deref()),
         parts.join("/")
     );
     let v = cloud::json(&token, &url).map_err(|e| (e.status, e.words))?;
-    match (v.get("folder"), v["size"].as_u64()) {
-        (Some(_), Some(n)) => Ok((n, as_written(path, &v))),
+    match graph::folder_details(&v) {
+        Some((_, Some(n))) => Ok((n, as_written(path, &v))),
         _ => Err((400, "that isn't a folder".into())),
     }
 }
