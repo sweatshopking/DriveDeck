@@ -105,6 +105,11 @@ sync client, syncing issues should go to the original app, which is linked above
   </tr>
 </table>
 
+## New in 1.8.1
+
+- **Folders shared with you.** A folder someone shared, added to *My files*, is now in the Folders list like
+  any other, to tick or open ([#12](https://github.com/sweatshopking/DriveDeck/issues/12)).
+
 ## New in 1.8.0
 
 - **Drives that come and go.** Unplug the drive with your OneDrive folder and plug it back in, and syncing
