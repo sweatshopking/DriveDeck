@@ -8,5 +8,7 @@ pub mod graph;
 pub mod i18n;
 pub mod nextcloud;
 pub mod package;
+#[cfg(windows)]
+pub mod secret;
 pub mod signin;
 mod trust;

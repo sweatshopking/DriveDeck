@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use rustls::client::WebPkiServerVerifier;
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
+#[cfg(not(windows))]
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::{
@@ -73,6 +74,7 @@ fn fingerprint(cert: &[u8]) -> String {
 }
 
 /// Where distributions keep the authorities the computer trusts.
+#[cfg(not(windows))]
 const SYSTEM: [&str; 5] = [
     "/etc/ssl/certs/ca-certificates.crt",
     "/etc/pki/tls/certs/ca-bundle.crt",
@@ -85,6 +87,10 @@ fn authorities() -> RootCertStore {
     let mut all = RootCertStore {
         roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
     };
+    #[cfg(windows)]
+    all.add_parsable_certificates(rustls_native_certs::load_native_certs().certs);
+    // (not on Windows: there anybody could make a "C:\etc")
+    #[cfg(not(windows))]
     for file in SYSTEM {
         if let Ok(certs) = CertificateDer::pem_file_iter(file) {
             all.add_parsable_certificates(certs.flatten());
@@ -290,5 +296,16 @@ impl Transport for Private {
 
     fn is_tls(&self) -> bool {
         true
+    }
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn windows_authorities_are_there() {
+        let built_in = webpki_roots::TLS_SERVER_ROOTS.len();
+        assert!(authorities().roots.len() > built_in, "none of Windows' own");
     }
 }

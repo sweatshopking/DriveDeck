@@ -20,8 +20,10 @@ webpki-roots = "1"
 libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
-# renaming without replacing, and which language it is (in the build already, through many others)
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Storage_FileSystem"] }
+# the authorities that were added to Windows, for servers at home
+rustls-native-certs = "0.8"
+# renaming without replacing, which language it is, and keeping passwords (in the build already, through many others)
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Security_Cryptography", "Win32_Storage_FileSystem"] }
 
 [features]
 # the scripted UI driver of DriveDeck's automated tests (pretend Microsoft replies)
