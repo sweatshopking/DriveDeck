@@ -70,6 +70,15 @@ fn file_name(text: &str) -> String {
     format!("{short}-{sum:016x}")
 }
 
+/// The password as `keep` leaves it on Windows. One that can't be opened (the folder came from another PC) is
+/// as good as a wrong one: the account stays, and the server's answer leads to connecting it again.
+fn sealed(_v: &Value) -> Option<String> {
+    #[cfg(windows)]
+    return Some(crate::secret::open_text(_v["sealed"].as_str()?).unwrap_or_default());
+    #[cfg(not(windows))]
+    None
+}
+
 impl Account {
     /// The same for as long as it's this person on this server, also after signing in again.
     pub fn id(&self) -> String {
@@ -93,21 +102,25 @@ impl Account {
 
     /// Keeps it on this computer, for this person's eyes only.
     pub fn keep(&self) -> std::io::Result<()> {
-        use std::os::unix::fs::OpenOptionsExt;
         let file = self.file();
         crate::core::create_private_dir(&self.folder())?;
+        let mut new = std::fs::OpenOptions::new();
+        new.write(true).create_new(true);
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut new, 0o600);
         // (there and private before anything is in it: what's written over it stays so)
-        match std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&file)
-        {
+        match new.open(&file) {
             Err(e) if e.kind() != std::io::ErrorKind::AlreadyExists => return Err(e),
             _ => {}
         }
-        let all = json!({"server": self.server, "login": self.login, "user": self.user, "name": self.name,
+        #[cfg_attr(not(windows), allow(unused_mut))]
+        let mut all = json!({"server": self.server, "login": self.login, "user": self.user, "name": self.name,
             "certificate": self.certificate, "password": self.password});
+        #[cfg(windows)]
+        {
+            all["password"] = Value::Null;
+            all["sealed"] = crate::secret::seal_text(&self.password)?.into();
+        }
         crate::core::atomic_write(&file, all.to_string().as_bytes())?;
         Ok(())
     }
@@ -121,7 +134,7 @@ impl Account {
             user: text("user")?,
             name: text("name").unwrap_or_default(),
             certificate: text("certificate"),
-            password: text("password")?,
+            password: text("password").or_else(|| sealed(&v))?,
         };
         a.meet();
         Some(a)
@@ -1869,6 +1882,41 @@ mod tests {
         assert!(read_list(&b"<html><body>Sign in</body></html>"[..], &mut |_| {}).is_err());
     }
 
+    fn made_up(server: &str) -> Account {
+        Account {
+            server: server.into(),
+            login: "josh".into(),
+            user: "josh".into(),
+            name: "Josh".into(),
+            certificate: None,
+            password: "made-up-é-password".into(),
+        }
+    }
+
+    #[test]
+    fn a_kept_account_comes_back() {
+        let a = made_up("https://kept.example.com");
+        a.keep().unwrap();
+        a.keep().unwrap();
+        let text = std::fs::read_to_string(a.file()).unwrap();
+        let back = Account::read(&a.file()).unwrap();
+        assert!(back.password == a.password && back.id() == a.id() && back.name == a.name);
+        if cfg!(windows) {
+            assert!(!text.contains("made-up"), "the password isn't in the file");
+            // (one from before, or from the test server's script)
+            let plain = r#"{"server":"https://kept.example.com","login":"josh","user":"josh","password":"plain-1"}"#;
+            std::fs::write(a.file(), plain).unwrap();
+            assert_eq!(Account::read(&a.file()).unwrap().password, "plain-1");
+            // (one from another PC: it's still listed, and has to be connected again)
+            let v: Value = serde_json::from_str(&text).unwrap();
+            let sealed = v["sealed"].as_str().unwrap();
+            let other = text.replace(&sealed[sealed.len() - 8..], "00000000");
+            std::fs::write(a.file(), other).unwrap();
+            assert_eq!(Account::read(&a.file()).unwrap().password, "");
+        }
+        std::fs::remove_dir_all(a.folder()).unwrap();
+    }
+
     #[test]
     fn finds_the_folder_nextclouds_own_app_keeps() {
         let d = std::env::temp_dir().join(format!("ddc-nc-{}", std::process::id()));
@@ -1884,7 +1932,8 @@ mod tests {
         let cfg = |target: &str| {
             format!(
                 "[Accounts]\n0\\url=https://cloud.example.com\n0\\dav_user=josh\n0\\Folders\\1\\localPath={}/\n0\\Folders\\1\\targetPath={target}\n1\\url=https://other.example.com\n1\\dav_user=josh\n",
-                d.display()
+                // (with "/" between folders, on Windows too)
+                d.display().to_string().replace('\\', "/")
             )
         };
         let mine = a("https://cloud.example.com", "josh");

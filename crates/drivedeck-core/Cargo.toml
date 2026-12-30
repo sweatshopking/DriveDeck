@@ -7,7 +7,6 @@ description = "What DriveDeck and DriveDeck Photos share: accounts, Microsoft Gr
 publish = false
 
 [dependencies]
-libc = "0.2"
 serde_json = "1.0.154"
 ureq = { version = "3.4.2", features = ["json"] }
 # Nextcloud: its lists are XML, and home servers have certificates of their own (all three are in the
@@ -16,6 +15,15 @@ quick-xml = "0.41"
 ring = "0.17"
 rustls = { version = "0.23", default-features = false, features = ["std", "tls12", "ring", "logging"] }
 webpki-roots = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+# the authorities that were added to Windows, for servers at home
+rustls-native-certs = "0.8"
+# renaming without replacing, which language it is, and keeping passwords (in the build already, through many others)
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Security_Cryptography", "Win32_Storage_FileSystem"] }
 
 [features]
 # the scripted UI driver of DriveDeck's automated tests (pretend Microsoft replies)
