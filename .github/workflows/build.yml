@@ -26,6 +26,20 @@ jobs:
           cargo clippy --locked --workspace --all-targets --features test-driver -- -D warnings
           cargo test --locked --workspace
 
+  # DriveDeck itself is for Linux, but its core is in DriveDeck Photos for Windows, too: this says when a change breaks it there.
+  core-on-windows:
+    runs-on: windows-latest
+    steps:
+      # (Git for Windows would change the line ends)
+      - run: git config --global core.autocrlf input
+      - uses: actions/checkout@v7
+      - name: Lint and test the core
+        shell: bash
+        run: |
+          rustup component add clippy
+          cargo clippy --locked -p drivedeck-core --all-targets -- -D warnings
+          cargo test --locked -p drivedeck-core
+
   # Every package is built natively on x86_64 and arm64 runners, then installed and opened on
   # a fresh system before anything is released.
   # The Dolphin badge plugin, built once on the oldest Plasma 6 base (Debian 13, Qt 6.8) and put
