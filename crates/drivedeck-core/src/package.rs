@@ -31,7 +31,8 @@ pub fn as_root(install: &[&str], package: &Path, sum: &str) -> Vec<String> {
     all
 }
 
-#[cfg(test)]
+// (it's a shell script)
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use std::process::Command;

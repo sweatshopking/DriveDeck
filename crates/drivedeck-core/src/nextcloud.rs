@@ -93,16 +93,14 @@ impl Account {
 
     /// Keeps it on this computer, for this person's eyes only.
     pub fn keep(&self) -> std::io::Result<()> {
-        use std::os::unix::fs::OpenOptionsExt;
         let file = self.file();
         crate::core::create_private_dir(&self.folder())?;
+        let mut new = std::fs::OpenOptions::new();
+        new.write(true).create_new(true);
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut new, 0o600);
         // (there and private before anything is in it: what's written over it stays so)
-        match std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&file)
-        {
+        match new.open(&file) {
             Err(e) if e.kind() != std::io::ErrorKind::AlreadyExists => return Err(e),
             _ => {}
         }
@@ -1884,7 +1882,8 @@ mod tests {
         let cfg = |target: &str| {
             format!(
                 "[Accounts]\n0\\url=https://cloud.example.com\n0\\dav_user=josh\n0\\Folders\\1\\localPath={}/\n0\\Folders\\1\\targetPath={target}\n1\\url=https://other.example.com\n1\\dav_user=josh\n",
-                d.display()
+                // (with "/" between folders, on Windows too)
+                d.display().to_string().replace('\\', "/")
             )
         };
         let mine = a("https://cloud.example.com", "josh");

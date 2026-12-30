@@ -10,20 +10,51 @@ use std::sync::atomic::{AtomicU64, Ordering};
 pub const APP_ID: &str = "drivedeck";
 pub const APP_NAME: &str = "DriveDeck for OneDrive";
 
+#[cfg(not(windows))]
 pub fn home() -> PathBuf {
     PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| "/".into()))
 }
 
+#[cfg(windows)]
+pub fn home() -> PathBuf {
+    std::env::home_dir().unwrap_or_else(|| r"C:\".into())
+}
+
+/// A folder the environment names (a whole path: anything else would be somewhere else each time), or
+/// where it usually is.
+#[cfg(windows)]
+fn named(names: [&str; 2], usually: &str) -> PathBuf {
+    names
+        .iter()
+        .filter_map(|n| std::env::var_os(n).map(PathBuf::from))
+        .find(|p| p.is_absolute())
+        .unwrap_or_else(|| home().join(usually))
+}
+
+#[cfg(not(windows))]
 pub fn config_home() -> PathBuf {
     std::env::var("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|_| home().join(".config"))
 }
 
+/// Settings. (Where a workplace is set up so, they follow the person from PC to PC.)
+#[cfg(windows)]
+pub fn config_home() -> PathBuf {
+    named(["XDG_CONFIG_HOME", "APPDATA"], r"AppData\Roaming")
+}
+
+#[cfg(not(windows))]
 pub fn data_home() -> PathBuf {
     std::env::var("XDG_DATA_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|_| home().join(".local/share"))
+}
+
+/// What stays on this PC.
+#[cfg(windows)]
+pub fn data_home() -> PathBuf {
+    named(["XDG_DATA_HOME", "LOCALAPPDATA"], r"AppData\Local")
 }
 
 /// Every program an AppImage starts inherits its `APPIMAGE` and `APPDIR`. One that isn't inside that
@@ -51,10 +82,20 @@ fn is_inside(program: Option<&Path>, dir: Option<&Path>) -> bool {
     !d.as_os_str().is_empty() && real(p).starts_with(real(d))
 }
 
+#[cfg(not(windows))]
 pub fn cache_home() -> PathBuf {
     std::env::var("XDG_CACHE_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|_| home().join(".cache"))
+}
+
+/// (Windows has no folder for it that all programs share: this one is the apps' own.)
+#[cfg(windows)]
+pub fn cache_home() -> PathBuf {
+    match std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from) {
+        Some(p) if p.is_absolute() => p,
+        _ => data_home().join(r"DriveDeck\cache"),
+    }
 }
 
 pub fn app_dir() -> PathBuf {
@@ -63,6 +104,7 @@ pub fn app_dir() -> PathBuf {
 
 /// Renames `from` to `to` only if nothing is at `to` (fails with AlreadyExists otherwise), so a
 /// file that appears after a name was checked is never replaced.
+#[cfg(target_os = "linux")]
 pub fn rename_noreplace(from: &Path, to: &Path) -> std::io::Result<()> {
     use std::os::unix::ffi::OsStrExt;
     let c = |p: &Path| {
@@ -87,6 +129,44 @@ pub fn rename_noreplace(from: &Path, to: &Path) -> std::io::Result<()> {
     }
 }
 
+/// The same. (`std::fs::rename` replaces files on Windows too, so it isn't that.) To another drive it
+/// fails with CrossesDevices, as on Linux: it never copies.
+#[cfg(windows)]
+pub fn rename_noreplace(from: &Path, to: &Path) -> std::io::Result<()> {
+    use windows_sys::Win32::Storage::FileSystem::MoveFileExW;
+    let (from, to) = (wide(from)?, wide(to)?);
+    // SAFETY: both paths end in a zero and live for the call
+    match unsafe { MoveFileExW(from.as_ptr(), to.as_ptr(), 0) } {
+        0 => Err(std::io::Error::last_os_error()),
+        _ => Ok(()),
+    }
+}
+
+/// A path as Windows' own functions want it, ended by a zero. A long one gets the start that lets it be
+/// longer than 260 characters.
+#[cfg(windows)]
+pub fn wide(p: &Path) -> std::io::Result<Vec<u16>> {
+    use std::os::windows::ffi::OsStrExt;
+    let bad = || std::io::Error::from(std::io::ErrorKind::InvalidInput);
+    if p.as_os_str().is_empty() || p.as_os_str().encode_wide().any(|c| c == 0) {
+        return Err(bad());
+    }
+    let whole = std::path::absolute(p)?;
+    let mut w: Vec<u16> = whole.as_os_str().encode_wide().collect();
+    let starts = |s: &str| w.starts_with(&s.encode_utf16().collect::<Vec<_>>());
+    // (a folder needs room for a short name in it: 248, not 260)
+    if w.len() >= 248 && !starts(r"\\?\") && !starts(r"\\.\") {
+        let (start, rest) = match starts(r"\\") {
+            true => (r"\\?\UNC\", 2),
+            false => (r"\\?\", 0),
+        };
+        w = start.encode_utf16().chain(w.drain(rest..)).collect();
+    }
+    w.push(0);
+    Ok(w)
+}
+
+/// Writes a file all at once: whatever happens, there's the old one or the new one, never half of it.
 pub fn atomic_write(path: &Path, data: &[u8]) -> std::io::Result<()> {
     static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
     let parent = path.parent().unwrap_or_else(|| Path::new("."));
@@ -101,6 +181,8 @@ pub fn atomic_write(path: &Path, data: &[u8]) -> std::io::Result<()> {
     } else {
         &base
     };
+    // (on Windows who may read it comes from the folder it's in)
+    #[cfg(unix)]
     let mode = fs::symlink_metadata(path)
         .ok()
         .filter(|m| m.file_type().is_file())
@@ -118,6 +200,7 @@ pub fn atomic_write(path: &Path, data: &[u8]) -> std::io::Result<()> {
             .open(&candidate)
         {
             Ok(f) => {
+                #[cfg(unix)]
                 if let Some(mode) = mode {
                     use std::os::unix::fs::PermissionsExt;
                     f.set_permissions(fs::Permissions::from_mode(mode))?;
@@ -148,6 +231,7 @@ pub fn atomic_write(path: &Path, data: &[u8]) -> std::io::Result<()> {
 }
 
 /// Creates a directory readable only by the user (config dirs hold sign-in tokens).
+#[cfg(unix)]
 pub fn create_private_dir(dir: &Path) -> std::io::Result<()> {
     use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
     fs::DirBuilder::new()
@@ -155,6 +239,13 @@ pub fn create_private_dir(dir: &Path) -> std::io::Result<()> {
         .mode(0o700)
         .create(dir)?;
     fs::set_permissions(dir, fs::Permissions::from_mode(0o700))
+}
+
+/// The same. (What's in a Windows user's profile is only for that user, and for administrators: a new
+/// folder there is so too, without anything being said.)
+#[cfg(windows)]
+pub fn create_private_dir(dir: &Path) -> std::io::Result<()> {
+    fs::create_dir_all(dir)
 }
 
 // ---------------------------------------------------------------- client config file
@@ -466,6 +557,111 @@ mod tests {
         assert_eq!(syncs(&["/A/*/C"], "/A/B/C"), None);
         assert_eq!(syncs(&["!/Junk/*", "/*"], "/Pictures/Trip"), Some(true));
         assert_eq!(syncs(&["!/Junk/*", "/*"], "/Junk/Old"), Some(false));
+    }
+
+    /// A folder of the test's own, gone after it.
+    struct Dir(PathBuf);
+    impl Dir {
+        fn new(name: &str) -> Self {
+            let d = std::env::temp_dir().join(format!("ddc-core-{name}-{}", std::process::id()));
+            let _ = fs::remove_dir_all(&d);
+            fs::create_dir_all(&d).unwrap();
+            Dir(d)
+        }
+    }
+    impl Drop for Dir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn a_taken_name_is_never_replaced() {
+        let d = Dir::new("taken");
+        let (a, b) = (d.0.join("a.jpg"), d.0.join("Zoë 日本.jpg"));
+        fs::write(&a, "one").unwrap();
+        fs::write(&b, "two").unwrap();
+        let e = rename_noreplace(&a, &b).unwrap_err();
+        assert_eq!(e.kind(), std::io::ErrorKind::AlreadyExists);
+        assert_eq!(fs::read(&a).unwrap(), b"one");
+        assert_eq!(fs::read(&b).unwrap(), b"two");
+        // (nor an empty folder, which a plain rename would take the place of)
+        let c = d.0.join("folder");
+        fs::create_dir(&c).unwrap();
+        assert!(rename_noreplace(&a, &c).is_err());
+        assert!(a.is_file() && c.is_dir());
+    }
+
+    #[test]
+    fn a_free_name_is_taken() {
+        let d = Dir::new("free");
+        let (a, b) = (d.0.join("a.jpg"), d.0.join("Zoë 日本.jpg"));
+        fs::write(&a, "one").unwrap();
+        rename_noreplace(&a, &b).unwrap();
+        assert!(!a.exists());
+        assert_eq!(fs::read(&b).unwrap(), b"one");
+        let e = rename_noreplace(&a, &d.0.join("c.jpg")).unwrap_err();
+        assert_eq!(e.kind(), std::io::ErrorKind::NotFound);
+    }
+
+    #[test]
+    fn a_file_is_written_whole_over_the_old_one() {
+        let d = Dir::new("whole");
+        let f = d.0.join("settings.json");
+        atomic_write(&f, b"one").unwrap();
+        atomic_write(&f, b"two").unwrap();
+        assert_eq!(fs::read(&f).unwrap(), b"two");
+        assert_eq!(fs::read_dir(&d.0).unwrap().count(), 1, "nothing is left");
+        let private = d.0.join("a/b");
+        create_private_dir(&private).unwrap();
+        create_private_dir(&private).unwrap();
+        assert!(private.is_dir());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn another_drive_is_said_as_on_linux() {
+        // (ERROR_NOT_SAME_DEVICE, which MoveFileExW gives when it may not copy; and the two for a taken name)
+        let kind = |n| std::io::Error::from_raw_os_error(n).kind();
+        assert_eq!(kind(17), std::io::ErrorKind::CrossesDevices);
+        assert_eq!(kind(80), std::io::ErrorKind::AlreadyExists);
+        assert_eq!(kind(183), std::io::ErrorKind::AlreadyExists);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn long_paths_get_their_start() {
+        let shown = |p: &str| String::from_utf16(&wide(Path::new(p)).unwrap()).unwrap();
+        assert_eq!(shown(r"C:\a\b.jpg"), "C:\\a\\b.jpg\0");
+        let long = "x".repeat(250);
+        assert_eq!(
+            shown(&format!(r"C:\{long}")),
+            format!("\\\\?\\C:\\{long}\0")
+        );
+        assert_eq!(
+            shown(&format!(r"\\nas\photos\{long}")),
+            format!("\\\\?\\UNC\\nas\\photos\\{long}\0")
+        );
+        assert!(wide(Path::new("")).is_err());
+        assert!(wide(Path::new("a\0b")).is_err());
+
+        // and one that's really there
+        let d = Dir::new("long");
+        let deep = d.0.join("y".repeat(120)).join("z".repeat(120));
+        fs::create_dir_all(&deep).unwrap();
+        fs::write(deep.join("a.jpg"), "one").unwrap();
+        rename_noreplace(&deep.join("a.jpg"), &deep.join("b.jpg")).unwrap();
+        assert_eq!(fs::read(deep.join("b.jpg")).unwrap(), b"one");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn the_folders_are_windows_own() {
+        // (as they are for whoever runs this: nothing is written there)
+        assert!(home().is_absolute() && home().is_dir());
+        for d in [config_home(), data_home(), cache_home()] {
+            assert!(d.is_absolute(), "{}", d.display());
+        }
     }
 
     #[test]

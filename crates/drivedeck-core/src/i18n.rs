@@ -10,8 +10,51 @@ pub fn language() -> &'static str {
             std::env::var("LC_MESSAGES").ok(),
             std::env::var("LANG").ok(),
         ];
+        #[cfg(windows)]
+        if values.iter().flatten().all(|v| v.is_empty()) {
+            return language_from_windows(&windows_languages());
+        }
         language_from_values(values.iter().filter_map(Option::as_deref))
     })
+}
+
+/// The languages Windows itself is shown in, the wanted one first ("de-CH").
+#[cfg(windows)]
+fn windows_languages() -> Vec<String> {
+    use windows_sys::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
+    let (mut n, mut long) = (0u32, 0u32);
+    // SAFETY: with no buffer it only says how long the list is
+    let ok = unsafe {
+        GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut n, std::ptr::null_mut(), &mut long)
+    };
+    let mut list = vec![0u16; long as usize];
+    // SAFETY: the buffer is as long as it's said to be
+    if ok == 0
+        || unsafe {
+            GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut n, list.as_mut_ptr(), &mut long)
+        } == 0
+    {
+        return Vec::new();
+    }
+    // (each ends in a zero)
+    list.split(|c| *c == 0)
+        .filter(|l| !l.is_empty())
+        .map(String::from_utf16_lossy)
+        .collect()
+}
+
+/// Windows names Chinese by its letters too ("zh-Hans-CN"), or by them alone.
+#[cfg(any(windows, test))]
+fn language_from_windows(names: &[String]) -> &'static str {
+    let as_here = names.iter().map(|n| {
+        let mut parts = n.split('-');
+        let simple = parts.next() == Some("zh") && parts.any(|p| ["Hans", "CN", "SG"].contains(&p));
+        match simple {
+            true => "zh_CN",
+            false => n.as_str(),
+        }
+    });
+    language_from_values(as_here)
 }
 
 fn language_from_values<'a>(values: impl IntoIterator<Item = &'a str>) -> &'static str {
@@ -575,6 +618,28 @@ mod tests {
         assert_eq!(language_from_values(["en_US:de"]), "en");
         assert_eq!(language_from_values(["C"]), "en");
         assert_eq!(language_from_values(["de_AT.UTF-8"]), "de");
+    }
+
+    #[test]
+    fn windows_names_for_languages_are_understood() {
+        let of = |names: &[&str]| {
+            language_from_windows(&names.iter().map(|n| n.to_string()).collect::<Vec<_>>())
+        };
+        assert_eq!(of(&["de-CH"]), "de");
+        assert_eq!(of(&["pt-BR", "en-US"]), "pt_BR");
+        assert_eq!(of(&["zh-Hans-CN"]), "zh_CN");
+        assert_eq!(of(&["zh-CN"]), "zh_CN");
+        assert_eq!(of(&["zh-Hant-TW", "ja-JP"]), "ja", "that isn't the same");
+        assert_eq!(of(&["en-GB", "de-DE"]), "en");
+        assert_eq!(of(&["rm-CH", "it-CH"]), "it", "the next one that's there");
+        assert_eq!(of(&[]), "en");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_says_its_languages() {
+        let all = windows_languages();
+        assert!(!all.is_empty() && all.iter().all(|l| l.is_ascii() && !l.contains('\0')));
     }
 
     #[test]

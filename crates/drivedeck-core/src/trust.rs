@@ -167,6 +167,8 @@ fn config() -> Result<Arc<ClientConfig>, rustls::Error> {
     if let Some(c) = CONFIG.get() {
         return Ok(c.clone());
     }
+    // (it says so because it lacks the newest ways to agree on a key: what's here is as good as before)
+    #[allow(deprecated)]
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let judge =
         WebPkiServerVerifier::builder_with_provider(Arc::new(authorities()), provider.clone())

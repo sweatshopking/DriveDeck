@@ -29,6 +29,10 @@ pub enum Client {
 /// Looks for it: the one chosen in DriveDeck, else on PATH, else where it's put when it's built or
 /// comes from Homebrew.
 pub fn client() -> Client {
+    // (it's only for Linux and its like: on Windows, OneDrive's own program does the syncing)
+    if cfg!(windows) {
+        return Client::Missing;
+    }
     let Some(path) = find() else {
         return Client::Missing;
     };
@@ -38,10 +42,16 @@ pub fn client() -> Client {
     }
 }
 
+#[cfg(unix)]
 fn runs(p: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
     p.metadata()
         .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+}
+
+#[cfg(windows)]
+fn runs(p: &Path) -> bool {
+    p.is_file()
 }
 
 fn find() -> Option<PathBuf> {
@@ -273,6 +283,7 @@ fn why_not(said: &str) -> String {
 
 /// The client opens the browser with `xdg-open`: a small one that's first in its PATH notes the address
 /// down before it does. Says where.
+#[cfg(unix)]
 fn browser(cmd: &mut Command, run: &Path) -> std::io::Result<PathBuf> {
     use std::os::unix::fs::PermissionsExt;
     let quoted = |s: &str| format!("'{}'", s.replace('\'', "'\\''"));
@@ -298,7 +309,27 @@ fn browser(cmd: &mut Command, run: &Path) -> std::io::Result<PathBuf> {
     Ok(page)
 }
 
-#[cfg(test)]
+/// (There's no such client there: see `client`.)
+#[cfg(windows)]
+fn browser(_: &mut Command, _: &Path) -> std::io::Result<PathBuf> {
+    Err(std::io::ErrorKind::Unsupported.into())
+}
+
+#[cfg(all(test, windows))]
+mod windows_tests {
+    use super::*;
+
+    #[test]
+    fn no_client_is_looked_for() {
+        assert_eq!(client(), Client::Missing);
+        let d = std::env::temp_dir();
+        let e = SignIn::start(Path::new("onedrive.exe"), &d, &d);
+        assert!(e.is_err_and(|e| e.kind() == std::io::ErrorKind::Unsupported));
+    }
+}
+
+// (their stand-ins for the client are shell scripts)
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
@@ -308,6 +339,19 @@ mod tests {
         std::fs::write(&p, format!("#!/bin/sh\n{does}\n")).unwrap();
         std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o700)).unwrap();
         p
+    }
+
+    /// (A program that was only just written is busy for a moment, when another test starts one meanwhile.)
+    fn start(client: &Path, conf: &Path, run: &Path) -> std::io::Result<SignIn> {
+        for _ in 0..50 {
+            match SignIn::start(client, conf, run) {
+                Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy => {
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+                done => return done,
+            }
+        }
+        SignIn::start(client, conf, run)
     }
 
     fn folder(name: &str) -> PathBuf {
@@ -343,14 +387,14 @@ mod tests {
             &d,
             "[ \"$1\" = --confdir ] && [ $# = 2 ] || exit 3\necho token > \"$2/refresh_token\"",
         );
-        let mut s = SignIn::start(&c, &d.join("conf"), &d).unwrap();
+        let mut s = start(&c, &d.join("conf"), &d).unwrap();
         assert_eq!(wait(&mut s), Ok(()));
         // again: the old sign-in isn't the one that counts
         let c = client(
             &d,
             "[ \"$3\" = --reauth ] || { rm \"$2/refresh_token\"; echo no; }",
         );
-        let mut s = SignIn::start(&c, &d.join("conf"), &d).unwrap();
+        let mut s = start(&c, &d.join("conf"), &d).unwrap();
         assert_eq!(wait(&mut s), Ok(()));
         std::fs::remove_dir_all(d).unwrap();
     }
@@ -367,7 +411,7 @@ mod tests {
             ("https://x/?code=bad", false),
         ] {
             let _ = std::fs::remove_file(d.join("conf/refresh_token"));
-            let mut s = SignIn::start(&c, &d.join("conf"), &d).unwrap();
+            let mut s = start(&c, &d.join("conf"), &d).unwrap();
             while !s.wants_address() {
                 std::thread::sleep(Duration::from_millis(10));
             }
@@ -379,7 +423,7 @@ mod tests {
         }
         // called off: nothing goes on running
         let c = client(&d, "echo $$ > \"$2/pid\"; exec sleep 60");
-        let s = SignIn::start(&c, &d.join("conf"), &d).unwrap();
+        let s = start(&c, &d.join("conf"), &d).unwrap();
         let pid = loop {
             match std::fs::read_to_string(d.join("conf/pid")) {
                 Ok(p) if !p.is_empty() => break p.trim().to_string(),
