@@ -86,7 +86,7 @@ fn parse_emails(text: &str) -> Result<Vec<String>, String> {
 }
 
 /// Where an opened old version is saved: "Report (23 Oct 2026 1405, 3f2a9c01).docx" in the app's cache.
-fn version_copy_path(file: &Path, v: &Version) -> Result<PathBuf, String> {
+fn version_copy_path(file: &Path, at: &graph::Place, v: &Version) -> Result<PathBuf, String> {
     let stem = file
         .file_stem()
         .map_or_else(|| "file".into(), |s| s.to_string_lossy().to_string());
@@ -103,9 +103,14 @@ fn version_copy_path(file: &Path, v: &Version) -> Result<PathBuf, String> {
         .unwrap_or_else(|_| "older version".into());
     // two versions saved in the same minute need different names: a short, stable tag of the
     // version id (FNV-1a) tells them apart without a long id in the window title
-    let tag = v.id.bytes().fold(0x811c_9dc5u32, |h, b| {
-        (h ^ u32::from(b)).wrapping_mul(0x0100_0193)
-    });
+    // (and a shared file's from any other of the same name: versions are "1.0", "2.0" and so on in every file)
+    let whose = if at.shared { at.address.as_str() } else { "" };
+    let tag =
+        v.id.bytes()
+            .chain(whose.bytes())
+            .fold(0x811c_9dc5u32, |h, b| {
+                (h ^ u32::from(b)).wrapping_mul(0x0100_0193)
+            });
     let suffix = format!(" ({stamp}, {tag:08x})");
     let fixed_len = suffix.len() + ext.len();
     if fixed_len >= 255 {
@@ -273,8 +278,8 @@ pub fn run(mode: Mode, path: &Path) {
 }
 
 thread_local! {
-    /// The links and people shown in "Who has access" (the UI thread's own copy)
-    static ACCESS: std::cell::RefCell<Vec<graph::Access>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// The links and people shown in "Who has access", and the item they're of (the UI thread's own copy)
+    static ACCESS: std::cell::RefCell<Option<(graph::Place, Vec<graph::Access>)>> = const { std::cell::RefCell::new(None) };
 }
 
 fn access_detail(a: &graph::Access) -> String {
@@ -308,7 +313,7 @@ fn load_access(weak: &slint::Weak<FileWindow>, acc: &AccountInfo, rel: &str) {
         |ui, r| {
             ui.set_busy(false);
             match r {
-                Ok(list) => {
+                Ok((place, list)) => {
                     let rows: Vec<AccessRow> = list
                         .iter()
                         .map(|a| AccessRow {
@@ -318,9 +323,19 @@ fn load_access(weak: &slint::Weak<FileWindow>, acc: &AccountInfo, rel: &str) {
                         })
                         .collect();
                     ui.set_access_rows(ModelRc::new(VecModel::from(rows)));
-                    // an empty list is explained inside the list's box
-                    say(ui, 3, "");
-                    ACCESS.with(|l| *l.borrow_mut() = list);
+                    if place.shared {
+                        say(
+                            ui,
+                            3,
+                            crate::tr!(
+                                "Someone shared this with you, so other people who have access may not be listed."
+                            ),
+                        );
+                    } else {
+                        // an empty list is explained inside the list's box
+                        say(ui, 3, "");
+                    }
+                    ACCESS.with(|l| *l.borrow_mut() = Some((place, list)));
                 }
                 Err(e) => say(ui, 2, e),
             }
@@ -332,19 +347,22 @@ fn access(ui: &FileWindow, weak: &slint::Weak<FileWindow>, acc: AccountInfo, rel
     load_access(weak, &acc, &rel);
     let weak = weak.clone();
     ui.on_remove_access(move |i| {
-        let Some(a) = ACCESS.with(|l| l.borrow().get(usize::try_from(i).ok()?).cloned()) else {
+        let Some((place, a)) = ACCESS.with(|l| {
+            let shown = l.borrow();
+            let (place, list) = shown.as_ref()?;
+            Some((place.clone(), list.get(usize::try_from(i).ok()?)?.clone()))
+        }) else {
             return;
         };
         if let Some(ui) = weak.upgrade() {
             ui.set_busy(true);
         }
-        let (acc2, rel2) = (acc.clone(), rel.clone());
+        let acc2 = acc.clone();
         let (weak2, acc3, rel3) = (weak.clone(), acc.clone(), rel.clone());
         bg(
             &weak,
             move || {
-                graph::token(&acc2.confdir)
-                    .and_then(|t| graph::remove_access(&t, acc2.drive_id.as_deref(), &rel2, &a.id))
+                graph::token(&acc2.confdir).and_then(|t| graph::remove_access(&t, &place, &a.id))
             },
             move |ui, r| {
                 ui.set_busy(false);
@@ -358,8 +376,8 @@ fn access(ui: &FileWindow, weak: &slint::Weak<FileWindow>, acc: AccountInfo, rel
 }
 
 thread_local! {
-    /// The versions shown, newest first (the UI thread's own copy)
-    static VERSIONS: std::cell::RefCell<Vec<Version>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// The versions shown, newest first, and the file they're of (the UI thread's own copy)
+    static VERSIONS: std::cell::RefCell<Option<(graph::Place, Vec<Version>)>> = const { std::cell::RefCell::new(None) };
 }
 
 /// (Re)reads the versions and shows them.
@@ -377,7 +395,7 @@ fn load_versions(weak: &slint::Weak<FileWindow>, acc: &AccountInfo, rel: &str) {
         |ui, r| {
             ui.set_busy(false);
             match r {
-                Ok(vs) => {
+                Ok((place, vs)) => {
                     let rows: Vec<VersionRow> = vs
                         .iter()
                         .map(|v| {
@@ -401,7 +419,7 @@ fn load_versions(weak: &slint::Weak<FileWindow>, acc: &AccountInfo, rel: &str) {
                             ),
                         );
                     }
-                    VERSIONS.with(|l| *l.borrow_mut() = vs);
+                    VERSIONS.with(|l| *l.borrow_mut() = Some((place, vs)));
                 }
                 Err(e) => say(ui, 2, e),
             }
@@ -409,8 +427,12 @@ fn load_versions(weak: &slint::Weak<FileWindow>, acc: &AccountInfo, rel: &str) {
     );
 }
 
-fn version_at(i: i32) -> Option<Version> {
-    VERSIONS.with(|l| l.borrow().get(usize::try_from(i).ok()?).cloned())
+fn version_at(i: i32) -> Option<(graph::Place, Version)> {
+    VERSIONS.with(|l| {
+        let shown = l.borrow();
+        let (place, list) = shown.as_ref()?;
+        Some((place.clone(), list.get(usize::try_from(i).ok()?)?.clone()))
+    })
 }
 
 fn versions(
@@ -422,15 +444,17 @@ fn versions(
 ) {
     load_versions(weak, &acc, &rel);
     {
-        let (weak, acc, rel) = (weak.clone(), acc.clone(), rel.clone());
+        let (weak, acc) = (weak.clone(), acc.clone());
         ui.on_open_version(move |i| {
-            let Some(v) = version_at(i) else { return };
+            let Some((file, v)) = version_at(i) else {
+                return;
+            };
             if i == 0 {
                 // the current version is the file itself
                 core::open_path(&path);
                 return;
             }
-            let dest = match version_copy_path(&path, &v) {
+            let dest = match version_copy_path(&path, &file, &v) {
                 Ok(path) => path,
                 Err(e) => {
                     if let Some(ui) = weak.upgrade() {
@@ -443,7 +467,7 @@ fn versions(
                 ui.set_busy(true);
                 say(&ui, 3, crate::tr!("Downloading that version…"));
             }
-            let (acc, rel) = (acc.clone(), rel.clone());
+            let acc = acc.clone();
             bg(
                 &weak,
                 move || {
@@ -453,7 +477,7 @@ fn versions(
                             trim_version_cache(d, &dest, VERSION_CACHE_FILES, VERSION_CACHE_BYTES);
                     }
                     let t = graph::token(&acc.confdir)?;
-                    graph::download_version(&t, acc.drive_id.as_deref(), &rel, &v.id, &dest)?;
+                    graph::download_version(&t, &file, &v.id, &dest)?;
                     if let Some(d) = dest.parent() {
                         let _ =
                             trim_version_cache(d, &dest, VERSION_CACHE_FILES, VERSION_CACHE_BYTES);
@@ -476,18 +500,20 @@ fn versions(
     {
         let weak = weak.clone();
         ui.on_restore_version(move |i| {
-            let Some(v) = version_at(i) else { return };
+            let Some((file, v)) = version_at(i) else {
+                return;
+            };
             if let Some(ui) = weak.upgrade() {
                 ui.set_busy(true);
                 say(&ui, 3, crate::tr!("Restoring…"));
             }
-            let (acc, rel, weak2) = (acc.clone(), rel.clone(), weak.clone());
+            let (acc, weak2) = (acc.clone(), weak.clone());
             let (acc2, rel2) = (acc.clone(), rel.clone());
             bg(
                 &weak,
                 move || {
                     let t = graph::token(&acc.confdir)?;
-                    graph::restore_version(&t, acc.drive_id.as_deref(), &rel, &v.id)
+                    graph::restore_version(&t, &file, &v.id)
                 },
                 move |ui, r| {
                     ui.set_busy(false);
@@ -577,7 +603,11 @@ mod tests {
             size: 0,
             by: String::new(),
         };
-        let path = version_copy_path(&file, &version).unwrap();
+        let own = graph::Place {
+            address: "a".into(),
+            shared: false,
+        };
+        let path = version_copy_path(&file, &own, &version).unwrap();
         assert!(path.file_name().unwrap().to_string_lossy().len() <= 255);
         assert!(
             path.file_name()
@@ -585,6 +615,30 @@ mod tests {
                 .to_string_lossy()
                 .ends_with(").txt")
         );
+    }
+
+    #[test]
+    fn copies_of_two_shared_files_with_one_name_are_kept_apart() {
+        let version = Version {
+            id: "1.0".into(),
+            modified: "2026-10-23T00:00:00Z".into(),
+            size: 0,
+            by: String::new(),
+        };
+        let copy = |address: &str, shared| {
+            let at = graph::Place {
+                address: address.into(),
+                shared,
+            };
+            version_copy_path(Path::new("Report.docx"), &at, &version).unwrap()
+        };
+        assert_ne!(copy("a", true), copy("b", true));
+        assert_ne!(copy("a", true), copy("a", false));
+        assert_eq!(copy("a", true), copy("a", true));
+        // my own files' copies keep the names they have had
+        let name = copy("a", false);
+        let name = name.file_name().unwrap().to_string_lossy();
+        assert!(name.ends_with(", eb421bf2).docx"), "{name}");
     }
 
     #[test]

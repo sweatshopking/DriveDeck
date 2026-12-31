@@ -3713,3 +3713,17 @@ msgstr "Pracujemy nad synchronizacją z Nextcloud w samym DriveDeck. Mamy nadzie
 #: ui/app.slint
 msgid "This is shown only once."
 msgstr "To okno pojawia się tylko raz."
+
+msgid ""
+"This file is shared with you, but you can't see its version history. Ask its "
+"owner for an older version."
+msgstr ""
+"Ten plik został Ci udostępniony, ale nie możesz zobaczyć jego historii "
+"wersji. Poproś właściciela o starszą wersję."
+
+msgid ""
+"Someone shared this with you, so other people who have access may not be "
+"listed."
+msgstr ""
+"Ktoś Ci to udostępnił, więc inne osoby z dostępem mogą nie być widoczne na "
+"liście."

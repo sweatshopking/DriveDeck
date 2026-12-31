@@ -3541,6 +3541,18 @@ msgstr "图片"
 msgid "Videos"
 msgstr "视频"
 
+msgid ""
+"This file is shared with you, but you can't see its version history. Ask its "
+"owner for an older version."
+msgstr ""
+"此文件是别人与你共享的，但你无法查看其版本历史记录。如需旧版本，请联系文件所"
+"有者。"
+
+msgid ""
+"Someone shared this with you, so other people who have access may not be "
+"listed."
+msgstr "这是别人与你共享的内容，因此其他有权访问的人可能不会全部列出。"
+
 #~ msgid "won't upload: it's a link to another place"
 #~ msgstr "不会上传：这是指向其他位置的链接"
 

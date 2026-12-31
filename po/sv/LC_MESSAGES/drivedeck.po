@@ -3701,3 +3701,17 @@ msgstr "Vi arbetar på Nextcloud-synkronisering för själva DriveDeck. Vi hoppa
 #: ui/app.slint
 msgid "This is shown only once."
 msgstr "Det här visas bara en gång."
+
+msgid ""
+"This file is shared with you, but you can't see its version history. Ask its "
+"owner for an older version."
+msgstr ""
+"Filen har delats med dig, men du kan inte se dess versionshistorik. Be "
+"ägaren om en äldre version."
+
+msgid ""
+"Someone shared this with you, so other people who have access may not be "
+"listed."
+msgstr ""
+"Någon har delat det här med dig, så andra personer som har åtkomst kanske "
+"inte visas i listan."

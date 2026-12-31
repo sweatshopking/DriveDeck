@@ -3855,3 +3855,9 @@ msgstr ""
 
 msgid "Videos"
 msgstr ""
+
+msgid "This file is shared with you, but you can't see its version history. Ask its owner for an older version."
+msgstr ""
+
+msgid "Someone shared this with you, so other people who have access may not be listed."
+msgstr ""

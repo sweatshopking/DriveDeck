@@ -3564,6 +3564,20 @@ msgstr "Images"
 msgid "Videos"
 msgstr "Vidéos"
 
+msgid ""
+"This file is shared with you, but you can't see its version history. Ask its "
+"owner for an older version."
+msgstr ""
+"Ce fichier est partagé avec vous, mais vous ne pouvez pas voir son "
+"historique des versions. Demandez une ancienne version à son propriétaire."
+
+msgid ""
+"Someone shared this with you, so other people who have access may not be "
+"listed."
+msgstr ""
+"Cet élément a été partagé avec vous : d'autres personnes qui y ont accès "
+"peuvent ne pas figurer dans la liste."
+
 #~ msgid "won't upload: it's a link to another place"
 #~ msgstr "ne sera pas envoyé : c’est un lien vers un autre emplacement"
 

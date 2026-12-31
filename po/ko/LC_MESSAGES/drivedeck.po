@@ -3552,6 +3552,20 @@ msgstr "사진"
 msgid "Videos"
 msgstr "비디오"
 
+msgid ""
+"This file is shared with you, but you can't see its version history. Ask its "
+"owner for an older version."
+msgstr ""
+"이 파일은 공유받은 파일이지만 버전 기록을 볼 수 없습니다. 이전 버전이 필요하"
+"면 소유자에게 요청하세요."
+
+msgid ""
+"Someone shared this with you, so other people who have access may not be "
+"listed."
+msgstr ""
+"다른 사람이 공유한 항목이므로 액세스 권한이 있는 다른 사용자가 목록에 없을 "
+"수 있습니다."
+
 #~ msgid "won't upload: it's a link to another place"
 #~ msgstr "업로드되지 않음: 다른 위치로 연결된 링크입니다"
 
