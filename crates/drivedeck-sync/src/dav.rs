@@ -470,7 +470,7 @@ impl Dav {
             .limit(4096)
             .read_to_string()
             .map_err(offline)?;
-        let fine = !word.is_empty() && word.bytes().all(|b| b.is_ascii_alphanumeric());
+        let fine = !word.is_empty() && word.bytes().all(|b| b.is_ascii_graphic());
         match fine {
             true => Ok(word),
             false => Err(No::NotFound),

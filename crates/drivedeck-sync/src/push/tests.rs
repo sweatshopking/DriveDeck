@@ -99,7 +99,7 @@ fn answer(c: TcpStream, how: How, asked: &Words, said: &Words, say: &Words, pong
         } else if path.contains("pre_auth") {
             match how {
                 How::Busy => plain("503 No", "Retry-After: 1\r\n", ""),
-                _ => plain("200 OK", "", "once4711"),
+                _ => plain("200 OK", "", "on+ce/4711"),
             }
         } else if path == "/push/ws" && how != How::NoSocket {
             let key = of("sec-websocket-key:").unwrap();
@@ -208,7 +208,7 @@ fn a_word_from_the_server_is_heard_and_the_sign_in_stays_at_home() {
     assert!(asked[1].starts_with("POST /index.php/apps/notify_push/pre_auth "));
     assert!(asked[2].starts_with("GET /push/ws "));
     assert!(!asked[2].to_lowercase().contains("authorization"));
-    assert_eq!(*m.said.lock().unwrap(), ["", "once4711"]);
+    assert_eq!(*m.said.lock().unwrap(), ["", "on+ce/4711"]);
     drop(p);
     let n = *m.pongs.lock().unwrap();
     std::thread::sleep(Duration::from_millis(1500));
