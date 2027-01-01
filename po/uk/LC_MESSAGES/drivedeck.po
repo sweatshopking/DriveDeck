@@ -2104,6 +2104,12 @@ msgstr "не буде надіслано: приховані теки пропу
 msgid "won't upload: it has a .nosync file"
 msgstr "не буде надіслано: містить файл .nosync"
 
+msgid "shared, but switched off in Options"
+msgstr "спільна, але вимкнена в Параметрах"
+
+msgid "shared with you"
+msgstr "вам надано доступ"
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "не буде надіслано: пропускається через «Не синхронізувати символічні посилання» («Параметри»)"
 

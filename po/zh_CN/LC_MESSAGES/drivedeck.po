@@ -2170,6 +2170,12 @@ msgstr "不会上传：隐藏文件夹会被跳过"
 msgid "won't upload: it has a .nosync file"
 msgstr "不会上传：其中有 .nosync 文件"
 
+msgid "shared, but switched off in Options"
+msgstr "共享文件夹，已在选项中关闭"
+
+msgid "shared with you"
+msgstr "与你共享"
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "不会上传：已被“不同步符号链接”排除（选项）"
 

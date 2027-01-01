@@ -2172,6 +2172,12 @@ msgstr "ne sera pas envoyé : les dossiers masqués sont ignorés"
 msgid "won't upload: it has a .nosync file"
 msgstr "ne sera pas envoyé : il contient un fichier .nosync"
 
+msgid "shared, but switched off in Options"
+msgstr "partagé, mais désactivé dans les Options"
+
+msgid "shared with you"
+msgstr "partagé avec vous"
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "ne sera pas envoyé : exclu par « Ne pas synchroniser les liens symboliques » (Options)"
 

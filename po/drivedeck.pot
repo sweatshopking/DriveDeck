@@ -2303,6 +2303,12 @@ msgstr ""
 msgid "won't upload: it has a .nosync file"
 msgstr ""
 
+msgid "shared, but switched off in Options"
+msgstr ""
+
+msgid "shared with you"
+msgstr ""
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr ""
 

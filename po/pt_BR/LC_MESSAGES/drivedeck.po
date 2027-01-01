@@ -2170,6 +2170,12 @@ msgstr "não será enviada: pastas ocultas são ignoradas"
 msgid "won't upload: it has a .nosync file"
 msgstr "não será enviada: contém um arquivo .nosync"
 
+msgid "shared, but switched off in Options"
+msgstr "compartilhada, mas desativada nas Opções"
+
+msgid "shared with you"
+msgstr "compartilhada com você"
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "não será enviada: excluída por “Não sincronizar links simbólicos” (Opções)"
 

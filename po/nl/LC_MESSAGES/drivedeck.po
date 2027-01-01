@@ -2172,6 +2172,12 @@ msgstr "wordt niet geüpload: verborgen mappen worden overgeslagen"
 msgid "won't upload: it has a .nosync file"
 msgstr "wordt niet geüpload: bevat een .nosync-bestand"
 
+msgid "shared, but switched off in Options"
+msgstr "gedeeld, maar uitgeschakeld in Opties"
+
+msgid "shared with you"
+msgstr "met jou gedeeld"
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "wordt niet geüpload: uitgesloten door \"Symbolische koppelingen niet synchroniseren\" (Opties)"
 

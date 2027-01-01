@@ -2104,6 +2104,12 @@ msgstr "nenahraje se: skryté složky se přeskakují"
 msgid "won't upload: it has a .nosync file"
 msgstr "nenahraje se: obsahuje soubor .nosync"
 
+msgid "shared, but switched off in Options"
+msgstr "sdíleno, ale vypnuto v Možnostech"
+
+msgid "shared with you"
+msgstr "sdíleno s vámi"
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "nenahraje se: vynechána volbou „Nesynchronizovat symbolické odkazy“ (Možnosti)"
 

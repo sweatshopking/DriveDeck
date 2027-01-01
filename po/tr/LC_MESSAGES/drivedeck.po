@@ -2170,6 +2170,12 @@ msgstr "yüklenmeyecek: gizli klasörler atlanır"
 msgid "won't upload: it has a .nosync file"
 msgstr "yüklenmeyecek: içinde .nosync dosyası var"
 
+msgid "shared, but switched off in Options"
+msgstr "paylaşılan, ama Seçenekler'de kapalı"
+
+msgid "shared with you"
+msgstr "sizinle paylaşıldı"
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "yüklenmeyecek: “Sembolik bağlantıları eşitleme” ile dışarıda bırakıldı (Seçenekler)"
 

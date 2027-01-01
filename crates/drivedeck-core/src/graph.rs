@@ -359,6 +359,8 @@ pub struct Folder {
     pub has_children: bool,
     /// Everything inside it, in bytes, when OneDrive says
     pub size: Option<u64>,
+    /// Somebody else's, added to "My files"
+    pub shared: bool,
 }
 
 /// Lists the sub-folders of `path` ("/" for the top). A folder shared by someone else is in "My files" as a
@@ -437,12 +439,18 @@ pub fn folder_details(item: &Value) -> Option<(&Value, Option<u64>)> {
     Some((folder, size))
 }
 
+/// Whether an item in "My files" is somebody else's: a shortcut to where it really is.
+pub fn is_shared(item: &Value) -> bool {
+    item["remoteItem"].is_object()
+}
+
 fn folder_from_item(item: &Value) -> Option<Folder> {
     let (folder, size) = folder_details(item)?;
     Some(Folder {
         name: item["name"].as_str().unwrap_or("").to_string(),
         has_children: folder["childCount"].as_u64().unwrap_or(1) > 0,
         size,
+        shared: is_shared(item),
     })
 }
 
@@ -685,10 +693,13 @@ mod tests {
         let shared = serde_json::json!({"name": "Shared Folder", "size": 0, "remoteItem": {
             "id": "ABC!12", "size": 500, "folder": {"childCount": 2}, "parentReference": {"driveId": "abc"}}});
         let f = folder_from_item(&shared).unwrap();
+        assert!(f.shared);
         assert_eq!(
             (f.name.as_str(), f.has_children, f.size),
             ("Shared Folder", true, Some(500))
         );
+        let own = serde_json::json!({"name": "Docs", "size": 5, "folder": {"childCount": 0}});
+        assert!(!folder_from_item(&own).unwrap().shared);
         // a shared file isn't one
         let file = serde_json::json!({"name": "a.txt", "remoteItem": {"id": "x", "file": {}}});
         assert!(folder_from_item(&file).is_none());
