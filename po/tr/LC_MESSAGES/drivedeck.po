@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-06 19:14+0000\n"
+"POT-Creation-Date: 2027-01-01 14:07+0000\n"
 "PO-Revision-Date: 2026-10-30 06:36+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -12,1105 +12,1327 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:486
+#: ui/app.slint:550
 msgid "This app needs one more free program, the OneDrive Client for Linux (version 2.5 or newer). It does the actual syncing in the background; this app is the window and tray icon for it."
 msgstr "Bu uygulamanın bir ücretsiz programa daha ihtiyacı var: OneDrive Client for Linux (2.5 veya yenisi). Eşitleme işini arka planda bu program yapar; bu uygulama onun penceresi ve sistem tepsisi simgesidir."
 
-#: ui/app.slint:497
+#: ui/app.slint:561
 msgid "Updating…"
 msgstr "Güncelleniyor…"
 
-#: ui/app.slint:497
+#: ui/app.slint:561 ui/app.slint:917 ui/app.slint:3376
 msgid "Installing…"
 msgstr "Yükleniyor…"
 
-#: ui/app.slint:497
+#: ui/app.slint:561
 msgid "Update it for me"
 msgstr "Benim için güncelle"
 
-#: ui/app.slint:497
+#: ui/app.slint:561
 msgid "Install it for me"
 msgstr "Benim için yükle"
 
-#: ui/app.slint:505
+#: ui/app.slint:569
 msgid "Open installation instructions"
 msgstr "Kurulum yönergelerini aç"
 
-#: ui/app.slint:511
+#: ui/app.slint:575
 msgid "Check again"
 msgstr "Yeniden denetle"
 
-#: ui/app.slint:518
+#: ui/app.slint:582 ui/app.slint:905
 msgid "Not now"
 msgstr "Şimdi değil"
 
-#: ui/app.slint:533
+#: ui/app.slint:597
 msgid "Installed it another way (for example with Homebrew)?"
 msgstr "Başka bir yolla mı kurdunuz (örneğin Homebrew ile)?"
 
-#: ui/app.slint:538 ui/app.slint:2765 ui/app.slint:2919
+#: ui/app.slint:602 ui/app.slint:3416 ui/app.slint:3646
 msgid "Checking…"
 msgstr "Denetleniyor…"
 
-#: ui/app.slint:538
+#: ui/app.slint:602
 msgid "Choose it…"
 msgstr "Seç…"
 
-#: ui/app.slint:566
+#: ui/app.slint:630
 msgid "Some changes on this computer aren't being noticed"
 msgstr "Bu bilgisayardaki bazı değişiklikler fark edilmiyor"
 
-#: ui/app.slint:579
+#: ui/app.slint:643
 msgid "Raising it…"
 msgstr "Sınır artırılıyor…"
 
-#: ui/app.slint:579
+#: ui/app.slint:643
 msgid "Raise the limit"
 msgstr "Sınırı artır"
 
-#: ui/app.slint:611
+#: ui/app.slint:675
 msgid "Syncing is also set up outside this app"
 msgstr "Eşitleme bu uygulamanın dışında da ayarlanmış"
 
-#: ui/app.slint:624
+#: ui/app.slint:688
 msgid "Turning it off…"
 msgstr "Kapatılıyor…"
 
-#: ui/app.slint:624
+#: ui/app.slint:688
 msgid "Turn it off"
 msgstr "Kapat"
 
-#: ui/app.slint:631
+#: ui/app.slint:695
 msgid "Leave it as it is"
 msgstr "Olduğu gibi bırak"
 
-#: ui/app.slint:650
+#: ui/app.slint:781
+msgid "Every photo and video in one place"
+msgstr "Tüm fotoğraf ve videolar tek yerde"
+
+#: ui/app.slint:781
+msgid "The photos and videos in your OneDrive and Nextcloud, by day, month, or year."
+msgstr "OneDrive ve Nextcloud’unuzdaki fotoğraf ve videolar; güne, aya veya yıla göre."
+
+#: ui/app.slint:782
+msgid "Found by place, date, or name"
+msgstr "Yere, tarihe veya ada göre bulun"
+
+#: ui/app.slint:782
+msgid "Type a town, a month, a camera, or a tag. If you turn it on, also what's in the picture, like a dog on a beach."
+msgstr "Bir şehir, ay, kamera veya etiket yazın. Açarsanız, sahilde bir köpek gibi resimde ne olduğunu da yazabilirsiniz."
+
+#: ui/app.slint:783
+msgid "On the map where they were taken"
+msgstr "Çekildikleri yerde, haritada"
+
+#: ui/app.slint:783
+msgid "All your photos on a map that's drawn on this computer."
+msgstr "Tüm fotoğraflarınız, bu bilgisayarda çizilen bir haritada."
+
+#: ui/app.slint:784
+msgid "Edited without losing the original"
+msgstr "Aslını kaybetmeden düzenleyin"
+
+#: ui/app.slint:784
+msgid "Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."
+msgstr "Işık, kırpma ve çizim. Nesneleri kaldırın ya da başka bir gökyüzü koyun. Asıl fotoğraf her zaman saklanır."
+
+#: ui/app.slint:829
+msgid "New: DriveDeck Photos"
+msgstr "Yeni: DriveDeck Photos"
+
+#: ui/app.slint:836 ui/app.slint:905 ui/app.slint:3808 ui/app.slint:3995
+#: ui/app.slint:5824 ui/app.slint:6058
+msgid "Close"
+msgstr "Kapat"
+
+#: ui/app.slint:911
+msgid "Next"
+msgstr "İleri"
+
+#: ui/app.slint:917 ui/app.slint:3370 ui/app.slint:5336
+msgid "Open Photos"
+msgstr "Fotoğrafları aç"
+
+#: ui/app.slint:917 ui/app.slint:3376
+msgid "Install"
+msgstr "Yükle"
+
+#: ui/app.slint:930
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "DriveDeck’in kendisi için Nextcloud eşitlemesi üzerinde çalışıyoruz. Çok geçmeden 2.0 sürümüyle sunmayı umuyoruz."
+
+#: ui/app.slint:930
+msgid "This is shown only once."
+msgstr "Bu yalnızca bir kez gösterilir."
+
+#: ui/app.slint:976
+msgid "Sign in to Tailscale"
+msgstr "Tailscale'de oturum aç"
+
+#: ui/app.slint:984
+msgid "Sign out of Tailscale"
+msgstr "Tailscale oturumunu kapat"
+
+#: ui/app.slint:996
 msgid "DriveDeck for OneDrive"
 msgstr "OneDrive için DriveDeck"
 
-#: ui/app.slint:983 ui/app.slint:3983
+#: ui/app.slint:1340
+msgid "Nextcloud accounts stop syncing until DriveDeck is installed again. Their sign-in and settings are kept."
+msgstr "Nextcloud hesapları, DriveDeck yeniden yüklenene kadar eşitlenmez. Oturumları ve ayarları korunur."
+
+#: ui/app.slint:1343
+msgid "Your Nextcloud accounts stop syncing, are signed out, and are removed from this computer."
+msgstr "Nextcloud hesaplarınız eşitlenmeyi bırakır, oturumları kapatılır ve bu bilgisayardan kaldırılır."
+
+#: ui/app.slint:1399
+msgid "Photos"
+msgstr "Fotoğraflar"
+
+#: ui/app.slint:1410 ui/app.slint:5151
 msgid "Accounts"
 msgstr "Hesaplar"
 
-#: ui/app.slint:1058
+#: ui/app.slint:1485 ui/app.slint:3117
 msgid "Add account"
 msgstr "Hesap ekle"
 
-#: ui/app.slint:1070 ui/app.slint:2595
+#: ui/app.slint:1497 ui/app.slint:3145
 msgid "App settings"
 msgstr "Uygulama ayarları"
 
-#: ui/app.slint:1109
+#: ui/app.slint:1536
 msgid "OK"
 msgstr "Tamam"
 
-#: ui/app.slint:1235
+#: ui/app.slint:1662
 msgid "Status"
 msgstr "Durum"
 
-#: ui/app.slint:1235
+#: ui/app.slint:1662
 msgid "Folders"
 msgstr "Klasörler"
 
-#: ui/app.slint:1235
+#: ui/app.slint:1662
 msgid "Options"
 msgstr "Seçenekler"
 
-#: ui/app.slint:1235
+#: ui/app.slint:1662
 msgid "Activity"
 msgstr "Etkinlik"
 
-#: ui/app.slint:1256
+#: ui/app.slint:1692
 msgid "This account isn't signed in"
 msgstr "Bu hesapta oturum açılmamış"
 
-#: ui/app.slint:1259
+#: ui/app.slint:1695
+msgid "Sign in on your server's own page. Your browser will open so you can log in, then you'll come back here automatically."
+msgstr "Sunucunuzun kendi sayfasında oturum açın. Giriş yapmak için tarayıcınız açılacak, ardından otomatik olarak buraya döneceksiniz."
+
+#: ui/app.slint:1695
 msgid "Sign in with your Microsoft account. Your browser will open so you can log in, then you'll come back here automatically."
 msgstr "Microsoft hesabınızla oturum açın. Giriş yapmak için tarayıcınız açılacak, ardından otomatik olarak buraya döneceksiniz."
 
-#: ui/app.slint:1264
+#: ui/app.slint:1700
 msgid "Sign in…"
 msgstr "Oturum aç…"
 
-#: ui/app.slint:1281 ui/app.slint:2492
+#: ui/app.slint:1717 ui/app.slint:3027
 msgid "Name"
 msgstr "Ad"
 
-#: ui/app.slint:1286 ui/app.slint:2497
+#: ui/app.slint:1722 ui/app.slint:3032
 msgid "Account name"
 msgstr "Hesap adı"
 
-#: ui/app.slint:1293
+#: ui/app.slint:1729
 msgid "Rename"
 msgstr "Yeniden adlandır"
 
-#: ui/app.slint:1302
+#: ui/app.slint:1738
 msgid "Type"
 msgstr "Tür"
 
-#: ui/app.slint:1314
+#: ui/app.slint:1750
 msgid "Folder"
 msgstr "Klasör"
 
-#: ui/app.slint:1325 ui/app.slint:4406
+#: ui/app.slint:1761 ui/app.slint:4750 ui/app.slint:5636
 msgid "Open"
 msgstr "Aç"
 
-#: ui/app.slint:1331
+#: ui/app.slint:1767 ui/app.slint:4756
+msgid "Open in Photos"
+msgstr "Fotoğraflar’da aç"
+
+#: ui/app.slint:1773
 msgid "Move…"
 msgstr "Taşı…"
 
-#: ui/app.slint:1338
+#: ui/app.slint:1780
 msgid "Online ▾"
 msgstr "Çevrimiçi ▾"
 
-#: ui/app.slint:1348 ui/app.slint:4188 ui/app.slint:4206
+#: ui/app.slint:1790 ui/app.slint:5397
 msgid "OneDrive website"
 msgstr "OneDrive web sitesi"
 
-#: ui/app.slint:1354 ui/app.slint:4194 ui/app.slint:4215
+#: ui/app.slint:1796 ui/app.slint:5403 ui/app.slint:5424
 msgid "Recycle bin"
 msgstr "Geri dönüşüm kutusu"
 
-#: ui/app.slint:1360 ui/app.slint:4200 ui/app.slint:4224
+#: ui/app.slint:1802
+msgid "Back in time…"
+msgstr "Zamanda geri git…"
+
+#: ui/app.slint:1808 ui/app.slint:5409 ui/app.slint:5433
 msgid "Restore your OneDrive"
 msgstr "OneDrive'ınızı geri yükleyin"
 
-#: ui/app.slint:1371
+#: ui/app.slint:1819
 msgid "Last sync"
 msgstr "Son eşitleme"
 
-#: ui/app.slint:1384
+#: ui/app.slint:1832
 msgid "Storage"
 msgstr "Depolama alanı"
 
-#: ui/app.slint:1419
+#: ui/app.slint:1871
+msgid "Use the new location…"
+msgstr "Yeni konumu kullan…"
+
+#: ui/app.slint:1879
+msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
+msgstr "Hiçbir şey taşınmaz veya kopyalanmaz. OneDrive orada tüm dosyalarınızı yeniden denetlemek zorundadır; çok dosya varsa bu biraz sürebilir. Önce ne yapacağını görürsünüz."
+
+#: ui/app.slint:1885
+msgid "Delete them here too…"
+msgstr "Burada da sil…"
+
+#: ui/app.slint:1885
 msgid "Delete them online too…"
 msgstr "Çevrimiçi kopyaları da sil…"
 
-#: ui/app.slint:1426
+#: ui/app.slint:1892
+msgid "Put them back online…"
+msgstr "Yeniden çevrimiçi yap…"
+
+#: ui/app.slint:1892
 msgid "Download them again…"
 msgstr "Kopyaları yeniden indir…"
 
-#: ui/app.slint:1434
+#: ui/app.slint:1900
+msgid "Putting them back needs a full resync, which is turned off for this account in Options."
+msgstr "Bunları geri getirmek için tam eşitleme gerekir. Bu hesapta tam eşitleme Seçenekler bölümünde kapalı."
+
+#: ui/app.slint:1900
 msgid "Downloading them again needs a full resync, which is turned off for this account in Options."
 msgstr "Bunları yeniden indirmek için tam eşitleme gerekir. Bu hesapta tam eşitleme Seçenekler bölümünde kapalı."
 
-#: ui/app.slint:1448 ui/app.slint:1455
+#: ui/app.slint:1914 ui/app.slint:1921
 msgid "Background sync"
 msgstr "Arka planda eşitleme"
 
-#: ui/app.slint:1451
+#: ui/app.slint:1917
 msgid "Keeps this folder in sync all the time, including after you restart."
 msgstr "Bilgisayarınızı yeniden başlattıktan sonra da bu klasörü sürekli eşitler."
 
-#: ui/app.slint:1467 ui/app.slint:3927
+#: ui/app.slint:1933 ui/app.slint:5016
 msgid "Sync now"
 msgstr "Şimdi eşitle"
 
-#: ui/app.slint:1474
+#: ui/app.slint:1940
 msgid "Sign out"
 msgstr "Oturumu kapat"
 
-#: ui/app.slint:1491
+#: ui/app.slint:1957
 msgid "Files changed in two places"
 msgstr "İki yerde değişen dosyalar"
 
-#: ui/app.slint:1502
+#: ui/app.slint:1968
 msgid "These files were changed here and online before they could sync, so both versions were kept. Compare them, then choose which to keep."
 msgstr "Bu dosyalar eşitlenmeden önce hem bilgisayarda hem çevrimiçi olarak değiştirildi. Bu yüzden iki sürüm de korundu. Karşılaştırın, sonra hangisini tutacağınızı seçin."
 
-#: ui/app.slint:1549
+#: ui/app.slint:2015
 msgid "Compare"
 msgstr "Karşılaştır"
 
-#: ui/app.slint:1555
+#: ui/app.slint:2021
 msgid "Keep… ▾"
 msgstr "Tut… ▾"
 
-#: ui/app.slint:1568
+#: ui/app.slint:2034
 msgid "Keep this computer's version"
 msgstr "Bu bilgisayardaki sürümü tut"
 
-#: ui/app.slint:1574
+#: ui/app.slint:2040
 msgid "Keep the OneDrive version"
 msgstr "OneDrive sürümünü tut"
 
-#: ui/app.slint:1580
+#: ui/app.slint:2046
 msgid "Keep both"
 msgstr "İkisini de tut"
 
-#: ui/app.slint:1597
+#: ui/app.slint:2063
 msgid "Back up this computer's folders"
 msgstr "Bu bilgisayardaki klasörleri yedekle"
 
-#: ui/app.slint:1600
+#: ui/app.slint:2066
 msgid "Keep your important folders in OneDrive, so they're backed up and on your other devices. They stay where your apps expect them."
 msgstr "Önemli klasörlerinizi OneDrive'da tutarak yedekleyin ve diğer cihazlarınızda da kullanın. Uygulamalarınızın beklediği yerde kalırlar."
 
-#: ui/app.slint:1636
+#: ui/app.slint:2102
 msgid "✓ Backed up"
 msgstr "✓ Yedeklendi"
 
-#: ui/app.slint:1651
+#: ui/app.slint:2117
 msgid "Back up…"
 msgstr "Yedekle…"
 
-#: ui/app.slint:1658
+#: ui/app.slint:2124
 msgid "Stop…"
 msgstr "Durdur…"
 
-#: ui/app.slint:1669
+#: ui/app.slint:2135
 msgid "Also list the other folders in my home folder"
 msgstr "Ana klasörümdeki diğer klasörleri de listele"
 
-#: ui/app.slint:1677
+#: ui/app.slint:2143
 msgid "Choose a folder…"
 msgstr "Bir klasör seçin…"
 
-#: ui/app.slint:1691
+#: ui/app.slint:2157
 msgid "Remove account from this computer…"
 msgstr "Hesabı bu bilgisayardan kaldır…"
 
-#: ui/app.slint:1715
+#: ui/app.slint:2181
 msgid "Sync everything"
 msgstr "Her şeyi eşitle"
 
-#: ui/app.slint:1722
+#: ui/app.slint:2188
 msgid "Every folder in this account is kept on this computer. Untick to choose specific folders."
 msgstr "Bu hesaptaki her klasör bu bilgisayarda tutulur. Belirli klasörleri seçmek için işareti kaldırın."
 
-#: ui/app.slint:1722
+#: ui/app.slint:2188
 msgid "Only the ticked folders (and everything inside them) are kept on this computer."
 msgstr "Yalnızca işaretli klasörler ve içindekiler bu bilgisayarda tutulur."
 
-#: ui/app.slint:1725
+#: ui/app.slint:2191
+msgid "Storages that your server only connects to, like a network drive, stay out until you tick them."
+msgstr "Sunucunuzun yalnızca bağlandığı depolama alanları, örneğin bir ağ sürücüsü, siz işaretleyene kadar dışarıda kalır."
+
+#: ui/app.slint:2194
 msgid "Also sync files that sit at the top level (outside any folder)"
 msgstr "Klasörlerin dışındaki en üst düzey dosyaları da eşitle"
 
-#: ui/app.slint:1743
+#: ui/app.slint:2212
 msgid "Loading subfolders for "
 msgstr "Alt klasörler yükleniyor: "
 
-#: ui/app.slint:1743
+#: ui/app.slint:2212
 msgid "Collapse "
 msgstr "Daralt "
 
-#: ui/app.slint:1743
+#: ui/app.slint:2212
 msgid "Expand "
 msgstr "Genişlet "
 
 #. row.inherited: some folders inside are ticked differently from this one
-#: ui/app.slint:1776
+#: ui/app.slint:2245
 msgid "{} (partly)"
 msgstr "{} (kısmen)"
 
-#: ui/app.slint:1836
+#: ui/app.slint:2305
 msgid "Reload"
 msgstr "Yeniden yükle"
 
-#: ui/app.slint:1842
+#: ui/app.slint:2311
 msgid "Apply changes…"
 msgstr "Değişiklikleri uygula…"
 
-#: ui/app.slint:1865
+#: ui/app.slint:2346
 msgid "When to sync"
 msgstr "Ne zaman eşitlensin"
 
-#: ui/app.slint:1870
+#: ui/app.slint:2351
 msgid "Full check every"
 msgstr "Tam denetim sıklığı"
 
-#: ui/app.slint:1875
+#: ui/app.slint:2356
 msgid "How often to check for changes"
 msgstr "Değişiklikler ne sıklıkla denetlensin"
 
-#: ui/app.slint:1876
+#: ui/app.slint:2357
 msgid "5 minutes"
 msgstr "5 dakika"
 
-#: ui/app.slint:1876
+#: ui/app.slint:2357
 msgid "10 minutes"
 msgstr "10 dakika"
 
-#: ui/app.slint:1876
+#: ui/app.slint:2357
 msgid "15 minutes"
 msgstr "15 dakika"
 
-#: ui/app.slint:1876
+#: ui/app.slint:2357
 msgid "30 minutes"
 msgstr "30 dakika"
 
-#: ui/app.slint:1876
+#: ui/app.slint:2357 ui/app.slint:5050
 msgid "1 hour"
 msgstr "1 saat"
 
-#: ui/app.slint:1876
+#: ui/app.slint:2357
 msgid "2 hours"
 msgstr "2 saat"
 
-#: ui/app.slint:1884
+#: ui/app.slint:2365
+msgid "Changes on this computer are sent right away, and changes online arrive within a minute."
+msgstr "Bu bilgisayardaki değişiklikler hemen gönderilir, çevrimiçi değişiklikler bir dakika içinde gelir."
+
+#: ui/app.slint:2365
 msgid "Changes on this computer are sent right away, and personal accounts also get online changes instantly. This sets how often a full check runs as well."
 msgstr "Bu bilgisayardaki değişiklikler hemen gönderilir; kişisel hesaplarda çevrimiçi değişiklikler de hemen alınır. Bu ayar, tam denetimin ne sıklıkla yapılacağını da belirler."
 
-#: ui/app.slint:1889
+#: ui/app.slint:2370
 msgid "Only sync between"
 msgstr "Yalnızca şu saatlerde eşitle"
 
-#: ui/app.slint:1893
+#: ui/app.slint:2374
 msgid "Schedule start time"
 msgstr "Başlangıç saati"
 
-#: ui/app.slint:1900
+#: ui/app.slint:2381
 msgid "and"
 msgstr "ile"
 
-#: ui/app.slint:1904
+#: ui/app.slint:2385
 msgid "Schedule end time"
 msgstr "Bitiş saati"
 
-#: ui/app.slint:1915
+#: ui/app.slint:2396
 msgid "Use 24-hour times. The window can cross midnight (for example 23:00 to 07:00 for overnight only). \"Sync now\" still works outside it for an hour. Needs the tray icon running."
 msgstr "24 saatlik saat biçimini kullanın. Saat aralığı gece yarısını aşabilir (ör. yalnızca gece için 23:00–07:00). “Şimdi eşitle” bu saatlerin dışında da bir saat çalışır. Sistem tepsisi simgesi açık olmalıdır."
 
-#: ui/app.slint:1920
+#: ui/app.slint:2401
 msgid "Speed limit"
 msgstr "Hız sınırı"
 
-#: ui/app.slint:1925
+#: ui/app.slint:2406
 msgid "Sync speed limit"
 msgstr "Eşitleme hız sınırı"
 
-#: ui/app.slint:1926
+#: ui/app.slint:2407
 msgid "No limit"
 msgstr "Sınırsız"
 
-#: ui/app.slint:1926
+#: ui/app.slint:2407
 msgid "1 MB/s"
 msgstr "1 MB/sn"
 
-#: ui/app.slint:1926
+#: ui/app.slint:2407
 msgid "2 MB/s"
 msgstr "2 MB/sn"
 
-#: ui/app.slint:1926
+#: ui/app.slint:2407
 msgid "5 MB/s"
 msgstr "5 MB/sn"
 
-#: ui/app.slint:1926
+#: ui/app.slint:2407
 msgid "10 MB/s"
 msgstr "10 MB/sn"
 
-#: ui/app.slint:1926
+#: ui/app.slint:2407
 msgid "25 MB/s"
 msgstr "25 MB/sn"
 
-#: ui/app.slint:1926
+#: ui/app.slint:2407
 msgid "50 MB/s"
 msgstr "50 MB/sn"
 
-#: ui/app.slint:1934
+#: ui/app.slint:2415
+msgid "For all files together."
+msgstr "Tüm dosyalar için toplam."
+
+#: ui/app.slint:2415
 msgid "Applies to each file being transferred."
 msgstr "Aktarılan her dosyaya ayrı ayrı uygulanır."
 
-#: ui/app.slint:1937
+#: ui/app.slint:2418
 msgid "Connect over IPv4 only"
 msgstr "Yalnızca IPv4 ile bağlan"
 
-#: ui/app.slint:1941
+#: ui/app.slint:2422
 msgid "Can fix syncing that's slow to start or keeps timing out on some networks."
 msgstr "Bazı ağlarda yavaş başlayan veya sık sık zaman aşımına uğrayan eşitlemeyi düzeltebilir."
 
-#: ui/app.slint:1951
+#: ui/app.slint:2432
 msgid "Direction"
 msgstr "Yön"
 
-#: ui/app.slint:1954
+#: ui/app.slint:2435
 msgid "Sync direction"
 msgstr "Eşitleme yönü"
 
-#: ui/app.slint:1955
+#: ui/app.slint:2436
 msgid "Both ways (normal)"
 msgstr "İki yönlü (normal)"
 
-#: ui/app.slint:1955
+#: ui/app.slint:2436
 msgid "Download only"
 msgstr "Yalnızca indir"
 
-#: ui/app.slint:1955
+#: ui/app.slint:2436
 msgid "Upload only"
 msgstr "Yalnızca yükle"
 
-#: ui/app.slint:1966
+#: ui/app.slint:2447
 msgid "Keeps this computer a copy of what's online. Changes you make here aren't sent to OneDrive."
 msgstr "Bu bilgisayarda çevrimiçi dosyaların bir kopyasını tutar. Burada yaptığınız değişiklikler OneDrive'a gönderilmez."
 
-#: ui/app.slint:1966
+#: ui/app.slint:2447
 msgid "Sends what you change here to OneDrive, but doesn't download changes made online. Good for backing up this computer."
 msgstr "Burada yaptığınız değişiklikleri OneDrive'a gönderir, ancak çevrimiçi değişiklikleri indirmez. Bu bilgisayarı yedeklemek için uygundur."
 
-#: ui/app.slint:1966
+#: ui/app.slint:2447
 msgid "Changes made here go to OneDrive, and changes made online come here."
 msgstr "Burada yapılan değişiklikler OneDrive'a gider, çevrimiçi yapılan değişiklikler de buraya gelir."
 
-#: ui/app.slint:1969
+#: ui/app.slint:2450
 msgid "Also delete files here that aren't online"
 msgstr "Burada olmayan dosyaları da sil"
 
-#: ui/app.slint:1973
+#: ui/app.slint:2454
 msgid "This deletes files you put in this folder yourself, since they aren't online. You'll see exactly what would be deleted before anything happens."
 msgstr "Bu klasöre kendiniz koyduğunuz ve çevrimiçi olmayan dosyalar silinir. Hiçbir şey yapılmadan önce silinecekleri tam olarak görebilirsiniz."
 
-#: ui/app.slint:1979
+#: ui/app.slint:2460
 msgid "Keep files online when I delete them here"
 msgstr "Burada sildiğim dosyaları çevrimiçi tut"
 
-#: ui/app.slint:1983
+#: ui/app.slint:2464
 msgid "Changing the direction is checked first with a dry run, so you can see what would happen."
 msgstr "Eşitleme yönü değiştirilmeden önce bir deneme yapılır; neler olacağını görebilirsiniz."
 
-#: ui/app.slint:1993
+#: ui/app.slint:2474
 msgid "Files"
 msgstr "Dosyalar"
 
-#: ui/app.slint:1996
+#: ui/app.slint:2477
+msgid "Files deleted online go to this computer's Trash. Symbolic links aren't synced."
+msgstr "Çevrimiçi silinen dosyalar bu bilgisayarın çöp kutusuna gider. Sembolik bağlantılar eşitlenmez."
+
+#: ui/app.slint:2480
 msgid "When a file is deleted online, move it to this computer's Trash instead of deleting it"
 msgstr "Çevrimiçi silinen dosyaları silmek yerine bu bilgisayarın Çöp Kutusu'na taşı"
 
-#: ui/app.slint:2000
+#: ui/app.slint:2484
 msgid "Show desktop notifications for synced files"
 msgstr "Eşitlenen dosyalar için masaüstü bildirimlerini göster"
 
-#: ui/app.slint:2004
+#: ui/app.slint:2488
 msgid "Don't sync hidden files and folders (names starting with a dot) *"
 msgstr "Gizli dosya ve klasörleri eşitleme (adı noktayla başlayanlar) *"
 
-#: ui/app.slint:2010
+#: ui/app.slint:2494
 msgid "Never sync files named *"
 msgstr "Şu adlara sahip dosyaları eşitleme *"
 
-#: ui/app.slint:2014
+#: ui/app.slint:2498
 msgid "File name patterns to skip"
 msgstr "Atlanacak dosya adı kalıpları"
 
-#: ui/app.slint:2020
+#: ui/app.slint:2504
 msgid "Separate patterns with | — for example  *.tmp|~*|Thumbs.db"
 msgstr "Kalıpları | ile ayırın — örneğin  *.tmp|~*|Thumbs.db"
 
-#: ui/app.slint:2025
+#: ui/app.slint:2509
 msgid "Never sync folders named *"
 msgstr "Şu adlara sahip klasörleri eşitleme *"
 
-#: ui/app.slint:2029
+#: ui/app.slint:2513
 msgid "Folder names or paths to skip"
 msgstr "Atlanacak klasör adları veya yolları"
 
-#: ui/app.slint:2034
+#: ui/app.slint:2518
 msgid "Add developer folders…"
 msgstr "Geliştirici klasörlerini ekle…"
 
-#: ui/app.slint:2041
+#: ui/app.slint:2525
 msgid "A name skips every folder called that; a path like Projects/Old skips that folder."
 msgstr "Bir ad, bu ada sahip tüm klasörleri atlar; Projects/Old gibi bir yol yalnızca o klasörü atlar."
 
-#: ui/app.slint:2044
+#: ui/app.slint:2528
 msgid "Don't sync symbolic links *"
 msgstr "Sembolik bağlantıları eşitleme *"
 
-#: ui/app.slint:2048
+#: ui/app.slint:2532
 msgid "Skip any folder that holds a file named .nosync *"
 msgstr "Adında .nosync olan bir dosya içeren klasörleri eşitleme *"
 
-#: ui/app.slint:2052
+#: ui/app.slint:2536
 msgid "Sync shared folders I've added to My files *"
 msgstr "Dosyalarım'a eklediğim paylaşılan klasörleri eşitle *"
 
-#: ui/app.slint:2063
+#: ui/app.slint:2547
 msgid "Safety"
 msgstr "Güvenlik"
 
-#: ui/app.slint:2066
+#: ui/app.slint:2550
 msgid "Allow full resyncs for this account"
 msgstr "Bu hesap için tam eşitlemeye izin ver"
 
-#: ui/app.slint:2070
+#: ui/app.slint:2554
 msgid "Changing which folders sync, or the settings marked *, makes the sync engine rebuild its view of everything (a full resync). You always get a preview of what would be downloaded, uploaded or deleted before anything happens. Turn this off to lock those settings."
 msgstr "Eşitlenecek klasörleri veya * ile işaretli ayarları değiştirmek, eşitleme motorunun her şeyi yeniden taramasını gerektirir (tam eşitleme). Herhangi bir işlem yapılmadan önce nelerin indirileceğini, yükleneceğini veya silineceğini her zaman görebilirsiniz. Bu ayarları kilitlemek için bunu kapatın."
 
-#: ui/app.slint:2075
+#: ui/app.slint:2559
 msgid "Stop and ask when more than"
 msgstr "Şu sayıdan fazla öğe silinirse dur ve sor"
 
-#: ui/app.slint:2079
+#: ui/app.slint:2563
 msgid "Number of deleted items that stops syncing"
 msgstr "Eşitlemeyi durduran silinen öğe sayısı"
 
-#: ui/app.slint:2086
+#: ui/app.slint:2570
 msgid "items are deleted at once"
 msgstr "öğe bir defada silinir"
 
-#: ui/app.slint:2094
+#: ui/app.slint:2578
 msgid "Protects against deleting a lot online by accident, for example when a folder is moved out of OneDrive or a drive goes missing. Items inside deleted folders count too. The client's default is 1000."
 msgstr "Bir klasör OneDrive dışına taşındığında veya sürücü kaybolduğunda olduğu gibi, çevrimiçi çok sayıda öğenin yanlışlıkla silinmesini önler. Silinen klasörlerin içindeki öğeler de sayılır. İstemcinin varsayılanı 1000'dir."
 
-#: ui/app.slint:2109
+#: ui/app.slint:2593
 msgid "Advanced"
 msgstr "Gelişmiş"
 
-#: ui/app.slint:2112
+#: ui/app.slint:2596
 msgid "Fine-tune the sync engine. Most people never need these."
 msgstr "Eşitleme motorunun ayarlarını ince ayarlayın. Çoğu kişinin bunlara ihtiyacı olmaz."
 
-#: ui/app.slint:2116
+#: ui/app.slint:2600
 msgid "Shown"
 msgstr "Gösterilen"
 
-#: ui/app.slint:2116
+#: ui/app.slint:2600
 msgid "Hidden"
 msgstr "Gizli"
 
-#: ui/app.slint:2117
+#: ui/app.slint:2601
 msgid "Show advanced settings"
 msgstr "Gelişmiş ayarları göster"
 
-#: ui/app.slint:2126
+#: ui/app.slint:2611
 msgid "Search advanced settings"
 msgstr "Gelişmiş ayarlarda ara"
 
-#: ui/app.slint:2127
+#: ui/app.slint:2612
 msgid "Search settings (threads, timeout, log…)"
 msgstr "Ayarları ara (iş parçacıkları, zaman aşımı, günlük…)"
 
-#: ui/app.slint:2194
+#: ui/app.slint:2679
 msgid "⚠ Can lose data"
 msgstr "⚠ Veri kaybı olabilir"
 
-#: ui/app.slint:2198
+#: ui/app.slint:2683
 msgid "Full resync"
 msgstr "Tam eşitleme"
 
-#: ui/app.slint:2202
+#: ui/app.slint:2687
 msgid "Sign in again"
 msgstr "Yeniden oturum aç"
 
-#: ui/app.slint:2211
+#: ui/app.slint:2696
 msgid "Reset "
 msgstr "Sıfırla "
 
-#: ui/app.slint:2211
+#: ui/app.slint:2696
 msgid " to the default"
 msgstr " varsayılana"
 
-#: ui/app.slint:2216
+#: ui/app.slint:2701
 msgid "↺ Reset to default"
 msgstr "↺ Varsayılana sıfırla"
 
-#: ui/app.slint:2274
+#: ui/app.slint:2760
 msgid "No setting matches \""
 msgstr "Şu ayarla eşleşen sonuç yok: \""
 
-#: ui/app.slint:2281
+#: ui/app.slint:2767
 msgid "Show all settings in use"
 msgstr "Kullanılan tüm ayarları göster"
 
-#: ui/app.slint:2287
+#: ui/app.slint:2773
 msgid "Open log folder"
 msgstr "Günlük klasörünü aç"
 
-#: ui/app.slint:2307
+#: ui/app.slint:2793
 msgid "Save"
 msgstr "Kaydet"
 
-#: ui/app.slint:2324
+#: ui/app.slint:2810
 msgid "When"
 msgstr "Ne zaman"
 
-#: ui/app.slint:2324
+#: ui/app.slint:2810
 msgid "What"
 msgstr "Ne"
 
-#: ui/app.slint:2324
+#: ui/app.slint:2810
 msgid "File"
 msgstr "Dosya"
 
-#: ui/app.slint:2331
+#: ui/app.slint:2817
 msgid "Recent uploads, downloads and deletions from the sync log."
 msgstr "Eşitleme günlüğündeki son yüklemeler, indirmeler ve silmeler."
 
-#: ui/app.slint:2336
+#: ui/app.slint:2822 ui/app.slint:4768
 msgid "Show in folder"
 msgstr "Klasörde göster"
 
-#: ui/app.slint:2343
+#: ui/app.slint:2829
 msgid "Refresh"
 msgstr "Yenile"
 
-#: ui/app.slint:2360
-msgid "Welcome — let's add your OneDrive"
-msgstr "Hoş geldiniz — OneDrive'ınızı ekleyelim"
+#: ui/app.slint:2846
+msgid "Welcome! Let's add your files"
+msgstr "Hoş geldiniz! Dosyalarınızı ekleyelim"
 
-#: ui/app.slint:2360
+#: ui/app.slint:2846
 msgid "Add an account"
 msgstr "Hesap ekle"
 
-#: ui/app.slint:2365
+#: ui/app.slint:2851
 msgid "What would you like to sync?"
 msgstr "Neleri eşitlemek istiyorsunuz?"
 
-#: ui/app.slint:2369 ui/app.slint:3805 ui/app.slint:3903
+#: ui/app.slint:2855 ui/app.slint:4859 ui/app.slint:4988
 msgid "OneDrive"
 msgstr "OneDrive"
 
-#: ui/app.slint:2370
+#: ui/app.slint:2856
 msgid "A personal Microsoft account (Outlook, Hotmail, Live) or a work or school account."
 msgstr "Kişisel Microsoft hesabı (Outlook, Hotmail, Live) veya iş ya da okul hesabı."
 
-#: ui/app.slint:2377
+#: ui/app.slint:2863
 msgid "SharePoint library"
 msgstr "SharePoint kitaplığı"
 
-#: ui/app.slint:2378
+#: ui/app.slint:2864
 msgid "A document library from a SharePoint or Teams site. You'll need a work or school account added first."
 msgstr "SharePoint veya Teams sitesindeki belge kitaplığı. Önce bir iş ya da okul hesabı eklemeniz gerekir."
 
-#: ui/app.slint:2392
+#: ui/app.slint:2871
+msgid "Nextcloud"
+msgstr "Nextcloud"
+
+#: ui/app.slint:2872
+msgid "Your own server, or one of a company, a school, or a provider."
+msgstr "Kendi sunucunuz ya da bir şirketin, okulun veya sağlayıcının sunucusu."
+
+#: ui/app.slint:2886
+msgid "Your server"
+msgstr "Sunucunuz"
+
+#: ui/app.slint:2891 ui/app.slint:2896 ui/app.slint:5543 ui/app.slint:5547
+msgid "Account"
+msgstr "Hesap"
+
+#: ui/app.slint:2904
+msgid "Address"
+msgstr "Adres"
+
+#: ui/app.slint:2909
+msgid "Address of the server"
+msgstr "Sunucunun adresi"
+
+#: ui/app.slint:2918
+msgid "The address you open your files at in a browser. You sign in on the server's own page."
+msgstr "Dosyalarınızı tarayıcıda açtığınız adres. Oturumu sunucunun kendi sayfasında açarsınız."
+
+#: ui/app.slint:2927
 msgid "1. Find the library"
 msgstr "1. Kitaplığı bulun"
 
-#: ui/app.slint:2397
+#: ui/app.slint:2932
 msgid "Using account"
 msgstr "Hesap"
 
-#: ui/app.slint:2402
+#: ui/app.slint:2937
 msgid "Work or school account for this library"
 msgstr "Bu kitaplık için iş veya okul hesabı"
 
-#: ui/app.slint:2412
+#: ui/app.slint:2947
 msgid "Site"
 msgstr "Site"
 
-#: ui/app.slint:2417
+#: ui/app.slint:2952
 msgid "SharePoint site address or name"
 msgstr "SharePoint site adresi veya adı"
 
-#: ui/app.slint:2420
+#: ui/app.slint:2955
 msgid "Paste the site's address, or type part of its name"
 msgstr "Sitenin adresini yapıştırın veya adının bir kısmını yazın"
 
-#: ui/app.slint:2426
+#: ui/app.slint:2961
 msgid "Find"
 msgstr "Bul"
 
-#: ui/app.slint:2434
+#: ui/app.slint:2969
 msgid "Copy the address from your browser while viewing the SharePoint site or library. Leave it empty to list the sites you belong to — only sites this account can already open appear."
 msgstr "SharePoint sitesini veya kitaplığını görüntülerken adresi tarayıcınızdan kopyalayın. Boş bırakırsanız üyesi olduğunuz siteler listelenir — yalnızca bu hesabın zaten açabildiği siteler görünür."
 
-#: ui/app.slint:2487
+#: ui/app.slint:3022
 msgid "2. Where to keep it"
 msgstr "2. Saklanacağı yer"
 
-#: ui/app.slint:2487
+#: ui/app.slint:3022
 msgid "Name and folder"
 msgstr "Ad ve klasör"
 
-#: ui/app.slint:2499
+#: ui/app.slint:3034
 msgid "e.g. Personal, Work"
 msgstr "ör. Kişisel, İş"
 
-#: ui/app.slint:2505
+#: ui/app.slint:3040
 msgid "Local folder"
 msgstr "Yerel klasör"
 
-#: ui/app.slint:2510
+#: ui/app.slint:3045
 msgid "Local folder for synced files"
 msgstr "Eşitlenen dosyalar için yerel klasör"
 
-#: ui/app.slint:2514
+#: ui/app.slint:3049
 msgid "Browse…"
 msgstr "Göz at…"
 
-#: ui/app.slint:2521
+#: ui/app.slint:3056
 msgid "Best to pick an empty or new folder. Anything already in it will be uploaded."
 msgstr "Boş veya yeni bir klasör seçmeniz iyi olur. İçinde bulunan her şey yüklenir."
 
-#: ui/app.slint:2526 ui/app.slint:2531
+#: ui/app.slint:3061 ui/app.slint:3066
 msgid "Microsoft cloud"
 msgstr "Microsoft bulutu"
 
-#: ui/app.slint:2532
+#: ui/app.slint:3067
 msgid "Worldwide (normal)"
 msgstr "Dünya geneli (normal)"
 
-#: ui/app.slint:2532
+#: ui/app.slint:3067
 msgid "US Government (GCC High)"
 msgstr "ABD Kamu Kurumu (GCC High)"
 
-#: ui/app.slint:2532
+#: ui/app.slint:3067
 msgid "US Government (DoD)"
 msgstr "ABD Kamu Kurumu (DoD)"
 
-#: ui/app.slint:2532
+#: ui/app.slint:3067
 msgid "Germany"
 msgstr "Almanya"
 
-#: ui/app.slint:2532
+#: ui/app.slint:3067
 msgid "China (21Vianet)"
 msgstr "Çin (21Vianet)"
 
-#: ui/app.slint:2542
+#: ui/app.slint:3077
 msgid "Tenant"
 msgstr "Kiracı"
 
-#: ui/app.slint:2547
+#: ui/app.slint:3082
 msgid "Organization tenant"
 msgstr "Kuruluş kiracısı"
 
-#: ui/app.slint:2553
+#: ui/app.slint:3088
 msgid "Only for government and national cloud accounts. Your IT team can tell you the tenant."
 msgstr "Yalnızca kamu kurumu ve ulusal bulut hesapları içindir. Kiracıyı bilgi işlem ekibinize sorabilirsiniz."
 
-#: ui/app.slint:2561
+#: ui/app.slint:3098
+msgid "Also install DriveDeck Photos"
+msgstr "DriveDeck Photos’u da yükle"
+
+#: ui/app.slint:3103
+msgid "A free app for the photos and videos in your OneDrive: look through them, search and edit them, all on this computer. You can also add it later in App settings."
+msgstr "OneDrive’ınızdaki fotoğraf ve videolar için ücretsiz bir uygulama: hepsine bu bilgisayarda göz atın, arayın ve düzenleyin. Daha sonra Uygulama ayarları’ndan da ekleyebilirsiniz."
+
+#: ui/app.slint:3111
 msgid "Back"
 msgstr "Geri"
 
-#: ui/app.slint:2567
+#: ui/app.slint:3117
+msgid "Sync it with both"
+msgstr "İkisiyle de eşitle"
+
+#: ui/app.slint:3117
 msgid "Add library"
 msgstr "Kitaplık ekle"
 
-#: ui/app.slint:2567
+#: ui/app.slint:3117
 msgid "Continue and sign in…"
 msgstr "Devam et ve oturum aç…"
 
-#: ui/app.slint:2602
+#: ui/app.slint:3152
 msgid "Show the tray icon when I log in"
 msgstr "Oturum açtığımda sistem tepsisi simgesini göster"
 
-#: ui/app.slint:2609
+#: ui/app.slint:3159
 msgid "Syncing itself keeps running in the background either way. The tray icon shows status and runs sync schedules."
 msgstr "Eşitleme her durumda arka planda sürer. Sistem tepsisi simgesi durumu gösterir ve eşitleme zamanlamalarını çalıştırır."
 
-#: ui/app.slint:2612
+#: ui/app.slint:3162
 msgid "Stop syncing when I quit the tray icon"
 msgstr "Sistem tepsisi simgesinden çıkınca eşitlemeyi durdur"
 
-#: ui/app.slint:2619
+#: ui/app.slint:3169
 msgid "\"Quit\" in the tray icon's menu then stops syncing too. It starts again the next time the app opens or you log in."
 msgstr "Sistem tepsisi menüsündeki “Çık” seçeneği eşitlemeyi de durdurur. Uygulama yeniden açıldığında veya oturum açtığınızda tekrar başlar."
 
-#: ui/app.slint:2622
+#: ui/app.slint:3172
 msgid "Pause syncing on a metered network"
 msgstr "Ölçülü ağda eşitlemeyi duraklat"
 
-#: ui/app.slint:2629
+#: ui/app.slint:3179
 msgid "Saves your data allowance on a phone hotspot or a connection you've marked as metered in your network settings."
 msgstr "Telefon erişim noktası veya ağ ayarlarınızda ölçülü olarak işaretlediğiniz bağlantıda veri kotanızı korur."
 
-#: ui/app.slint:2632
+#: ui/app.slint:3182
 msgid "Pause syncing while power saver is on"
 msgstr "Güç tasarrufu açıkken eşitlemeyi duraklat"
 
-#: ui/app.slint:2639
+#: ui/app.slint:3189
 msgid "Syncing carries on by itself afterwards. \"Sync now\" still syncs for an hour if you need it to."
 msgstr "Ardından eşitleme kendiliğinden sürer. Gerekirse “Şimdi eşitle” seçeneği bir saat eşitler."
 
-#: ui/app.slint:2642
+#: ui/app.slint:3192
 msgid "Save screenshots to OneDrive"
 msgstr "Ekran görüntülerini OneDrive'a kaydet"
 
-#: ui/app.slint:2651
+#: ui/app.slint:3201
 msgid "Save screenshots in"
 msgstr "Ekran görüntülerini şuraya kaydet"
 
-#: ui/app.slint:2656
+#: ui/app.slint:3206
 msgid "OneDrive account for screenshots"
 msgstr "Ekran görüntüleri için OneDrive hesabı"
 
-#: ui/app.slint:2665
+#: ui/app.slint:3215
 msgid "Show sync badges on files in Dolphin, Nemo and Caja"
 msgstr "Dolphin, Nemo ve Caja'da dosya eşitleme rozetlerini göster"
 
-#: ui/app.slint:2672
+#: ui/app.slint:3222
 msgid "A small tick, arrows or warning sign on the files in your OneDrive folders. File manager windows that are already open show them once they're reopened."
 msgstr "OneDrive klasörlerinizdeki dosyalarda küçük bir onay işareti, oklar veya uyarı görünür. Açık dosya yöneticisi pencerelerinde görmek için pencereyi yeniden açın."
 
-#: ui/app.slint:2677
+#: ui/app.slint:3227
 msgid "Adding…"
 msgstr "Ekleniyor…"
 
-#: ui/app.slint:2677
+#: ui/app.slint:3227
 msgid "Add badges to Dolphin…"
 msgstr "Dolphin'e ekle…"
 
-#: ui/app.slint:2685
+#: ui/app.slint:3235
 msgid "Dolphin needs a small plugin installed for everyone on this computer, so it asks for your password once."
 msgstr "Dolphin için bu bilgisayardaki herkesin kullanabileceği küçük bir eklenti yüklenmeli. Parolanız bir kez sorulur."
 
-#: ui/app.slint:2691
+#: ui/app.slint:3241
 msgid "Search OneDrive from KRunner (Alt+Space)"
 msgstr "KRunner'dan OneDrive'da ara (Alt+Space)"
 
-#: ui/app.slint:2698
+#: ui/app.slint:3248
 msgid "Finds files by name or content, including ones that aren't on this computer. While this is on, what you type in KRunner (three letters or more) is sent to Microsoft to look for matches."
 msgstr "Bu bilgisayarda olmayanlar da dahil dosyaları ada veya içeriğe göre bulur. Açıkken KRunner'a yazdıklarınız (en az üç harf) eşleşmeleri bulması için Microsoft'a gönderilir."
 
-#: ui/app.slint:2701
+#: ui/app.slint:3251
 msgid "Search OneDrive from the GNOME overview"
 msgstr "GNOME genel bakışından OneDrive'da ara"
 
-#: ui/app.slint:2708
+#: ui/app.slint:3258
 msgid "Typing in the overview searches your OneDrive. What you type is sent to Microsoft."
 msgstr "Genel bakışta yazdıklarınız OneDrive'da aranır. Yazdıklarınız Microsoft'a gönderilir."
 
-#: ui/app.slint:2711
+#: ui/app.slint:3261
 msgid "Tell me when a new version is out"
 msgstr "Yeni bir sürüm çıktığında bana bildir"
 
-#: ui/app.slint:2718
+#: ui/app.slint:3268
 msgid "Looks at this app's page on GitHub once a day. Nothing is downloaded or installed until you press Update now."
 msgstr "Bu uygulamanın GitHub sayfasına günde bir kez bakar. Şimdi güncelle'ye basana kadar hiçbir şey indirilmez veya kurulmaz."
 
-#: ui/app.slint:2724 ui/app.slint:3960
+#: ui/app.slint:3274 ui/app.slint:5082
 msgid "Version "
 msgstr "Sürüm "
 
-#: ui/app.slint:2724
+#: ui/app.slint:3274
 msgid " is out."
 msgstr " yayımlandı."
 
-#: ui/app.slint:2729 ui/app.slint:3966
+#: ui/app.slint:3279 ui/app.slint:5088
 msgid "Update now"
 msgstr "Şimdi güncelle"
 
-#: ui/app.slint:2740
+#: ui/app.slint:3295
+msgid "Details"
+msgstr "Ayrıntılar"
+
+#: ui/app.slint:3321
+msgid "Copy details"
+msgstr "Ayrıntıları kopyala"
+
+#: ui/app.slint:3331
+msgid "You can also download the new version from the releases page."
+msgstr "Yeni sürümü sürümler sayfasından da indirebilirsiniz."
+
+#: ui/app.slint:3334
+msgid "Open releases page"
+msgstr "Sürümler sayfasını aç"
+
+#: ui/app.slint:3345
 msgid "Add to my applications menu"
 msgstr "Uygulamalar menüme ekle"
 
-#: ui/app.slint:2756
+#: ui/app.slint:3364
+msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit."
+msgstr "OneDrive’ınızdaki tüm fotoğraf ve videolar tek yerde: göz atın, arayın ve düzenleyin."
+
+#: ui/app.slint:3384
+msgid "See what it does"
+msgstr "Neler yapabildiğini gör"
+
+#: ui/app.slint:3391 ui/app.slint:4208
+msgid "Remove"
+msgstr "Kaldır"
+
+#: ui/app.slint:3407
 msgid "Something not right?"
 msgstr "Bir sorun mu var?"
 
-#: ui/app.slint:2759
+#: ui/app.slint:3410
 msgid "Checks the sync engine, the tray icon and every account in one go. The report is for a bug report: it leaves out your file names, email address, user and computer names and sign-in details, and opens so you can read it before sharing."
 msgstr "Eşitleme motorunu, sistem tepsisi simgesini ve tüm hesapları tek seferde denetler. Hata raporu için hazırlanan raporda dosya adlarınız, e-posta adresiniz, kullanıcı ve bilgisayar adlarınız ya da oturum açma bilgileriniz bulunmaz. Paylaşmadan önce okuyabilmeniz için açılır."
 
-#: ui/app.slint:2765
+#: ui/app.slint:3416
 msgid "Check for problems"
 msgstr "Sorunları denetle"
 
-#: ui/app.slint:2772
+#: ui/app.slint:3423
 msgid "Make a problem report"
 msgstr "Sorun raporu oluştur"
 
-#: ui/app.slint:2779
+#: ui/app.slint:3430
 msgid "Report a bug…"
 msgstr "Hata bildir…"
 
-#: ui/app.slint:2794
+#: ui/app.slint:3445
 msgid "Keep my file dates"
 msgstr "Dosya tarihlerimi koru"
 
-#: ui/app.slint:2808
+#: ui/app.slint:3459
 msgid "Report a bug"
 msgstr "Hata bildir"
 
-#: ui/app.slint:2811
+#: ui/app.slint:3462
 msgid "This is what will be put in the bug report. Nothing has been sent. Read it, take out anything you don't want to share, then choose how to send it."
 msgstr "Hata raporuna konulacaklar bunlardır. Hiçbir şey gönderilmedi. Okuyun, paylaşmak istemediklerinizi çıkarın ve nasıl göndereceğinizi seçin."
 
-#: ui/app.slint:2814
+#: ui/app.slint:3465
 msgid "What were you doing, and what went wrong?"
 msgstr "Ne yapıyordunuz ve ne ters gitti?"
 
-#: ui/app.slint:2824
+#: ui/app.slint:3475
 msgid "The report (you can edit or delete anything here)"
 msgstr "Rapor (burada her şeyi düzenleyebilir veya silebilirsiniz)"
 
-#: ui/app.slint:2840
+#: ui/app.slint:3491
 msgid "Open GitHub issue"
 msgstr "GitHub sorununu aç"
 
-msgid "Feedback"
-msgstr "Geri bildirim"
-
-msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
-msgstr "Neleri beğeniyorsunuz, neler eksik? Bu, GitHub'da yalnızca buraya yazdıklarınızı içeren bir gönderi açar. Oradaki düğmeye basana kadar hiçbir şey yayımlanmaz. Sonrasında herkes okuyabilir."
-
-msgid "Open on GitHub"
-msgstr "GitHub'da aç"
-
-msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
-msgstr "Bu şekilde açmak için çok uzun. Biraz kısaltın ve kalanını GitHub'da ekleyin."
-
-#: ui/app.slint:2845
+#: ui/app.slint:3496
 msgid "Copy to clipboard"
 msgstr "Panoya kopyala"
 
-#: ui/app.slint:2850
+#: ui/app.slint:3501
 msgid "Save as a file"
 msgstr "Dosya olarak kaydet"
 
-#: ui/app.slint:2855 ui/app.slint:3042 ui/app.slint:3098 ui/app.slint:3170
-#: ui/app.slint:3304 ui/app.slint:3402 ui/app.slint:3454 ui/app.slint:4623
+#: ui/app.slint:3506 ui/app.slint:3808 ui/app.slint:3870 ui/app.slint:3970
+#: ui/app.slint:4104 ui/app.slint:4202 ui/app.slint:4254 ui/app.slint:5859
+#: ui/app.slint:6093
 msgid "Cancel"
 msgstr "Vazgeç"
 
-#: ui/app.slint:2867
+#: ui/app.slint:3518 ui/app.slint:3524
+msgid "Feedback"
+msgstr "Geri bildirim"
+
+#: ui/app.slint:3521
+msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
+msgstr "Neleri beğeniyorsunuz, neler eksik? Bu, GitHub'da yalnızca buraya yazdıklarınızı içeren bir gönderi açar. Oradaki düğmeye basana kadar hiçbir şey yayımlanmaz. Sonrasında herkes okuyabilir."
+
+#: ui/app.slint:3535
+msgid "Open on GitHub"
+msgstr "GitHub'da aç"
+
+#: ui/app.slint:3547
 msgid "Appearance"
 msgstr "Görünüm"
 
-#: ui/app.slint:2870
+#: ui/app.slint:3550
 msgid "Colours, light or dark mode, text size and animations follow your desktop's settings."
 msgstr "Renkler, açık veya koyu görünüm, yazı boyutu ve animasyonlar masaüstü ayarlarınızı izler."
 
-#: ui/app.slint:2875 ui/app.slint:2880
+#: ui/app.slint:3555 ui/app.slint:3560
+msgid "Interface size"
+msgstr "Arayüz boyutu"
+
+#: ui/app.slint:3574 ui/app.slint:3579
 msgid "Glass effect"
 msgstr "Cam efekti"
 
-#: ui/app.slint:3378
-msgid "Icon in the app menu"
-msgstr "Uygulamalar menüsündeki simge"
-
-#: ui/app.slint:3385
-msgid "Teal"
-msgstr "Camgöbeği"
-
-#: ui/app.slint:3386
-msgid "Coral"
-msgstr "Mercan"
-
-#: ui/app.slint:3387
-msgid "Grey"
-msgstr "Gri"
-
-#: ui/app.slint:3401
-msgid "Your app menu may take a moment to show the new colour."
-msgstr "Uygulamalar menüsünün yeni rengi göstermesi biraz zaman alabilir."
-
-#: ui/app.slint:2881
+#: ui/app.slint:3580
 msgid "Automatic"
 msgstr "Otomatik"
 
-#: ui/app.slint:2881
+#: ui/app.slint:3580
 msgid "On"
 msgstr "Açık"
 
-#: ui/app.slint:2881
+#: ui/app.slint:3580
 msgid "Off"
 msgstr "Kapalı"
 
-#: ui/app.slint:2901
+#: ui/app.slint:3596
+msgid "Icon in the app menu"
+msgstr "Uygulamalar menüsündeki simge"
+
+#: ui/app.slint:3603
+msgid "Teal"
+msgstr "Camgöbeği"
+
+#: ui/app.slint:3604
+msgid "Coral"
+msgstr "Mercan"
+
+#: ui/app.slint:3605
+msgid "Grey"
+msgstr "Gri"
+
+#: ui/app.slint:3619
+msgid "Your app menu may take a moment to show the new colour."
+msgstr "Uygulamalar menüsünün yeni rengi göstermesi biraz zaman alabilir."
+
+#: ui/app.slint:3628
 msgid "About"
 msgstr "Hakkında"
 
-#: ui/app.slint:2904
+#: ui/app.slint:3631
 msgid "DriveDeck for OneDrive "
 msgstr "OneDrive için DriveDeck "
 
-#: ui/app.slint:2908
+#: ui/app.slint:3635
 msgid "The easiest, most complete way to use OneDrive on Linux."
 msgstr "Linux'ta OneDrive kullanmanın en kolay ve eksiksiz yolu."
 
-#: ui/app.slint:2919
+#: ui/app.slint:3646
 msgid "Choose the client…"
 msgstr "İstemciyi seç…"
 
-#: ui/app.slint:2926
+#: ui/app.slint:3653
 msgid "Find it automatically"
 msgstr "Otomatik bul"
 
-#: ui/app.slint:2934
+#: ui/app.slint:3661
 msgid "For a client this app didn't find by itself, for example one installed with Homebrew. Sync services this app set up are switched to the one you choose; the client's own settings aren't changed."
 msgstr "Bu uygulamanın kendi başına bulamadığı bir istemci için; örneğin Homebrew ile kurulmuş bir istemci. Bu uygulamanın kurduğu eşitleme hizmetleri seçtiğiniz istemciye geçirilir; istemcinin kendi ayarları değiştirilmez."
 
-#: ui/app.slint:2940
+#: ui/app.slint:3667
 msgid "Free software under the GNU GPL v3. Syncing is done by the OneDrive Client for Linux by abraunegg (GPL v3). Not made by or affiliated with Microsoft. OneDrive is a trademark of Microsoft."
 msgstr "GNU GPL v3 lisanslı özgür yazılım. Eşitlemeyi abraunegg tarafından geliştirilen OneDrive Client for Linux (GPL v3) yapar. Microsoft tarafından yapılmamıştır ve Microsoft ile bağlantısı yoktur. OneDrive, Microsoft'un ticari markasıdır."
 
-#: ui/app.slint:2946
+#: ui/app.slint:3673
 msgid "Project page"
 msgstr "Proje sayfası"
 
-#: ui/app.slint:2952
+#: ui/app.slint:3679
 msgid "Sync engine (abraunegg/onedrive)"
 msgstr "Eşitleme motoru (abraunegg/onedrive)"
 
-#: ui/app.slint:2965 ui/app.slint:3131 ui/app.slint:3177
+#: ui/app.slint:3692 ui/app.slint:3931 ui/app.slint:3977
 msgid "Uninstall"
 msgstr "Kaldır"
 
-#: ui/app.slint:2968
+#: ui/app.slint:3695
 msgid "Remove this app, and choose whether to keep your OneDrive setup for the command-line client or remove that too. Your synced files always stay on this computer."
 msgstr "Bu uygulamayı kaldırın; komut satırı istemcisi için OneDrive ayarlarınızı tutmayı veya onları da kaldırmayı seçin. Eşitlenen dosyalarınız bu bilgisayarda kalır."
 
-#: ui/app.slint:2973
+#: ui/app.slint:3700
 msgid "Uninstall…"
 msgstr "Kaldır…"
 
-#: ui/app.slint:3004
-msgid "Sign in to Microsoft"
-msgstr "Microsoft'ta oturum açın"
+#: ui/app.slint:3756
+msgid "The sign-in page as a code for your phone's camera"
+msgstr "Telefonunuzun kamerası için kod olarak oturum açma sayfası"
 
-#: ui/app.slint:3012
+#: ui/app.slint:3763
+msgid "Or use your phone"
+msgstr "Ya da telefonunuzu kullanın"
+
+#: ui/app.slint:3766
+msgid "Scan this with a phone that's on your Tailscale, and log in there. This window notices when you're done."
+msgstr "Bunu Tailscale'inizde olan bir telefonla tarayın ve orada giriş yapın. Bitirdiğinizde bu pencere bunu anlar."
+
+#: ui/app.slint:3771
 msgid "Address from the blank sign-in page"
 msgstr "Boş oturum açma sayfasındaki adres"
 
-#: ui/app.slint:3023
+#: ui/app.slint:3782
 msgid "Copy link"
 msgstr "Bağlantıyı kopyala"
 
-#: ui/app.slint:3029
+#: ui/app.slint:3788
 msgid "Open sign-in page again"
 msgstr "Oturum açma sayfasını yeniden aç"
 
-#: ui/app.slint:3035
+#: ui/app.slint:3794
+msgid "Connect anyway"
+msgstr "Yine de bağlan"
+
+#: ui/app.slint:3801
 msgid "Finish sign-in"
 msgstr "Oturum açmayı tamamla"
 
-#: ui/app.slint:3042 ui/app.slint:3195 ui/app.slint:3361 ui/app.slint:4588
-msgid "Close"
-msgstr "Kapat"
+#: ui/app.slint:3862
+msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
+msgstr "Şu anda iptal edilemez: dosyalarınız güvenli bir yere kopyalanıyor ve eşitleme başlıyor. Bu iş bitince kendiliğinden kapanır."
 
-#: ui/app.slint:3104
+#: ui/app.slint:3877
 msgid "Apply"
 msgstr "Uygula"
 
-#: ui/app.slint:3137
+#: ui/app.slint:3937
+msgid "What should happen to your OneDrive and Nextcloud setup (sign-ins, chosen folders and options)? Your synced files stay on this computer either way."
+msgstr "OneDrive ve Nextcloud kurulumunuz (oturumlar, seçilen klasörler ve seçenekler) ne olsun? Eşitlenen dosyalarınız her durumda bu bilgisayarda kalır."
+
+#: ui/app.slint:3937
 msgid "What should happen to your OneDrive setup (sign-ins, chosen folders and options)? Your synced files stay on this computer either way."
 msgstr "OneDrive ayarlarınızla (oturumlar, seçilen klasörler ve seçenekler) ne yapılsın? Eşitlenen dosyalarınız her durumda bu bilgisayarda kalır."
 
-#: ui/app.slint:3141
+#: ui/app.slint:3941
+msgid "Keep my setup"
+msgstr "Kurulumumu koru"
+
+#: ui/app.slint:3941
 msgid "Keep my OneDrive setup"
 msgstr "OneDrive ayarlarımı tut"
 
-#: ui/app.slint:3142
+#: ui/app.slint:3942
 msgid "Only this app is removed. Your accounts keep syncing in the background with the OneDrive Client for Linux, which you can keep using from the command line."
 msgstr "Yalnızca bu uygulama kaldırılır. Hesaplarınız, komut satırından kullanmaya devam edebileceğiniz OneDrive Client for Linux ile arka planda eşitlenir."
 
-#: ui/app.slint:3150
+#: ui/app.slint:3950
 msgid "Remove everything"
 msgstr "Her şeyi kaldır"
 
-#: ui/app.slint:3151
+#: ui/app.slint:3951
 msgid "Also stop all background syncing, sign out, and delete every OneDrive sync configuration on this computer, including ones made with the command-line client."
 msgstr "Arka planda eşitlemeyi de durdur, oturumu kapat ve bu bilgisayardaki komut satırı istemcisiyle oluşturulanlar dahil tüm OneDrive eşitleme ayarlarını sil."
 
-#: ui/app.slint:3222
+#: ui/app.slint:4022
 msgid "Move your OneDrive folder"
 msgstr "OneDrive klasörünüzü taşıyın"
 
-#: ui/app.slint:3226
+#: ui/app.slint:4026
 msgid "This moves the folder that holds this account's files, now "
 msgstr "Bu, bu hesabın dosyalarını tutan klasörü yeni bir yere taşır. Şimdiki konum: "
 
-#: ui/app.slint:3226
+#: ui/app.slint:4026
 msgid ", to a new place — for example another hard drive with more space. Your files stay in OneDrive the whole time, and nothing is downloaded again."
 msgstr ". Örneğin daha fazla alanı olan başka bir diske taşıyabilirsiniz. Dosyalarınız OneDrive'da kalır ve yeniden indirilmez."
 
-#: ui/app.slint:3230
+#: ui/app.slint:4030
 msgid "What happens after you choose the new place:"
 msgstr "Yeni konumu seçtikten sonra şunlar olur:"
 
-#: ui/app.slint:3235
+#: ui/app.slint:4035
 msgid ""
 "1. Syncing for this account pauses.\n"
 "2. The files go to the new place. On the same drive they're simply moved, which is instant. To another drive they're copied, which can take a while for a big folder.\n"
@@ -1120,289 +1342,361 @@ msgstr ""
 "2. Dosyalar yeni konuma gider. Aynı diskteyse anında taşınır. Başka bir diske kopyalanır; büyük bir klasörde bu biraz sürebilir.\n"
 "3. Her şeyin çevrimiçiyle eşleştiği denetlenir (deneme yapılır, hiçbir şey değişmez). Uygula'ya basınca eşitleme yeni konumdan sürer."
 
-#: ui/app.slint:3239
+#: ui/app.slint:4039
 msgid "Moving to another drive leaves your old folder exactly as it was: nothing is ever deleted for you, so no files can be lost if the copy goes wrong. Once you've checked your files are in the new place, delete the old folder yourself to free up the space. Until then, it isn't synced any more and changes made in it won't reach OneDrive."
 msgstr "Başka bir diske taşırken eski klasörünüz aynen kalır: hiçbir şey sizin için silinmez. Böylece kopyalama başarısız olsa bile dosyalarınız kaybolmaz. Dosyalarınızı yeni konumda denetledikten sonra yer açmak için eski klasörü kendiniz silin. O zamana kadar eşitlenmez ve içindeki değişiklikler OneDrive'a gönderilmez."
 
-#: ui/app.slint:3244
+#: ui/app.slint:4044
 msgid "Pick an empty folder to use it as the new OneDrive folder. Pick a folder that already has things in it (like the top of a drive) and a folder named like the current one is made inside it. Make sure the new drive has enough free space and is always connected (mounted automatically)."
 msgstr "Yeni OneDrive klasörü olarak boş bir klasör seçin. İçinde zaten dosyalar olan bir klasör (örneğin diskin en üst klasörü) seçerseniz, içine geçerli klasörünüzle aynı adda bir klasör oluşturulur. Yeni diskte yeterli boş alan olduğundan ve diskin her zaman bağlı (otomatik bağlanır) olduğundan emin olun."
 
-#: ui/app.slint:3256
+#: ui/app.slint:4056
 msgid "Choose new location…"
 msgstr "Yeni konum seç…"
 
-#: ui/app.slint:3338
+#: ui/app.slint:4138
 msgid "All settings in use"
 msgstr "Kullanılan tüm ayarlar"
 
-#: ui/app.slint:3342
+#: ui/app.slint:4142
 msgid "What the sync engine reads from this account's config file, including the defaults for anything not set."
 msgstr "Bu hesabın yapılandırma dosyasında eşitleme motorunun okuduğu ayarlar ve ayarlanmamış seçeneklerin varsayılanları."
 
-#: ui/app.slint:3387
+#: ui/app.slint:4187
 msgid "Remove account"
 msgstr "Hesabı kaldır"
 
-#: ui/app.slint:3395
+#: ui/app.slint:4195
 msgid "Also sign out and delete this account's sync settings"
 msgstr "Ayrıca oturumu kapat ve bu hesabın eşitleme ayarlarını sil"
 
-#: ui/app.slint:3408
-msgid "Remove"
-msgstr "Kaldır"
-
-#: ui/app.slint:3445
+#: ui/app.slint:4245
 msgid "I'll install it myself"
 msgstr "Kendim yükleyeceğim"
 
-#: ui/app.slint:3486
+#: ui/app.slint:4286
 msgid "Skip developer folders"
 msgstr "Geliştirici klasörlerini atla"
 
-#: ui/app.slint:3490
+#: ui/app.slint:4290
 msgid ".git"
 msgstr ".git"
 
-#: ui/app.slint:3494
+#: ui/app.slint:4294
 msgid "node_modules"
 msgstr "node_modules"
 
-#: ui/app.slint:3498
+#: ui/app.slint:4298
 msgid "target"
 msgstr "target"
 
-#: ui/app.slint:3502
+#: ui/app.slint:4302
 msgid "__pycache__"
 msgstr "__pycache__"
 
-#: ui/app.slint:3506
+#: ui/app.slint:4306
 msgid ".venv"
 msgstr ".venv"
 
-#: ui/app.slint:3510
+#: ui/app.slint:4310
 msgid "venv"
 msgstr "venv"
 
-#: ui/app.slint:3514
+#: ui/app.slint:4314
 msgid ".gradle"
 msgstr ".gradle"
 
-#: ui/app.slint:3518
+#: ui/app.slint:4318
 msgid ".idea"
 msgstr ".idea"
 
-#: ui/app.slint:3522
+#: ui/app.slint:4322
 msgid ".cache"
 msgstr ".cache"
 
-#: ui/app.slint:3526
+#: ui/app.slint:4326
 msgid "build"
 msgstr "build"
 
-#: ui/app.slint:3530
+#: ui/app.slint:4330
 msgid "dist"
 msgstr "dist"
 
-#: ui/app.slint:3534
+#: ui/app.slint:4334
 msgid "build and dist are common folder names too, so select them only if you mean to skip them."
 msgstr "build ve dist sık kullanılan klasör adlarıdır; yalnızca atlamak istiyorsanız bunları seçin."
 
-#: ui/app.slint:3546
+#: ui/app.slint:4346
 msgid "Add"
 msgstr "Ekle"
 
-#: ui/app.slint:3783
+#: ui/app.slint:4762 ui/app.slint:4821 ui/app.slint:5810
+msgid "Try again"
+msgstr "Yeniden dene"
+
+#: ui/app.slint:4838
 msgid "Show "
 msgstr "Göster "
 
-#: ui/app.slint:3783
+#: ui/app.slint:4838
 msgid " in its folder"
 msgstr " klasöründe göster"
 
-#: ui/app.slint:3936
-msgid "Pause syncing"
-msgstr "Eşitlemeyi duraklat"
-
-#: ui/app.slint:3944
+#: ui/app.slint:5027
 msgid "Settings and accounts"
 msgstr "Ayarlar ve hesaplar"
 
-#: ui/app.slint:3960
+#: ui/app.slint:5039
+msgid "Syncing"
+msgstr "Eşitleniyor"
+
+#: ui/app.slint:5057
+msgid "4 hours"
+msgstr "4 saat"
+
+#: ui/app.slint:5064
+msgid "Tomorrow"
+msgstr "Yarın"
+
+#: ui/app.slint:5082
 msgid " of this app is out."
 msgstr "Bu uygulamanın "
 
-#: ui/app.slint:4045
-msgid "Not synced ("
-msgstr "Eşitlenmiyor ("
+#: ui/app.slint:5213
+msgid "Full"
+msgstr "Dolu"
 
-#: ui/app.slint:4063
-msgid "Syncing now"
-msgstr "Şimdi eşitleniyor"
+#: ui/app.slint:5247
+msgid "Uploaded"
+msgstr "Yüklendi"
 
-#: ui/app.slint:4063
-msgid "Syncing now ("
-msgstr "Şimdi eşitleniyor ("
+#: ui/app.slint:5252
+msgid "Downloaded"
+msgstr "İndirildi"
 
-#: ui/app.slint:4068
-msgid "No large files are transferring right now."
-msgstr "Şu anda büyük dosya aktarılmıyor."
+#: ui/app.slint:5258
+msgid "Failed"
+msgstr "Başarısız"
 
-#: ui/app.slint:4082
+#: ui/app.slint:5268
 msgid "Recent files"
 msgstr "Son dosyalar"
 
-#: ui/app.slint:4087
+#: ui/app.slint:5276
 msgid "Show recent files for account"
 msgstr "Hesabın son dosyalarını göster"
 
-#: ui/app.slint:4101
+#: ui/app.slint:5310
 msgid "Nothing has synced recently."
 msgstr "Yakın zamanda hiçbir şey eşitlenmedi."
 
-#: ui/app.slint:4115
+#: ui/app.slint:5342
 msgid "Open folder"
 msgstr "Klasörü aç"
 
-#: ui/app.slint:4129
+#: ui/app.slint:5356
 msgid "View online"
 msgstr "Çevrimiçi görüntüle"
 
-#: ui/app.slint:4146
-msgid "Pause for 1 hour"
-msgstr "1 saat duraklat"
+#: ui/app.slint:5415
+msgid "Open the website"
+msgstr "Web sitesini aç"
 
-#: ui/app.slint:4152
-msgid "Pause for 4 hours"
-msgstr "4 saat duraklat"
-
-#: ui/app.slint:4158
-msgid "Pause until tomorrow morning"
-msgstr "Yarın sabaha kadar duraklat"
-
-#: ui/app.slint:4165
-msgid "Resume syncing"
-msgstr "Eşitlemeye devam et"
-
-#: ui/app.slint:4254
+#: ui/app.slint:5463
 msgid "Version history — "
 msgstr "Sürüm geçmişi — "
 
-#: ui/app.slint:4254
+#: ui/app.slint:5463
 msgid "Who has access — "
 msgstr "Kimlerin erişimi var — "
 
-#: ui/app.slint:4254
+#: ui/app.slint:5463
 msgid "Share — "
 msgstr "Paylaş — "
 
-#: ui/app.slint:4314
+#: ui/app.slint:5528
 msgid "Version history"
 msgstr "Sürüm geçmişi"
 
-#: ui/app.slint:4314
+#: ui/app.slint:5528
 msgid "Who has access"
 msgstr "Kimlerin erişimi var"
 
-#: ui/app.slint:4314
+#: ui/app.slint:5528 ui/app.slint:5666
 msgid "Share with people"
 msgstr "Kişilerle paylaş"
 
-#: ui/app.slint:4340
+#: ui/app.slint:5570
 msgid "Getting the saved versions…"
 msgstr "Kaydedilen sürümler alınıyor…"
 
-#: ui/app.slint:4389
+#: ui/app.slint:5619
 msgid "Current"
 msgstr "Geçerli"
 
-#: ui/app.slint:4413 ui/app.slint:4629
+#: ui/app.slint:5643 ui/app.slint:5865
 msgid "Restore"
 msgstr "Geri yükle"
 
-#: ui/app.slint:4427
+#: ui/app.slint:5657
 msgid "\"Open\" saves a copy of that version and opens it, without changing anything. \"Restore\" makes it the current version everywhere; the version it replaces is kept here too, so nothing is lost."
 msgstr "“Aç” seçeneği, o sürümün bir kopyasını kaydeder ve hiçbir şeyi değiştirmeden açar. “Geri yükle” seçeneği onu her yerde geçerli sürüm yapar; yerine geçtiği sürüm de burada tutulur, böylece hiçbir şey kaybolmaz."
 
-#: ui/app.slint:4436
+#: ui/app.slint:5666
 msgid "Invite people by email"
 msgstr "E-postayla kişi davet et"
 
-#: ui/app.slint:4440
+#: ui/app.slint:5670
+msgid "People to share with"
+msgstr "Paylaşılacak kişiler"
+
+#: ui/app.slint:5670
 msgid "Email addresses to invite"
 msgstr "Davet edilecek e-posta adresleri"
 
-#: ui/app.slint:4442
+#: ui/app.slint:5672
+msgid "anna, name@example.com"
+msgstr "anna, name@example.com"
+
+#: ui/app.slint:5672
 msgid "name@example.com, another@example.com"
 msgstr "name@example.com, another@example.com"
 
-#: ui/app.slint:4447
+#: ui/app.slint:5677
+msgid "Names or email addresses of people on your server, separated by commas. Anyone else gets an email with a link, if your server sends email."
+msgstr "Sunucunuzdaki kişilerin adları veya e-posta adresleri, virgülle ayrılmış. Diğer herkes, sunucunuz e-posta gönderiyorsa bağlantı içeren bir e-posta alır."
+
+#: ui/app.slint:5677
 msgid "Separate addresses with commas. Each person gets an email and signs in to open it. People outside your organization can only be added if your IT team allows it."
 msgstr "Adresleri virgülle ayırın. Her kişiye bir e-posta gönderilir; açmak için oturum açmaları gerekir. Kuruluş dışındaki kişiler yalnızca bilgi işlem ekibiniz izin veriyorsa eklenebilir."
 
-#: ui/app.slint:4447
+#: ui/app.slint:5677
 msgid "Separate addresses with commas. Each person gets an email and signs in with a Microsoft account to open it."
 msgstr "Adresleri virgülle ayırın. Her kişiye bir e-posta gönderilir; açmak için Microsoft hesabıyla oturum açmaları gerekir."
 
-#: ui/app.slint:4455 ui/app.slint:4465
+#: ui/app.slint:5685 ui/app.slint:5695
 msgid "Can edit"
 msgstr "Düzenleyebilir"
 
-#: ui/app.slint:4459
+#: ui/app.slint:5689
 msgid "They can change it (and add or delete files in a folder)."
 msgstr "Değişiklik yapabilir (klasörde dosya ekleyebilir veya silebilir)."
 
-#: ui/app.slint:4459
+#: ui/app.slint:5689
 msgid "They can view and download it, but not change it."
 msgstr "Görüntüleyip indirebilir, ancak değiştiremez."
 
-#: ui/app.slint:4469
+#: ui/app.slint:5699
 msgid "Message (optional)"
 msgstr "İleti (isteğe bağlı)"
 
-#: ui/app.slint:4473
+#: ui/app.slint:5703
 msgid "Invitation message"
 msgstr "Davet iletisi"
 
-#: ui/app.slint:4494
+#: ui/app.slint:5724
 msgid "It isn't shared: only you can open it."
 msgstr "Paylaşılmıyor: yalnızca siz açabilirsiniz."
 
-#: ui/app.slint:4534
+#: ui/app.slint:5764
 msgid "Keep"
 msgstr "Tut"
 
-#: ui/app.slint:4540
+#: ui/app.slint:5770
 msgid "Stop it"
 msgstr "Durdur"
 
-#: ui/app.slint:4540
+#: ui/app.slint:5770
 msgid "Stop sharing"
 msgstr "Paylaşımı durdur"
 
-#: ui/app.slint:4543
+#: ui/app.slint:5773
 msgid "Stop sharing with "
 msgstr "Şununla paylaşmayı durdur: "
 
-#: ui/app.slint:4561
+#: ui/app.slint:5791
 msgid "Stopping a link makes it stop working for everyone who has it. Stopping a person's access takes the file away from their \"Shared\" list. Access that comes from a folder above can only be changed on that folder."
 msgstr "Bir bağlantıyı durdurmak, bağlantıya sahip herkes için bağlantıyı çalışmaz hâle getirir. Bir kişinin erişimini durdurmak dosyayı o kişinin “Paylaşılanlar” listesinden kaldırır. Üst klasörden gelen erişim yalnızca o klasörde değiştirilebilir."
 
-#: ui/app.slint:4580
+#: ui/app.slint:5816
 msgid "Send invitation"
 msgstr "Davet gönder"
 
-#: ui/app.slint:4612
+#: ui/app.slint:5848
 msgid "Restore this version?"
 msgstr "Bu sürüm geri yüklensin mi?"
 
-#: ui/app.slint:4616
+#: ui/app.slint:5852
 msgid "The version from "
 msgstr "Şu tarihteki sürüm: "
 
-#: ui/app.slint:4616
+#: ui/app.slint:5852
 msgid " becomes the current one, online and on this computer. The current version is kept in the history, so you can switch back."
 msgstr " varsayılan sürüm olur; hem çevrimiçi hem bu bilgisayarda. Geçerli sürüm geçmişte tutulur, böylece ona geri dönebilirsiniz."
+
+#: ui/app.slint:5887 ui/app.slint:5930
+msgid "Back in time"
+msgstr "Zamanda geri git"
+
+#: ui/app.slint:5941
+msgid "Takes your files back to how they were at a time you pick. Nothing is lost: the versions of today are kept, and files that are newer move into a folder of their own. What others share with you stays as it is."
+msgstr "Dosyalarınızı seçtiğiniz andaki hâline döndürür. Hiçbir şey kaybolmaz: bugünkü sürümler saklanır ve daha yeni dosyalar kendi klasörüne taşınır. Başkalarının sizinle paylaştıkları olduğu gibi kalır."
+
+#: ui/app.slint:5950 ui/app.slint:5955
+msgid "Go back to"
+msgstr "Dönülecek an"
+
+#: ui/app.slint:5956
+msgid "An hour ago"
+msgstr "Bir saat önce"
+
+#: ui/app.slint:5956
+msgid "Yesterday"
+msgstr "Dün"
+
+#: ui/app.slint:5956
+msgid "3 days ago"
+msgstr "3 gün önce"
+
+#: ui/app.slint:5956
+msgid "A week ago"
+msgstr "Bir hafta önce"
+
+#: ui/app.slint:5956
+msgid "A month ago"
+msgstr "Bir ay önce"
+
+#: ui/app.slint:5965
+msgid "Date and time"
+msgstr "Tarih ve saat"
+
+#: ui/app.slint:5979 ui/app.slint:5984
+msgid "Only this folder"
+msgstr "Yalnızca bu klasör"
+
+#: ui/app.slint:5986
+msgid "Empty: everything"
+msgstr "Boş: her şey"
+
+#: ui/app.slint:6038
+msgid "Stop"
+msgstr "Durdur"
+
+#: ui/app.slint:6044
+msgid "Show what changes"
+msgstr "Nelerin değişeceğini göster"
+
+#: ui/app.slint:6051
+msgid "Go back…"
+msgstr "Geri git…"
+
+#: ui/app.slint:6082
+msgid "Go back in time?"
+msgstr "Zamanda geri gidilsin mi?"
+
+#: ui/app.slint:6099
+msgid "Go back"
+msgstr "Geri git"
 
 msgid "needs a full path, starting with / or ~/"
 msgstr "/ veya ~/ ile başlayan tam bir yol olmalı"
@@ -1632,6 +1926,105 @@ msgstr "{} artık beklenmedik bir yeri gösteriyor; bu yüzden yedekleme kaydı 
 msgid "Couldn't remove the link: {}"
 msgstr "Bağlantı kaldırılamadı: {}"
 
+msgid "Comes back"
+msgstr "Geri gelir"
+
+msgid "Moves back"
+msgstr "Yerine döner"
+
+msgid "Older version"
+msgstr "Daha eski sürüm"
+
+msgid "Version from {}: the one from then isn't kept"
+msgstr "{} sürümü: o günkü artık yok"
+
+msgid "Newer, set aside"
+msgstr "Daha yeni, kenara ayrıldı"
+
+msgid "Newer folder"
+msgstr "Daha yeni klasör"
+
+msgid "Back to the recycle bin"
+msgstr "Yeniden çöp kutusuna"
+
+msgid "Gone for good"
+msgstr "Kalıcı olarak silinmiş"
+
+msgid "No version from then"
+msgstr "O günden sürüm yok"
+
+msgid "May be newer: see its versions"
+msgstr "Daha yeni olabilir: sürümlerine bakın"
+
+msgid "Type the date and time like this: {}"
+msgstr "Tarihi ve saati şöyle yazın: {}"
+
+msgid "That time hasn't come yet."
+msgstr "O an henüz gelmedi."
+
+msgid "Sign in to this account first."
+msgstr "Önce bu hesapta oturum açın."
+
+msgid "Stopping after this file…"
+msgstr "Bu dosyadan sonra duracak…"
+
+msgid "Looking at what changed since then…"
+msgstr "O zamandan beri nelerin değiştiğine bakılıyor…"
+
+msgid "Newer than {}"
+msgstr "{} tarihinden yeni"
+
+msgid "Stopped. Nothing was changed."
+msgstr "Durduruldu. Hiçbir şey değiştirilmedi."
+
+msgid "This server doesn't keep a list of what was done to your files (its Activity app is off), so it can't be taken back in time. Old versions of single files and the recycle bin still work."
+msgstr "Bu sunucu dosyalarınızla neler yapıldığının listesini tutmuyor (Activity uygulaması kapalı), bu yüzden zamanda geri götürülemez. Tek tek dosyaların eski sürümleri ve çöp kutusu yine de çalışır."
+
+msgid "{} changes in your Nextcloud, and so on all your devices and for people you share with. Newer files move into the folder \"{}\". It can take a while, and you can stop it."
+msgstr "Nextcloud'unuzda, dolayısıyla tüm cihazlarınızda ve paylaştığınız kişilerde {} değişiklik. Daha yeni dosyalar \"{}\" klasörüne taşınır. Biraz sürebilir ve durdurabilirsiniz."
+
+msgid "{} files may be newer than that, though their date is older. Look at their versions."
+msgstr "{} dosya, tarihi daha eski olsa da daha yeni olabilir. Sürümlerine bakın."
+
+msgid "Nothing changed since then."
+msgstr "O zamandan beri hiçbir şey değişmedi."
+
+msgid "{} changes"
+msgstr "{} değişiklik"
+
+msgid "{} changes. {} files can't come back: the server didn't keep them."
+msgstr "{} değişiklik. {} dosya geri gelemez: sunucu onları saklamamış."
+
+msgid "The server only remembers what was done since {}. Earlier changes stay as they are."
+msgstr "Sunucu yalnızca {} tarihinden beri yapılanları hatırlıyor. Daha önceki değişiklikler olduğu gibi kalır."
+
+msgid "Going back…"
+msgstr "Geri gidiliyor…"
+
+msgid "To undo it, go back to {}."
+msgstr "Bunu geri almak için {} anına dönün."
+
+msgid "It stopped halfway: {} Do it again to go on. {}"
+msgstr "Yarıda durdu: {} Devam etmek için yeniden başlatın. {}"
+
+msgid "Stopped halfway. Do it again to go on. {}"
+msgstr "Yarıda durduruldu. Devam etmek için yeniden başlatın. {}"
+
+msgid "Done, but for the files listed here. {}"
+msgstr "Bitti, bu listedeki dosyalar dışında. {}"
+
+msgid "Done. Your devices follow in a moment. {}"
+msgstr "Bitti. Cihazlarınız birazdan güncellenir. {}"
+
+msgid ""
+"Your computer still gets the OneDrive client from the place set up for your previous system version, so it can't update it. This switches that place to the one for {}, then updates the client.\n"
+"\n"
+"The old setting is kept as a backup (onedrive.list.bak). Nothing else is changed."
+msgstr ""
+"Bilgisayarınız OneDrive istemcisini hâlâ önceki sistem sürümünüz için ayarlanmış kaynaktan alıyor, bu yüzden güncelleyemiyor. Bu işlem o kaynağı {} için olanla değiştirir, ardından istemciyi günceller.\n"
+"\n"
+"Eski ayar yedek olarak saklanır (onedrive.list.bak). Başka hiçbir şey değiştirilmez."
+
 msgid "This installs the OneDrive client from your system's own software collection, the same place your other programs come from. Your normal software updates keep it up to date."
 msgstr "Bu işlem OneDrive istemcisini bilgisayarınızın kendi yazılım deposundan yükler. Diğer programlarınızı da oradan alırsınız. Olağan yazılım güncellemeleriniz istemciyi güncel tutar."
 
@@ -1728,6 +2121,9 @@ msgstr "OneDrive sürümü bu liste yüklenirken değişti. Listeyi yenileyip ye
 msgid "Couldn't replace it: {}"
 msgstr "Değiştirilemedi: {}"
 
+msgid "\"{}\" is now this computer's version. The other one is in the Trash."
+msgstr "\"{}\" artık bu bilgisayarın sürümü. Diğeri çöp kutusunda."
+
 msgid "\"{}\" is now this computer's version. OneDrive's version stays in its version history."
 msgstr "“{}” artık bu bilgisayarın sürümü. OneDrive sürümü sürüm geçmişinde kalır."
 
@@ -1763,9 +2159,6 @@ msgstr "Bu, OneDrive istemcisinin {} sürümü; bu uygulama 2.5.0 veya daha yeni
 
 msgid "{} is damaged ({}) and no copy could be kept ({}), so it isn't replaced"
 msgstr "{} bozuk ({}) ve hiçbir kopya tutulamadı ({}); bu nedenle değiştirilmedi"
-
-msgid "{} isn't plain UTF-8 text, so it wasn't changed. Edit it by hand, or save it as UTF-8 and try again."
-msgstr "{} düz UTF-8 metni değil; bu yüzden değiştirilmedi. Elle düzenleyin veya UTF-8 olarak kaydedip yeniden deneyin."
 
 msgid "the OneDrive Client for Linux isn't installed"
 msgstr "OneDrive Client for Linux yüklü değil"
@@ -1818,6 +2211,12 @@ msgstr "{} bir sistem klasörü. Ana klasörünüzde veya size ait bir sürücü
 msgid "{} is a file, not a folder."
 msgstr "{} klasör değil, dosya."
 
+msgid "Microsoft needs you to sign in again"
+msgstr "Microsoft'ta yeniden oturum açmanız gerekiyor"
+
+msgid "The Nextcloud server needs you to sign in again."
+msgstr "Nextcloud sunucusunda yeniden oturum açmanız gerekiyor."
+
 msgid "{} isn't a folder"
 msgstr "{} bir klasör değil"
 
@@ -1833,10 +2232,56 @@ msgstr "“{}” bu bilgisayarda yok: indirme izni olmadan yalnızca görüntül
 msgid "“{}” didn't upload: OneDrive turned it away for now. Your changes are still on this PC. Press “Sync now” to try again."
 msgstr "“{}” yüklenmedi: OneDrive şimdilik dosyayı kabul etmedi. Değişiklikleriniz bu bilgisayarda duruyor. Yeniden denemek için “Şimdi eşitle” seçeneğine basın."
 
+msgid "“{}” didn't upload: the server doesn't allow this name. Rename it and it syncs."
+msgstr "“{}” yüklenmedi: sunucu bu ada izin vermiyor. Yeniden adlandırın, o zaman eşitlenir."
+
+msgid "“{}” doesn't sync: another file or folder has the same name there, or one that differs only in how it's written. Rename one of them."
+msgstr "“{}” eşitlenmiyor: orada bu adda ya da yalnızca yazılışı farklı olan başka bir dosya veya klasör var. Birini yeniden adlandırın."
+
+msgid "“{}” changed on this PC and online, and this account only syncs one way. Both stay as they are."
+msgstr "“{}” hem bu bilgisayarda hem çevrimiçi değişti ve bu hesap yalnızca tek yönde eşitleniyor. İkisi de olduğu gibi kalır."
+
+msgid "“{}” didn't upload: there's no room left online. It's still on this PC."
+msgstr "“{}” yüklenmedi: çevrimiçi yer kalmadı. Dosya hâlâ bu bilgisayarda."
+
+msgid "“{}” waits: there's no room left on this PC."
+msgstr "“{}” bekliyor: bu bilgisayarda yer kalmadı."
+
+msgid "“{}” didn't upload: it's bigger than the server takes at once. Ask whoever looks after the server."
+msgstr "“{}” yüklenmedi: sunucunun tek seferde aldığından daha büyük. Sunucuyla ilgilenen kişiye sorun."
+
+msgid "“{}” didn't upload: someone is using it on the server just now. Your changes are still on this PC, and they're sent once it's free."
+msgstr "“{}” yüklenmedi: biri şu anda sunucuda bu dosyayı kullanıyor. Değişiklikleriniz bu bilgisayarda duruyor ve dosya boşalınca gönderilecek."
+
+msgid "“{}” is a link to another place now, and links don't sync. What was in it is still online."
+msgstr "“{}” artık başka bir yere bağlantı ve bağlantılar eşitlenmez. İçindekiler hâlâ çevrimiçi."
+
+msgid "“{}” is on a drive that isn't connected. Nothing in it is changed online until it's back."
+msgstr "“{}” bağlı olmayan bir sürücüde. Sürücü geri gelene kadar çevrimiçi hiçbir şeyi değişmez."
+
+msgid "“{}” waits until it's closed: a program has it open."
+msgstr "“{}” kapatılmayı bekliyor: bir programda açık."
+
+msgid "“{}” doesn't sync for now: the server or this computer refused it. It's tried again by itself."
+msgstr "“{}” şimdilik eşitlenmiyor: sunucu ya da bu bilgisayar geri çevirdi. Kendiliğinden yeniden denenecek."
+
+msgid "“{}” is being written to all the time, so it's sent once that stops."
+msgstr "Bir şey sürekli “{}” içine yazıyor, bu yüzden dosya bu durunca gönderilecek."
+
+msgid "“{}” doesn't sync now: your settings leave it out, for its name or its size. What was synced before stays online."
+msgstr "“{}” şu anda eşitlenmiyor: ayarlarınız adı veya boyutu nedeniyle dışarıda bırakıyor. Daha önce eşitlenenler çevrimiçi kalır."
+
 msgid "…and 1 more file."
 msgid_plural "…and {n} more files."
 msgstr[0] "…ve 1 dosya daha."
 msgstr[1] "…ve {n} dosya daha."
+
+msgid ""
+"{} are gone from the server. Syncing stopped before deleting them on this computer too, in case that was a mistake.\n"
+"Choose what to do below."
+msgstr ""
+"{} sunucuda artık yok. Bir yanlışlık olabilir diye, bu bilgisayardan da silinmeden önce eşitleme durdu.\n"
+"Ne yapılacağını aşağıdan seçin."
 
 msgid ""
 "{} were deleted on this computer. Syncing stopped before deleting them online too, in case that was a mistake.\n"
@@ -1938,6 +2383,9 @@ msgstr "Hiçbir şey değiştirilmedi: bilgisayarınız buna izin vermedi."
 msgid "That didn't work: {}"
 msgstr "İşlem başarısız oldu: {}"
 
+msgid "The OneDrive Client for Linux isn't installed."
+msgstr "OneDrive Client for Linux yüklü değil."
+
 msgid "This account is busy with another task. Try again when it has finished."
 msgstr "Bu hesap başka bir görevle meşgul. Görev tamamlanınca yeniden deneyin."
 
@@ -1965,8 +2413,8 @@ msgstr "OneDrive Client for Linux {} yüklü."
 msgid "OneDrive Client for Linux {} is too old for this app."
 msgstr "OneDrive Client for Linux {} bu uygulama için çok eski."
 
-msgid "The OneDrive Client for Linux isn't installed."
-msgstr "OneDrive Client for Linux yüklü değil."
+msgid "DriveDeck itself syncs Nextcloud; the OneDrive Client for Linux isn't needed."
+msgstr "DriveDeck, Nextcloud'u kendisi eşitler; bunun için OneDrive Client for Linux gerekmez."
 
 msgid "The OneDrive client you chose ({}) isn't there any more. Choose it again in About, or press \"Find it automatically\"."
 msgstr "Seçtiğiniz OneDrive istemcisi ({}) artık yok. Hakkında bölümünden yeniden seçin veya \"Otomatik bul\" düğmesine basın."
@@ -2013,14 +2461,14 @@ msgstr "{} bu uygulama dışında başlatılıyor."
 msgid "Today"
 msgstr "Bugün"
 
-msgid "Yesterday"
-msgstr "Dün"
-
 msgid "\"{}\" isn't an email address."
 msgstr "“{}” bir e-posta adresi değil."
 
 msgid "Type at least one email address."
 msgstr "En az bir e-posta adresi yazın."
+
+msgid "Type at least one name or email address."
+msgstr "En az bir ad veya e-posta adresi yazın."
 
 msgid "This version identifier and file extension are too long to save safely."
 msgstr "Bu sürüm kimliği ve dosya uzantısı güvenli biçimde kaydedilemeyecek kadar uzun."
@@ -2052,6 +2500,9 @@ msgstr "  ·  üst klasörden geliyor"
 msgid "Checking who has access…"
 msgstr "Kimlerin erişimi olduğu denetleniyor…"
 
+msgid "Someone shared this with you, so other people who have access may not be listed."
+msgstr "Bunu sizinle başka biri paylaştı, bu yüzden erişimi olan diğer kişiler listede görünmeyebilir."
+
 msgid "  ·  saved by {}"
 msgstr "  ·  kaydeden: {}"
 
@@ -2073,6 +2524,9 @@ msgstr "Geri yüklendi. Bu bilgisayara sonraki eşitlemede gelir (hemen eşitlem
 msgid "Sending…"
 msgstr "Gönderiliyor…"
 
+msgid "Shared."
+msgstr "Paylaşıldı."
+
 msgid "Invitation sent."
 msgstr "Davet gönderildi."
 
@@ -2088,6 +2542,11 @@ msgstr "{} veya daha fazla"
 msgid "There are Git repositories in this folder ({}). Syncing their .git folders can damage them, because the files arrive one at a time and out of order. Skip .git folders in Options, or keep repositories outside OneDrive."
 msgstr "Bu klasörde Git depoları var ({}). .git klasörlerini eşitlemek depolara zarar verebilir; dosyalar tek tek ve sırasız gelir. Seçenekler'de .git klasörlerini atlayın veya depoları OneDrive dışında tutun."
 
+msgid "There's 1 link (a shortcut to something elsewhere) in this folder. Links don't sync, so what it leads to isn't in your Nextcloud."
+msgid_plural "There are {n} links (shortcuts to something elsewhere) in this folder. Links don't sync, so what they lead to isn't in your Nextcloud."
+msgstr[0] "Bu klasörde 1 bağlantı (başka bir yere kısayol) var. Bağlantılar eşitlenmez, bu yüzden götürdüğü şey Nextcloud'unuzda değil."
+msgstr[1] "Bu klasörde {n} bağlantı (başka yerlere kısayollar) var. Bağlantılar eşitlenmez, bu yüzden götürdükleri şeyler Nextcloud'unuzda değil."
+
 msgid "This folder is on a Windows drive, and Windows' OneDrive app uses it too. Files that Windows keeps online-only can't be opened from Linux, and the two apps can undo each other's changes. A separate folder for Linux is safer."
 msgstr "Bu klasör bir Windows sürücüsünde ve Windows'un OneDrive uygulaması da onu kullanıyor. Windows'un yalnızca çevrimiçi tuttuğu dosyalar Linux'ta açılamaz; iki uygulama birbirinin değişikliklerini geri alabilir. Linux için ayrı bir klasör kullanmak daha güvenlidir."
 
@@ -2096,99 +2555,6 @@ msgstr "Bu klasör bir Windows (NTFS) sürücüsünde. Windows'un OneDrive uygul
 
 msgid "Couldn't make {}: {}"
 msgstr "{} oluşturulamadı: {}"
-
-msgid "Couldn't reach Microsoft. Check your internet connection and try again."
-msgstr "Microsoft'a ulaşılamadı. İnternet bağlantınızı denetleyip yeniden deneyin."
-
-msgid "{} (Microsoft says: {})"
-msgstr "{} (Microsoft şöyle diyor: {})"
-
-msgid "Microsoft no longer accepts this sign-in. Open Settings and sign in again."
-msgstr "Microsoft bu oturum açma bilgisini artık kabul etmiyor. Ayarlar'ı açıp yeniden oturum açın."
-
-msgid "This account doesn't have permission to do that. Check that you have access to this file or site."
-msgstr "Bu hesabın bunu yapma izni yok. Bu dosyaya veya siteye erişiminiz olduğundan emin olun."
-
-msgid "That item could not be found in OneDrive. It may have been moved or deleted."
-msgstr "Bu öğe OneDrive'da bulunamadı. Taşınmış veya silinmiş olabilir."
-
-msgid "OneDrive changed while this was running. Refresh and try again."
-msgstr "Bu işlem sürerken OneDrive değişti. Yenileyip yeniden deneyin."
-
-msgid "That item is locked. Close it elsewhere or try again later."
-msgstr "Bu öğe kilitli. Başka yerde kapatın veya daha sonra yeniden deneyin."
-
-msgid "Microsoft is busy right now. Try again in a minute."
-msgstr "Microsoft şu anda meşgul. Bir dakika sonra yeniden deneyin."
-
-msgid "Your OneDrive storage is full. Free up space or get more storage, then try again."
-msgstr "OneDrive depolama alanınız dolu. Yer açın veya daha fazla depolama alanı alın, sonra yeniden deneyin."
-
-msgid "Microsoft is having a problem right now. Try again later."
-msgstr "Microsoft şu anda sorun yaşıyor. Daha sonra yeniden deneyin."
-
-msgid "Microsoft couldn't complete that request. Try again later."
-msgstr "Microsoft bu isteği tamamlayamadı. Daha sonra yeniden deneyin."
-
-msgid "Microsoft sent an unexpected reply ({}). Try again later."
-msgstr "Microsoft beklenmeyen bir yanıt gönderdi ({}). Daha sonra yeniden deneyin."
-
-msgid "Azure Germany closed on October 29, 2021. Migrate this account to a supported Microsoft cloud and select that cloud here."
-msgstr "Azure Germany 29 Ekim 2021'de kapandı. Bu hesabı desteklenen bir Microsoft bulutuna taşıyıp burada o bulutu seçin."
-
-msgid "This account isn't signed in."
-msgstr "Bu hesapta oturum açılmamış."
-
-msgid "Microsoft repeated a page while listing items. Try again later."
-msgstr "Microsoft öğeleri listelerken aynı sayfayı yineledi. Daha sonra yeniden deneyin."
-
-msgid "Microsoft sent an unexpected reply. Try again later."
-msgstr "Microsoft beklenmeyen bir yanıt gönderdi. Daha sonra yeniden deneyin."
-
-msgid "Microsoft sent too many pages for this list. Try again later."
-msgstr "Microsoft bu liste için çok fazla sayfa gönderdi. Daha sonra yeniden deneyin."
-
-msgid "OneDrive didn't return a web address."
-msgstr "OneDrive bir web adresi döndürmedi."
-
-msgid "Couldn't check libraries on {}: {}"
-msgstr "{} üzerindeki kitaplıklar denetlenemedi: {}"
-
-msgid "Microsoft returned a library without an ID."
-msgstr "Microsoft, kimliği olmayan bir kitaplık döndürdü."
-
-msgid "That doesn't look like a SharePoint address. Copy it from your browser's address bar — it starts with https://"
-msgstr "Bu bir SharePoint adresine benzemiyor. Tarayıcınızın adres çubuğundan kopyalayın — https:// ile başlar."
-
-msgid "Couldn't open that site with this account: {}"
-msgstr "Bu site bu hesapla açılamadı: {}"
-
-msgid "Microsoft didn't return the site."
-msgstr "Microsoft siteyi döndürmedi."
-
-msgid "{} already exists and isn't a regular file."
-msgstr "{} zaten var ve normal bir dosya değil."
-
-msgid "Couldn't find where to save that version."
-msgstr "Bu sürümün kaydedileceği yer bulunamadı."
-
-msgid "Couldn't save it: {}"
-msgstr "Kaydedilemedi: {}"
-
-msgid "Couldn't allocate a temporary file for that version download."
-msgstr "Bu sürümü indirmek için geçici dosya oluşturulamadı."
-
-msgid "The download stopped: {}"
-msgstr "İndirme durdu: {}"
-
-msgid "Couldn't finish saving that version: {}"
-msgstr "Bu sürümün kaydı tamamlanamadı: {}"
-
-msgid "Someone"
-msgstr "Birisi"
-
-msgid "Couldn't check what kind of account this is, so no link was made: {}"
-msgstr "Hesap türü denetlenemediği için bağlantı oluşturulmadı: {}"
 
 msgid "won't upload: this account only downloads"
 msgstr "yüklenmeyecek: bu hesap yalnızca indirir"
@@ -2202,17 +2568,14 @@ msgstr "yüklenmeyecek: gizli klasörler atlanır"
 msgid "won't upload: it has a .nosync file"
 msgstr "yüklenmeyecek: içinde .nosync dosyası var"
 
-msgid "shared, but switched off in Options"
-msgstr "paylaşılan, ama Seçenekler'de kapalı"
-
-msgid "shared with you"
-msgstr "sizinle paylaşıldı"
-
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "yüklenmeyecek: “Sembolik bağlantıları eşitleme” ile dışarıda bırakıldı (Seçenekler)"
 
 msgid "won't upload: OneDrive doesn't allow this name"
 msgstr "yüklenmeyecek: OneDrive bu ada izin vermiyor"
+
+msgid "shared, but switched off in Options"
+msgstr "paylaşılan, ama Seçenekler'de kapalı"
 
 msgid "Updated to version {}."
 msgstr "{} sürümüne güncellendi."
@@ -2241,6 +2604,11 @@ msgid_plural "{n} h {0} min left"
 msgstr[0] "1 saat {0} dakika kaldı"
 msgstr[1] "{n} saat {0} dakika kaldı"
 
+msgid "{0} file did not sync"
+msgid_plural "{0} files did not sync"
+msgstr[0] "{0} dosya eşitlenemedi"
+msgstr[1] "{0} dosya eşitlenemedi"
+
 msgid "No accounts yet"
 msgstr "Henüz hesap yok"
 
@@ -2249,16 +2617,138 @@ msgid_plural "{n} accounts need attention"
 msgstr[0] "1 hesabın ilgilenilmesi gerekiyor"
 msgstr[1] "{n} hesabın ilgilenilmesi gerekiyor"
 
-msgid "Syncing 1 large file"
-msgid_plural "Syncing {n} large files"
-msgstr[0] "1 büyük dosya eşitleniyor"
-msgstr[1] "{n} büyük dosya eşitleniyor"
-
 msgid "Not syncing right now"
 msgstr "Şu anda eşitlenmiyor"
 
-msgid "All accounts"
-msgstr "Tüm hesaplar"
+msgid "Your storage is full"
+msgstr "Depolama alanın dolu"
+
+msgid "This computer has no room left"
+msgstr "Bu bilgisayarda yer kalmadı"
+
+msgid "Too large for OneDrive"
+msgstr "OneDrive için çok büyük"
+
+msgid "They can't be read"
+msgstr "Okunamıyorlar"
+
+msgid "Another file there has the same name"
+msgstr "Orada aynı adlı başka bir dosya var"
+
+msgid "Open for editing elsewhere"
+msgstr "Başka bir yerde düzenleniyor"
+
+msgid "Shared with you read-only"
+msgstr "Seninle salt okunur paylaşıldı"
+
+msgid "OneDrive turned them away for now"
+msgstr "OneDrive şimdilik kabul etmedi"
+
+msgid "Some files didn't sync"
+msgstr "Bazı dosyalar eşitlenemedi"
+
+msgid "Not synced, storage full"
+msgstr "Eşitlenmedi, depolama alanı dolu"
+
+msgid "Not synced, no room on this computer"
+msgstr "Eşitlenmedi, bu bilgisayarda yer yok"
+
+msgid "Not synced, too large for OneDrive"
+msgstr "Eşitlenmedi, OneDrive için çok büyük"
+
+msgid "Not synced, can't be read"
+msgstr "Eşitlenmedi, okunamıyor"
+
+msgid "Not synced, same name as another file there"
+msgstr "Eşitlenmedi, başka bir dosyayla aynı ad"
+
+msgid "Not synced, open for editing elsewhere"
+msgstr "Eşitlenmedi, başka bir yerde düzenleniyor"
+
+msgid "Not synced, shared with you read-only"
+msgstr "Eşitlenmedi, seninle salt okunur paylaşıldı"
+
+msgid "Not synced, OneDrive turned it away for now"
+msgstr "Eşitlenmedi, OneDrive şimdilik kabul etmedi"
+
+msgid "Not synced"
+msgstr "Eşitlenmedi"
+
+msgid "Not downloaded, view-only"
+msgstr "İndirilmedi, yalnızca görüntüleme"
+
+msgid "Not synced, the server doesn't allow this name"
+msgstr "Eşitlenmedi, sunucu bu ada izin vermiyor"
+
+msgid "Not synced, changed here and online"
+msgstr "Eşitlenmedi, hem burada hem çevrimiçi değişti"
+
+msgid "Not synced, it's a link to somewhere else"
+msgstr "Eşitlenmedi, başka bir yere bağlantı"
+
+msgid "Not synced, its drive isn't connected"
+msgstr "Eşitlenmedi, sürücüsü bağlı değil"
+
+msgid "Not synced, your settings leave it out"
+msgstr "Eşitlenmedi, ayarlarınız dışarıda bırakıyor"
+
+msgid "Waiting, a program has it open"
+msgstr "Bekliyor, bir programda açık"
+
+msgid "Waiting, something keeps writing to it"
+msgstr "Bekliyor, içine sürekli bir şey yazılıyor"
+
+msgid "Not synced, the server refused it"
+msgstr "Eşitlenmedi, sunucu geri çevirdi"
+
+msgid "{0} of {1} file"
+msgid_plural "{0} of {1} files"
+msgstr[0] "{0} / {1} dosya"
+msgstr[1] "{0} / {1} dosya"
+
+msgid "{} to go"
+msgstr "{} kaldı"
+
+msgid "{} failed"
+msgstr "{} başarısız"
+
+msgid "Goes on at {}"
+msgstr "{} itibarıyla sürecek"
+
+msgid "Looking for changes"
+msgstr "Değişiklikler aranıyor"
+
+msgid "Everything is synced"
+msgstr "Her şey eşitlendi"
+
+msgid "This run"
+msgstr "Bu sefer"
+
+msgid "Last run"
+msgstr "Son sefer"
+
+msgid "Now: {}, {}%"
+msgstr "Şimdi: {}, %{}"
+
+msgid "Latest: {}"
+msgstr "Son: {}"
+
+msgid "1 file"
+msgid_plural "{n} files"
+msgstr[0] "1 dosya"
+msgstr[1] "{n} dosya"
+
+msgid "Until {}"
+msgstr "{} zamanına kadar"
+
+msgid "{} of {}"
+msgstr "{} / {}"
+
+msgid "in {}"
+msgstr "{} içinde"
+
+msgid "Waiting"
+msgstr "Bekliyor"
 
 msgid "Uploading"
 msgstr "Yükleniyor"
@@ -2266,11 +2756,8 @@ msgstr "Yükleniyor"
 msgid "Downloading"
 msgstr "İndiriliyor"
 
-msgid "Uploaded"
-msgstr "Yüklendi"
-
-msgid "Downloaded"
-msgstr "İndirildi"
+msgid "{} {}"
+msgstr "{} {}"
 
 msgid "Deleted"
 msgstr "Silindi"
@@ -2278,11 +2765,26 @@ msgstr "Silindi"
 msgid "New folder"
 msgstr "Yeni klasör"
 
-msgid "{} {}"
-msgstr "{} {}"
+msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit. To install it, open DriveDeck's App settings."
+msgstr "OneDrive’ınızdaki tüm fotoğraf ve videolar tek yerde: göz atın, arayın ve düzenleyin. Yüklemek için DriveDeck’in Uygulama ayarları’nı açın."
 
-msgid "in {}"
-msgstr "{} içinde"
+msgid "Couldn't install DriveDeck Photos"
+msgstr "DriveDeck Photos yüklenemedi"
+
+msgid "{} The download page is open in your browser instead."
+msgstr "{} Bunun yerine indirme sayfası tarayıcınızda açıldı."
+
+msgid "DriveDeck Photos is installed"
+msgstr "DriveDeck Photos yüklendi"
+
+msgid "Open it from your applications menu, or from DriveDeck's tray icon."
+msgstr "Uygulamalar menüsünden veya DriveDeck’in tepsi simgesinden açabilirsiniz."
+
+msgid "Couldn't ask GitHub about the new version."
+msgstr "Yeni sürüm hakkında GitHub'a sorulamadı."
+
+msgid "All accounts"
+msgstr "Tüm hesaplar"
 
 msgid "Couldn't open OneDrive online"
 msgstr "OneDrive çevrimiçi açılamadı"
@@ -2310,17 +2812,32 @@ msgstr "OneDrive dosyaları"
 msgid "Search your OneDrive, including files that aren't on this computer"
 msgstr "Bu bilgisayarda olmayan dosyalar da dahil OneDrive'ınızda arama yapın"
 
+msgid "Top of Nextcloud"
+msgstr "Nextcloud'un en üst düzeyi"
+
 msgid "Top of OneDrive"
 msgstr "OneDrive'ın en üstü"
 
 msgid "Open on the OneDrive website"
 msgstr "OneDrive web sitesinde aç"
 
+msgid "This file was replaced or deleted. Close this window and open it again."
+msgstr "Bu dosya değiştirilmiş veya silinmiş. Bu pencereyi kapatıp yeniden açın."
+
+msgid "Nextcloud doesn't have that."
+msgstr "Nextcloud'da bu yok."
+
+msgid "Shared with {}, but not with {}: {}"
+msgstr "Paylaşılan: {}, paylaşılamayan: {}: {}"
+
 msgid "That isn't inside any of your OneDrive folders."
 msgstr "Bu, OneDrive klasörlerinizden hiçbirinin içinde değil."
 
 msgid "Anyone with the link"
 msgstr "Bağlantıya sahip olan herkes"
+
+msgid "Until {}, anyone with the link"
+msgstr "{} tarihine kadar, bağlantıya sahip olan herkes"
 
 msgid "People in your organization with the link"
 msgstr "Kuruluşunuzdaki bağlantıya sahip kişiler"
@@ -2357,10 +2874,16 @@ msgstr "Çevrimiçi açılamadı"
 msgid "only on this computer"
 msgstr "yalnızca bu bilgisayarda"
 
+msgid "shared with you"
+msgstr "sizinle paylaşıldı"
+
 msgid "1 folder on this computer isn't in OneDrive yet (marked \"only on this computer\"). Tick it to upload it, then press \"Apply changes…\"."
 msgid_plural "{n} folders on this computer aren't in OneDrive yet (marked \"only on this computer\"). Tick the ones to upload, then press \"Apply changes…\"."
 msgstr[0] "Bu bilgisayardaki 1 klasör henüz OneDrive'da değil (“yalnızca bu bilgisayarda” olarak işaretli). Yüklemek için seçin, ardından “Değişiklikleri uygula…” düğmesine basın."
 msgstr[1] "Bu bilgisayardaki {n} klasör henüz OneDrive'da değil (“yalnızca bu bilgisayarda” olarak işaretli). Yüklenecek olanları seçin, ardından “Değişiklikleri uygula…” düğmesine basın."
+
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "Bu klasörün sürücüsünde çalışan bir çöp kutusu yok, bu yüzden çevrimiçi silinen dosyalar burada da silinir."
 
 msgid "{} — {}"
 msgstr "{} — {}"
@@ -2380,6 +2903,9 @@ msgstr "Bunu düzeltme…"
 msgid "Show activity…"
 msgstr "Etkinliği göster…"
 
+msgid "Resume syncing"
+msgstr "Eşitlemeye devam et"
+
 msgid "For 1 hour"
 msgstr "1 saat boyunca"
 
@@ -2389,8 +2915,8 @@ msgstr "4 saat boyunca"
 msgid "Until tomorrow morning"
 msgstr "Yarın sabaha kadar"
 
-msgid "Open Photos"
-msgstr "Fotoğrafları aç"
+msgid "Pause syncing"
+msgstr "Eşitlemeyi duraklat"
 
 msgid "Settings and accounts…"
 msgstr "Ayarlar ve hesaplar…"
@@ -2401,9 +2927,6 @@ msgstr "Çık ve eşitlemeyi durdur"
 msgid "Quit tray icon"
 msgstr "Tepsi simgesinden çık"
 
-msgid "Microsoft needs you to sign in again"
-msgstr "Microsoft'ta yeniden oturum açmanız gerekiyor"
-
 msgid "The OneDrive Client for Linux isn't installed"
 msgstr "OneDrive Client for Linux yüklü değil"
 
@@ -2412,6 +2935,12 @@ msgstr "OneDrive Client for Linux ({}) çok eski"
 
 msgid "{} were deleted on this computer, so syncing stopped before deleting them online. Click the OneDrive icon to choose what to do."
 msgstr "Bu bilgisayarda {} silindi; çevrimiçi kopyaları silinmeden önce eşitleme durdu. Ne yapılacağını seçmek için OneDrive simgesine tıklayın."
+
+msgid "{} are gone from the server, so syncing stopped before deleting them on this computer. Click the OneDrive icon to choose what to do."
+msgstr "{} sunucuda artık yok, bu yüzden bu bilgisayardan silinmeden önce eşitleme durdu. Ne yapılacağını seçmek için OneDrive simgesine tıklayın."
+
+msgid "The Nextcloud server needs you to sign in again. Open the tray menu to fix it."
+msgstr "Nextcloud sunucusunda yeniden oturum açmanız gerekiyor. Düzeltmek için tepsi menüsünü açın."
 
 msgid "Microsoft needs you to sign in again. Open the tray menu to fix it."
 msgstr "Microsoft'ta yeniden oturum açmanız gerekiyor. Düzeltmek için tepsi menüsünü açın."
@@ -2424,6 +2953,9 @@ msgstr "Eşitleme hâlâ çalışıyor, ancak ilerlemiyor. Yeniden başlatmak i�
 
 msgid "Syncing hit an error. Open the tray menu for details."
 msgstr "Eşitleme hatayla karşılaştı. Ayrıntılar için tepsi menüsünü açın."
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Open Settings to carry on there."
+msgstr "OneDrive klasörünüzün bulunduğu sürücünün konumu değişti, bu yüzden eşitleme bekliyor. Orada devam etmek için Ayarlar'ı açın."
 
 msgid "Linux's limit on folders watched for changes ran out, so some changes on this computer won't sync right away. Open Settings to raise it."
 msgstr "Linux'un değişiklikleri izlediği klasör sınırına ulaşıldı; bu bilgisayardaki bazı değişiklikler hemen eşitlenmeyecek. Sınırı artırmak için Ayarlar'ı açın."
@@ -2452,6 +2984,120 @@ msgstr "Önizleme kurtarma işlemi gerekiyor"
 msgid "Sync services weren't started because preview settings couldn't be put back: {}"
 msgstr "Önizleme ayarları geri yüklenemediği için eşitleme hizmetleri başlatılmadı: {}"
 
+msgid "Looking for the server…"
+msgstr "Sunucu aranıyor…"
+
+msgid "Is this server on your Tailscale? DriveDeck can reach it with a connection of its own. Your computer doesn't join, and nothing else on it changes."
+msgstr "Bu sunucu Tailscale'inizde mi? DriveDeck ona kendi bağlantısıyla ulaşabilir. Bilgisayarınız ağa katılmaz ve üzerinde başka hiçbir şey değişmez."
+
+msgid "Use Tailscale"
+msgstr "Tailscale kullan"
+
+msgid "Connecting to Tailscale…"
+msgstr "Tailscale'e bağlanılıyor…"
+
+msgid ""
+"Opening Tailscale's sign-in page in your browser…\n"
+"\n"
+"Sign in as you always do and connect the device. This window goes on by itself when you're done."
+msgstr ""
+"Tailscale'in oturum açma sayfası tarayıcınızda açılıyor…\n"
+"\n"
+"Her zamanki gibi oturum açın ve cihazı bağlayın. Bitirdiğinizde bu pencere kendiliğinden devam eder."
+
+msgid "Nobody signed in to Tailscale for 20 minutes. Try again."
+msgstr "20 dakika boyunca kimse Tailscale'de oturum açmadı. Yeniden deneyin."
+
+msgid "Nobody vouches for this server's certificate. That's usual for a server at home that made its own."
+msgstr "Bu sunucunun sertifikasına kefil olan kimse yok. Sertifikasını kendi oluşturan bir ev sunucusunda bu olağandır."
+
+msgid "This server's certificate isn't right: it's too old, or made for another address."
+msgstr "Bu sunucunun sertifikası doğru değil: süresi dolmuş ya da başka bir adres için yapılmış."
+
+msgid "If it's yours, compare this fingerprint with the server's. If it isn't, or you're on a network you don't know, don't connect: someone could be posing as the server."
+msgstr "Bu sizin sunucunuzsa, bu parmak izini sunucununkiyle karşılaştırın. Değilse ya da yabancı bir ağdaysanız bağlanmayın: biri sunucu gibi davranıyor olabilir."
+
+msgid "The server's certificate changed just now. Try again, and compare the fingerprint."
+msgstr "Sunucunun sertifikası az önce değişti. Yeniden deneyin ve parmak izini karşılaştırın."
+
+msgid "This server's address isn't private (http, not https): whoever is on the same network can read your password and your files. That's fine at home or over a private connection such as Tailscale, and nowhere else."
+msgstr "Bu sunucunun adresi korumalı değil (https değil, http): aynı ağdaki herkes parolanızı ve dosyalarınızı okuyabilir. Evde ya da Tailscale gibi özel bir bağlantıda sorun olmaz, başka hiçbir yerde kullanmayın."
+
+msgid "Your browser can't open this server's sign-in page here, as only DriveDeck is on your Tailscale. Open it on another device that is, log in there, and grant access."
+msgstr "Tailscale'inizde yalnızca DriveDeck olduğu için tarayıcınız bu sunucunun oturum açma sayfasını burada açamaz. Sayfayı Tailscale'inizde olan başka bir cihazda açın, giriş yapın ve erişime izin verin."
+
+msgid ""
+"Opening your server's sign-in page in a browser window of its own…\n"
+"\n"
+"Log in and grant access. This window updates by itself when you're done."
+msgstr ""
+"Sunucunuzun oturum açma sayfası ayrı bir tarayıcı penceresinde açılıyor…\n"
+"\n"
+"Giriş yapın ve erişime izin verin. Bitirdiğinizde bu pencere kendiliğinden güncellenir."
+
+msgid ""
+"Opening your server's sign-in page in your browser…\n"
+"\n"
+"Log in and grant access. This window updates by itself when you're done."
+msgstr ""
+"Sunucunuzun oturum açma sayfası tarayıcınızda açılıyor…\n"
+"\n"
+"Giriş yapın ve erişime izin verin. Bitirdiğinizde bu pencere kendiliğinden güncellenir."
+
+msgid "Nobody signed in on the server's page for 20 minutes. Try again."
+msgstr "20 dakika boyunca kimse sunucunun sayfasında oturum açmadı. Yeniden deneyin."
+
+msgid "Sign in to Nextcloud"
+msgstr "Nextcloud'da oturum aç"
+
+msgid ""
+"Sign-in didn't complete.\n"
+"\n"
+"{}"
+msgstr "Oturum açma tamamlanmadı.\\n\\n{}"
+
+msgid "Another account"
+msgstr "Başka bir hesap"
+
+msgid "Type your server's address."
+msgstr "Sunucunuzun adresini yazın."
+
+msgid "This account is already on this computer. Pick it in the list on the left."
+msgstr "Bu hesap zaten bu bilgisayarda. Soldaki listeden seçin."
+
+msgid "Couldn't save the sign-in: {}"
+msgstr "Oturum kaydedilemedi: {}"
+
+msgid "Signed in. Your files will start syncing in a moment."
+msgstr "Oturum açıldı. Dosyalarınız birazdan eşitlenmeye başlayacak."
+
+msgid "This account's server isn't known any more. Remove the account (your files stay) and add it again."
+msgstr "Bu hesabın sunucusu artık bilinmiyor. Hesabı kaldırın (dosyalarınız kalır) ve yeniden ekleyin."
+
+msgid "Your server has another address now. Remove this account (your files stay) and add it again with the new address."
+msgstr "Sunucunuzun adresi değişmiş. Bu hesabı kaldırın (dosyalarınız kalır) ve yeni adresle yeniden ekleyin."
+
+msgid "You signed in as {}, which is another account than this one. Sign out on the server's page first, and try again."
+msgstr "{} olarak oturum açtınız, bu ise farklı bir hesap. Önce sunucunun sayfasında oturumu kapatın, sonra yeniden deneyin."
+
+msgid "Uses the Tailscale that's already on this computer."
+msgstr "Bu bilgisayarda zaten olan Tailscale'i kullanıyor."
+
+msgid "This is \"{}\" in the Tailscale of {}. Only DriveDeck uses it. The rest of your computer doesn't."
+msgstr "Bu cihaz \"{}\", {} Tailscale ağında. Onu yalnızca DriveDeck kullanır, bilgisayarınızın geri kalanı kullanmaz."
+
+msgid "Tailscale asks you to sign in again on {}."
+msgstr "Tailscale {} tarihinde yeniden oturum açmanızı isteyecek."
+
+msgid "Connected to Tailscale."
+msgstr "Tailscale'e bağlı."
+
+msgid "Sign in to Tailscale again to reach your server."
+msgstr "Sunucunuza ulaşmak için Tailscale'de yeniden oturum açın."
+
+msgid "Your files are safe. Syncing goes on by itself once you're signed in."
+msgstr "Dosyalarınız güvende. Oturum açtığınızda eşitleme kendiliğinden devam eder."
+
 msgid "Microsoft needs you to sign in again."
 msgstr "Microsoft'ta yeniden oturum açmanız gerekiyor."
 
@@ -2476,11 +3122,17 @@ msgstr "Eşitleme hizmeti hatayla durdu. “Şimdi eşitle”yi deneyin."
 msgid "The sync engine needs a full resync before it can continue. Open the Folders tab and press \"Apply changes…\", or turn on \"Allow full resyncs\" in Options and save."
 msgstr "Devam etmeden önce eşitleme motorunun yeniden eşitlemesi gerekiyor. Klasörler sekmesini açıp “Değişiklikleri uygula…”ya basın veya Seçenekler'de “Yeniden eşitlemeye izin ver”i açıp kaydedin."
 
+msgid "The server no longer accepts the saved sign-in (this happens after a password change, or when it's taken off the server's list of devices). Sign in again to continue."
+msgstr "Sunucu kayıtlı oturumu artık kabul etmiyor (parola değişince ya da oturum sunucunun cihaz listesinden kaldırılınca olur). Devam etmek için yeniden oturum açın."
+
 msgid "Microsoft no longer accepts the saved sign-in (this happens after a password change, or when access is revoked). Sign in again to continue."
 msgstr "Microsoft kayıtlı oturum açma bilgisini artık kabul etmiyor (parola değiştirildiğinde veya erişim kaldırıldığında olabilir). Devam etmek için yeniden oturum açın."
 
 msgid "The sync engine is running but has stopped making progress, so changes aren't syncing. Press \"Sync now\" to restart it. If this keeps happening, check your network connection."
 msgstr "Eşitleme motoru çalışıyor ancak ilerlemediği için değişiklikler eşitlenmiyor. Yeniden başlatmak için “Şimdi eşitle”ye basın. Sorun sürerse ağ bağlantınızı denetleyin."
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Your folder is here now: {}"
+msgstr "OneDrive klasörünüzün bulunduğu sürücünün konumu değişti, bu yüzden eşitleme bekliyor. Klasörünüz şimdi burada: {}"
 
 msgid "1 folder on this computer isn't in OneDrive yet. With \"Sync everything\" on it uploads at the next sync."
 msgid_plural "{n} folders on this computer aren't in OneDrive yet. With \"Sync everything\" on they upload at the next sync."
@@ -2631,14 +3283,26 @@ msgstr "Silinen klasörlerin içindekiler de dahil toplam {} öğe."
 msgid "Items deleted online go to the OneDrive recycle bin, where they can be restored for a while."
 msgstr "Çevrimiçi silinen öğeler, bir süre geri yüklenebilecekleri OneDrive geri dönüşüm kutusuna gider."
 
+msgid "Items deleted here go to this computer's Trash."
+msgstr "Burada silinenler bu bilgisayarın çöp kutusuna gider."
+
 msgid "Delete them online too"
 msgstr "Onları çevrimiçi de sil"
+
+msgid "Delete them here too"
+msgstr "Burada da sil"
 
 msgid "Download them again"
 msgstr "Onları yeniden indir"
 
+msgid "Put them back online"
+msgstr "Yeniden çevrimiçi yap"
+
 msgid "The deleted items are downloaded again from OneDrive."
 msgstr "Silinen öğeler OneDrive'dan yeniden indirilir."
+
+msgid "What's on this computer is uploaded again."
+msgstr "Bu bilgisayardakiler yeniden yüklenir."
 
 msgid "Couldn't read the folder-selection rules: {}"
 msgstr "Klasör seçimi kuralları okunamadı: {}"
@@ -2663,6 +3327,12 @@ msgstr "Doğrudan {} içindeki dosyalar da eşitlenecek: içindeki bir klasör e
 
 msgid "Run the full resync"
 msgstr "Tam eşitlemeyi çalıştır"
+
+msgid "The folder list was changed outside this window, so nothing was applied. This is how it is now: make your changes again."
+msgstr "Klasör listesi bu pencerenin dışında değiştirildi, bu yüzden hiçbir şey uygulanmadı. Şu anki hâli bu: değişikliklerinizi yeniden yapın."
+
+msgid "A new folder's size wasn't known yet, so this was checked first instead of starting straight away."
+msgstr "Yeni bir klasörün boyutu henüz bilinmiyordu, bu yüzden hemen başlamak yerine önce kontrol edildi."
 
 msgid "Change synced folders"
 msgstr "Eşitlenen klasörleri değiştir"
@@ -2709,6 +3379,12 @@ msgstr "Klasör listesi yazılamadı: {}"
 msgid "Couldn't write the settings: {}"
 msgstr "Ayarlar yazılamadı: {}"
 
+msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
+msgstr "Hâlâ denetleniyor: OneDrive klasörünüzün bulunduğu sürücü yavaş yanıt veriyor…"
+
+msgid "The drive with your OneDrive folder isn't responding, so nothing was changed. Your previous settings come back when you close this. Check the drive, then try again."
+msgstr "OneDrive klasörünüzün bulunduğu sürücü yanıt vermiyor, bu yüzden hiçbir şey değiştirilmedi. Bunu kapattığınızda önceki ayarlarınız geri gelir. Sürücüyü kontrol edip yeniden deneyin."
+
 msgid "Couldn't start the sync engine: {}"
 msgstr "Eşitleme motoru başlatılamadı: {}"
 
@@ -2717,9 +3393,6 @@ msgstr "Kurtarma kaydı temizlenemedi: {}"
 
 msgid "Couldn't restore preview settings: {}"
 msgstr "Önizleme ayarları geri yüklenemedi: {}"
-
-msgid "Couldn't read the preview recovery record: {}"
-msgstr "Önizleme kurtarma kaydı okunamadı: {}"
 
 msgid "The preview recovery record is damaged: {}"
 msgstr "Önizleme kurtarma kaydı bozuk: {}"
@@ -2732,6 +3405,12 @@ msgstr "Önceki ayarlar geri yükleniyor…"
 
 msgid "Cancelling…"
 msgstr "İptal ediliyor…"
+
+msgid "Making a safety copy, then starting…"
+msgstr "Güvenlik kopyası oluşturuluyor, ardından başlatılıyor…"
+
+msgid "Starting sync…"
+msgstr "Eşitleme başlatılıyor…"
 
 msgid "Resync started."
 msgstr "Yeniden eşitleme başladı."
@@ -2753,6 +3432,9 @@ msgstr "{}. Önizleme ayarları tamamen geri yüklenemedi; eşitleme duraklatıl
 
 msgid "{}. The previous sync service couldn't be restarted: {}"
 msgstr "{}. Önceki eşitleme hizmeti yeniden başlatılamadı: {}"
+
+msgid "Sign in to Microsoft"
+msgstr "Microsoft'ta oturum açın"
 
 msgid "Preparing sign-in…"
 msgstr "Oturum açma hazırlanıyor…"
@@ -2790,20 +3472,11 @@ msgid ""
 "After you log in you'll end up on a blank page. Copy that page's full address from the address bar and paste it below."
 msgstr "Tarayıcınız oturum açma sonucunu otomatik olarak uygulamaya iletemedi.\\n\\nOturum açtıktan sonra boş bir sayfa göreceksiniz. Bu sayfanın tam adresini adres çubuğundan kopyalayıp aşağıya yapıştırın."
 
-msgid "Signed in. Your files will start syncing in a moment."
-msgstr "Oturum açıldı. Dosyalarınız birazdan eşitlenmeye başlayacak."
-
 msgid "Signed in."
 msgstr "Oturum açıldı."
 
 msgid "The sign-in didn't finish."
 msgstr "Oturum açma tamamlanmadı."
-
-msgid ""
-"Sign-in didn't complete.\n"
-"\n"
-"{}"
-msgstr "Oturum açma tamamlanmadı.\\n\\n{}"
 
 msgid "Sign-in failed, and the previously running sync engine couldn't be restarted: {}"
 msgstr "Oturum açma başarısız oldu ve daha önce çalışan eşitleme motoru yeniden başlatılamadı: {}"
@@ -2816,6 +3489,9 @@ msgstr "Oturum açma zaman aşımına uğradı. Yeniden deneyin."
 
 msgid "Microsoft reported a problem: {}"
 msgstr "Microsoft bir sorun bildirdi: {}"
+
+msgid "Couldn't reach Microsoft. Check your internet connection and try again."
+msgstr "Microsoft'a ulaşılamadı. İnternet bağlantınızı denetleyip yeniden deneyin."
 
 msgid "Sync was enabled, but the tray couldn't be set to start at login: {}"
 msgstr "Eşitleme etkinleştirildi ancak tepsi simgesinin oturum açıldığında başlaması ayarlanamadı: {}"
@@ -2889,11 +3565,6 @@ msgstr "Bu masaüstünde klasör seçici yok."
 msgid "Looking at your {} folder…"
 msgstr "{} klasörünüz inceleniyor…"
 
-msgid "1 file"
-msgid_plural "{n} files"
-msgstr[0] "1 dosya"
-msgstr[1] "{n} dosya"
-
 msgid "Your {} folder ({}) moves into OneDrive, at {}, and everything in it uploads: {}, {}. Your apps keep finding it in the same place."
 msgstr "{} klasörünüz ({}) OneDrive'da {} konumuna taşınacak ve içindeki her şey yüklenecek: {}, {}. Uygulamalarınız klasörü aynı yerde bulmaya devam edecek."
 
@@ -2962,6 +3633,33 @@ msgstr "OneDrive klasörünün taşınacağı yeri seçin"
 msgid "No folder chooser is available on this desktop, so the folder can't be moved from here."
 msgstr "Bu masaüstünde klasör seçici yok; bu nedenle klasör buradan taşınamıyor."
 
+msgid "Screenshots"
+msgstr "Ekran görüntüleri"
+
+msgid "These still point to the old place: {}. Turn each of them off and on again."
+msgstr "Bunlar hâlâ eski konumu gösteriyor: {}. Her birini kapatıp yeniden açın."
+
+msgid "Checking the folder at its new location…"
+msgstr "Klasör yeni konumunda denetleniyor…"
+
+msgid "The drive isn't there any more. Nothing was changed."
+msgstr "Sürücü artık orada değil. Hiçbir şey değiştirilmedi."
+
+msgid "That folder overlaps with \"{}\" ({}). Pick a separate folder."
+msgstr "Bu klasör \"{}\" ({}) ile çakışıyor. Ayrı bir klasör seçin."
+
+msgid "Couldn't save the new folder in the settings: {}"
+msgstr "Yeni klasör ayarlara kaydedilemedi: {}"
+
+msgid "Your OneDrive folder's new location is saved. The sync engine needs a full resync to carry on there — check the preview."
+msgstr "OneDrive klasörünüzün yeni konumu kaydedildi. Orada devam etmek için tam bir yeniden eşitleme gerekiyor; önizlemeyi denetleyin."
+
+msgid "Carry on at the new location"
+msgstr "Yeni konumda devam et"
+
+msgid "Your files are already in the new folder, so little or nothing should need to transfer."
+msgstr "Dosyalarınız zaten yeni klasörde, bu nedenle çok az şeyin veya hiçbir şeyin aktarılması gerekmez."
+
 msgid "Couldn't safely resolve the selected destination folder."
 msgstr "Seçilen hedef klasörün yolu güvenli biçimde belirlenemedi."
 
@@ -2971,8 +3669,8 @@ msgstr "{} bir sembolik bağlantı. Önce gerçek eşitleme klasörünü taşıy
 msgid "{} isn't there (is its drive connected?), so there's nothing to move."
 msgstr "{} bulunamadı (sürücü bağlı mı?), bu nedenle taşınacak bir şey yok."
 
-msgid "That folder overlaps with \"{}\" ({}). Pick a separate folder."
-msgstr "Bu klasör \"{}\" ({}) ile çakışıyor. Ayrı bir klasör seçin."
+msgid "\"{}\" syncs this folder, too, and wouldn't find it any more. Remove one of the two accounts first (your files stay)."
+msgstr "\"{}\" de bu klasörü eşitliyor ve artık onu bulamaz. Önce iki hesaptan birini kaldırın (dosyalarınız kalır)."
 
 msgid "{} already exists and isn't empty. Pick an empty folder."
 msgstr "{} zaten var ve boş değil. Boş bir klasör seçin."
@@ -2995,9 +3693,6 @@ msgstr "Klasör taşıma incelenirken hedef sürücü değişti. İstenen sürü
 msgid "Couldn't move the folder: {}"
 msgstr "Klasör taşınamadı: {}"
 
-msgid "Couldn't save the new folder in the settings: {}"
-msgstr "Yeni klasör ayarlara kaydedilemedi: {}"
-
 msgid "Couldn't save the new folder in the settings: {}; rollback also failed: {}"
 msgstr "Yeni klasör ayarlara kaydedilemedi: {}; geri alma da başarısız oldu: {}"
 
@@ -3013,9 +3708,6 @@ msgstr "Klasör kopyalandı. Eski klasörünüz ({}) değiştirilmedi ve artık 
 msgid "Finish moving the folder"
 msgstr "Klasör taşımayı tamamla"
 
-msgid "Your files are already in the new folder, so little or nothing should need to transfer."
-msgstr "Dosyalarınız zaten yeni klasörde, bu nedenle çok az şeyin veya hiçbir şeyin aktarılması gerekmez."
-
 msgid "Add and sign in to a work or school account first."
 msgstr "Önce bir iş veya okul hesabı ekleyip oturum açın."
 
@@ -3025,23 +3717,29 @@ msgstr "OneDrive istemcisi denetleniyor…"
 msgid "Give the account a name and pick a local folder."
 msgstr "Hesaba bir ad verin ve yerel bir klasör seçin."
 
+msgid "You already have an account called \"{}\". Pick a different name."
+msgstr "“{}” adlı bir hesabınız zaten var. Başka bir ad seçin."
+
+msgid "Nextcloud's own app syncs this folder. Remove the folder there first (your files stay), so that only one of the two brings your Nextcloud here."
+msgstr "Bu klasörü Nextcloud'un kendi uygulaması eşitliyor. Nextcloud'unuzu buraya yalnızca biri getirsin diye, önce klasörü oradan kaldırın (dosyalarınız kalır)."
+
+msgid "\"{}\" already syncs this folder. Both can: then every change goes to both services, deletes too. Let the first one finish syncing before you add the second."
+msgstr "\"{}\" bu klasörü zaten eşitliyor. İkisi birlikte de olur: o zaman her değişiklik iki hizmete de gider, silinenler dahil. İkincisini eklemeden önce ilk hesabın eşitlemeyi bitirmesini bekleyin."
+
+msgid "Created the account but couldn't find it again — try reopening the app."
+msgstr "Hesap oluşturuldu ancak tekrar bulunamadı — uygulamayı yeniden açmayı deneyin."
+
 msgid "A national cloud account needs your organisation's tenant (ask its IT team)."
 msgstr "Ulusal bulut hesabı için kuruluşunuzun kiracı bilgisi gerekir (BT ekibinize sorun)."
 
 msgid "The tenant {}."
 msgstr "Kiracı: {}."
 
-msgid "You already have an account called \"{}\". Pick a different name."
-msgstr "“{}” adlı bir hesabınız zaten var. Başka bir ad seçin."
-
 msgid "Search for and pick a library first."
 msgstr "Önce bir kitaplık arayıp seçin."
 
 msgid "Couldn't copy the sign-in: {}"
 msgstr "Oturum açma bilgisi kopyalanamadı: {}"
-
-msgid "Created the account but couldn't find it again — try reopening the app."
-msgstr "Hesap oluşturuldu ancak tekrar bulunamadı — uygulamayı yeniden açmayı deneyin."
 
 msgid "Couldn't create the autostart folder: {}"
 msgstr "Otomatik başlatma klasörü oluşturulamadı: {}"
@@ -3054,6 +3752,12 @@ msgstr "Otomatik başlatma ayarı kaydedilemedi: {}"
 
 msgid "Couldn't remove {}: {}"
 msgstr "{} kaldırılamadı: {}"
+
+msgid "Removed. Your photos stay where they are."
+msgstr "Kaldırıldı. Fotoğraflarınız oldukları yerde duruyor."
+
+msgid "Couldn't remove it: {}"
+msgstr "Kaldırılamadı: {}"
 
 msgid "Checking the sync engine…"
 msgstr "Eşitleme motoru denetleniyor…"
@@ -3076,6 +3780,9 @@ msgstr "Eşitleme motoru: OneDrive Client for Linux {} ({}) çok eski; lütfen g
 msgid "Sync engine: the OneDrive Client for Linux isn't installed."
 msgstr "Eşitleme motoru: OneDrive Client for Linux yüklü değil."
 
+msgid "Sync engine: DriveDeck itself, for Nextcloud."
+msgstr "Eşitleme: Nextcloud için DriveDeck'in kendisi."
+
 msgid "Choose the OneDrive client (the program called onedrive)"
 msgstr "OneDrive istemcisini seçin (onedrive adlı program)"
 
@@ -3097,6 +3804,27 @@ msgstr "Eklenemedi: {}"
 msgid "Found the OneDrive client ({}). You're ready to sync."
 msgstr "OneDrive istemcisi bulundu ({}). Eşitlemeye hazırsınız."
 
+msgid "A setting for the whole computer starts {} at login for everyone who uses it."
+msgstr "Bilgisayarın tamamı için geçerli bir ayar, onu kullanan herkes için oturum açılışında {} hizmetini başlatıyor."
+
+msgid "A system service, {}, starts syncing for you when the computer starts."
+msgstr "Bir sistem hizmeti olan {}, bilgisayar açıldığında sizin için eşitlemeye başlıyor."
+
+msgid "Whoever looks after this computer may have set this up on purpose, or an older onedrive package left it behind. While it's there, OneDrive keeps syncing even when the account is turned off here."
+msgstr "Bunu bu bilgisayarla ilgilenen kişi bilerek ayarlamış ya da eski bir onedrive paketi bırakmış olabilir. Durduğu sürece, hesap burada kapalı olsa bile OneDrive eşitlemeyi sürdürür."
+
+msgid "Homebrew's own service for the client, {}, is switched on (brew services). It syncs your main account by itself. If this app syncs that account too, the same files are synced twice at once: let one of them do it."
+msgstr "Homebrew'un istemci için kendi hizmeti olan {} açık (brew services). Ana hesabınızı kendi başına eşitliyor. Bu uygulama da o hesabı eşitlerse aynı dosyalar aynı anda iki kez eşitlenir: bunu yalnızca biri yapsın."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
+msgstr "Kapatmak parolanızı ister ve başka hiçbir şeyi değiştirmez. systemctl ile, Homebrew'unki de brew services start ile yeniden açılabilir."
+
+msgid "Turning it off changes nothing else. It can be switched back on with brew services start."
+msgstr "Kapatmak başka hiçbir şeyi değiştirmez. brew services start ile yeniden açılabilir."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl."
+msgstr "Kapatmak parolanızı ister ve başka hiçbir şeyi değiştirmez. systemctl ile yeniden açılabilir."
+
 msgid "The others were turned off, but {} wasn't: {}"
 msgstr "Diğerleri kapatıldı, ancak {} kapatılamadı: {}"
 
@@ -3111,6 +3839,9 @@ msgstr "Bilgisayarınız parolanızı isteyecek…"
 
 msgid "Nothing was changed: your computer didn't allow it (the password wasn't accepted, or no password window could be shown)."
 msgstr "Hiçbir şey değiştirilmedi: bilgisayarınız izin vermedi (parola kabul edilmedi veya parola penceresi gösterilemedi)."
+
+msgid "Your computer still gets the OneDrive client from the place set up for your previous system version. Click \"{}\" again to switch it to this version and update. You'll see what changes before anything happens."
+msgstr "Bilgisayarınız OneDrive istemcisini hâlâ önceki sistem sürümünüz için ayarlanmış kaynaktan alıyor. Bu sürüme geçirip güncellemek için \"{}\" düğmesine yeniden tıklayın. Herhangi bir şey olmadan önce neyin değişeceğini görürsünüz."
 
 msgid "Couldn't start the installer: {}"
 msgstr "Yükleyici başlatılamadı: {}"
@@ -3148,6 +3879,9 @@ msgstr "{} değiştirilemedi"
 msgid "Saved as {}. It opens now: read it before sharing it."
 msgstr "{} olarak kaydedildi. Şimdi açıldı: paylaşmadan önce okuyun."
 
+msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+msgstr "Bu şekilde açmak için çok uzun. Biraz kısaltın ve kalanını GitHub'da ekleyin."
+
 msgid "The full report was copied to your clipboard. Paste it below the line in the GitHub issue."
 msgstr "Tam rapor panoya kopyalandı. GitHub sorununda bu satırın altına yapıştırın."
 
@@ -3172,11 +3906,17 @@ msgstr "{} kaldırılamadı"
 msgid "Added. Close every Dolphin window and open it again to see the badges."
 msgstr "Eklendi. Simgeleri görmek için tüm Dolphin pencerelerini kapatıp yeniden açın."
 
+msgid "Couldn't copy details to the clipboard."
+msgstr "Ayrıntılar panoya kopyalanamadı."
+
 msgid "Once it's installed, this note goes away by itself."
 msgstr "Kurulduğunda bu not kendiliğinden kaybolur."
 
 msgid "Couldn't save that: {}"
 msgstr "Kaydedilemedi: {}"
+
+msgid "Couldn't open the window: {}"
+msgstr "Pencere açılamadı: {}"
 
 msgid "The app file {} will be deleted."
 msgstr "{} uygulama dosyası silinecek."
@@ -3241,12 +3981,6 @@ msgstr "{} sürümü kuruldu. Sistem tepsisi simgesi kendiliğinden bu sürümle
 msgid "Couldn't update DriveDeck"
 msgstr "DriveDeck güncellenemedi"
 
-msgid "{} The download page is open in your browser instead."
-msgstr "{} Bunun yerine indirme sayfası tarayıcınızda açıldı."
-
-msgid "Couldn't ask GitHub about the new version."
-msgstr "Yeni sürüm hakkında GitHub'a sorulamadı."
-
 msgid "The release doesn't list a checksum for {}, so it wasn't installed."
 msgstr "Sürüm {} için bir sağlama toplamı içermiyor, bu yüzden kurulmadı."
 
@@ -3261,6 +3995,222 @@ msgstr "Yeni sürüm yerine konamadı: {}"
 
 msgid "The package manager couldn't install version {}."
 msgstr "Paket yöneticisi {} sürümünü kuramadı."
+
+msgid "Couldn't open the server's page"
+msgstr "Sunucunun sayfası açılamadı"
+
+msgid "This needs Firefox, or a browser like Chrome. You can also open it on another device that's on your Tailscale."
+msgstr "Bunun için Firefox ya da Chrome gibi bir tarayıcı gerekir. Sayfayı Tailscale'inizde olan başka bir cihazda da açabilirsiniz."
+
+msgid "Microsoft sent an unexpected reply. Try again later."
+msgstr "Microsoft beklenmeyen bir yanıt gönderdi. Daha sonra yeniden deneyin."
+
+msgid "The file is empty."
+msgstr "Dosya boş."
+
+msgid "The file changed meanwhile. Try again."
+msgstr "Dosya bu arada değişti. Yeniden deneyin."
+
+msgid "Couldn't save it: {}"
+msgstr "Kaydedilemedi: {}"
+
+msgid "{} isn't plain UTF-8 text, so it wasn't changed. Edit it by hand, or save it as UTF-8 and try again."
+msgstr "{} düz UTF-8 metni değil; bu yüzden değiştirilmedi. Elle düzenleyin veya UTF-8 olarak kaydedip yeniden deneyin."
+
+msgid "{} (Microsoft says: {})"
+msgstr "{} (Microsoft şöyle diyor: {})"
+
+msgid "Microsoft no longer accepts this sign-in. Open Settings and sign in again."
+msgstr "Microsoft bu oturum açma bilgisini artık kabul etmiyor. Ayarlar'ı açıp yeniden oturum açın."
+
+msgid "This account doesn't have permission to do that. Check that you have access to this file or site."
+msgstr "Bu hesabın bunu yapma izni yok. Bu dosyaya veya siteye erişiminiz olduğundan emin olun."
+
+msgid "That item could not be found in OneDrive. It may have been moved or deleted."
+msgstr "Bu öğe OneDrive'da bulunamadı. Taşınmış veya silinmiş olabilir."
+
+msgid "OneDrive changed while this was running. Refresh and try again."
+msgstr "Bu işlem sürerken OneDrive değişti. Yenileyip yeniden deneyin."
+
+msgid "That item is locked. Close it elsewhere or try again later."
+msgstr "Bu öğe kilitli. Başka yerde kapatın veya daha sonra yeniden deneyin."
+
+msgid "Microsoft is busy right now. Try again in a minute."
+msgstr "Microsoft şu anda meşgul. Bir dakika sonra yeniden deneyin."
+
+msgid "Your OneDrive storage is full. Free up space or get more storage, then try again."
+msgstr "OneDrive depolama alanınız dolu. Yer açın veya daha fazla depolama alanı alın, sonra yeniden deneyin."
+
+msgid "Microsoft is having a problem right now. Try again later."
+msgstr "Microsoft şu anda sorun yaşıyor. Daha sonra yeniden deneyin."
+
+msgid "Microsoft couldn't complete that request. Try again later."
+msgstr "Microsoft bu isteği tamamlayamadı. Daha sonra yeniden deneyin."
+
+msgid "Microsoft sent an unexpected reply ({}). Try again later."
+msgstr "Microsoft beklenmeyen bir yanıt gönderdi ({}). Daha sonra yeniden deneyin."
+
+msgid "Azure Germany closed on October 29, 2021. Migrate this account to a supported Microsoft cloud and select that cloud here."
+msgstr "Azure Germany 29 Ekim 2021'de kapandı. Bu hesabı desteklenen bir Microsoft bulutuna taşıyıp burada o bulutu seçin."
+
+msgid "This account isn't signed in."
+msgstr "Bu hesapta oturum açılmamış."
+
+msgid "Microsoft repeated a page while listing items. Try again later."
+msgstr "Microsoft öğeleri listelerken aynı sayfayı yineledi. Daha sonra yeniden deneyin."
+
+msgid "Microsoft sent too many pages for this list. Try again later."
+msgstr "Microsoft bu liste için çok fazla sayfa gönderdi. Daha sonra yeniden deneyin."
+
+msgid "OneDrive didn't return a web address."
+msgstr "OneDrive bir web adresi döndürmedi."
+
+msgid "Couldn't check libraries on {}: {}"
+msgstr "{} üzerindeki kitaplıklar denetlenemedi: {}"
+
+msgid "Microsoft returned a library without an ID."
+msgstr "Microsoft, kimliği olmayan bir kitaplık döndürdü."
+
+msgid "That doesn't look like a SharePoint address. Copy it from your browser's address bar — it starts with https://"
+msgstr "Bu bir SharePoint adresine benzemiyor. Tarayıcınızın adres çubuğundan kopyalayın — https:// ile başlar."
+
+msgid "Couldn't open that site with this account: {}"
+msgstr "Bu site bu hesapla açılamadı: {}"
+
+msgid "Microsoft didn't return the site."
+msgstr "Microsoft siteyi döndürmedi."
+
+msgid "This file is shared with you, but you can't see its version history. Ask its owner for an older version."
+msgstr "Bu dosya sizinle paylaşıldı, ancak sürüm geçmişini göremezsiniz. Eski bir sürüm için sahibine başvurun."
+
+msgid "{} already exists and isn't a regular file."
+msgstr "{} zaten var ve normal bir dosya değil."
+
+msgid "Couldn't find where to save that version."
+msgstr "Bu sürümün kaydedileceği yer bulunamadı."
+
+msgid "Couldn't allocate a temporary file for that version download."
+msgstr "Bu sürümü indirmek için geçici dosya oluşturulamadı."
+
+msgid "The download stopped: {}"
+msgstr "İndirme durdu: {}"
+
+msgid "Couldn't finish saving that version: {}"
+msgstr "Bu sürümün kaydı tamamlanamadı: {}"
+
+msgid "Someone"
+msgstr "Birisi"
+
+msgid "Couldn't check what kind of account this is, so no link was made: {}"
+msgstr "Hesap türü denetlenemediği için bağlantı oluşturulmadı: {}"
+
+msgid "Anyone with the link and its password"
+msgstr "Bağlantıya ve parolasına sahip olan herkes"
+
+msgid "{} (group)"
+msgstr "{} (grup)"
+
+msgid "{} (team)"
+msgstr "{} (ekip)"
+
+msgid "{} (conversation)"
+msgstr "{} (konuşma)"
+
+msgid "The server would have let people change it, so no link was made."
+msgstr "Sunucu başkalarının bunu değiştirmesine izin verecekti, bu yüzden bağlantı oluşturulmadı."
+
+msgid "It isn't yours alone: someone shares it with you, or it's in a team folder or a connected storage. The server doesn't tell you who else can open it."
+msgstr "Yalnızca sizin değil: biri sizinle paylaşıyor ya da bir ekip klasöründe veya bağlı bir depolama alanında. Sunucu, başka kimlerin açabildiğini söylemiyor."
+
+msgid "More than one person on the server is called \"{}\". Type the name they sign in with, or their e-mail address."
+msgstr "Sunucuda \"{}\" adında birden fazla kişi var. Kişinin oturum açarken kullandığı adı ya da e-posta adresini yazın."
+
+msgid "Nobody on the server is called \"{}\"."
+msgstr "Sunucuda \"{}\" adında kimse yok."
+
+msgid "This server doesn't keep earlier versions of files."
+msgstr "Bu sunucu dosyaların önceki sürümlerini saklamıyor."
+
+msgid "Couldn't reach your Nextcloud server. Check that it's on and that you're connected, and try again."
+msgstr "Nextcloud sunucunuza ulaşılamadı. Açık olduğunu ve bağlı olduğunuzu denetleyip yeniden deneyin."
+
+msgid "The Nextcloud server sent an unexpected reply. Try again later."
+msgstr "Nextcloud sunucusu beklenmeyen bir yanıt gönderdi. Daha sonra yeniden deneyin."
+
+msgid "The Nextcloud server has another address now. Connect it again with that one."
+msgstr "Nextcloud sunucusunun adresi değişmiş. Yeni adresle yeniden bağlayın."
+
+msgid "The Nextcloud server no longer accepts this sign-in. Connect it again."
+msgstr "Nextcloud sunucusu bu oturum açma bilgisini artık kabul etmiyor. Yeniden bağlayın."
+
+msgid "The Nextcloud server doesn't allow that here."
+msgstr "Nextcloud sunucusu burada buna izin vermiyor."
+
+msgid "It isn't on the Nextcloud server any more. It may have been moved or deleted."
+msgstr "Artık Nextcloud sunucusunda değil. Taşınmış veya silinmiş olabilir."
+
+msgid "The folder isn't on the Nextcloud server any more."
+msgstr "Klasör artık Nextcloud sunucusunda değil."
+
+msgid "It was changed on the Nextcloud server meanwhile."
+msgstr "Bu arada Nextcloud sunucusunda değiştirildi."
+
+msgid "The Nextcloud server doesn't take files that big."
+msgstr "Nextcloud sunucusu bu kadar büyük dosyaları kabul etmiyor."
+
+msgid "Someone is using it on the Nextcloud server just now. Try again later."
+msgstr "Şu anda Nextcloud sunucusunda biri bunu kullanıyor. Daha sonra yeniden deneyin."
+
+msgid "The Nextcloud server is busy. Try again in a minute."
+msgstr "Nextcloud sunucusu meşgul. Bir dakika sonra yeniden deneyin."
+
+msgid "The Nextcloud server is being looked after, or is too busy. Try again later."
+msgstr "Nextcloud sunucusu bakımda veya çok meşgul. Daha sonra yeniden deneyin."
+
+msgid "There's no room left on the Nextcloud server."
+msgstr "Nextcloud sunucusunda yer kalmadı."
+
+msgid "The Nextcloud server couldn't do that ({})."
+msgstr "Nextcloud sunucusu bunu yapamadı ({})."
+
+msgid "Couldn't reach that address. Check that it's right and that the server is on."
+msgstr "Bu adrese ulaşılamadı. Adresin doğru ve sunucunun açık olduğunu denetleyin."
+
+msgid "That server is an ownCloud or a very old Nextcloud, which isn't supported."
+msgstr "Bu sunucu bir ownCloud veya çok eski bir Nextcloud; desteklenmiyor."
+
+msgid "There's no Nextcloud at that address. Copy it from your browser while your files are open there."
+msgstr "Bu adreste Nextcloud yok. Dosyalarınız tarayıcıda açıkken adresi oradan kopyalayın."
+
+msgid "{} (The server says: {})"
+msgstr "{} (Sunucunun iletisi: {})"
+
+msgid "A file has that name already."
+msgstr "Bu adda bir dosya zaten var."
+
+msgid "Sign in to Tailscale to reach this server."
+msgstr "Bu sunucuya ulaşmak için Tailscale'de oturum açın."
+
+msgid "This device has to be approved in Tailscale before it can reach your server."
+msgstr "Bu cihazın sunucunuza ulaşabilmesi için Tailscale'de onaylanması gerekiyor."
+
+msgid "Couldn't reach Tailscale. Check your internet connection."
+msgstr "Tailscale'e ulaşılamadı. İnternet bağlantınızı kontrol edin."
+
+msgid "That server isn't in your Tailscale. Check its name, and that it's signed in."
+msgstr "Bu sunucu Tailscale'inizde değil. Adını ve oturumunun açık olduğunu kontrol edin."
+
+msgid "Your server doesn't answer over Tailscale. Check that it's on and connected."
+msgstr "Sunucunuz Tailscale üzerinden yanıt vermiyor. Açık ve bağlı olduğunu kontrol edin."
+
+msgid "The Tailscale connection couldn't be started. Try again."
+msgstr "Tailscale bağlantısı başlatılamadı. Yeniden deneyin."
+
+msgid "Your server shows another certificate than the one you said yes to. If the server made a new one, sign in again to check it. If it didn't, this network may be answering in its place."
+msgstr "Sunucunuz, kabul ettiğinizden farklı bir sertifika gösteriyor. Sunucu yeni bir sertifika oluşturduysa kontrol etmek için yeniden oturum açın. Oluşturmadıysa onun yerine bu ağ yanıt veriyor olabilir."
+
+msgid "Your server's certificate has run out, so nothing is sent to it for now. It has to be renewed on the server. (If it hasn't run out, check this computer's date.)"
+msgstr "Sunucunuzun sertifikasının süresi dolmuş, bu yüzden şimdilik ona hiçbir şey gönderilmiyor. Sunucuda yenilenmesi gerekiyor. (Süresi dolmadıysa bu bilgisayarın tarihini kontrol edin.)"
 
 msgid "0 means never. Too low cuts off large transfers."
 msgstr "0, hiçbir zaman anlamına gelir. Çok düşük bir değer büyük aktarımları keser."
@@ -3514,9 +4464,6 @@ msgstr "Dosyanın genişletilmiş özniteliklerinde saklanır (user.onedrive.cre
 msgid "Subscription lasts"
 msgstr "Abonelik süresi"
 
-msgid "Syncing"
-msgstr "Eşitleniyor"
-
 msgid "The client can then only download. Uploads and online deletes fail."
 msgstr "İstemci bundan sonra yalnızca indirebilir. Yüklemeler ve çevrimiçi silmeler başarısız olur."
 
@@ -3588,416 +4535,3 @@ msgstr "Resimler"
 
 msgid "Videos"
 msgstr "Videolar"
-
-msgid ""
-"This file is shared with you, but you can't see its version history. Ask its "
-"owner for an older version."
-msgstr ""
-"Bu dosya sizinle paylaşıldı, ancak sürüm geçmişini göremezsiniz. Eski bir "
-"sürüm için sahibine başvurun."
-
-msgid ""
-"Someone shared this with you, so other people who have access may not be "
-"listed."
-msgstr ""
-"Bunu sizinle başka biri paylaştı, bu yüzden erişimi olan diğer kişiler "
-"listede görünmeyebilir."
-
-msgid "This file was replaced or deleted. Close this window and open it again."
-msgstr ""
-"Bu dosya değiştirilmiş veya silinmiş. Bu pencereyi kapatıp yeniden açın."
-
-#: ui/app.slint:5066
-msgid "Try again"
-msgstr "Yeniden dene"
-
-#~ msgid "won't upload: it's a link to another place"
-#~ msgstr "yüklenmeyecek: başka bir yere giden bir bağlantı"
-
-#~ msgid "This account only syncs the folders you chose, and \"{}\" isn't one of them. Add it under Folders first (you can create it online)."
-#~ msgstr "Bu hesap yalnızca seçtiğiniz klasörleri eşitliyor; “{}” bunlardan biri değil. Önce Klasörler bölümünde ekleyin (çevrimiçi oluşturabilirsiniz)."
-
-#~ msgid "Looks at this app's page on GitHub once a day. Nothing is downloaded or installed by itself."
-#~ msgstr "Bu uygulamanın GitHub sayfasını günde bir kez denetler. Kendiliğinden hiçbir şey indirilmez veya yüklenmez."
-
-#~ msgid "Get it"
-#~ msgstr "Edin"
-
-#~ msgid "Version {} is out — get it…"
-#~ msgstr "{} sürümü çıktı — indirin…"
-
-#~ msgid "Version {} of this app is available. Click the OneDrive tray icon (or right-click it) to get it."
-#~ msgstr "Bu uygulamanın {} sürümü çıktı. İndirmek için OneDrive tepsi simgesine tıklayın veya sağ tıklayın."
-
-#~ msgid "Keeps file dates exactly right online, at the cost of a little speed for small files."
-#~ msgstr "Küçük dosyalarda biraz hız kaybı karşılığında çevrimiçi dosya tarihlerini tam olarak doğru tutar."
-
-#~ msgid "Upload every file in pieces"
-#~ msgstr "Her dosyayı parçalara bölerek yükle"
-
-msgid "A new folder's size wasn't known yet, so this was checked first instead of starting straight away."
-msgstr "Yeni bir klasörün boyutu henüz bilinmiyordu, bu yüzden hemen başlamak yerine önce kontrol edildi."
-
-msgid "The drive with your OneDrive folder isn't responding, so nothing was changed. Your previous settings come back when you close this. Check the drive, then try again."
-msgstr "OneDrive klasörünüzün bulunduğu sürücü yanıt vermiyor, bu yüzden hiçbir şey değiştirilmedi. Bunu kapattığınızda önceki ayarlarınız geri gelir. Sürücüyü kontrol edip yeniden deneyin."
-
-msgid "Making a safety copy, then starting…"
-msgstr "Güvenlik kopyası oluşturuluyor, ardından başlatılıyor…"
-
-msgid "Starting sync…"
-msgstr "Eşitleme başlatılıyor…"
-
-msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
-msgstr "Şu anda iptal edilemez: dosyalarınız güvenli bir yere kopyalanıyor ve eşitleme başlıyor. Bu iş bitince kendiliğinden kapanır."
-
-msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
-msgstr "Hâlâ denetleniyor: OneDrive klasörünüzün bulunduğu sürücü yavaş yanıt veriyor…"
-
-msgid "Photos"
-msgstr "Fotoğraflar"
-
-msgid "Open in Photos"
-msgstr "Fotoğraflar’da aç"
-
-msgid "Also install DriveDeck Photos"
-msgstr "DriveDeck Photos’u da yükle"
-
-msgid "A free app for the photos and videos in your OneDrive: look through them, search and edit them, all on this computer. You can also add it later in App settings."
-msgstr "OneDrive’ınızdaki fotoğraf ve videolar için ücretsiz bir uygulama: hepsine bu bilgisayarda göz atın, arayın ve düzenleyin. Daha sonra Uygulama ayarları’ndan da ekleyebilirsiniz."
-
-msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit."
-msgstr "OneDrive’ınızdaki tüm fotoğraf ve videolar tek yerde: göz atın, arayın ve düzenleyin."
-
-msgid "Install"
-msgstr "Yükle"
-
-msgid "See what it does"
-msgstr "Neler yapabildiğini gör"
-
-msgid "Next"
-msgstr "İleri"
-
-msgid "Every photo and video in one place"
-msgstr "Tüm fotoğraf ve videolar tek yerde"
-
-msgid "The photos and videos in your OneDrive and Nextcloud, by day, month, or year."
-msgstr "OneDrive ve Nextcloud’unuzdaki fotoğraf ve videolar; güne, aya veya yıla göre."
-
-msgid "Found by place, date, or name"
-msgstr "Yere, tarihe veya ada göre bulun"
-
-msgid "Type a town, a month, a camera, or a tag. If you turn it on, also what's in the picture, like a dog on a beach."
-msgstr "Bir şehir, ay, kamera veya etiket yazın. Açarsanız, sahilde bir köpek gibi resimde ne olduğunu da yazabilirsiniz."
-
-msgid "On the map where they were taken"
-msgstr "Çekildikleri yerde, haritada"
-
-msgid "All your photos on a map that's drawn on this computer."
-msgstr "Tüm fotoğraflarınız, bu bilgisayarda çizilen bir haritada."
-
-msgid "Edited without losing the original"
-msgstr "Aslını kaybetmeden düzenleyin"
-
-msgid "Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."
-msgstr "Işık, kırpma ve çizim. Nesneleri kaldırın ya da başka bir gökyüzü koyun. Asıl fotoğraf her zaman saklanır."
-
-msgid "New: DriveDeck Photos"
-msgstr "Yeni: DriveDeck Photos"
-
-msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit. To install it, open DriveDeck's App settings."
-msgstr "OneDrive’ınızdaki tüm fotoğraf ve videolar tek yerde: göz atın, arayın ve düzenleyin. Yüklemek için DriveDeck’in Uygulama ayarları’nı açın."
-
-msgid "Couldn't install DriveDeck Photos"
-msgstr "DriveDeck Photos yüklenemedi"
-
-msgid "DriveDeck Photos is installed"
-msgstr "DriveDeck Photos yüklendi"
-
-msgid "Open it from your applications menu, or from DriveDeck's tray icon."
-msgstr "Uygulamalar menüsünden veya DriveDeck’in tepsi simgesinden açabilirsiniz."
-
-msgid "Removed. Your photos stay where they are."
-msgstr "Kaldırıldı. Fotoğraflarınız oldukları yerde duruyor."
-
-msgid "Couldn't remove it: {}"
-msgstr "Kaldırılamadı: {}"
-
-msgid ""
-"Your computer still gets the OneDrive client from the place set up for your previous system version, so it can't update it. This switches that place to the one for {}, then updates the client.\n"
-"\n"
-"The old setting is kept as a backup (onedrive.list.bak). Nothing else is changed."
-msgstr ""
-"Bilgisayarınız OneDrive istemcisini hâlâ önceki sistem sürümünüz için ayarlanmış kaynaktan alıyor, bu yüzden güncelleyemiyor. Bu işlem o kaynağı {} için olanla değiştirir, ardından istemciyi günceller.\n"
-"\n"
-"Eski ayar yedek olarak saklanır (onedrive.list.bak). Başka hiçbir şey değiştirilmez."
-
-msgid "Your computer still gets the OneDrive client from the place set up for your previous system version. Click \"{}\" again to switch it to this version and update. You'll see what changes before anything happens."
-msgstr "Bilgisayarınız OneDrive istemcisini hâlâ önceki sistem sürümünüz için ayarlanmış kaynaktan alıyor. Bu sürüme geçirip güncellemek için \"{}\" düğmesine yeniden tıklayın. Herhangi bir şey olmadan önce neyin değişeceğini görürsünüz."
-
-#: ui/app.slint:2752
-msgid "Details"
-msgstr "Ayrıntılar"
-
-#: ui/app.slint:2782
-msgid "Copy details"
-msgstr "Ayrıntıları kopyala"
-
-#: ui/app.slint:2792
-msgid "You can also download the new version from the releases page."
-msgstr "Yeni sürümü sürümler sayfasından da indirebilirsiniz."
-
-#: ui/app.slint:2795
-msgid "Open releases page"
-msgstr "Sürümler sayfasını aç"
-
-msgid "Couldn't copy details to the clipboard."
-msgstr "Ayrıntılar panoya kopyalanamadı."
-
-msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Your folder is here now: {}"
-msgstr "OneDrive klasörünüzün bulunduğu sürücünün konumu değişti, bu yüzden eşitleme bekliyor. Klasörünüz şimdi burada: {}"
-
-msgid "Checking the folder at its new location…"
-msgstr "Klasör yeni konumunda denetleniyor…"
-
-msgid "The drive isn't there any more. Nothing was changed."
-msgstr "Sürücü artık orada değil. Hiçbir şey değiştirilmedi."
-
-msgid "Your OneDrive folder's new location is saved. The sync engine needs a full resync to carry on there — check the preview."
-msgstr "OneDrive klasörünüzün yeni konumu kaydedildi. Orada devam etmek için tam bir yeniden eşitleme gerekiyor; önizlemeyi denetleyin."
-
-msgid "Carry on at the new location"
-msgstr "Yeni konumda devam et"
-
-msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Open Settings to carry on there."
-msgstr "OneDrive klasörünüzün bulunduğu sürücünün konumu değişti, bu yüzden eşitleme bekliyor. Orada devam etmek için Ayarlar'ı açın."
-
-msgid "Use the new location…"
-msgstr "Yeni konumu kullan…"
-
-msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
-msgstr "Hiçbir şey taşınmaz veya kopyalanmaz. OneDrive orada tüm dosyalarınızı yeniden denetlemek zorundadır; çok dosya varsa bu biraz sürebilir. Önce ne yapacağını görürsünüz."
-
-msgid "The file is empty."
-msgstr "Dosya boş."
-
-msgid "The folder list was changed outside this window, so nothing was applied. This is how it is now: make your changes again."
-msgstr "Klasör listesi bu pencerenin dışında değiştirildi, bu yüzden hiçbir şey uygulanmadı. Şu anki hâli bu: değişikliklerinizi yeniden yapın."
-
-msgid "These still point to the old place: {}. Turn each of them off and on again."
-msgstr "Bunlar hâlâ eski konumu gösteriyor: {}. Her birini kapatıp yeniden açın."
-
-msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
-msgstr "Bu klasörün sürücüsünde çalışan bir çöp kutusu yok, bu yüzden çevrimiçi silinen dosyalar burada da silinir."
-
-msgid "Screenshots"
-msgstr "Ekran görüntüleri"
-
-msgid "The file changed meanwhile. Try again."
-msgstr "Dosya bu arada değişti. Yeniden deneyin."
-
-msgid "Couldn't reach your Nextcloud server. Check that it's on and that you're connected, and try again."
-msgstr "Nextcloud sunucunuza ulaşılamadı. Açık olduğunu ve bağlı olduğunuzu denetleyip yeniden deneyin."
-
-msgid "The Nextcloud server sent an unexpected reply. Try again later."
-msgstr "Nextcloud sunucusu beklenmeyen bir yanıt gönderdi. Daha sonra yeniden deneyin."
-
-msgid "The Nextcloud server has another address now. Connect it again with that one."
-msgstr "Nextcloud sunucusunun adresi değişmiş. Yeni adresle yeniden bağlayın."
-
-msgid "The Nextcloud server no longer accepts this sign-in. Connect it again."
-msgstr "Nextcloud sunucusu bu oturum açma bilgisini artık kabul etmiyor. Yeniden bağlayın."
-
-msgid "The Nextcloud server doesn't allow that here."
-msgstr "Nextcloud sunucusu burada buna izin vermiyor."
-
-msgid "It isn't on the Nextcloud server any more. It may have been moved or deleted."
-msgstr "Artık Nextcloud sunucusunda değil. Taşınmış veya silinmiş olabilir."
-
-msgid "The folder isn't on the Nextcloud server any more."
-msgstr "Klasör artık Nextcloud sunucusunda değil."
-
-msgid "It was changed on the Nextcloud server meanwhile."
-msgstr "Bu arada Nextcloud sunucusunda değiştirildi."
-
-msgid "The Nextcloud server doesn't take files that big."
-msgstr "Nextcloud sunucusu bu kadar büyük dosyaları kabul etmiyor."
-
-msgid "Someone is using it on the Nextcloud server just now. Try again later."
-msgstr "Şu anda Nextcloud sunucusunda biri bunu kullanıyor. Daha sonra yeniden deneyin."
-
-msgid "The Nextcloud server is busy. Try again in a minute."
-msgstr "Nextcloud sunucusu meşgul. Bir dakika sonra yeniden deneyin."
-
-msgid "The Nextcloud server is being looked after, or is too busy. Try again later."
-msgstr "Nextcloud sunucusu bakımda veya çok meşgul. Daha sonra yeniden deneyin."
-
-msgid "There's no room left on the Nextcloud server."
-msgstr "Nextcloud sunucusunda yer kalmadı."
-
-msgid "The Nextcloud server couldn't do that ({})."
-msgstr "Nextcloud sunucusu bunu yapamadı ({})."
-
-msgid "Couldn't reach that address. Check that it's right and that the server is on."
-msgstr "Bu adrese ulaşılamadı. Adresin doğru ve sunucunun açık olduğunu denetleyin."
-
-msgid "That server is an ownCloud or a very old Nextcloud, which isn't supported."
-msgstr "Bu sunucu bir ownCloud veya çok eski bir Nextcloud; desteklenmiyor."
-
-msgid "There's no Nextcloud at that address. Copy it from your browser while your files are open there."
-msgstr "Bu adreste Nextcloud yok. Dosyalarınız tarayıcıda açıkken adresi oradan kopyalayın."
-
-msgid "{} (The server says: {})"
-msgstr "{} (Sunucunun iletisi: {})"
-
-msgid "A file has that name already."
-msgstr "Bu adda bir dosya zaten var."
-
-msgid "The server would have let people change it, so no link was made."
-msgstr "Sunucu başkalarının bunu değiştirmesine izin verecekti, bu yüzden bağlantı oluşturulmadı."
-
-msgid "A setting for the whole computer starts {} at login for everyone who uses it."
-msgstr "Bilgisayarın tamamı için geçerli bir ayar, onu kullanan herkes için oturum açılışında {} hizmetini başlatıyor."
-
-msgid "A system service, {}, starts syncing for you when the computer starts."
-msgstr "Bir sistem hizmeti olan {}, bilgisayar açıldığında sizin için eşitlemeye başlıyor."
-
-msgid "Whoever looks after this computer may have set this up on purpose, or an older onedrive package left it behind. While it's there, OneDrive keeps syncing even when the account is turned off here."
-msgstr "Bunu bu bilgisayarla ilgilenen kişi bilerek ayarlamış ya da eski bir onedrive paketi bırakmış olabilir. Durduğu sürece, hesap burada kapalı olsa bile OneDrive eşitlemeyi sürdürür."
-
-msgid "Homebrew's own service for the client, {}, is switched on (brew services). It syncs your main account by itself. If this app syncs that account too, the same files are synced twice at once: let one of them do it."
-msgstr "Homebrew'un istemci için kendi hizmeti olan {} açık (brew services). Ana hesabınızı kendi başına eşitliyor. Bu uygulama da o hesabı eşitlerse aynı dosyalar aynı anda iki kez eşitlenir: bunu yalnızca biri yapsın."
-
-msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl."
-msgstr "Kapatmak parolanızı ister ve başka hiçbir şeyi değiştirmez. systemctl ile yeniden açılabilir."
-
-msgid "Turning it off changes nothing else. It can be switched back on with brew services start."
-msgstr "Kapatmak başka hiçbir şeyi değiştirmez. brew services start ile yeniden açılabilir."
-
-msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
-msgstr "Kapatmak parolanızı ister ve başka hiçbir şeyi değiştirmez. systemctl ile, Homebrew'unki de brew services start ile yeniden açılabilir."
-
-msgid "Interface size"
-msgstr "Arayüz boyutu"
-
-#: ui/app.slint
-msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
-msgstr "DriveDeck’in kendisi için Nextcloud eşitlemesi üzerinde çalışıyoruz. Çok geçmeden 2.0 sürümüyle sunmayı umuyoruz."
-
-#: ui/app.slint
-msgid "This is shown only once."
-msgstr "Bu yalnızca bir kez gösterilir."
-
-msgid "4 hours"
-msgstr "4 saat"
-
-msgid "Tomorrow"
-msgstr "Yarın"
-
-msgid "Full"
-msgstr "Dolu"
-
-msgid "Failed"
-msgstr "Başarısız"
-
-msgid "{0} file did not sync"
-msgid_plural "{0} files did not sync"
-msgstr[0] "{0} dosya eşitlenemedi"
-msgstr[1] "{0} dosya eşitlenemedi"
-
-msgid "Your storage is full"
-msgstr "Depolama alanın dolu"
-
-msgid "This computer has no room left"
-msgstr "Bu bilgisayarda yer kalmadı"
-
-msgid "Too large for OneDrive"
-msgstr "OneDrive için çok büyük"
-
-msgid "They can't be read"
-msgstr "Okunamıyorlar"
-
-msgid "Another file there has the same name"
-msgstr "Orada aynı adlı başka bir dosya var"
-
-msgid "Open for editing elsewhere"
-msgstr "Başka bir yerde düzenleniyor"
-
-msgid "Shared with you read-only"
-msgstr "Seninle salt okunur paylaşıldı"
-
-msgid "OneDrive turned them away for now"
-msgstr "OneDrive şimdilik kabul etmedi"
-
-msgid "Some files didn't sync"
-msgstr "Bazı dosyalar eşitlenemedi"
-
-msgid "Not synced, storage full"
-msgstr "Eşitlenmedi, depolama alanı dolu"
-
-msgid "Not synced, no room on this computer"
-msgstr "Eşitlenmedi, bu bilgisayarda yer yok"
-
-msgid "Not synced, too large for OneDrive"
-msgstr "Eşitlenmedi, OneDrive için çok büyük"
-
-msgid "Not synced, can't be read"
-msgstr "Eşitlenmedi, okunamıyor"
-
-msgid "Not synced, same name as another file there"
-msgstr "Eşitlenmedi, başka bir dosyayla aynı ad"
-
-msgid "Not synced, open for editing elsewhere"
-msgstr "Eşitlenmedi, başka bir yerde düzenleniyor"
-
-msgid "Not synced, shared with you read-only"
-msgstr "Eşitlenmedi, seninle salt okunur paylaşıldı"
-
-msgid "Not synced, OneDrive turned it away for now"
-msgstr "Eşitlenmedi, OneDrive şimdilik kabul etmedi"
-
-msgid "Not synced"
-msgstr "Eşitlenmedi"
-
-msgid "{0} of {1} file"
-msgid_plural "{0} of {1} files"
-msgstr[0] "{0} / {1} dosya"
-msgstr[1] "{0} / {1} dosya"
-
-msgid "{} to go"
-msgstr "{} kaldı"
-
-msgid "{} failed"
-msgstr "{} başarısız"
-
-msgid "Goes on at {}"
-msgstr "{} itibarıyla sürecek"
-
-msgid "Looking for changes"
-msgstr "Değişiklikler aranıyor"
-
-msgid "Everything is synced"
-msgstr "Her şey eşitlendi"
-
-msgid "This run"
-msgstr "Bu sefer"
-
-msgid "Last run"
-msgstr "Son sefer"
-
-msgid "Now: {}, {}%"
-msgstr "Şimdi: {}, %{}"
-
-msgid "Latest: {}"
-msgstr "Son: {}"
-
-msgid "Until {}"
-msgstr "{} zamanına kadar"
-
-msgid "{} of {}"
-msgstr "{} / {}"
-
-msgid "Not downloaded, view-only"
-msgstr "İndirilmedi, yalnızca görüntüleme"
-
-msgid "Waiting"
-msgstr "Bekliyor"

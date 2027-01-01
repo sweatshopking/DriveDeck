@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-06 19:14+0000\n"
+"POT-Creation-Date: 2027-01-01 14:07+0000\n"
 "PO-Revision-Date: 2026-10-30 06:36+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -12,1105 +12,1327 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:486
+#: ui/app.slint:550
 msgid "This app needs one more free program, the OneDrive Client for Linux (version 2.5 or newer). It does the actual syncing in the background; this app is the window and tray icon for it."
 msgstr "このアプリには、もう1つ無料のプログラム「OneDrive Client for Linux」（バージョン2.5以降）が必要です。実際の同期はこのプログラムがバックグラウンドで行い、このアプリはそのウィンドウとトレイアイコンを提供します。"
 
-#: ui/app.slint:497
+#: ui/app.slint:561
 msgid "Updating…"
 msgstr "更新中…"
 
-#: ui/app.slint:497
+#: ui/app.slint:561 ui/app.slint:917 ui/app.slint:3376
 msgid "Installing…"
 msgstr "インストール中…"
 
-#: ui/app.slint:497
+#: ui/app.slint:561
 msgid "Update it for me"
 msgstr "更新する"
 
-#: ui/app.slint:497
+#: ui/app.slint:561
 msgid "Install it for me"
 msgstr "インストールする"
 
-#: ui/app.slint:505
+#: ui/app.slint:569
 msgid "Open installation instructions"
 msgstr "インストール方法を開く"
 
-#: ui/app.slint:511
+#: ui/app.slint:575
 msgid "Check again"
 msgstr "もう一度確認"
 
-#: ui/app.slint:518
+#: ui/app.slint:582 ui/app.slint:905
 msgid "Not now"
 msgstr "後で"
 
-#: ui/app.slint:533
+#: ui/app.slint:597
 msgid "Installed it another way (for example with Homebrew)?"
 msgstr "別の方法でインストールしましたか（例：Homebrew）？"
 
-#: ui/app.slint:538 ui/app.slint:2765 ui/app.slint:2919
+#: ui/app.slint:602 ui/app.slint:3416 ui/app.slint:3646
 msgid "Checking…"
 msgstr "確認中…"
 
-#: ui/app.slint:538
+#: ui/app.slint:602
 msgid "Choose it…"
 msgstr "選択…"
 
-#: ui/app.slint:566
+#: ui/app.slint:630
 msgid "Some changes on this computer aren't being noticed"
 msgstr "このパソコンの一部の変更が検知されていません"
 
-#: ui/app.slint:579
+#: ui/app.slint:643
 msgid "Raising it…"
 msgstr "上限を引き上げ中…"
 
-#: ui/app.slint:579
+#: ui/app.slint:643
 msgid "Raise the limit"
 msgstr "上限を引き上げる"
 
-#: ui/app.slint:611
+#: ui/app.slint:675
 msgid "Syncing is also set up outside this app"
 msgstr "このアプリ以外でも同期が設定されています"
 
-#: ui/app.slint:624
+#: ui/app.slint:688
 msgid "Turning it off…"
 msgstr "オフにしています…"
 
-#: ui/app.slint:624
+#: ui/app.slint:688
 msgid "Turn it off"
 msgstr "オフにする"
 
-#: ui/app.slint:631
+#: ui/app.slint:695
 msgid "Leave it as it is"
 msgstr "そのままにする"
 
-#: ui/app.slint:650
+#: ui/app.slint:781
+msgid "Every photo and video in one place"
+msgstr "すべての写真と動画を一か所に"
+
+#: ui/app.slint:781
+msgid "The photos and videos in your OneDrive and Nextcloud, by day, month, or year."
+msgstr "OneDrive と Nextcloud の写真と動画を、日、月、年ごとに表示します。"
+
+#: ui/app.slint:782
+msgid "Found by place, date, or name"
+msgstr "場所、日付、名前で検索"
+
+#: ui/app.slint:782
+msgid "Type a town, a month, a camera, or a tag. If you turn it on, also what's in the picture, like a dog on a beach."
+msgstr "町、月、カメラ、タグを入力します。オンにすると、「砂浜の犬」のように写っているものでも検索できます。"
+
+#: ui/app.slint:783
+msgid "On the map where they were taken"
+msgstr "撮影した場所を地図に表示"
+
+#: ui/app.slint:783
+msgid "All your photos on a map that's drawn on this computer."
+msgstr "このコンピューター上で描かれる地図に、すべての写真を表示します。"
+
+#: ui/app.slint:784
+msgid "Edited without losing the original"
+msgstr "元の写真を残したまま編集"
+
+#: ui/app.slint:784
+msgid "Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."
+msgstr "明るさ、切り抜き、描画。物を消したり、空を入れ替えたりできます。元の写真は必ず残ります。"
+
+#: ui/app.slint:829
+msgid "New: DriveDeck Photos"
+msgstr "新登場: DriveDeck Photos"
+
+#: ui/app.slint:836 ui/app.slint:905 ui/app.slint:3808 ui/app.slint:3995
+#: ui/app.slint:5824 ui/app.slint:6058
+msgid "Close"
+msgstr "閉じる"
+
+#: ui/app.slint:911
+msgid "Next"
+msgstr "次へ"
+
+#: ui/app.slint:917 ui/app.slint:3370 ui/app.slint:5336
+msgid "Open Photos"
+msgstr "写真を開く"
+
+#: ui/app.slint:917 ui/app.slint:3376
+msgid "Install"
+msgstr "インストール"
+
+#: ui/app.slint:930
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "DriveDeck 本体での Nextcloud の同期を開発中です。近いうちにバージョン 2.0 でお届けしたいと考えています。"
+
+#: ui/app.slint:930
+msgid "This is shown only once."
+msgstr "この案内は一度だけ表示されます。"
+
+#: ui/app.slint:976
+msgid "Sign in to Tailscale"
+msgstr "Tailscaleにサインイン"
+
+#: ui/app.slint:984
+msgid "Sign out of Tailscale"
+msgstr "Tailscaleからサインアウト"
+
+#: ui/app.slint:996
 msgid "DriveDeck for OneDrive"
 msgstr "DriveDeck for OneDrive"
 
-#: ui/app.slint:983 ui/app.slint:3983
+#: ui/app.slint:1340
+msgid "Nextcloud accounts stop syncing until DriveDeck is installed again. Their sign-in and settings are kept."
+msgstr "Nextcloudアカウントは、DriveDeckを再びインストールするまで同期を停止します。サインインと設定は保持されます。"
+
+#: ui/app.slint:1343
+msgid "Your Nextcloud accounts stop syncing, are signed out, and are removed from this computer."
+msgstr "Nextcloudアカウントは同期を停止し、サインアウトされ、このパソコンから削除されます。"
+
+#: ui/app.slint:1399
+msgid "Photos"
+msgstr "写真"
+
+#: ui/app.slint:1410 ui/app.slint:5151
 msgid "Accounts"
 msgstr "アカウント"
 
-#: ui/app.slint:1058
+#: ui/app.slint:1485 ui/app.slint:3117
 msgid "Add account"
 msgstr "アカウントを追加"
 
-#: ui/app.slint:1070 ui/app.slint:2595
+#: ui/app.slint:1497 ui/app.slint:3145
 msgid "App settings"
 msgstr "アプリの設定"
 
-#: ui/app.slint:1109
+#: ui/app.slint:1536
 msgid "OK"
 msgstr "OK"
 
-#: ui/app.slint:1235
+#: ui/app.slint:1662
 msgid "Status"
 msgstr "状態"
 
-#: ui/app.slint:1235
+#: ui/app.slint:1662
 msgid "Folders"
 msgstr "フォルダー"
 
-#: ui/app.slint:1235
+#: ui/app.slint:1662
 msgid "Options"
 msgstr "オプション"
 
-#: ui/app.slint:1235
+#: ui/app.slint:1662
 msgid "Activity"
 msgstr "アクティビティ"
 
-#: ui/app.slint:1256
+#: ui/app.slint:1692
 msgid "This account isn't signed in"
 msgstr "このアカウントはサインインしていません"
 
-#: ui/app.slint:1259
+#: ui/app.slint:1695
+msgid "Sign in on your server's own page. Your browser will open so you can log in, then you'll come back here automatically."
+msgstr "お使いのサーバーのページでサインインします。ブラウザーが開くのでログインしてください。完了すると自動的にここへ戻ります。"
+
+#: ui/app.slint:1695
 msgid "Sign in with your Microsoft account. Your browser will open so you can log in, then you'll come back here automatically."
 msgstr "Microsoftアカウントでサインインします。ブラウザーが開くのでログインしてください。完了すると自動的にここへ戻ります。"
 
-#: ui/app.slint:1264
+#: ui/app.slint:1700
 msgid "Sign in…"
 msgstr "サインイン…"
 
-#: ui/app.slint:1281 ui/app.slint:2492
+#: ui/app.slint:1717 ui/app.slint:3027
 msgid "Name"
 msgstr "名前"
 
-#: ui/app.slint:1286 ui/app.slint:2497
+#: ui/app.slint:1722 ui/app.slint:3032
 msgid "Account name"
 msgstr "アカウント名"
 
-#: ui/app.slint:1293
+#: ui/app.slint:1729
 msgid "Rename"
 msgstr "名前を変更"
 
-#: ui/app.slint:1302
+#: ui/app.slint:1738
 msgid "Type"
 msgstr "種類"
 
-#: ui/app.slint:1314
+#: ui/app.slint:1750
 msgid "Folder"
 msgstr "フォルダー"
 
-#: ui/app.slint:1325 ui/app.slint:4406
+#: ui/app.slint:1761 ui/app.slint:4750 ui/app.slint:5636
 msgid "Open"
 msgstr "開く"
 
-#: ui/app.slint:1331
+#: ui/app.slint:1767 ui/app.slint:4756
+msgid "Open in Photos"
+msgstr "「写真」で開く"
+
+#: ui/app.slint:1773
 msgid "Move…"
 msgstr "移動…"
 
-#: ui/app.slint:1338
+#: ui/app.slint:1780
 msgid "Online ▾"
 msgstr "オンライン ▾"
 
-#: ui/app.slint:1348 ui/app.slint:4188 ui/app.slint:4206
+#: ui/app.slint:1790 ui/app.slint:5397
 msgid "OneDrive website"
 msgstr "OneDriveのウェブサイト"
 
-#: ui/app.slint:1354 ui/app.slint:4194 ui/app.slint:4215
+#: ui/app.slint:1796 ui/app.slint:5403 ui/app.slint:5424
 msgid "Recycle bin"
 msgstr "ごみ箱"
 
-#: ui/app.slint:1360 ui/app.slint:4200 ui/app.slint:4224
+#: ui/app.slint:1802
+msgid "Back in time…"
+msgstr "過去の状態に戻す…"
+
+#: ui/app.slint:1808 ui/app.slint:5409 ui/app.slint:5433
 msgid "Restore your OneDrive"
 msgstr "OneDriveを復元"
 
-#: ui/app.slint:1371
+#: ui/app.slint:1819
 msgid "Last sync"
 msgstr "最終同期"
 
-#: ui/app.slint:1384
+#: ui/app.slint:1832
 msgid "Storage"
 msgstr "ストレージ"
 
-#: ui/app.slint:1419
+#: ui/app.slint:1871
+msgid "Use the new location…"
+msgstr "新しい場所を使う…"
+
+#: ui/app.slint:1879
+msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
+msgstr "移動やコピーは行いません。OneDrive がそこですべてのファイルを確認し直すため、ファイルが多いと時間がかかることがあります。実行される内容は先に表示されます。"
+
+#: ui/app.slint:1885
+msgid "Delete them here too…"
+msgstr "ここからも削除…"
+
+#: ui/app.slint:1885
 msgid "Delete them online too…"
 msgstr "オンラインからも削除…"
 
-#: ui/app.slint:1426
+#: ui/app.slint:1892
+msgid "Put them back online…"
+msgstr "オンラインに戻す…"
+
+#: ui/app.slint:1892
 msgid "Download them again…"
 msgstr "もう一度ダウンロード…"
 
-#: ui/app.slint:1434
+#: ui/app.slint:1900
+msgid "Putting them back needs a full resync, which is turned off for this account in Options."
+msgstr "元に戻すには完全な再同期が必要ですが、このアカウントではオプションでオフになっています。"
+
+#: ui/app.slint:1900
 msgid "Downloading them again needs a full resync, which is turned off for this account in Options."
 msgstr "もう一度ダウンロードするには完全な再同期が必要ですが、このアカウントではオプションでオフになっています。"
 
-#: ui/app.slint:1448 ui/app.slint:1455
+#: ui/app.slint:1914 ui/app.slint:1921
 msgid "Background sync"
 msgstr "バックグラウンド同期"
 
-#: ui/app.slint:1451
+#: ui/app.slint:1917
 msgid "Keeps this folder in sync all the time, including after you restart."
 msgstr "パソコンを再起動した後も、このフォルダーを常に同期します。"
 
-#: ui/app.slint:1467 ui/app.slint:3927
+#: ui/app.slint:1933 ui/app.slint:5016
 msgid "Sync now"
 msgstr "今すぐ同期"
 
-#: ui/app.slint:1474
+#: ui/app.slint:1940
 msgid "Sign out"
 msgstr "サインアウト"
 
-#: ui/app.slint:1491
+#: ui/app.slint:1957
 msgid "Files changed in two places"
 msgstr "2か所で変更されたファイル"
 
-#: ui/app.slint:1502
+#: ui/app.slint:1968
 msgid "These files were changed here and online before they could sync, so both versions were kept. Compare them, then choose which to keep."
 msgstr "同期前にこのパソコンとオンラインの両方で変更されたため、両方の版を保存しました。比較して、残すものを選んでください。"
 
-#: ui/app.slint:1549
+#: ui/app.slint:2015
 msgid "Compare"
 msgstr "比較"
 
-#: ui/app.slint:1555
+#: ui/app.slint:2021
 msgid "Keep… ▾"
 msgstr "残す… ▾"
 
-#: ui/app.slint:1568
+#: ui/app.slint:2034
 msgid "Keep this computer's version"
 msgstr "このパソコンの版を残す"
 
-#: ui/app.slint:1574
+#: ui/app.slint:2040
 msgid "Keep the OneDrive version"
 msgstr "OneDriveの版を残す"
 
-#: ui/app.slint:1580
+#: ui/app.slint:2046
 msgid "Keep both"
 msgstr "両方残す"
 
-#: ui/app.slint:1597
+#: ui/app.slint:2063
 msgid "Back up this computer's folders"
 msgstr "このパソコンのフォルダーをバックアップ"
 
-#: ui/app.slint:1600
+#: ui/app.slint:2066
 msgid "Keep your important folders in OneDrive, so they're backed up and on your other devices. They stay where your apps expect them."
 msgstr "大切なフォルダーをOneDriveに保存して、バックアップし、ほかのデバイスでも使えるようにします。アプリが使う場所は変わりません。"
 
-#: ui/app.slint:1636
+#: ui/app.slint:2102
 msgid "✓ Backed up"
 msgstr "✓ バックアップ済み"
 
-#: ui/app.slint:1651
+#: ui/app.slint:2117
 msgid "Back up…"
 msgstr "バックアップ…"
 
-#: ui/app.slint:1658
+#: ui/app.slint:2124
 msgid "Stop…"
 msgstr "停止…"
 
-#: ui/app.slint:1669
+#: ui/app.slint:2135
 msgid "Also list the other folders in my home folder"
 msgstr "ホームフォルダー内のほかのフォルダーも表示"
 
-#: ui/app.slint:1677
+#: ui/app.slint:2143
 msgid "Choose a folder…"
 msgstr "フォルダーを選択…"
 
-#: ui/app.slint:1691
+#: ui/app.slint:2157
 msgid "Remove account from this computer…"
 msgstr "このパソコンからアカウントを削除…"
 
-#: ui/app.slint:1715
+#: ui/app.slint:2181
 msgid "Sync everything"
 msgstr "すべてのフォルダーを同期"
 
-#: ui/app.slint:1722
+#: ui/app.slint:2188
 msgid "Every folder in this account is kept on this computer. Untick to choose specific folders."
 msgstr "このアカウントのすべてのフォルダーをこのパソコンに保存します。チェックを外すと、同期するフォルダーを選べます。"
 
-#: ui/app.slint:1722
+#: ui/app.slint:2188
 msgid "Only the ticked folders (and everything inside them) are kept on this computer."
 msgstr "チェックしたフォルダーとその中身だけをこのパソコンに保存します。"
 
-#: ui/app.slint:1725
+#: ui/app.slint:2191
+msgid "Storages that your server only connects to, like a network drive, stay out until you tick them."
+msgstr "ネットワークドライブなど、サーバーが接続しているだけのストレージは、チェックを入れるまで同期されません。"
+
+#: ui/app.slint:2194
 msgid "Also sync files that sit at the top level (outside any folder)"
 msgstr "フォルダーの外にあるOneDrive直下のファイルも同期する"
 
-#: ui/app.slint:1743
+#: ui/app.slint:2212
 msgid "Loading subfolders for "
 msgstr "サブフォルダーを読み込み中："
 
-#: ui/app.slint:1743
+#: ui/app.slint:2212
 msgid "Collapse "
 msgstr "折りたたむ："
 
-#: ui/app.slint:1743
+#: ui/app.slint:2212
 msgid "Expand "
 msgstr "展開："
 
 #. row.inherited: some folders inside are ticked differently from this one
-#: ui/app.slint:1776
+#: ui/app.slint:2245
 msgid "{} (partly)"
 msgstr "{}（一部）"
 
-#: ui/app.slint:1836
+#: ui/app.slint:2305
 msgid "Reload"
 msgstr "再読み込み"
 
-#: ui/app.slint:1842
+#: ui/app.slint:2311
 msgid "Apply changes…"
 msgstr "変更を適用…"
 
-#: ui/app.slint:1865
+#: ui/app.slint:2346
 msgid "When to sync"
 msgstr "同期する時間"
 
-#: ui/app.slint:1870
+#: ui/app.slint:2351
 msgid "Full check every"
 msgstr "全体を確認する間隔"
 
-#: ui/app.slint:1875
+#: ui/app.slint:2356
 msgid "How often to check for changes"
 msgstr "変更の確認頻度"
 
-#: ui/app.slint:1876
+#: ui/app.slint:2357
 msgid "5 minutes"
 msgstr "5分"
 
-#: ui/app.slint:1876
+#: ui/app.slint:2357
 msgid "10 minutes"
 msgstr "10分"
 
-#: ui/app.slint:1876
+#: ui/app.slint:2357
 msgid "15 minutes"
 msgstr "15分"
 
-#: ui/app.slint:1876
+#: ui/app.slint:2357
 msgid "30 minutes"
 msgstr "30分"
 
-#: ui/app.slint:1876
+#: ui/app.slint:2357 ui/app.slint:5050
 msgid "1 hour"
 msgstr "1時間"
 
-#: ui/app.slint:1876
+#: ui/app.slint:2357
 msgid "2 hours"
 msgstr "2時間"
 
-#: ui/app.slint:1884
+#: ui/app.slint:2365
+msgid "Changes on this computer are sent right away, and changes online arrive within a minute."
+msgstr "このパソコンでの変更はすぐに送信され、オンラインでの変更は1分以内に届きます。"
+
+#: ui/app.slint:2365
 msgid "Changes on this computer are sent right away, and personal accounts also get online changes instantly. This sets how often a full check runs as well."
 msgstr "このパソコンでの変更はすぐに送信され、個人アカウントではオンラインの変更もすぐに反映されます。ここでは全体確認の間隔も設定します。"
 
-#: ui/app.slint:1889
+#: ui/app.slint:2370
 msgid "Only sync between"
 msgstr "次の時間だけ同期"
 
-#: ui/app.slint:1893
+#: ui/app.slint:2374
 msgid "Schedule start time"
 msgstr "開始時刻"
 
-#: ui/app.slint:1900
+#: ui/app.slint:2381
 msgid "and"
 msgstr "から"
 
-#: ui/app.slint:1904
+#: ui/app.slint:2385
 msgid "Schedule end time"
 msgstr "終了時刻"
 
-#: ui/app.slint:1915
+#: ui/app.slint:2396
 msgid "Use 24-hour times. The window can cross midnight (for example 23:00 to 07:00 for overnight only). \"Sync now\" still works outside it for an hour. Needs the tray icon running."
 msgstr "24時間表記を使ってください。時間帯は日付をまたげます（例：夜間のみなら23:00～07:00）。「今すぐ同期」は時間外でも1時間同期します。トレイアイコンが必要です。"
 
-#: ui/app.slint:1920
+#: ui/app.slint:2401
 msgid "Speed limit"
 msgstr "速度制限"
 
-#: ui/app.slint:1925
+#: ui/app.slint:2406
 msgid "Sync speed limit"
 msgstr "同期速度の上限"
 
-#: ui/app.slint:1926
+#: ui/app.slint:2407
 msgid "No limit"
 msgstr "制限なし"
 
-#: ui/app.slint:1926
+#: ui/app.slint:2407
 msgid "1 MB/s"
 msgstr "1 MB/s"
 
-#: ui/app.slint:1926
+#: ui/app.slint:2407
 msgid "2 MB/s"
 msgstr "2 MB/s"
 
-#: ui/app.slint:1926
+#: ui/app.slint:2407
 msgid "5 MB/s"
 msgstr "5 MB/s"
 
-#: ui/app.slint:1926
+#: ui/app.slint:2407
 msgid "10 MB/s"
 msgstr "10 MB/s"
 
-#: ui/app.slint:1926
+#: ui/app.slint:2407
 msgid "25 MB/s"
 msgstr "25 MB/s"
 
-#: ui/app.slint:1926
+#: ui/app.slint:2407
 msgid "50 MB/s"
 msgstr "50 MB/s"
 
-#: ui/app.slint:1934
+#: ui/app.slint:2415
+msgid "For all files together."
+msgstr "すべてのファイルの合計です。"
+
+#: ui/app.slint:2415
 msgid "Applies to each file being transferred."
 msgstr "転送中の各ファイルに適用されます。"
 
-#: ui/app.slint:1937
+#: ui/app.slint:2418
 msgid "Connect over IPv4 only"
 msgstr "IPv4のみで接続"
 
-#: ui/app.slint:1941
+#: ui/app.slint:2422
 msgid "Can fix syncing that's slow to start or keeps timing out on some networks."
 msgstr "一部のネットワークで、同期の開始が遅い、またはタイムアウトが続く場合に改善することがあります。"
 
-#: ui/app.slint:1951
+#: ui/app.slint:2432
 msgid "Direction"
 msgstr "方向"
 
-#: ui/app.slint:1954
+#: ui/app.slint:2435
 msgid "Sync direction"
 msgstr "同期の方向"
 
-#: ui/app.slint:1955
+#: ui/app.slint:2436
 msgid "Both ways (normal)"
 msgstr "双方向（通常）"
 
-#: ui/app.slint:1955
+#: ui/app.slint:2436
 msgid "Download only"
 msgstr "ダウンロードのみ"
 
-#: ui/app.slint:1955
+#: ui/app.slint:2436
 msgid "Upload only"
 msgstr "アップロードのみ"
 
-#: ui/app.slint:1966
+#: ui/app.slint:2447
 msgid "Keeps this computer a copy of what's online. Changes you make here aren't sent to OneDrive."
 msgstr "オンラインの内容をこのパソコンに保存します。このパソコンでの変更はOneDriveに送信されません。"
 
-#: ui/app.slint:1966
+#: ui/app.slint:2447
 msgid "Sends what you change here to OneDrive, but doesn't download changes made online. Good for backing up this computer."
 msgstr "このパソコンでの変更をOneDriveに送信しますが、オンラインの変更はダウンロードしません。このパソコンのバックアップに適しています。"
 
-#: ui/app.slint:1966
+#: ui/app.slint:2447
 msgid "Changes made here go to OneDrive, and changes made online come here."
 msgstr "このパソコンでの変更はOneDriveに送信され、オンラインの変更はこのパソコンに反映されます。"
 
-#: ui/app.slint:1969
+#: ui/app.slint:2450
 msgid "Also delete files here that aren't online"
 msgstr "オンラインにないファイルもここから削除する"
 
-#: ui/app.slint:1973
+#: ui/app.slint:2454
 msgid "This deletes files you put in this folder yourself, since they aren't online. You'll see exactly what would be deleted before anything happens."
 msgstr "このフォルダーに自分で入れたファイルも削除されます。実行前に削除対象を確認できます。"
 
-#: ui/app.slint:1979
+#: ui/app.slint:2460
 msgid "Keep files online when I delete them here"
 msgstr "ここで削除したファイルをオンラインに残す"
 
-#: ui/app.slint:1983
+#: ui/app.slint:2464
 msgid "Changing the direction is checked first with a dry run, so you can see what would happen."
 msgstr "同期の方向を変える前に、変更内容を確認できる試行を行います。"
 
-#: ui/app.slint:1993
+#: ui/app.slint:2474
 msgid "Files"
 msgstr "ファイル"
 
-#: ui/app.slint:1996
+#: ui/app.slint:2477
+msgid "Files deleted online go to this computer's Trash. Symbolic links aren't synced."
+msgstr "オンラインで削除されたファイルは、このパソコンのごみ箱に入ります。シンボリックリンクは同期されません。"
+
+#: ui/app.slint:2480
 msgid "When a file is deleted online, move it to this computer's Trash instead of deleting it"
 msgstr "オンラインで削除されたファイルを削除せず、このパソコンのごみ箱に移動する"
 
-#: ui/app.slint:2000
+#: ui/app.slint:2484
 msgid "Show desktop notifications for synced files"
 msgstr "同期したファイルのデスクトップ通知を表示"
 
-#: ui/app.slint:2004
+#: ui/app.slint:2488
 msgid "Don't sync hidden files and folders (names starting with a dot) *"
 msgstr "隠しファイルとフォルダー（名前がドットで始まるもの）を同期しない *"
 
-#: ui/app.slint:2010
+#: ui/app.slint:2494
 msgid "Never sync files named *"
 msgstr "次の名前のファイルを同期しない *"
 
-#: ui/app.slint:2014
+#: ui/app.slint:2498
 msgid "File name patterns to skip"
 msgstr "除外するファイル名のパターン"
 
-#: ui/app.slint:2020
+#: ui/app.slint:2504
 msgid "Separate patterns with | — for example  *.tmp|~*|Thumbs.db"
 msgstr "パターンは | で区切ります。例：*.tmp|~*|Thumbs.db"
 
-#: ui/app.slint:2025
+#: ui/app.slint:2509
 msgid "Never sync folders named *"
 msgstr "次の名前のフォルダーを同期しない *"
 
-#: ui/app.slint:2029
+#: ui/app.slint:2513
 msgid "Folder names or paths to skip"
 msgstr "除外するフォルダー名またはパス"
 
-#: ui/app.slint:2034
+#: ui/app.slint:2518
 msgid "Add developer folders…"
 msgstr "開発用フォルダーを追加…"
 
-#: ui/app.slint:2041
+#: ui/app.slint:2525
 msgid "A name skips every folder called that; a path like Projects/Old skips that folder."
 msgstr "名前を指定すると同名のフォルダーすべてを除外します。Projects/Oldのようなパスなら、そのフォルダーだけを除外します。"
 
-#: ui/app.slint:2044
+#: ui/app.slint:2528
 msgid "Don't sync symbolic links *"
 msgstr "シンボリックリンクを同期しない *"
 
-#: ui/app.slint:2048
+#: ui/app.slint:2532
 msgid "Skip any folder that holds a file named .nosync *"
 msgstr ".nosyncという名前のファイルを含むフォルダーを除外する *"
 
-#: ui/app.slint:2052
+#: ui/app.slint:2536
 msgid "Sync shared folders I've added to My files *"
 msgstr "「マイファイル」に追加した共有フォルダーを同期する *"
 
-#: ui/app.slint:2063
+#: ui/app.slint:2547
 msgid "Safety"
 msgstr "安全設定"
 
-#: ui/app.slint:2066
+#: ui/app.slint:2550
 msgid "Allow full resyncs for this account"
 msgstr "このアカウントの完全な再同期を許可"
 
-#: ui/app.slint:2070
+#: ui/app.slint:2554
 msgid "Changing which folders sync, or the settings marked *, makes the sync engine rebuild its view of everything (a full resync). You always get a preview of what would be downloaded, uploaded or deleted before anything happens. Turn this off to lock those settings."
 msgstr "同期するフォルダーを変えたり、*印の設定を変えたりすると、同期エンジンは全体を確認し直します（完全な再同期）。実行前に、ダウンロード、アップロード、削除されるものを必ず確認できます。オフにすると、これらの設定を変更できなくなります。"
 
-#: ui/app.slint:2075
+#: ui/app.slint:2559
 msgid "Stop and ask when more than"
 msgstr "次の数を超えて削除する場合は停止して確認"
 
-#: ui/app.slint:2079
+#: ui/app.slint:2563
 msgid "Number of deleted items that stops syncing"
 msgstr "同期を止める削除項目数"
 
-#: ui/app.slint:2086
+#: ui/app.slint:2570
 msgid "items are deleted at once"
 msgstr "項目を一度に削除する場合"
 
-#: ui/app.slint:2094
+#: ui/app.slint:2578
 msgid "Protects against deleting a lot online by accident, for example when a folder is moved out of OneDrive or a drive goes missing. Items inside deleted folders count too. The client's default is 1000."
 msgstr "OneDrive上の大量削除を防ぎます。たとえば、フォルダーがOneDriveから移動されたり、ドライブが見つからなくなった場合に役立ちます。削除されたフォルダー内の項目も数えます。クライアントの初期値は1000です。"
 
-#: ui/app.slint:2109
+#: ui/app.slint:2593
 msgid "Advanced"
 msgstr "詳細設定"
 
-#: ui/app.slint:2112
+#: ui/app.slint:2596
 msgid "Fine-tune the sync engine. Most people never need these."
 msgstr "同期エンジンを細かく調整します。ほとんどの方は変更する必要がありません。"
 
-#: ui/app.slint:2116
+#: ui/app.slint:2600
 msgid "Shown"
 msgstr "表示"
 
-#: ui/app.slint:2116
+#: ui/app.slint:2600
 msgid "Hidden"
 msgstr "非表示"
 
-#: ui/app.slint:2117
+#: ui/app.slint:2601
 msgid "Show advanced settings"
 msgstr "詳細設定を表示"
 
-#: ui/app.slint:2126
+#: ui/app.slint:2611
 msgid "Search advanced settings"
 msgstr "詳細設定を検索"
 
-#: ui/app.slint:2127
+#: ui/app.slint:2612
 msgid "Search settings (threads, timeout, log…)"
 msgstr "設定を検索（スレッド、タイムアウト、ログ…）"
 
-#: ui/app.slint:2194
+#: ui/app.slint:2679
 msgid "⚠ Can lose data"
 msgstr "⚠ データを失うおそれがあります"
 
-#: ui/app.slint:2198
+#: ui/app.slint:2683
 msgid "Full resync"
 msgstr "完全な再同期"
 
-#: ui/app.slint:2202
+#: ui/app.slint:2687
 msgid "Sign in again"
 msgstr "再度サインイン"
 
-#: ui/app.slint:2211
+#: ui/app.slint:2696
 msgid "Reset "
 msgstr "リセット："
 
-#: ui/app.slint:2211
+#: ui/app.slint:2696
 msgid " to the default"
 msgstr "を初期値に戻す"
 
-#: ui/app.slint:2216
+#: ui/app.slint:2701
 msgid "↺ Reset to default"
 msgstr "↺ 初期値に戻す"
 
-#: ui/app.slint:2274
+#: ui/app.slint:2760
 msgid "No setting matches \""
 msgstr "「に一致する設定はありません："
 
-#: ui/app.slint:2281
+#: ui/app.slint:2767
 msgid "Show all settings in use"
 msgstr "使用中の設定をすべて表示"
 
-#: ui/app.slint:2287
+#: ui/app.slint:2773
 msgid "Open log folder"
 msgstr "ログフォルダーを開く"
 
-#: ui/app.slint:2307
+#: ui/app.slint:2793
 msgid "Save"
 msgstr "保存"
 
-#: ui/app.slint:2324
+#: ui/app.slint:2810
 msgid "When"
 msgstr "日時"
 
-#: ui/app.slint:2324
+#: ui/app.slint:2810
 msgid "What"
 msgstr "内容"
 
-#: ui/app.slint:2324
+#: ui/app.slint:2810
 msgid "File"
 msgstr "ファイル"
 
-#: ui/app.slint:2331
+#: ui/app.slint:2817
 msgid "Recent uploads, downloads and deletions from the sync log."
 msgstr "同期ログから最近のアップロード、ダウンロード、削除を表示します。"
 
-#: ui/app.slint:2336
+#: ui/app.slint:2822 ui/app.slint:4768
 msgid "Show in folder"
 msgstr "フォルダーで表示"
 
-#: ui/app.slint:2343
+#: ui/app.slint:2829
 msgid "Refresh"
 msgstr "更新"
 
-#: ui/app.slint:2360
-msgid "Welcome — let's add your OneDrive"
-msgstr "ようこそ — OneDriveを追加しましょう"
+#: ui/app.slint:2846
+msgid "Welcome! Let's add your files"
+msgstr "ようこそ！ファイルを追加しましょう"
 
-#: ui/app.slint:2360
+#: ui/app.slint:2846
 msgid "Add an account"
 msgstr "アカウントを追加"
 
-#: ui/app.slint:2365
+#: ui/app.slint:2851
 msgid "What would you like to sync?"
 msgstr "何を同期しますか？"
 
-#: ui/app.slint:2369 ui/app.slint:3805 ui/app.slint:3903
+#: ui/app.slint:2855 ui/app.slint:4859 ui/app.slint:4988
 msgid "OneDrive"
 msgstr "OneDrive"
 
-#: ui/app.slint:2370
+#: ui/app.slint:2856
 msgid "A personal Microsoft account (Outlook, Hotmail, Live) or a work or school account."
 msgstr "個人用Microsoftアカウント（Outlook、Hotmail、Live）または職場・学校アカウントです。"
 
-#: ui/app.slint:2377
+#: ui/app.slint:2863
 msgid "SharePoint library"
 msgstr "SharePointライブラリ"
 
-#: ui/app.slint:2378
+#: ui/app.slint:2864
 msgid "A document library from a SharePoint or Teams site. You'll need a work or school account added first."
 msgstr "SharePointまたはTeamsサイトのドキュメントライブラリです。先に職場または学校アカウントを追加してください。"
 
-#: ui/app.slint:2392
+#: ui/app.slint:2871
+msgid "Nextcloud"
+msgstr "Nextcloud"
+
+#: ui/app.slint:2872
+msgid "Your own server, or one of a company, a school, or a provider."
+msgstr "ご自身のサーバー、または会社、学校、プロバイダーのサーバーです。"
+
+#: ui/app.slint:2886
+msgid "Your server"
+msgstr "サーバー"
+
+#: ui/app.slint:2891 ui/app.slint:2896 ui/app.slint:5543 ui/app.slint:5547
+msgid "Account"
+msgstr "アカウント"
+
+#: ui/app.slint:2904
+msgid "Address"
+msgstr "アドレス"
+
+#: ui/app.slint:2909
+msgid "Address of the server"
+msgstr "サーバーのアドレス"
+
+#: ui/app.slint:2918
+msgid "The address you open your files at in a browser. You sign in on the server's own page."
+msgstr "ブラウザーでファイルを開くときのアドレスです。サインインはサーバー自身のページで行います。"
+
+#: ui/app.slint:2927
 msgid "1. Find the library"
 msgstr "1. ライブラリを探す"
 
-#: ui/app.slint:2397
+#: ui/app.slint:2932
 msgid "Using account"
 msgstr "使用するアカウント"
 
-#: ui/app.slint:2402
+#: ui/app.slint:2937
 msgid "Work or school account for this library"
 msgstr "このライブラリで使う職場または学校アカウント"
 
-#: ui/app.slint:2412
+#: ui/app.slint:2947
 msgid "Site"
 msgstr "サイト"
 
-#: ui/app.slint:2417
+#: ui/app.slint:2952
 msgid "SharePoint site address or name"
 msgstr "SharePointサイトのアドレスまたは名前"
 
-#: ui/app.slint:2420
+#: ui/app.slint:2955
 msgid "Paste the site's address, or type part of its name"
 msgstr "サイトのアドレスを貼り付けるか、名前の一部を入力してください"
 
-#: ui/app.slint:2426
+#: ui/app.slint:2961
 msgid "Find"
 msgstr "検索"
 
-#: ui/app.slint:2434
+#: ui/app.slint:2969
 msgid "Copy the address from your browser while viewing the SharePoint site or library. Leave it empty to list the sites you belong to — only sites this account can already open appear."
 msgstr "SharePointサイトまたはライブラリを開いて、ブラウザーからアドレスをコピーしてください。空欄にすると、所属しているサイトを一覧表示します。このアカウントですでに開けるサイトだけが表示されます。"
 
-#: ui/app.slint:2487
+#: ui/app.slint:3022
 msgid "2. Where to keep it"
 msgstr "2. 保存場所"
 
-#: ui/app.slint:2487
+#: ui/app.slint:3022
 msgid "Name and folder"
 msgstr "名前とフォルダー"
 
-#: ui/app.slint:2499
+#: ui/app.slint:3034
 msgid "e.g. Personal, Work"
 msgstr "例：個人用、仕事"
 
-#: ui/app.slint:2505
+#: ui/app.slint:3040
 msgid "Local folder"
 msgstr "ローカルフォルダー"
 
-#: ui/app.slint:2510
+#: ui/app.slint:3045
 msgid "Local folder for synced files"
 msgstr "同期ファイルのローカルフォルダー"
 
-#: ui/app.slint:2514
+#: ui/app.slint:3049
 msgid "Browse…"
 msgstr "参照…"
 
-#: ui/app.slint:2521
+#: ui/app.slint:3056
 msgid "Best to pick an empty or new folder. Anything already in it will be uploaded."
 msgstr "空または新しいフォルダーを選ぶのがおすすめです。中にあるものはアップロードされます。"
 
-#: ui/app.slint:2526 ui/app.slint:2531
+#: ui/app.slint:3061 ui/app.slint:3066
 msgid "Microsoft cloud"
 msgstr "Microsoftクラウド"
 
-#: ui/app.slint:2532
+#: ui/app.slint:3067
 msgid "Worldwide (normal)"
 msgstr "グローバル（通常）"
 
-#: ui/app.slint:2532
+#: ui/app.slint:3067
 msgid "US Government (GCC High)"
 msgstr "米国政府（GCC High）"
 
-#: ui/app.slint:2532
+#: ui/app.slint:3067
 msgid "US Government (DoD)"
 msgstr "米国政府（DoD）"
 
-#: ui/app.slint:2532
+#: ui/app.slint:3067
 msgid "Germany"
 msgstr "ドイツ"
 
-#: ui/app.slint:2532
+#: ui/app.slint:3067
 msgid "China (21Vianet)"
 msgstr "中国（21Vianet）"
 
-#: ui/app.slint:2542
+#: ui/app.slint:3077
 msgid "Tenant"
 msgstr "テナント"
 
-#: ui/app.slint:2547
+#: ui/app.slint:3082
 msgid "Organization tenant"
 msgstr "組織のテナント"
 
-#: ui/app.slint:2553
+#: ui/app.slint:3088
 msgid "Only for government and national cloud accounts. Your IT team can tell you the tenant."
 msgstr "政府機関や各国のクラウドアカウントのみ必要です。テナントはIT担当者に確認してください。"
 
-#: ui/app.slint:2561
+#: ui/app.slint:3098
+msgid "Also install DriveDeck Photos"
+msgstr "DriveDeck Photos もインストールする"
+
+#: ui/app.slint:3103
+msgid "A free app for the photos and videos in your OneDrive: look through them, search and edit them, all on this computer. You can also add it later in App settings."
+msgstr "OneDrive の写真と動画のための無料アプリです。閲覧、検索、編集がすべてこのコンピューター上でできます。あとで「アプリの設定」から追加することもできます。"
+
+#: ui/app.slint:3111
 msgid "Back"
 msgstr "戻る"
 
-#: ui/app.slint:2567
+#: ui/app.slint:3117
+msgid "Sync it with both"
+msgstr "両方と同期"
+
+#: ui/app.slint:3117
 msgid "Add library"
 msgstr "ライブラリを追加"
 
-#: ui/app.slint:2567
+#: ui/app.slint:3117
 msgid "Continue and sign in…"
 msgstr "続けてサインイン…"
 
-#: ui/app.slint:2602
+#: ui/app.slint:3152
 msgid "Show the tray icon when I log in"
 msgstr "ログイン時にトレイアイコンを表示"
 
-#: ui/app.slint:2609
+#: ui/app.slint:3159
 msgid "Syncing itself keeps running in the background either way. The tray icon shows status and runs sync schedules."
 msgstr "どちらの場合も同期はバックグラウンドで続きます。トレイアイコンで状態を確認し、同期スケジュールを実行できます。"
 
-#: ui/app.slint:2612
+#: ui/app.slint:3162
 msgid "Stop syncing when I quit the tray icon"
 msgstr "トレイアイコンを終了したら同期を停止"
 
-#: ui/app.slint:2619
+#: ui/app.slint:3169
 msgid "\"Quit\" in the tray icon's menu then stops syncing too. It starts again the next time the app opens or you log in."
 msgstr "トレイアイコンのメニューで「終了」を選ぶと同期も止まります。アプリを次に開くかログインすると再開します。"
 
-#: ui/app.slint:2622
+#: ui/app.slint:3172
 msgid "Pause syncing on a metered network"
 msgstr "従量制ネットワークでは同期を一時停止"
 
-#: ui/app.slint:2629
+#: ui/app.slint:3179
 msgid "Saves your data allowance on a phone hotspot or a connection you've marked as metered in your network settings."
 msgstr "スマートフォンのテザリングや、ネットワーク設定で従量制にした接続でデータ量を節約します。"
 
-#: ui/app.slint:2632
+#: ui/app.slint:3182
 msgid "Pause syncing while power saver is on"
 msgstr "省電力モード中は同期を一時停止"
 
-#: ui/app.slint:2639
+#: ui/app.slint:3189
 msgid "Syncing carries on by itself afterwards. \"Sync now\" still syncs for an hour if you need it to."
 msgstr "その後は自動で同期を再開します。必要なら「今すぐ同期」で1時間同期できます。"
 
-#: ui/app.slint:2642
+#: ui/app.slint:3192
 msgid "Save screenshots to OneDrive"
 msgstr "スクリーンショットをOneDriveに保存"
 
-#: ui/app.slint:2651
+#: ui/app.slint:3201
 msgid "Save screenshots in"
 msgstr "スクリーンショットの保存先"
 
-#: ui/app.slint:2656
+#: ui/app.slint:3206
 msgid "OneDrive account for screenshots"
 msgstr "スクリーンショットに使うOneDriveアカウント"
 
-#: ui/app.slint:2665
+#: ui/app.slint:3215
 msgid "Show sync badges on files in Dolphin, Nemo and Caja"
 msgstr "Dolphin、Nemo、Cajaでファイルの同期バッジを表示"
 
-#: ui/app.slint:2672
+#: ui/app.slint:3222
 msgid "A small tick, arrows or warning sign on the files in your OneDrive folders. File manager windows that are already open show them once they're reopened."
 msgstr "OneDriveフォルダー内のファイルにチェック、矢印、警告マークを表示します。開いているファイルマネージャーには、開き直すと表示されます。"
 
-#: ui/app.slint:2677
+#: ui/app.slint:3227
 msgid "Adding…"
 msgstr "追加中…"
 
-#: ui/app.slint:2677
+#: ui/app.slint:3227
 msgid "Add badges to Dolphin…"
 msgstr "Dolphinにバッジを追加…"
 
-#: ui/app.slint:2685
+#: ui/app.slint:3235
 msgid "Dolphin needs a small plugin installed for everyone on this computer, so it asks for your password once."
 msgstr "Dolphinのプラグインをこのパソコンの全ユーザー向けにインストールするため、パスワードを一度入力します。"
 
-#: ui/app.slint:2691
+#: ui/app.slint:3241
 msgid "Search OneDrive from KRunner (Alt+Space)"
 msgstr "KRunner から OneDrive を検索（Alt+Space）"
 
-#: ui/app.slint:2698
+#: ui/app.slint:3248
 msgid "Finds files by name or content, including ones that aren't on this computer. While this is on, what you type in KRunner (three letters or more) is sent to Microsoft to look for matches."
 msgstr "このコンピューターにないファイルも含め、名前や内容でファイルを検索します。有効にすると、KRunner に入力した 3 文字以上の文字が、一致する項目を探すために Microsoft に送信されます。"
 
-#: ui/app.slint:2701
+#: ui/app.slint:3251
 msgid "Search OneDrive from the GNOME overview"
 msgstr "GNOMEの概要からOneDriveを検索"
 
-#: ui/app.slint:2708
+#: ui/app.slint:3258
 msgid "Typing in the overview searches your OneDrive. What you type is sent to Microsoft."
 msgstr "概要で入力するとOneDriveを検索します。入力した内容はMicrosoftに送信されます。"
 
-#: ui/app.slint:2711
+#: ui/app.slint:3261
 msgid "Tell me when a new version is out"
 msgstr "新しいバージョンが出たら知らせる"
 
-#: ui/app.slint:2718
+#: ui/app.slint:3268
 msgid "Looks at this app's page on GitHub once a day. Nothing is downloaded or installed until you press Update now."
 msgstr "1日に1回、このアプリの GitHub ページを確認します。「今すぐアップデート」を押すまで、何もダウンロードやインストールはされません。"
 
-#: ui/app.slint:2724 ui/app.slint:3960
+#: ui/app.slint:3274 ui/app.slint:5082
 msgid "Version "
 msgstr "バージョン "
 
-#: ui/app.slint:2724
+#: ui/app.slint:3274
 msgid " is out."
 msgstr "が公開されました。"
 
-#: ui/app.slint:2729 ui/app.slint:3966
+#: ui/app.slint:3279 ui/app.slint:5088
 msgid "Update now"
 msgstr "今すぐアップデート"
 
-#: ui/app.slint:2740
+#: ui/app.slint:3295
+msgid "Details"
+msgstr "詳細"
+
+#: ui/app.slint:3321
+msgid "Copy details"
+msgstr "詳細をコピー"
+
+#: ui/app.slint:3331
+msgid "You can also download the new version from the releases page."
+msgstr "新しいバージョンはリリースページからダウンロードすることもできます。"
+
+#: ui/app.slint:3334
+msgid "Open releases page"
+msgstr "リリースページを開く"
+
+#: ui/app.slint:3345
 msgid "Add to my applications menu"
 msgstr "アプリケーションメニューに追加"
 
-#: ui/app.slint:2756
+#: ui/app.slint:3364
+msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit."
+msgstr "OneDrive のすべての写真と動画を一か所で閲覧、検索、編集できます。"
+
+#: ui/app.slint:3384
+msgid "See what it does"
+msgstr "できることを見る"
+
+#: ui/app.slint:3391 ui/app.slint:4208
+msgid "Remove"
+msgstr "削除"
+
+#: ui/app.slint:3407
 msgid "Something not right?"
 msgstr "問題が起きましたか？"
 
-#: ui/app.slint:2759
+#: ui/app.slint:3410
 msgid "Checks the sync engine, the tray icon and every account in one go. The report is for a bug report: it leaves out your file names, email address, user and computer names and sign-in details, and opens so you can read it before sharing."
 msgstr "同期エンジン、トレイアイコン、すべてのアカウントをまとめて確認します。バグ報告用のレポートには、ファイル名、メールアドレス、ユーザー名、パソコン名、サインイン情報は含まれません。共有前に内容を確認できます。"
 
-#: ui/app.slint:2765
+#: ui/app.slint:3416
 msgid "Check for problems"
 msgstr "問題を確認"
 
-#: ui/app.slint:2772
+#: ui/app.slint:3423
 msgid "Make a problem report"
 msgstr "問題のレポートを作成"
 
-#: ui/app.slint:2779
+#: ui/app.slint:3430
 msgid "Report a bug…"
 msgstr "バグを報告…"
 
-#: ui/app.slint:2794
+#: ui/app.slint:3445
 msgid "Keep my file dates"
 msgstr "ファイルの日時を保持"
 
-#: ui/app.slint:2808
+#: ui/app.slint:3459
 msgid "Report a bug"
 msgstr "バグを報告"
 
-#: ui/app.slint:2811
+#: ui/app.slint:3462
 msgid "This is what will be put in the bug report. Nothing has been sent. Read it, take out anything you don't want to share, then choose how to send it."
 msgstr "バグ報告に含まれる内容です。まだ何も送信されていません。内容を読み、共有したくないものを削除してから送信方法を選んでください。"
 
-#: ui/app.slint:2814
+#: ui/app.slint:3465
 msgid "What were you doing, and what went wrong?"
 msgstr "何をしていて、何が問題になりましたか？"
 
-#: ui/app.slint:2824
+#: ui/app.slint:3475
 msgid "The report (you can edit or delete anything here)"
 msgstr "レポート（ここでは何でも編集または削除できます）"
 
-#: ui/app.slint:2840
+#: ui/app.slint:3491
 msgid "Open GitHub issue"
 msgstr "GitHub の課題を開く"
 
-msgid "Feedback"
-msgstr "フィードバック"
-
-msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
-msgstr "気に入っている点や、足りない点を教えてください。ここに書いた内容だけを入れた投稿が GitHub で開きます。GitHub でボタンを押すまでは何も公開されません。公開後は誰でも読めます。"
-
-msgid "Open on GitHub"
-msgstr "GitHub で開く"
-
-msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
-msgstr "長すぎるため、この方法では開けません。少し短くして、残りは GitHub で追加してください。"
-
-#: ui/app.slint:2845
+#: ui/app.slint:3496
 msgid "Copy to clipboard"
 msgstr "クリップボードにコピー"
 
-#: ui/app.slint:2850
+#: ui/app.slint:3501
 msgid "Save as a file"
 msgstr "ファイルとして保存"
 
-#: ui/app.slint:2855 ui/app.slint:3042 ui/app.slint:3098 ui/app.slint:3170
-#: ui/app.slint:3304 ui/app.slint:3402 ui/app.slint:3454 ui/app.slint:4623
+#: ui/app.slint:3506 ui/app.slint:3808 ui/app.slint:3870 ui/app.slint:3970
+#: ui/app.slint:4104 ui/app.slint:4202 ui/app.slint:4254 ui/app.slint:5859
+#: ui/app.slint:6093
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: ui/app.slint:2867
+#: ui/app.slint:3518 ui/app.slint:3524
+msgid "Feedback"
+msgstr "フィードバック"
+
+#: ui/app.slint:3521
+msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
+msgstr "気に入っている点や、足りない点を教えてください。ここに書いた内容だけを入れた投稿が GitHub で開きます。GitHub でボタンを押すまでは何も公開されません。公開後は誰でも読めます。"
+
+#: ui/app.slint:3535
+msgid "Open on GitHub"
+msgstr "GitHub で開く"
+
+#: ui/app.slint:3547
 msgid "Appearance"
 msgstr "外観"
 
-#: ui/app.slint:2870
+#: ui/app.slint:3550
 msgid "Colours, light or dark mode, text size and animations follow your desktop's settings."
 msgstr "色、ライト／ダークモード、文字サイズ、アニメーションはデスクトップの設定に従います。"
 
-#: ui/app.slint:2875 ui/app.slint:2880
+#: ui/app.slint:3555 ui/app.slint:3560
+msgid "Interface size"
+msgstr "インターフェースのサイズ"
+
+#: ui/app.slint:3574 ui/app.slint:3579
 msgid "Glass effect"
 msgstr "ガラス効果"
 
-#: ui/app.slint:3378
-msgid "Icon in the app menu"
-msgstr "アプリケーションメニューのアイコン"
-
-#: ui/app.slint:3385
-msgid "Teal"
-msgstr "青緑"
-
-#: ui/app.slint:3386
-msgid "Coral"
-msgstr "コーラル"
-
-#: ui/app.slint:3387
-msgid "Grey"
-msgstr "グレー"
-
-#: ui/app.slint:3401
-msgid "Your app menu may take a moment to show the new colour."
-msgstr "アプリケーションメニューに新しい色が表示されるまで、少し時間がかかることがあります。"
-
-#: ui/app.slint:2881
+#: ui/app.slint:3580
 msgid "Automatic"
 msgstr "自動"
 
-#: ui/app.slint:2881
+#: ui/app.slint:3580
 msgid "On"
 msgstr "オン"
 
-#: ui/app.slint:2881
+#: ui/app.slint:3580
 msgid "Off"
 msgstr "オフ"
 
-#: ui/app.slint:2901
+#: ui/app.slint:3596
+msgid "Icon in the app menu"
+msgstr "アプリケーションメニューのアイコン"
+
+#: ui/app.slint:3603
+msgid "Teal"
+msgstr "青緑"
+
+#: ui/app.slint:3604
+msgid "Coral"
+msgstr "コーラル"
+
+#: ui/app.slint:3605
+msgid "Grey"
+msgstr "グレー"
+
+#: ui/app.slint:3619
+msgid "Your app menu may take a moment to show the new colour."
+msgstr "アプリケーションメニューに新しい色が表示されるまで、少し時間がかかることがあります。"
+
+#: ui/app.slint:3628
 msgid "About"
 msgstr "このアプリについて"
 
-#: ui/app.slint:2904
+#: ui/app.slint:3631
 msgid "DriveDeck for OneDrive "
 msgstr "DriveDeck for OneDrive "
 
-#: ui/app.slint:2908
+#: ui/app.slint:3635
 msgid "The easiest, most complete way to use OneDrive on Linux."
 msgstr "LinuxでOneDriveを使うための、簡単で機能豊富なアプリです。"
 
-#: ui/app.slint:2919
+#: ui/app.slint:3646
 msgid "Choose the client…"
 msgstr "クライアントを選択…"
 
-#: ui/app.slint:2926
+#: ui/app.slint:3653
 msgid "Find it automatically"
 msgstr "自動で検出"
 
-#: ui/app.slint:2934
+#: ui/app.slint:3661
 msgid "For a client this app didn't find by itself, for example one installed with Homebrew. Sync services this app set up are switched to the one you choose; the client's own settings aren't changed."
 msgstr "このアプリが自動で見つけられなかったクライアント（Homebrewでインストールしたものなど）を指定します。このアプリが設定した同期サービスは選んだクライアントを使うよう切り替わります。クライアント自体の設定は変更されません。"
 
-#: ui/app.slint:2940
+#: ui/app.slint:3667
 msgid "Free software under the GNU GPL v3. Syncing is done by the OneDrive Client for Linux by abraunegg (GPL v3). Not made by or affiliated with Microsoft. OneDrive is a trademark of Microsoft."
 msgstr "GNU GPL v3のフリーソフトウェアです。同期はabrauneggのOneDrive Client for Linux（GPL v3）が行います。Microsoft製ではなく、Microsoftとは関係ありません。OneDriveはMicrosoftの商標です。"
 
-#: ui/app.slint:2946
+#: ui/app.slint:3673
 msgid "Project page"
 msgstr "プロジェクトページ"
 
-#: ui/app.slint:2952
+#: ui/app.slint:3679
 msgid "Sync engine (abraunegg/onedrive)"
 msgstr "同期エンジン（abraunegg/onedrive）"
 
-#: ui/app.slint:2965 ui/app.slint:3131 ui/app.slint:3177
+#: ui/app.slint:3692 ui/app.slint:3931 ui/app.slint:3977
 msgid "Uninstall"
 msgstr "アンインストール"
 
-#: ui/app.slint:2968
+#: ui/app.slint:3695
 msgid "Remove this app, and choose whether to keep your OneDrive setup for the command-line client or remove that too. Your synced files always stay on this computer."
 msgstr "このアプリを削除します。コマンドライン用のOneDrive設定を残すか、それも削除するか選べます。同期済みのファイルはこのパソコンに残ります。"
 
-#: ui/app.slint:2973
+#: ui/app.slint:3700
 msgid "Uninstall…"
 msgstr "アンインストール…"
 
-#: ui/app.slint:3004
-msgid "Sign in to Microsoft"
-msgstr "Microsoftにサインイン"
+#: ui/app.slint:3756
+msgid "The sign-in page as a code for your phone's camera"
+msgstr "スマートフォンのカメラで読み取るサインインページのコード"
 
-#: ui/app.slint:3012
+#: ui/app.slint:3763
+msgid "Or use your phone"
+msgstr "またはスマートフォンを使用"
+
+#: ui/app.slint:3766
+msgid "Scan this with a phone that's on your Tailscale, and log in there. This window notices when you're done."
+msgstr "Tailscaleに参加しているスマートフォンで読み取り、そこでログインしてください。完了すると、このウィンドウに自動で反映されます。"
+
+#: ui/app.slint:3771
 msgid "Address from the blank sign-in page"
 msgstr "サインイン後の空白ページのアドレス"
 
-#: ui/app.slint:3023
+#: ui/app.slint:3782
 msgid "Copy link"
 msgstr "リンクをコピー"
 
-#: ui/app.slint:3029
+#: ui/app.slint:3788
 msgid "Open sign-in page again"
 msgstr "サインインページをもう一度開く"
 
-#: ui/app.slint:3035
+#: ui/app.slint:3794
+msgid "Connect anyway"
+msgstr "それでも接続する"
+
+#: ui/app.slint:3801
 msgid "Finish sign-in"
 msgstr "サインインを完了"
 
-#: ui/app.slint:3042 ui/app.slint:3195 ui/app.slint:3361 ui/app.slint:4588
-msgid "Close"
-msgstr "閉じる"
+#: ui/app.slint:3862
+msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
+msgstr "現在はキャンセルできません。ファイルを安全な場所にコピーし、同期を開始しています。完了すると自動的に閉じます。"
 
-#: ui/app.slint:3104
+#: ui/app.slint:3877
 msgid "Apply"
 msgstr "適用"
 
-#: ui/app.slint:3137
+#: ui/app.slint:3937
+msgid "What should happen to your OneDrive and Nextcloud setup (sign-ins, chosen folders and options)? Your synced files stay on this computer either way."
+msgstr "OneDriveとNextcloudの設定（サインイン、選択したフォルダー、オプション）をどうしますか？どちらの場合も、同期済みのファイルはこのパソコンに残ります。"
+
+#: ui/app.slint:3937
 msgid "What should happen to your OneDrive setup (sign-ins, chosen folders and options)? Your synced files stay on this computer either way."
 msgstr "OneDriveの設定（サインイン、選択したフォルダー、オプション）をどうしますか？どちらを選んでも、同期済みファイルはこのパソコンに残ります。"
 
-#: ui/app.slint:3141
+#: ui/app.slint:3941
+msgid "Keep my setup"
+msgstr "設定を残す"
+
+#: ui/app.slint:3941
 msgid "Keep my OneDrive setup"
 msgstr "OneDriveの設定を残す"
 
-#: ui/app.slint:3142
+#: ui/app.slint:3942
 msgid "Only this app is removed. Your accounts keep syncing in the background with the OneDrive Client for Linux, which you can keep using from the command line."
 msgstr "このアプリだけを削除します。アカウントはOneDrive Client for Linuxでバックグラウンド同期を続けます。コマンドラインから引き続き使えます。"
 
-#: ui/app.slint:3150
+#: ui/app.slint:3950
 msgid "Remove everything"
 msgstr "すべて削除"
 
-#: ui/app.slint:3151
+#: ui/app.slint:3951
 msgid "Also stop all background syncing, sign out, and delete every OneDrive sync configuration on this computer, including ones made with the command-line client."
 msgstr "バックグラウンド同期をすべて停止し、サインアウトして、コマンドライン用の設定も含め、このパソコンのOneDrive同期設定をすべて削除します。"
 
-#: ui/app.slint:3222
+#: ui/app.slint:4022
 msgid "Move your OneDrive folder"
 msgstr "OneDriveフォルダーを移動"
 
-#: ui/app.slint:3226
+#: ui/app.slint:4026
 msgid "This moves the folder that holds this account's files, now "
 msgstr "このアカウントのファイルがあるフォルダー（現在の場所："
 
-#: ui/app.slint:3226
+#: ui/app.slint:4026
 msgid ", to a new place — for example another hard drive with more space. Your files stay in OneDrive the whole time, and nothing is downloaded again."
 msgstr "）を、別の場所へ移動します。たとえば、空き容量の多い別のドライブです。ファイルはOneDriveに残り、再ダウンロードもされません。"
 
-#: ui/app.slint:3230
+#: ui/app.slint:4030
 msgid "What happens after you choose the new place:"
 msgstr "新しい場所を選ぶと、次のようになります："
 
-#: ui/app.slint:3235
+#: ui/app.slint:4035
 msgid ""
 "1. Syncing for this account pauses.\n"
 "2. The files go to the new place. On the same drive they're simply moved, which is instant. To another drive they're copied, which can take a while for a big folder.\n"
@@ -1120,289 +1342,361 @@ msgstr ""
 "2. ファイルを新しい場所に移します。同じドライブならすぐに移動し、別のドライブなら大きなフォルダーはコピーに時間がかかります。\n"
 "3. オンラインの内容と一致するか確認します（試行のみで、変更はありません）。「適用」を押すと、新しい場所から同期を再開します。"
 
-#: ui/app.slint:3239
+#: ui/app.slint:4039
 msgid "Moving to another drive leaves your old folder exactly as it was: nothing is ever deleted for you, so no files can be lost if the copy goes wrong. Once you've checked your files are in the new place, delete the old folder yourself to free up the space. Until then, it isn't synced any more and changes made in it won't reach OneDrive."
 msgstr "別のドライブへ移動すると、元のフォルダーはそのまま残ります。ファイルを上書き・削除しないので、コピーに失敗しても失われません。新しい場所のファイルを確認してから、空き容量を増やすために元のフォルダーを自分で削除してください。それまでは元のフォルダーは同期されず、その中の変更はOneDriveに反映されません。"
 
-#: ui/app.slint:3244
+#: ui/app.slint:4044
 msgid "Pick an empty folder to use it as the new OneDrive folder. Pick a folder that already has things in it (like the top of a drive) and a folder named like the current one is made inside it. Make sure the new drive has enough free space and is always connected (mounted automatically)."
 msgstr "新しいOneDriveフォルダーには空のフォルダーを選んでください。ドライブの先頭など、すでに中身のある場所を選ぶと、現在のフォルダーと同じ名前のフォルダーが作成されます。新しいドライブに十分な空き容量があり、常に接続（自動マウント）されることを確認してください。"
 
-#: ui/app.slint:3256
+#: ui/app.slint:4056
 msgid "Choose new location…"
 msgstr "新しい場所を選ぶ…"
 
-#: ui/app.slint:3338
+#: ui/app.slint:4138
 msgid "All settings in use"
 msgstr "使用中の設定をすべて表示"
 
-#: ui/app.slint:3342
+#: ui/app.slint:4142
 msgid "What the sync engine reads from this account's config file, including the defaults for anything not set."
 msgstr "このアカウントの設定ファイルから同期エンジンが読み込む内容です。設定されていない項目には初期値が表示されます。"
 
-#: ui/app.slint:3387
+#: ui/app.slint:4187
 msgid "Remove account"
 msgstr "アカウントを削除"
 
-#: ui/app.slint:3395
+#: ui/app.slint:4195
 msgid "Also sign out and delete this account's sync settings"
 msgstr "このアカウントからもサインアウトし、同期設定を削除する"
 
-#: ui/app.slint:3408
-msgid "Remove"
-msgstr "削除"
-
-#: ui/app.slint:3445
+#: ui/app.slint:4245
 msgid "I'll install it myself"
 msgstr "自分でインストールする"
 
-#: ui/app.slint:3486
+#: ui/app.slint:4286
 msgid "Skip developer folders"
 msgstr "開発用フォルダーを除外"
 
-#: ui/app.slint:3490
+#: ui/app.slint:4290
 msgid ".git"
 msgstr ".git"
 
-#: ui/app.slint:3494
+#: ui/app.slint:4294
 msgid "node_modules"
 msgstr "node_modules"
 
-#: ui/app.slint:3498
+#: ui/app.slint:4298
 msgid "target"
 msgstr "target"
 
-#: ui/app.slint:3502
+#: ui/app.slint:4302
 msgid "__pycache__"
 msgstr "__pycache__"
 
-#: ui/app.slint:3506
+#: ui/app.slint:4306
 msgid ".venv"
 msgstr ".venv"
 
-#: ui/app.slint:3510
+#: ui/app.slint:4310
 msgid "venv"
 msgstr "venv"
 
-#: ui/app.slint:3514
+#: ui/app.slint:4314
 msgid ".gradle"
 msgstr ".gradle"
 
-#: ui/app.slint:3518
+#: ui/app.slint:4318
 msgid ".idea"
 msgstr ".idea"
 
-#: ui/app.slint:3522
+#: ui/app.slint:4322
 msgid ".cache"
 msgstr ".cache"
 
-#: ui/app.slint:3526
+#: ui/app.slint:4326
 msgid "build"
 msgstr "build"
 
-#: ui/app.slint:3530
+#: ui/app.slint:4330
 msgid "dist"
 msgstr "dist"
 
-#: ui/app.slint:3534
+#: ui/app.slint:4334
 msgid "build and dist are common folder names too, so select them only if you mean to skip them."
 msgstr "buildとdistは一般的なフォルダー名でもあります。除外する場合だけ選んでください。"
 
-#: ui/app.slint:3546
+#: ui/app.slint:4346
 msgid "Add"
 msgstr "追加"
 
-#: ui/app.slint:3783
+#: ui/app.slint:4762 ui/app.slint:4821 ui/app.slint:5810
+msgid "Try again"
+msgstr "再試行"
+
+#: ui/app.slint:4838
 msgid "Show "
 msgstr "表示："
 
-#: ui/app.slint:3783
+#: ui/app.slint:4838
 msgid " in its folder"
 msgstr "フォルダーで表示"
 
-#: ui/app.slint:3936
-msgid "Pause syncing"
-msgstr "同期を一時停止"
-
-#: ui/app.slint:3944
+#: ui/app.slint:5027
 msgid "Settings and accounts"
 msgstr "設定とアカウント"
 
-#: ui/app.slint:3960
+#: ui/app.slint:5039
+msgid "Syncing"
+msgstr "同期"
+
+#: ui/app.slint:5057
+msgid "4 hours"
+msgstr "4時間"
+
+#: ui/app.slint:5064
+msgid "Tomorrow"
+msgstr "明日"
+
+#: ui/app.slint:5082
 msgid " of this app is out."
 msgstr "このアプリのバージョンが公開されました。"
 
-#: ui/app.slint:4045
-msgid "Not synced ("
-msgstr "未同期（"
+#: ui/app.slint:5213
+msgid "Full"
+msgstr "満杯"
 
-#: ui/app.slint:4063
-msgid "Syncing now"
-msgstr "同期中"
+#: ui/app.slint:5247
+msgid "Uploaded"
+msgstr "アップロード済み"
 
-#: ui/app.slint:4063
-msgid "Syncing now ("
-msgstr "同期中（"
+#: ui/app.slint:5252
+msgid "Downloaded"
+msgstr "ダウンロード済み"
 
-#: ui/app.slint:4068
-msgid "No large files are transferring right now."
-msgstr "現在、大きなファイルは転送されていません。"
+#: ui/app.slint:5258
+msgid "Failed"
+msgstr "失敗"
 
-#: ui/app.slint:4082
+#: ui/app.slint:5268
 msgid "Recent files"
 msgstr "最近のファイル"
 
-#: ui/app.slint:4087
+#: ui/app.slint:5276
 msgid "Show recent files for account"
 msgstr "アカウントの最近のファイルを表示"
 
-#: ui/app.slint:4101
+#: ui/app.slint:5310
 msgid "Nothing has synced recently."
 msgstr "最近同期されたファイルはありません。"
 
-#: ui/app.slint:4115
+#: ui/app.slint:5342
 msgid "Open folder"
 msgstr "フォルダーを開く"
 
-#: ui/app.slint:4129
+#: ui/app.slint:5356
 msgid "View online"
 msgstr "オンラインで表示"
 
-#: ui/app.slint:4146
-msgid "Pause for 1 hour"
-msgstr "1時間一時停止"
+#: ui/app.slint:5415
+msgid "Open the website"
+msgstr "ウェブサイトを開く"
 
-#: ui/app.slint:4152
-msgid "Pause for 4 hours"
-msgstr "4時間一時停止"
-
-#: ui/app.slint:4158
-msgid "Pause until tomorrow morning"
-msgstr "明日の朝まで一時停止"
-
-#: ui/app.slint:4165
-msgid "Resume syncing"
-msgstr "同期を再開"
-
-#: ui/app.slint:4254
+#: ui/app.slint:5463
 msgid "Version history — "
 msgstr "バージョン履歴 — "
 
-#: ui/app.slint:4254
+#: ui/app.slint:5463
 msgid "Who has access — "
 msgstr "アクセスできるユーザー — "
 
-#: ui/app.slint:4254
+#: ui/app.slint:5463
 msgid "Share — "
 msgstr "共有 — "
 
-#: ui/app.slint:4314
+#: ui/app.slint:5528
 msgid "Version history"
 msgstr "バージョン履歴"
 
-#: ui/app.slint:4314
+#: ui/app.slint:5528
 msgid "Who has access"
 msgstr "アクセスできるユーザー"
 
-#: ui/app.slint:4314
+#: ui/app.slint:5528 ui/app.slint:5666
 msgid "Share with people"
 msgstr "ユーザーと共有"
 
-#: ui/app.slint:4340
+#: ui/app.slint:5570
 msgid "Getting the saved versions…"
 msgstr "保存済みのバージョンを取得中…"
 
-#: ui/app.slint:4389
+#: ui/app.slint:5619
 msgid "Current"
 msgstr "現在"
 
-#: ui/app.slint:4413 ui/app.slint:4629
+#: ui/app.slint:5643 ui/app.slint:5865
 msgid "Restore"
 msgstr "復元"
 
-#: ui/app.slint:4427
+#: ui/app.slint:5657
 msgid "\"Open\" saves a copy of that version and opens it, without changing anything. \"Restore\" makes it the current version everywhere; the version it replaces is kept here too, so nothing is lost."
 msgstr "「開く」はそのバージョンのコピーを保存して開きます。内容は変更されません。「復元」はそのバージョンをすべての場所で現在の版にします。置き換えられた版も履歴に残るので、失われるものはありません。"
 
-#: ui/app.slint:4436
+#: ui/app.slint:5666
 msgid "Invite people by email"
 msgstr "メールアドレスでユーザーを招待"
 
-#: ui/app.slint:4440
+#: ui/app.slint:5670
+msgid "People to share with"
+msgstr "共有する相手"
+
+#: ui/app.slint:5670
 msgid "Email addresses to invite"
 msgstr "招待するメールアドレス"
 
-#: ui/app.slint:4442
+#: ui/app.slint:5672
+msgid "anna, name@example.com"
+msgstr "anna, name@example.com"
+
+#: ui/app.slint:5672
 msgid "name@example.com, another@example.com"
 msgstr "name@example.com, another@example.com"
 
-#: ui/app.slint:4447
+#: ui/app.slint:5677
+msgid "Names or email addresses of people on your server, separated by commas. Anyone else gets an email with a link, if your server sends email."
+msgstr "サーバー上のユーザーの名前またはメールアドレスを、カンマで区切って入力します。それ以外の人には、サーバーがメールを送信できる場合、リンク付きのメールが届きます。"
+
+#: ui/app.slint:5677
 msgid "Separate addresses with commas. Each person gets an email and signs in to open it. People outside your organization can only be added if your IT team allows it."
 msgstr "アドレスはコンマで区切ってください。各ユーザーにメールが届き、サインインすると開けます。組織外のユーザーを追加できるのは、IT担当者が許可している場合のみです。"
 
-#: ui/app.slint:4447
+#: ui/app.slint:5677
 msgid "Separate addresses with commas. Each person gets an email and signs in with a Microsoft account to open it."
 msgstr "アドレスはコンマで区切ってください。各ユーザーにメールが届き、Microsoftアカウントでサインインすると開けます。"
 
-#: ui/app.slint:4455 ui/app.slint:4465
+#: ui/app.slint:5685 ui/app.slint:5695
 msgid "Can edit"
 msgstr "編集できる"
 
-#: ui/app.slint:4459
+#: ui/app.slint:5689
 msgid "They can change it (and add or delete files in a folder)."
 msgstr "ファイルを変更できます（フォルダー内のファイルの追加や削除もできます）。"
 
-#: ui/app.slint:4459
+#: ui/app.slint:5689
 msgid "They can view and download it, but not change it."
 msgstr "表示とダウンロードができますが、変更はできません。"
 
-#: ui/app.slint:4469
+#: ui/app.slint:5699
 msgid "Message (optional)"
 msgstr "メッセージ（省略可）"
 
-#: ui/app.slint:4473
+#: ui/app.slint:5703
 msgid "Invitation message"
 msgstr "招待メッセージ"
 
-#: ui/app.slint:4494
+#: ui/app.slint:5724
 msgid "It isn't shared: only you can open it."
 msgstr "共有されていません。自分だけが開けます。"
 
-#: ui/app.slint:4534
+#: ui/app.slint:5764
 msgid "Keep"
 msgstr "残す"
 
-#: ui/app.slint:4540
+#: ui/app.slint:5770
 msgid "Stop it"
 msgstr "停止する"
 
-#: ui/app.slint:4540
+#: ui/app.slint:5770
 msgid "Stop sharing"
 msgstr "共有を停止"
 
-#: ui/app.slint:4543
+#: ui/app.slint:5773
 msgid "Stop sharing with "
 msgstr "次のユーザーとの共有を停止："
 
-#: ui/app.slint:4561
+#: ui/app.slint:5791
 msgid "Stopping a link makes it stop working for everyone who has it. Stopping a person's access takes the file away from their \"Shared\" list. Access that comes from a folder above can only be changed on that folder."
 msgstr "リンクを停止すると、そのリンクを持つ全員が使えなくなります。ユーザーのアクセスを停止すると、そのファイルは「共有済み」の一覧から消えます。上位フォルダーからのアクセスは、そのフォルダーでのみ変更できます。"
 
-#: ui/app.slint:4580
+#: ui/app.slint:5816
 msgid "Send invitation"
 msgstr "招待を送信"
 
-#: ui/app.slint:4612
+#: ui/app.slint:5848
 msgid "Restore this version?"
 msgstr "このバージョンを復元しますか？"
 
-#: ui/app.slint:4616
+#: ui/app.slint:5852
 msgid "The version from "
 msgstr "次の日時のバージョン："
 
-#: ui/app.slint:4616
+#: ui/app.slint:5852
 msgid " becomes the current one, online and on this computer. The current version is kept in the history, so you can switch back."
 msgstr "が、オンラインとこのパソコンの両方で現在の版になります。現在の版も履歴に残るので、元に戻せます。"
+
+#: ui/app.slint:5887 ui/app.slint:5930
+msgid "Back in time"
+msgstr "過去の状態に戻す"
+
+#: ui/app.slint:5941
+msgid "Takes your files back to how they were at a time you pick. Nothing is lost: the versions of today are kept, and files that are newer move into a folder of their own. What others share with you stays as it is."
+msgstr "ファイルを、選んだ日時の状態に戻します。何も失われません。現在のバージョンは保存され、それより新しいファイルは専用のフォルダーに移動します。ほかの人から共有されているものは、そのまま変わりません。"
+
+#: ui/app.slint:5950 ui/app.slint:5955
+msgid "Go back to"
+msgstr "戻す日時"
+
+#: ui/app.slint:5956
+msgid "An hour ago"
+msgstr "1時間前"
+
+#: ui/app.slint:5956
+msgid "Yesterday"
+msgstr "昨日"
+
+#: ui/app.slint:5956
+msgid "3 days ago"
+msgstr "3日前"
+
+#: ui/app.slint:5956
+msgid "A week ago"
+msgstr "1週間前"
+
+#: ui/app.slint:5956
+msgid "A month ago"
+msgstr "1か月前"
+
+#: ui/app.slint:5965
+msgid "Date and time"
+msgstr "日付と時刻"
+
+#: ui/app.slint:5979 ui/app.slint:5984
+msgid "Only this folder"
+msgstr "このフォルダーのみ"
+
+#: ui/app.slint:5986
+msgid "Empty: everything"
+msgstr "空欄: すべて"
+
+#: ui/app.slint:6038
+msgid "Stop"
+msgstr "停止"
+
+#: ui/app.slint:6044
+msgid "Show what changes"
+msgstr "変更内容を表示"
+
+#: ui/app.slint:6051
+msgid "Go back…"
+msgstr "戻す…"
+
+#: ui/app.slint:6082
+msgid "Go back in time?"
+msgstr "過去の状態に戻しますか？"
+
+#: ui/app.slint:6099
+msgid "Go back"
+msgstr "戻す"
 
 msgid "needs a full path, starting with / or ~/"
 msgstr "/または~/で始まる完全なパスが必要です"
@@ -1632,6 +1926,105 @@ msgstr "{}が予期しない場所を指しているため、バックアップ�
 msgid "Couldn't remove the link: {}"
 msgstr "リンクを削除できませんでした：{}"
 
+msgid "Comes back"
+msgstr "復元"
+
+msgid "Moves back"
+msgstr "元の場所へ移動"
+
+msgid "Older version"
+msgstr "古いバージョン"
+
+msgid "Version from {}: the one from then isn't kept"
+msgstr "{} のバージョン（当時のものはもうありません）"
+
+msgid "Newer, set aside"
+msgstr "新しいため別の場所へ移動"
+
+msgid "Newer folder"
+msgstr "新しいフォルダー"
+
+msgid "Back to the recycle bin"
+msgstr "ごみ箱へ戻す"
+
+msgid "Gone for good"
+msgstr "完全に削除済み"
+
+msgid "No version from then"
+msgstr "当時のバージョンなし"
+
+msgid "May be newer: see its versions"
+msgstr "新しい可能性あり。バージョンを確認してください"
+
+msgid "Type the date and time like this: {}"
+msgstr "日付と時刻は次のように入力してください: {}"
+
+msgid "That time hasn't come yet."
+msgstr "その日時はまだ来ていません。"
+
+msgid "Sign in to this account first."
+msgstr "先にこのアカウントにサインインしてください。"
+
+msgid "Stopping after this file…"
+msgstr "このファイルが終わると停止します…"
+
+msgid "Looking at what changed since then…"
+msgstr "それ以降の変更を確認しています…"
+
+msgid "Newer than {}"
+msgstr "{} より新しい"
+
+msgid "Stopped. Nothing was changed."
+msgstr "停止しました。何も変更されていません。"
+
+msgid "This server doesn't keep a list of what was done to your files (its Activity app is off), so it can't be taken back in time. Old versions of single files and the recycle bin still work."
+msgstr "このサーバーはファイルに行われた操作の記録を残していないため（Activityアプリがオフです）、過去の状態に戻せません。個々のファイルの古いバージョンとごみ箱は引き続き使えます。"
+
+msgid "{} changes in your Nextcloud, and so on all your devices and for people you share with. Newer files move into the folder \"{}\". It can take a while, and you can stop it."
+msgstr "Nextcloud内、つまりすべてのデバイスと共有相手で {} 件の変更が行われます。新しいファイルはフォルダー \"{}\" に移動します。時間がかかることがありますが、途中で停止できます。"
+
+msgid "{} files may be newer than that, though their date is older. Look at their versions."
+msgstr "{} 個のファイルは、日付が古くても実際には新しい可能性があります。バージョンを確認してください。"
+
+msgid "Nothing changed since then."
+msgstr "それ以降、何も変更されていません。"
+
+msgid "{} changes"
+msgstr "変更 {} 件"
+
+msgid "{} changes. {} files can't come back: the server didn't keep them."
+msgstr "変更 {} 件。{} 個のファイルは、サーバーに残っていないため戻せません。"
+
+msgid "The server only remembers what was done since {}. Earlier changes stay as they are."
+msgstr "サーバーに記録があるのは {} 以降の操作だけです。それより前の変更はそのまま残ります。"
+
+msgid "Going back…"
+msgstr "戻しています…"
+
+msgid "To undo it, go back to {}."
+msgstr "取り消すには、{} の状態に戻してください。"
+
+msgid "It stopped halfway: {} Do it again to go on. {}"
+msgstr "途中で停止しました: {} 続けるには、もう一度実行してください。{}"
+
+msgid "Stopped halfway. Do it again to go on. {}"
+msgstr "途中で停止しました。続けるには、もう一度実行してください。{}"
+
+msgid "Done, but for the files listed here. {}"
+msgstr "完了しました。ただし、この一覧のファイルを除きます。{}"
+
+msgid "Done. Your devices follow in a moment. {}"
+msgstr "完了しました。ほかのデバイスにもまもなく反映されます。{}"
+
+msgid ""
+"Your computer still gets the OneDrive client from the place set up for your previous system version, so it can't update it. This switches that place to the one for {}, then updates the client.\n"
+"\n"
+"The old setting is kept as a backup (onedrive.list.bak). Nothing else is changed."
+msgstr ""
+"このコンピューターは、以前のシステムバージョン用に設定された場所から OneDrive クライアントを取得しているため、更新できません。この操作でその場所を {} 用に切り替えてから、クライアントを更新します。\n"
+"\n"
+"古い設定はバックアップ (onedrive.list.bak) として残ります。それ以外は何も変更されません。"
+
 msgid "This installs the OneDrive client from your system's own software collection, the same place your other programs come from. Your normal software updates keep it up to date."
 msgstr "この方法では、ほかのプログラムと同じように、システムのソフトウェア集からOneDriveクライアントをインストールします。通常のソフトウェア更新で最新の状態に保たれます。"
 
@@ -1728,6 +2121,9 @@ msgstr "一覧を読み込んだ後にOneDriveの版が変更されました。�
 msgid "Couldn't replace it: {}"
 msgstr "置き換えられませんでした：{}"
 
+msgid "\"{}\" is now this computer's version. The other one is in the Trash."
+msgstr "\"{}\" はこのパソコンのバージョンになりました。もう一方はごみ箱にあります。"
+
 msgid "\"{}\" is now this computer's version. OneDrive's version stays in its version history."
 msgstr "「{}」をこのパソコンの版として保存しました。OneDriveの版はバージョン履歴に残ります。"
 
@@ -1763,9 +2159,6 @@ msgstr "これは OneDrive クライアントのバージョン {} です。こ�
 
 msgid "{} is damaged ({}) and no copy could be kept ({}), so it isn't replaced"
 msgstr "{}は破損しており（{}）、コピーも保存できなかったため（{}）、置き換えません。"
-
-msgid "{} isn't plain UTF-8 text, so it wasn't changed. Edit it by hand, or save it as UTF-8 and try again."
-msgstr "{}は通常のUTF-8テキストではないため、変更しませんでした。手動で編集するか、UTF-8として保存して、もう一度お試しください。"
 
 msgid "the OneDrive Client for Linux isn't installed"
 msgstr "OneDrive Client for Linuxがインストールされていません"
@@ -1818,6 +2211,12 @@ msgstr "{}はシステムフォルダーです。ホームフォルダー内ま�
 msgid "{} is a file, not a folder."
 msgstr "{}はフォルダーではなくファイルです。"
 
+msgid "Microsoft needs you to sign in again"
+msgstr "Microsoftへの再サインインが必要です"
+
+msgid "The Nextcloud server needs you to sign in again."
+msgstr "Nextcloudサーバーへの再サインインが必要です。"
+
 msgid "{} isn't a folder"
 msgstr "{}はフォルダーではありません"
 
@@ -1833,9 +2232,55 @@ msgstr "「{}」はこのパソコンにありません。ダウンロード権�
 msgid "“{}” didn't upload: OneDrive turned it away for now. Your changes are still on this PC. Press “Sync now” to try again."
 msgstr "「{}」はアップロードされませんでした。OneDriveが一時的に受け付けませんでした。変更はこのパソコンに残っています。「今すぐ同期」を押してもう一度お試しください。"
 
+msgid "“{}” didn't upload: the server doesn't allow this name. Rename it and it syncs."
+msgstr "「{}」はアップロードされませんでした。サーバーでこの名前は使えません。名前を変更すると同期されます。"
+
+msgid "“{}” doesn't sync: another file or folder has the same name there, or one that differs only in how it's written. Rename one of them."
+msgstr "「{}」は同期されていません。同じ名前、または表記だけが異なる名前のファイルかフォルダーがすでにあります。どちらかの名前を変更してください。"
+
+msgid "“{}” changed on this PC and online, and this account only syncs one way. Both stay as they are."
+msgstr "「{}」はこのパソコンとオンラインの両方で変更されましたが、このアカウントは一方向にしか同期しません。どちらもそのまま残ります。"
+
+msgid "“{}” didn't upload: there's no room left online. It's still on this PC."
+msgstr "「{}」はアップロードされませんでした。オンラインに空き容量がありません。ファイルはこのパソコンに残っています。"
+
+msgid "“{}” waits: there's no room left on this PC."
+msgstr "「{}」は待機中です。このパソコンに空き容量がありません。"
+
+msgid "“{}” didn't upload: it's bigger than the server takes at once. Ask whoever looks after the server."
+msgstr "「{}」はアップロードされませんでした。サーバーが一度に受け付ける大きさを超えています。サーバーの管理者に確認してください。"
+
+msgid "“{}” didn't upload: someone is using it on the server just now. Your changes are still on this PC, and they're sent once it's free."
+msgstr "「{}」はアップロードされませんでした。現在、サーバー上でほかの人が使用しています。変更はこのパソコンに残っており、使用が終わると送信されます。"
+
+msgid "“{}” is a link to another place now, and links don't sync. What was in it is still online."
+msgstr "「{}」は別の場所へのリンクになりました。リンクは同期されません。中にあったものは、オンラインに残っています。"
+
+msgid "“{}” is on a drive that isn't connected. Nothing in it is changed online until it's back."
+msgstr "「{}」は接続されていないドライブにあります。ドライブが戻るまで、オンラインの内容は変わりません。"
+
+msgid "“{}” waits until it's closed: a program has it open."
+msgstr "「{}」は閉じられるのを待っています。プログラムで開かれています。"
+
+msgid "“{}” doesn't sync for now: the server or this computer refused it. It's tried again by itself."
+msgstr "「{}」は今のところ同期されていません。サーバーまたはこのパソコンが受け付けませんでした。自動で再試行されます。"
+
+msgid "“{}” is being written to all the time, so it's sent once that stops."
+msgstr "「{}」に書き込みが続いているため、それが終わりしだい送信されます。"
+
+msgid "“{}” doesn't sync now: your settings leave it out, for its name or its size. What was synced before stays online."
+msgstr "「{}」は現在同期されていません。名前またはサイズのため、設定により対象外になっています。以前に同期された内容はオンラインに残ります。"
+
 msgid "…and 1 more file."
 msgid_plural "…and {n} more files."
 msgstr[0] "…ほかに{n}個のファイル。"
+
+msgid ""
+"{} are gone from the server. Syncing stopped before deleting them on this computer too, in case that was a mistake.\n"
+"Choose what to do below."
+msgstr ""
+"{} がサーバーからなくなりました。誤操作の可能性があるため、このパソコンからも削除する前に同期を停止しました。\n"
+"対処方法を下から選んでください。"
 
 msgid ""
 "{} were deleted on this computer. Syncing stopped before deleting them online too, in case that was a mistake.\n"
@@ -1936,6 +2381,9 @@ msgstr "パソコンの許可が得られなかったため、変更はありま
 msgid "That didn't work: {}"
 msgstr "うまくいきませんでした：{}"
 
+msgid "The OneDrive Client for Linux isn't installed."
+msgstr "OneDrive Client for Linuxがインストールされていません。"
+
 msgid "This account is busy with another task. Try again when it has finished."
 msgstr "このアカウントは別の処理で使用中です。完了してから、もう一度お試しください。"
 
@@ -1963,8 +2411,8 @@ msgstr "OneDrive Client for Linux {}がインストール済みです。"
 msgid "OneDrive Client for Linux {} is too old for this app."
 msgstr "OneDrive Client for Linux {}が古すぎるため、このアプリでは使えません。"
 
-msgid "The OneDrive Client for Linux isn't installed."
-msgstr "OneDrive Client for Linuxがインストールされていません。"
+msgid "DriveDeck itself syncs Nextcloud; the OneDrive Client for Linux isn't needed."
+msgstr "NextcloudはDriveDeck自身が同期します。OneDrive Client for Linuxは必要ありません。"
 
 msgid "The OneDrive client you chose ({}) isn't there any more. Choose it again in About, or press \"Find it automatically\"."
 msgstr "選択した OneDrive クライアント（{}）が見つかりません。「このアプリについて」でもう一度選ぶか、「自動で検出」を押してください。"
@@ -2011,14 +2459,14 @@ msgstr "{}はこのアプリ以外から起動されています。"
 msgid "Today"
 msgstr "今日"
 
-msgid "Yesterday"
-msgstr "昨日"
-
 msgid "\"{}\" isn't an email address."
 msgstr "「{}」はメールアドレスではありません。"
 
 msgid "Type at least one email address."
 msgstr "メールアドレスを1つ以上入力してください。"
+
+msgid "Type at least one name or email address."
+msgstr "名前またはメールアドレスを1つ以上入力してください。"
 
 msgid "This version identifier and file extension are too long to save safely."
 msgstr "このバージョン識別子とファイル拡張子は長すぎるため、安全に保存できません。"
@@ -2050,6 +2498,9 @@ msgstr "・上位フォルダーからの共有"
 msgid "Checking who has access…"
 msgstr "アクセスできるユーザーを確認中…"
 
+msgid "Someone shared this with you, so other people who have access may not be listed."
+msgstr "ほかの人から共有された項目のため、アクセスできるほかのユーザーが表示されない場合があります。"
+
 msgid "  ·  saved by {}"
 msgstr "・保存者：{}"
 
@@ -2071,6 +2522,9 @@ msgstr "復元しました。次回の同期でこのパソコンに反映され
 msgid "Sending…"
 msgstr "送信中…"
 
+msgid "Shared."
+msgstr "共有しました。"
+
 msgid "Invitation sent."
 msgstr "招待を送信しました。"
 
@@ -2086,6 +2540,10 @@ msgstr "{}以上"
 msgid "There are Git repositories in this folder ({}). Syncing their .git folders can damage them, because the files arrive one at a time and out of order. Skip .git folders in Options, or keep repositories outside OneDrive."
 msgstr "このフォルダーにはGitリポジトリがあります（{}）。.gitフォルダーを同期すると、ファイルが一度に順不同で届くため破損することがあります。「オプション」で.gitフォルダーを除外するか、リポジトリをOneDriveの外に置いてください。"
 
+msgid "There's 1 link (a shortcut to something elsewhere) in this folder. Links don't sync, so what it leads to isn't in your Nextcloud."
+msgid_plural "There are {n} links (shortcuts to something elsewhere) in this folder. Links don't sync, so what they lead to isn't in your Nextcloud."
+msgstr[0] "このフォルダーには、リンク（別の場所へのショートカット）が {n} 個あります。リンクは同期されないため、リンク先のものはNextcloudにありません。"
+
 msgid "This folder is on a Windows drive, and Windows' OneDrive app uses it too. Files that Windows keeps online-only can't be opened from Linux, and the two apps can undo each other's changes. A separate folder for Linux is safer."
 msgstr "このフォルダーはWindowsドライブにあり、Windows版OneDriveアプリも使っています。WindowsでオンラインのみになっているファイルはLinuxから開けず、2つのアプリがお互いの変更を取り消すことがあります。Linux用に別のフォルダーを使うほうが安全です。"
 
@@ -2094,99 +2552,6 @@ msgstr "このフォルダーはWindows（NTFS）ドライブにあります。W
 
 msgid "Couldn't make {}: {}"
 msgstr "{}を作成できませんでした：{}"
-
-msgid "Couldn't reach Microsoft. Check your internet connection and try again."
-msgstr "Microsoftに接続できません。インターネット接続を確認して、もう一度お試しください。"
-
-msgid "{} (Microsoft says: {})"
-msgstr "{}（Microsoftからの説明：{}）"
-
-msgid "Microsoft no longer accepts this sign-in. Open Settings and sign in again."
-msgstr "Microsoftがこのサインインを受け付けなくなりました。「設定」を開いて、もう一度サインインしてください。"
-
-msgid "This account doesn't have permission to do that. Check that you have access to this file or site."
-msgstr "このアカウントには操作する権限がありません。このファイルまたはサイトへのアクセス権を確認してください。"
-
-msgid "That item could not be found in OneDrive. It may have been moved or deleted."
-msgstr "OneDriveに項目が見つかりません。移動または削除された可能性があります。"
-
-msgid "OneDrive changed while this was running. Refresh and try again."
-msgstr "処理中にOneDriveが変更されました。更新して、もう一度お試しください。"
-
-msgid "That item is locked. Close it elsewhere or try again later."
-msgstr "この項目はロックされています。ほかの場所で閉じるか、後でもう一度お試しください。"
-
-msgid "Microsoft is busy right now. Try again in a minute."
-msgstr "現在Microsoftが混み合っています。少し待ってから、もう一度お試しください。"
-
-msgid "Your OneDrive storage is full. Free up space or get more storage, then try again."
-msgstr "OneDriveのストレージがいっぱいです。空き容量を増やすか、容量を追加してから、もう一度お試しください。"
-
-msgid "Microsoft is having a problem right now. Try again later."
-msgstr "現在Microsoftに問題が発生しています。後でもう一度お試しください。"
-
-msgid "Microsoft couldn't complete that request. Try again later."
-msgstr "Microsoftがリクエストを完了できませんでした。後でもう一度お試しください。"
-
-msgid "Microsoft sent an unexpected reply ({}). Try again later."
-msgstr "Microsoftから予期しない応答がありました（{}）。後でもう一度お試しください。"
-
-msgid "Azure Germany closed on October 29, 2021. Migrate this account to a supported Microsoft cloud and select that cloud here."
-msgstr "Azure Germanyは2021年10月29日に終了しました。このアカウントをサポート対象のMicrosoftクラウドに移行し、ここで選択してください。"
-
-msgid "This account isn't signed in."
-msgstr "このアカウントはサインインしていません。"
-
-msgid "Microsoft repeated a page while listing items. Try again later."
-msgstr "項目の一覧表示中にMicrosoftから同じページが繰り返し返されました。後でもう一度お試しください。"
-
-msgid "Microsoft sent an unexpected reply. Try again later."
-msgstr "Microsoftから予期しない応答がありました。後でもう一度お試しください。"
-
-msgid "Microsoft sent too many pages for this list. Try again later."
-msgstr "この一覧に対してMicrosoftから返されたページが多すぎます。後でもう一度お試しください。"
-
-msgid "OneDrive didn't return a web address."
-msgstr "OneDriveからウェブアドレスが返されませんでした。"
-
-msgid "Couldn't check libraries on {}: {}"
-msgstr "{}のライブラリを確認できませんでした：{}"
-
-msgid "Microsoft returned a library without an ID."
-msgstr "MicrosoftからIDのないライブラリが返されました。"
-
-msgid "That doesn't look like a SharePoint address. Copy it from your browser's address bar — it starts with https://"
-msgstr "SharePointのアドレスではないようです。ブラウザーのアドレスバーからコピーしてください（https://で始まります）。"
-
-msgid "Couldn't open that site with this account: {}"
-msgstr "このアカウントでサイトを開けませんでした：{}"
-
-msgid "Microsoft didn't return the site."
-msgstr "Microsoftからサイトが返されませんでした。"
-
-msgid "{} already exists and isn't a regular file."
-msgstr "{}はすでに存在し、通常のファイルではありません。"
-
-msgid "Couldn't find where to save that version."
-msgstr "そのバージョンの保存先が見つかりませんでした。"
-
-msgid "Couldn't save it: {}"
-msgstr "保存できませんでした：{}"
-
-msgid "Couldn't allocate a temporary file for that version download."
-msgstr "そのバージョンのダウンロード用に一時ファイルを作成できませんでした。"
-
-msgid "The download stopped: {}"
-msgstr "ダウンロードが停止しました：{}"
-
-msgid "Couldn't finish saving that version: {}"
-msgstr "そのバージョンの保存を完了できませんでした：{}"
-
-msgid "Someone"
-msgstr "ユーザー"
-
-msgid "Couldn't check what kind of account this is, so no link was made: {}"
-msgstr "アカウントの種類を確認できなかったため、リンクを作成しませんでした：{}"
 
 msgid "won't upload: this account only downloads"
 msgstr "アップロードされません: このアカウントはダウンロードのみです"
@@ -2200,17 +2565,14 @@ msgstr "アップロードされません: 隠しフォルダーはスキップ�
 msgid "won't upload: it has a .nosync file"
 msgstr "アップロードされません: .nosync ファイルがあります"
 
-msgid "shared, but switched off in Options"
-msgstr "共有フォルダー、オプションでオフになっています"
-
-msgid "shared with you"
-msgstr "共有されたフォルダー"
-
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "アップロードされません: 「シンボリックリンクを同期しない」で除外されています (オプション)"
 
 msgid "won't upload: OneDrive doesn't allow this name"
 msgstr "アップロードされません: OneDrive ではこの名前を使えません"
+
+msgid "shared, but switched off in Options"
+msgstr "共有フォルダー、オプションでオフになっています"
 
 msgid "Updated to version {}."
 msgstr "バージョン {} にアップデートしました。"
@@ -2236,6 +2598,10 @@ msgid "1 h {0} min left"
 msgid_plural "{n} h {0} min left"
 msgstr[0] "残り{n}時間{0}分"
 
+msgid "{0} file did not sync"
+msgid_plural "{0} files did not sync"
+msgstr[0] "{0}個のファイルが同期されませんでした"
+
 msgid "No accounts yet"
 msgstr "アカウントはまだありません"
 
@@ -2243,15 +2609,136 @@ msgid "1 account needs attention"
 msgid_plural "{n} accounts need attention"
 msgstr[0] "要対応のアカウントが{n}件あります"
 
-msgid "Syncing 1 large file"
-msgid_plural "Syncing {n} large files"
-msgstr[0] "大きなファイルを{n}個同期中"
-
 msgid "Not syncing right now"
 msgstr "現在同期していません"
 
-msgid "All accounts"
-msgstr "すべてのアカウント"
+msgid "Your storage is full"
+msgstr "ストレージがいっぱいです"
+
+msgid "This computer has no room left"
+msgstr "このコンピューターに空き容量がありません"
+
+msgid "Too large for OneDrive"
+msgstr "OneDriveには大きすぎます"
+
+msgid "They can't be read"
+msgstr "読み取れません"
+
+msgid "Another file there has the same name"
+msgstr "同じ名前のファイルがすでにあります"
+
+msgid "Open for editing elsewhere"
+msgstr "別の場所で編集中です"
+
+msgid "Shared with you read-only"
+msgstr "読み取り専用で共有されています"
+
+msgid "OneDrive turned them away for now"
+msgstr "OneDriveが今は受け付けませんでした"
+
+msgid "Some files didn't sync"
+msgstr "一部のファイルが同期されませんでした"
+
+msgid "Not synced, storage full"
+msgstr "未同期、ストレージがいっぱい"
+
+msgid "Not synced, no room on this computer"
+msgstr "未同期、このコンピューターに空き容量なし"
+
+msgid "Not synced, too large for OneDrive"
+msgstr "未同期、OneDriveには大きすぎます"
+
+msgid "Not synced, can't be read"
+msgstr "未同期、読み取れません"
+
+msgid "Not synced, same name as another file there"
+msgstr "未同期、同じ名前のファイルあり"
+
+msgid "Not synced, open for editing elsewhere"
+msgstr "未同期、別の場所で編集中"
+
+msgid "Not synced, shared with you read-only"
+msgstr "未同期、読み取り専用で共有"
+
+msgid "Not synced, OneDrive turned it away for now"
+msgstr "未同期、OneDriveが今は受け付けませんでした"
+
+msgid "Not synced"
+msgstr "未同期"
+
+msgid "Not downloaded, view-only"
+msgstr "ダウンロードされていません、表示のみ"
+
+msgid "Not synced, the server doesn't allow this name"
+msgstr "未同期、サーバーでこの名前は使えません"
+
+msgid "Not synced, changed here and online"
+msgstr "未同期、ここでもオンラインでも変更あり"
+
+msgid "Not synced, it's a link to somewhere else"
+msgstr "未同期、別の場所へのリンク"
+
+msgid "Not synced, its drive isn't connected"
+msgstr "未同期、ドライブが接続されていません"
+
+msgid "Not synced, your settings leave it out"
+msgstr "未同期、設定により対象外"
+
+msgid "Waiting, a program has it open"
+msgstr "待機中、プログラムで開かれています"
+
+msgid "Waiting, something keeps writing to it"
+msgstr "待機中、書き込みが続いています"
+
+msgid "Not synced, the server refused it"
+msgstr "未同期、サーバーが受け付けませんでした"
+
+msgid "{0} of {1} file"
+msgid_plural "{0} of {1} files"
+msgstr[0] "{0} / {1}個のファイル"
+
+msgid "{} to go"
+msgstr "残り{}"
+
+msgid "{} failed"
+msgstr "{}件失敗"
+
+msgid "Goes on at {}"
+msgstr "{}に再開"
+
+msgid "Looking for changes"
+msgstr "変更を確認中"
+
+msgid "Everything is synced"
+msgstr "すべて同期済み"
+
+msgid "This run"
+msgstr "今回"
+
+msgid "Last run"
+msgstr "前回"
+
+msgid "Now: {}, {}%"
+msgstr "現在: {}、{}%"
+
+msgid "Latest: {}"
+msgstr "最新: {}"
+
+msgid "1 file"
+msgid_plural "{n} files"
+msgstr[0] "{n}個のファイル"
+
+msgid "Until {}"
+msgstr "{}まで"
+
+msgid "{} of {}"
+msgstr "{} / {}"
+
+msgid "in {}"
+msgstr "{}内"
+
+msgid "Waiting"
+msgstr "待機中"
 
 msgid "Uploading"
 msgstr "アップロード中"
@@ -2259,11 +2746,8 @@ msgstr "アップロード中"
 msgid "Downloading"
 msgstr "ダウンロード中"
 
-msgid "Uploaded"
-msgstr "アップロード済み"
-
-msgid "Downloaded"
-msgstr "ダウンロード済み"
+msgid "{} {}"
+msgstr "{} {}"
 
 msgid "Deleted"
 msgstr "削除済み"
@@ -2271,11 +2755,26 @@ msgstr "削除済み"
 msgid "New folder"
 msgstr "新しいフォルダー"
 
-msgid "{} {}"
-msgstr "{} {}"
+msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit. To install it, open DriveDeck's App settings."
+msgstr "OneDrive のすべての写真と動画を一か所で閲覧、検索、編集できます。インストールするには、DriveDeck の「アプリの設定」を開いてください。"
 
-msgid "in {}"
-msgstr "{}内"
+msgid "Couldn't install DriveDeck Photos"
+msgstr "DriveDeck Photos をインストールできませんでした"
+
+msgid "{} The download page is open in your browser instead."
+msgstr "{} 代わりにブラウザーでダウンロードページを開きました。"
+
+msgid "DriveDeck Photos is installed"
+msgstr "DriveDeck Photos をインストールしました"
+
+msgid "Open it from your applications menu, or from DriveDeck's tray icon."
+msgstr "アプリケーションメニューか、DriveDeck のトレイアイコンから開けます。"
+
+msgid "Couldn't ask GitHub about the new version."
+msgstr "新しいバージョンについて GitHub に問い合わせできませんでした。"
+
+msgid "All accounts"
+msgstr "すべてのアカウント"
 
 msgid "Couldn't open OneDrive online"
 msgstr "OneDrive をオンラインで開けませんでした"
@@ -2302,17 +2801,32 @@ msgstr "OneDrive のファイル"
 msgid "Search your OneDrive, including files that aren't on this computer"
 msgstr "このコンピューターにないファイルも含めて OneDrive を検索"
 
+msgid "Top of Nextcloud"
+msgstr "Nextcloudの最上位"
+
 msgid "Top of OneDrive"
 msgstr "OneDrive の最上位"
 
 msgid "Open on the OneDrive website"
 msgstr "OneDrive のウェブサイトで開く"
 
+msgid "This file was replaced or deleted. Close this window and open it again."
+msgstr "このファイルは置き換えられたか、削除されました。このウィンドウを閉じて、もう一度開いてください。"
+
+msgid "Nextcloud doesn't have that."
+msgstr "Nextcloudにはこの機能がありません。"
+
+msgid "Shared with {}, but not with {}: {}"
+msgstr "{} と共有しましたが、{} とは共有できませんでした: {}"
+
 msgid "That isn't inside any of your OneDrive folders."
 msgstr "どのOneDriveフォルダーにも含まれていません。"
 
 msgid "Anyone with the link"
 msgstr "リンクを知っている全員"
+
+msgid "Until {}, anyone with the link"
+msgstr "{} まで、リンクを知っている全員"
 
 msgid "People in your organization with the link"
 msgstr "組織内でリンクを知っているユーザー"
@@ -2351,9 +2865,15 @@ msgstr "オンラインで開けませんでした"
 msgid "only on this computer"
 msgstr "このパソコンのみ"
 
+msgid "shared with you"
+msgstr "共有されたフォルダー"
+
 msgid "1 folder on this computer isn't in OneDrive yet (marked \"only on this computer\"). Tick it to upload it, then press \"Apply changes…\"."
 msgid_plural "{n} folders on this computer aren't in OneDrive yet (marked \"only on this computer\"). Tick the ones to upload, then press \"Apply changes…\"."
 msgstr[0] "このパソコン上の {n} 個のフォルダーがまだ OneDrive にありません (「このパソコンのみ」と表示)。アップロードするものを選んでから「変更を適用…」を押してください。"
+
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "このフォルダーのドライブには使えるごみ箱がないため、オンラインで削除されたファイルはここでも削除されます。"
 
 msgid "{} — {}"
 msgstr "{} — {}"
@@ -2373,6 +2893,9 @@ msgstr "修正方法…"
 msgid "Show activity…"
 msgstr "アクティビティを表示…"
 
+msgid "Resume syncing"
+msgstr "同期を再開"
+
 msgid "For 1 hour"
 msgstr "1時間"
 
@@ -2382,8 +2905,8 @@ msgstr "4時間"
 msgid "Until tomorrow morning"
 msgstr "明日の朝まで"
 
-msgid "Open Photos"
-msgstr "写真を開く"
+msgid "Pause syncing"
+msgstr "同期を一時停止"
 
 msgid "Settings and accounts…"
 msgstr "設定とアカウント…"
@@ -2394,9 +2917,6 @@ msgstr "終了して同期を停止"
 msgid "Quit tray icon"
 msgstr "トレイアイコンを終了"
 
-msgid "Microsoft needs you to sign in again"
-msgstr "Microsoftへの再サインインが必要です"
-
 msgid "The OneDrive Client for Linux isn't installed"
 msgstr "OneDrive Client for Linuxがインストールされていません"
 
@@ -2405,6 +2925,12 @@ msgstr "OneDrive Client for Linux（{}）は古すぎます"
 
 msgid "{} were deleted on this computer, so syncing stopped before deleting them online. Click the OneDrive icon to choose what to do."
 msgstr "このパソコンで{}個の項目が削除されたため、オンラインからも削除する前に同期を停止しました。OneDriveアイコンをクリックして、対応を選んでください。"
+
+msgid "{} are gone from the server, so syncing stopped before deleting them on this computer. Click the OneDrive icon to choose what to do."
+msgstr "{} がサーバーからなくなったため、このパソコンから削除する前に同期を停止しました。OneDriveのアイコンをクリックして対処方法を選んでください。"
+
+msgid "The Nextcloud server needs you to sign in again. Open the tray menu to fix it."
+msgstr "Nextcloudサーバーへの再サインインが必要です。トレイメニューを開いて対応してください。"
 
 msgid "Microsoft needs you to sign in again. Open the tray menu to fix it."
 msgstr "Microsoftへの再サインインが必要です。トレイメニューを開いて対応してください。"
@@ -2417,6 +2943,9 @@ msgstr "同期は実行中ですが、進行していません。OneDriveアイ�
 
 msgid "Syncing hit an error. Open the tray menu for details."
 msgstr "同期でエラーが発生しました。トレイメニューで詳細を確認してください。"
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Open Settings to carry on there."
+msgstr "OneDrive フォルダーのあるドライブの場所が変わったため、同期を待機しています。設定を開いて続けてください。"
 
 msgid "Linux's limit on folders watched for changes ran out, so some changes on this computer won't sync right away. Open Settings to raise it."
 msgstr "変更を監視するLinuxのフォルダー数の上限に達したため、このパソコンの変更はすぐに同期されません。「設定」を開いて上限を引き上げてください。"
@@ -2445,6 +2974,123 @@ msgstr "プレビューの復旧が必要です"
 msgid "Sync services weren't started because preview settings couldn't be put back: {}"
 msgstr "プレビュー設定を元に戻せなかったため、同期サービスを開始しませんでした：{}"
 
+msgid "Looking for the server…"
+msgstr "サーバーを探しています…"
+
+msgid "Is this server on your Tailscale? DriveDeck can reach it with a connection of its own. Your computer doesn't join, and nothing else on it changes."
+msgstr "このサーバーはTailscaleに参加していますか？DriveDeckは独自の接続でサーバーにアクセスできます。パソコン自体は参加せず、ほかには何も変わりません。"
+
+msgid "Use Tailscale"
+msgstr "Tailscaleを使う"
+
+msgid "Connecting to Tailscale…"
+msgstr "Tailscaleに接続しています…"
+
+msgid ""
+"Opening Tailscale's sign-in page in your browser…\n"
+"\n"
+"Sign in as you always do and connect the device. This window goes on by itself when you're done."
+msgstr ""
+"Tailscaleのサインインページをブラウザーで開いています…\n"
+"\n"
+"いつものようにサインインし、デバイスを接続してください。完了すると、このウィンドウは自動で次に進みます。"
+
+msgid "Nobody signed in to Tailscale for 20 minutes. Try again."
+msgstr "20分間、Tailscaleへのサインインがありませんでした。もう一度お試しください。"
+
+msgid "Nobody vouches for this server's certificate. That's usual for a server at home that made its own."
+msgstr "このサーバーの証明書を保証する機関はありません。自分で証明書を作成した自宅のサーバーではよくあることです。"
+
+msgid "This server's certificate isn't right: it's too old, or made for another address."
+msgstr "このサーバーの証明書は正しくありません。期限が切れているか、別のアドレス用に作成されたものです。"
+
+msgid "If it's yours, compare this fingerprint with the server's. If it isn't, or you're on a network you don't know, don't connect: someone could be posing as the server."
+msgstr "ご自身のサーバーであれば、このフィンガープリントをサーバーのものと比べてください。そうでない場合や、知らないネットワークを使っている場合は、接続しないでください。誰かがサーバーになりすましている可能性があります。"
+
+msgid "The server's certificate changed just now. Try again, and compare the fingerprint."
+msgstr "サーバーの証明書がたった今変わりました。もう一度試して、フィンガープリントを比べてください。"
+
+msgid "This server's address isn't private (http, not https): whoever is on the same network can read your password and your files. That's fine at home or over a private connection such as Tailscale, and nowhere else."
+msgstr "このサーバーのアドレスは保護されていません（httpsではなくhttp）。同じネットワークにいる人は誰でも、パスワードとファイルを読み取れます。自宅や、Tailscaleのような専用の接続であれば問題ありませんが、それ以外では使わないでください。"
+
+msgid "Your browser can't open this server's sign-in page here, as only DriveDeck is on your Tailscale. Open it on another device that is, log in there, and grant access."
+msgstr "Tailscaleに参加しているのはDriveDeckだけなので、ブラウザーではこのサーバーのサインインページを開けません。Tailscaleに参加している別のデバイスで開き、ログインしてアクセスを許可してください。"
+
+msgid ""
+"Opening your server's sign-in page in a browser window of its own…\n"
+"\n"
+"Log in and grant access. This window updates by itself when you're done."
+msgstr ""
+"サーバーのサインインページを専用のブラウザーウィンドウで開いています…\n"
+"\n"
+"ログインしてアクセスを許可してください。完了すると、このウィンドウは自動で更新されます。"
+
+msgid ""
+"Opening your server's sign-in page in your browser…\n"
+"\n"
+"Log in and grant access. This window updates by itself when you're done."
+msgstr ""
+"サーバーのサインインページをブラウザーで開いています…\n"
+"\n"
+"ログインしてアクセスを許可してください。完了すると、このウィンドウは自動で更新されます。"
+
+msgid "Nobody signed in on the server's page for 20 minutes. Try again."
+msgstr "20分間、サーバーのページでのサインインがありませんでした。もう一度お試しください。"
+
+msgid "Sign in to Nextcloud"
+msgstr "Nextcloudにサインイン"
+
+msgid ""
+"Sign-in didn't complete.\n"
+"\n"
+"{}"
+msgstr ""
+"サインインが完了しませんでした。\n"
+"\n"
+"{}"
+
+msgid "Another account"
+msgstr "別のアカウント"
+
+msgid "Type your server's address."
+msgstr "サーバーのアドレスを入力してください。"
+
+msgid "This account is already on this computer. Pick it in the list on the left."
+msgstr "このアカウントはすでにこのパソコンにあります。左の一覧から選んでください。"
+
+msgid "Couldn't save the sign-in: {}"
+msgstr "サインインを保存できませんでした: {}"
+
+msgid "Signed in. Your files will start syncing in a moment."
+msgstr "サインインしました。まもなくファイルの同期が始まります。"
+
+msgid "This account's server isn't known any more. Remove the account (your files stay) and add it again."
+msgstr "このアカウントのサーバーがわからなくなりました。アカウントを削除して（ファイルは残ります）、もう一度追加してください。"
+
+msgid "Your server has another address now. Remove this account (your files stay) and add it again with the new address."
+msgstr "サーバーのアドレスが変わりました。このアカウントを削除して（ファイルは残ります）、新しいアドレスでもう一度追加してください。"
+
+msgid "You signed in as {}, which is another account than this one. Sign out on the server's page first, and try again."
+msgstr "{} としてサインインしましたが、これは別のアカウントです。先にサーバーのページでサインアウトしてから、もう一度お試しください。"
+
+msgid "Uses the Tailscale that's already on this computer."
+msgstr "このパソコンにすでにあるTailscaleを使用します。"
+
+msgid "This is \"{}\" in the Tailscale of {}. Only DriveDeck uses it. The rest of your computer doesn't."
+msgstr "これは \"{}\" です（{} のTailscale内）。使用するのはDriveDeckだけで、パソコンのほかの部分は使用しません。"
+
+msgid "Tailscale asks you to sign in again on {}."
+msgstr "Tailscaleは {} に再サインインを求めます。"
+
+msgid "Connected to Tailscale."
+msgstr "Tailscaleに接続しました。"
+
+msgid "Sign in to Tailscale again to reach your server."
+msgstr "サーバーに接続するには、Tailscaleにもう一度サインインしてください。"
+
+msgid "Your files are safe. Syncing goes on by itself once you're signed in."
+msgstr "ファイルは安全です。サインインすると、同期は自動で再開します。"
+
 msgid "Microsoft needs you to sign in again."
 msgstr "Microsoftへの再サインインが必要です。"
 
@@ -2469,11 +3115,17 @@ msgstr "同期サービスがエラーで停止しました。「今すぐ同期
 msgid "The sync engine needs a full resync before it can continue. Open the Folders tab and press \"Apply changes…\", or turn on \"Allow full resyncs\" in Options and save."
 msgstr "同期を続けるには完全な再同期が必要です。「フォルダー」タブで「変更を適用…」を押すか、「オプション」で「完全な再同期を許可」をオンにして保存してください。"
 
+msgid "The server no longer accepts the saved sign-in (this happens after a password change, or when it's taken off the server's list of devices). Sign in again to continue."
+msgstr "サーバーが保存済みのサインインを受け付けなくなりました（パスワードの変更後や、サーバーのデバイス一覧から削除された場合に起こります）。続けるには、もう一度サインインしてください。"
+
 msgid "Microsoft no longer accepts the saved sign-in (this happens after a password change, or when access is revoked). Sign in again to continue."
 msgstr "保存済みのサインイン情報がMicrosoftに受け付けられません（パスワード変更やアクセス権の取り消し後に起きることがあります）。続けるには再度サインインしてください。"
 
 msgid "The sync engine is running but has stopped making progress, so changes aren't syncing. Press \"Sync now\" to restart it. If this keeps happening, check your network connection."
 msgstr "同期エンジンは動作中ですが、進行していないため変更が同期されていません。「今すぐ同期」を押して再開してください。繰り返し起きる場合はネットワーク接続を確認してください。"
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Your folder is here now: {}"
+msgstr "OneDrive フォルダーのあるドライブの場所が変わったため、同期を待機しています。フォルダーは現在ここにあります: {}"
 
 msgid "1 folder on this computer isn't in OneDrive yet. With \"Sync everything\" on it uploads at the next sync."
 msgid_plural "{n} folders on this computer aren't in OneDrive yet. With \"Sync everything\" on they upload at the next sync."
@@ -2623,14 +3275,26 @@ msgstr "削除されたフォルダー内も含め、合計{}項目です。"
 msgid "Items deleted online go to the OneDrive recycle bin, where they can be restored for a while."
 msgstr "オンラインから削除した項目はOneDriveのごみ箱に移動し、しばらくの間復元できます。"
 
+msgid "Items deleted here go to this computer's Trash."
+msgstr "ここで削除した項目は、このパソコンのごみ箱に入ります。"
+
 msgid "Delete them online too"
 msgstr "オンラインからも削除する"
+
+msgid "Delete them here too"
+msgstr "ここからも削除する"
 
 msgid "Download them again"
 msgstr "もう一度ダウンロード"
 
+msgid "Put them back online"
+msgstr "オンラインに戻す"
+
 msgid "The deleted items are downloaded again from OneDrive."
 msgstr "削除した項目をOneDriveから再ダウンロードします。"
+
+msgid "What's on this computer is uploaded again."
+msgstr "このパソコンにあるものを、もう一度アップロードします。"
 
 msgid "Couldn't read the folder-selection rules: {}"
 msgstr "フォルダー選択ルールを読み込めませんでした：{}"
@@ -2655,6 +3319,12 @@ msgstr "{} の直下にあるファイルも同期されます：中のフォル
 
 msgid "Run the full resync"
 msgstr "完全な再同期を実行"
+
+msgid "The folder list was changed outside this window, so nothing was applied. This is how it is now: make your changes again."
+msgstr "フォルダーの一覧がこのウィンドウの外で変更されたため、何も適用しませんでした。現在の内容を表示しています。もう一度変更してください。"
+
+msgid "A new folder's size wasn't known yet, so this was checked first instead of starting straight away."
+msgstr "新しいフォルダーのサイズがまだ分からなかったため、すぐに開始せず先に確認しました。"
 
 msgid "Change synced folders"
 msgstr "同期するフォルダーを変更"
@@ -2701,6 +3371,12 @@ msgstr "フォルダー一覧を書き込めませんでした：{}"
 msgid "Couldn't write the settings: {}"
 msgstr "設定を書き込めませんでした：{}"
 
+msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
+msgstr "確認中です。OneDrive フォルダーのあるドライブの応答が遅くなっています…"
+
+msgid "The drive with your OneDrive folder isn't responding, so nothing was changed. Your previous settings come back when you close this. Check the drive, then try again."
+msgstr "OneDrive フォルダーのあるドライブが応答しないため、何も変更されていません。これを閉じると以前の設定に戻ります。ドライブを確認してから、もう一度お試しください。"
+
 msgid "Couldn't start the sync engine: {}"
 msgstr "同期エンジンを開始できませんでした：{}"
 
@@ -2709,9 +3385,6 @@ msgstr "復旧用の記録を消去できませんでした：{}"
 
 msgid "Couldn't restore preview settings: {}"
 msgstr "プレビュー設定を復元できませんでした：{}"
-
-msgid "Couldn't read the preview recovery record: {}"
-msgstr "プレビュー復旧用の記録を読み込めませんでした：{}"
 
 msgid "The preview recovery record is damaged: {}"
 msgstr "プレビュー復旧用の記録が破損しています：{}"
@@ -2724,6 +3397,12 @@ msgstr "以前の設定を復元中…"
 
 msgid "Cancelling…"
 msgstr "キャンセル中…"
+
+msgid "Making a safety copy, then starting…"
+msgstr "安全のためのコピーを作成してから開始します…"
+
+msgid "Starting sync…"
+msgstr "同期を開始しています…"
 
 msgid "Resync started."
 msgstr "再同期を開始しました。"
@@ -2745,6 +3424,9 @@ msgstr "{}。プレビュー設定を完全には復元できませんでした�
 
 msgid "{}. The previous sync service couldn't be restarted: {}"
 msgstr "{}。以前の同期サービスを再起動できませんでした：{}"
+
+msgid "Sign in to Microsoft"
+msgstr "Microsoftにサインイン"
 
 msgid "Preparing sign-in…"
 msgstr "サインインを準備中…"
@@ -2788,23 +3470,11 @@ msgstr ""
 "\n"
 "ログイン後に空白ページが表示されます。アドレスバーからページのアドレス全体をコピーし、下に貼り付けてください。"
 
-msgid "Signed in. Your files will start syncing in a moment."
-msgstr "サインインしました。まもなくファイルの同期が始まります。"
-
 msgid "Signed in."
 msgstr "サインインしました。"
 
 msgid "The sign-in didn't finish."
 msgstr "サインインが完了しませんでした。"
-
-msgid ""
-"Sign-in didn't complete.\n"
-"\n"
-"{}"
-msgstr ""
-"サインインが完了しませんでした。\n"
-"\n"
-"{}"
 
 msgid "Sign-in failed, and the previously running sync engine couldn't be restarted: {}"
 msgstr "サインインに失敗し、以前動作していた同期エンジンを再起動できませんでした：{}"
@@ -2817,6 +3487,9 @@ msgstr "サインインがタイムアウトしました。もう一度お試し
 
 msgid "Microsoft reported a problem: {}"
 msgstr "Microsoftから問題が報告されました：{}"
+
+msgid "Couldn't reach Microsoft. Check your internet connection and try again."
+msgstr "Microsoftに接続できません。インターネット接続を確認して、もう一度お試しください。"
 
 msgid "Sync was enabled, but the tray couldn't be set to start at login: {}"
 msgstr "同期は有効になりましたが、トレイアイコンをログイン時に起動する設定にできませんでした：{}"
@@ -2890,10 +3563,6 @@ msgstr "このデスクトップではフォルダー選択ダイアログを使
 msgid "Looking at your {} folder…"
 msgstr "{}フォルダーを確認中…"
 
-msgid "1 file"
-msgid_plural "{n} files"
-msgstr[0] "{n}個のファイル"
-
 msgid "Your {} folder ({}) moves into OneDrive, at {}, and everything in it uploads: {}, {}. Your apps keep finding it in the same place."
 msgstr "あなたの{}フォルダー（{}）をOneDrive内の{}に移動し、中のすべてをアップロードします：{}, {}。アプリからは引き続き同じ場所に見えます。"
 
@@ -2961,6 +3630,33 @@ msgstr "OneDriveフォルダーの移動先を選ぶ"
 msgid "No folder chooser is available on this desktop, so the folder can't be moved from here."
 msgstr "このデスクトップではフォルダー選択画面を利用できないため、ここからフォルダーを移動できません。"
 
+msgid "Screenshots"
+msgstr "スクリーンショット"
+
+msgid "These still point to the old place: {}. Turn each of them off and on again."
+msgstr "次のものはまだ以前の場所を指しています: {}。それぞれオフにしてから、もう一度オンにしてください。"
+
+msgid "Checking the folder at its new location…"
+msgstr "新しい場所のフォルダーを確認しています…"
+
+msgid "The drive isn't there any more. Nothing was changed."
+msgstr "ドライブが見つからなくなりました。何も変更していません。"
+
+msgid "That folder overlaps with \"{}\" ({}). Pick a separate folder."
+msgstr "このフォルダーは「{}」（{}）と重なっています。別のフォルダーを選んでください。"
+
+msgid "Couldn't save the new folder in the settings: {}"
+msgstr "新しいフォルダーを設定に保存できませんでした：{}"
+
+msgid "Your OneDrive folder's new location is saved. The sync engine needs a full resync to carry on there — check the preview."
+msgstr "OneDrive フォルダーの新しい場所を保存しました。そこで続けるには完全な再同期が必要です。プレビューを確認してください。"
+
+msgid "Carry on at the new location"
+msgstr "新しい場所で続ける"
+
+msgid "Your files are already in the new folder, so little or nothing should need to transfer."
+msgstr "ファイルはすでに新しいフォルダーにあるため、転送はほとんど、またはまったく必要ありません。"
+
 msgid "Couldn't safely resolve the selected destination folder."
 msgstr "選択した保存先フォルダーを安全に解決できませんでした。"
 
@@ -2970,8 +3666,8 @@ msgstr "{}はシンボリックリンクです。実際の同期フォルダー�
 msgid "{} isn't there (is its drive connected?), so there's nothing to move."
 msgstr "{}がありません（ドライブが接続されていますか？）。移動するものがありません。"
 
-msgid "That folder overlaps with \"{}\" ({}). Pick a separate folder."
-msgstr "このフォルダーは「{}」（{}）と重なっています。別のフォルダーを選んでください。"
+msgid "\"{}\" syncs this folder, too, and wouldn't find it any more. Remove one of the two accounts first (your files stay)."
+msgstr "\"{}\" もこのフォルダーを同期しており、フォルダーを見つけられなくなります。先にどちらかのアカウントを削除してください（ファイルは残ります）。"
 
 msgid "{} already exists and isn't empty. Pick an empty folder."
 msgstr "{}はすでに存在し、空ではありません。空のフォルダーを選んでください。"
@@ -2994,9 +3690,6 @@ msgstr "フォルダーの移動を確認中に保存先ドライブが変更さ
 msgid "Couldn't move the folder: {}"
 msgstr "フォルダーを移動できませんでした：{}"
 
-msgid "Couldn't save the new folder in the settings: {}"
-msgstr "新しいフォルダーを設定に保存できませんでした：{}"
-
 msgid "Couldn't save the new folder in the settings: {}; rollback also failed: {}"
 msgstr "新しいフォルダーを設定に保存できませんでした：{}。元に戻す処理にも失敗しました：{}"
 
@@ -3012,9 +3705,6 @@ msgstr "フォルダーをコピーしました。元のフォルダー（{}）�
 msgid "Finish moving the folder"
 msgstr "フォルダーの移動を完了"
 
-msgid "Your files are already in the new folder, so little or nothing should need to transfer."
-msgstr "ファイルはすでに新しいフォルダーにあるため、転送はほとんど、またはまったく必要ありません。"
-
 msgid "Add and sign in to a work or school account first."
 msgstr "先にアカウントを追加してサインインしてください。"
 
@@ -3024,23 +3714,29 @@ msgstr "OneDriveクライアントを確認中…"
 msgid "Give the account a name and pick a local folder."
 msgstr "アカウント名を入力し、ローカルフォルダーを選んでください。"
 
+msgid "You already have an account called \"{}\". Pick a different name."
+msgstr "「{}」という名前のアカウントはすでにあります。別の名前を選んでください。"
+
+msgid "Nextcloud's own app syncs this folder. Remove the folder there first (your files stay), so that only one of the two brings your Nextcloud here."
+msgstr "Nextcloudの公式アプリがこのフォルダーを同期しています。Nextcloudをここに同期するのが片方だけになるよう、先に公式アプリ側でフォルダーを外してください（ファイルは残ります）。"
+
+msgid "\"{}\" already syncs this folder. Both can: then every change goes to both services, deletes too. Let the first one finish syncing before you add the second."
+msgstr "\"{}\" はすでにこのフォルダーを同期しています。両方で使うこともでき、その場合、削除も含めてすべての変更が両方のサービスに反映されます。最初のアカウントの同期が終わってから、2つ目を追加してください。"
+
+msgid "Created the account but couldn't find it again — try reopening the app."
+msgstr "アカウントは作成されましたが、見つかりませんでした。アプリを開き直してください。"
+
 msgid "A national cloud account needs your organisation's tenant (ask its IT team)."
 msgstr "各国のクラウドアカウントには組織のテナントが必要です（IT担当者に確認してください）。"
 
 msgid "The tenant {}."
 msgstr "テナント{}。"
 
-msgid "You already have an account called \"{}\". Pick a different name."
-msgstr "「{}」という名前のアカウントはすでにあります。別の名前を選んでください。"
-
 msgid "Search for and pick a library first."
 msgstr "先にライブラリを検索して選んでください。"
 
 msgid "Couldn't copy the sign-in: {}"
 msgstr "サインイン情報をコピーできませんでした：{}"
-
-msgid "Created the account but couldn't find it again — try reopening the app."
-msgstr "アカウントは作成されましたが、見つかりませんでした。アプリを開き直してください。"
 
 msgid "Couldn't create the autostart folder: {}"
 msgstr "自動起動フォルダーを作成できませんでした：{}"
@@ -3053,6 +3749,12 @@ msgstr "自動起動の設定を保存できませんでした：{}"
 
 msgid "Couldn't remove {}: {}"
 msgstr "{}を削除できませんでした：{}"
+
+msgid "Removed. Your photos stay where they are."
+msgstr "削除しました。写真はそのまま残っています。"
+
+msgid "Couldn't remove it: {}"
+msgstr "削除できませんでした: {}"
 
 msgid "Checking the sync engine…"
 msgstr "同期エンジンを確認中…"
@@ -3075,6 +3777,9 @@ msgstr "同期エンジン：OneDrive Client for Linux {}（{}）— 古いた�
 msgid "Sync engine: the OneDrive Client for Linux isn't installed."
 msgstr "同期エンジン：OneDrive Client for Linuxがインストールされていません。"
 
+msgid "Sync engine: DriveDeck itself, for Nextcloud."
+msgstr "同期: NextcloudはDriveDeck自身が行います。"
+
 msgid "Choose the OneDrive client (the program called onedrive)"
 msgstr "OneDrive クライアントを選択（onedrive という名前のプログラム）"
 
@@ -3096,6 +3801,27 @@ msgstr "追加できませんでした：{}"
 msgid "Found the OneDrive client ({}). You're ready to sync."
 msgstr "OneDriveクライアント（{}）が見つかりました。同期を始められます。"
 
+msgid "A setting for the whole computer starts {} at login for everyone who uses it."
+msgstr "コンピューター全体の設定により、すべての利用者のログイン時に{}が起動します。"
+
+msgid "A system service, {}, starts syncing for you when the computer starts."
+msgstr "システムサービス {} が、コンピューターの起動時に同期を始めます。"
+
+msgid "Whoever looks after this computer may have set this up on purpose, or an older onedrive package left it behind. While it's there, OneDrive keeps syncing even when the account is turned off here."
+msgstr "このコンピューターの管理者が意図して設定したか、古い onedrive パッケージが残したものかもしれません。これがある間は、ここでアカウントをオフにしても OneDrive の同期が続きます。"
+
+msgid "Homebrew's own service for the client, {}, is switched on (brew services). It syncs your main account by itself. If this app syncs that account too, the same files are synced twice at once: let one of them do it."
+msgstr "クライアント用の Homebrew 自身のサービス {} がオンになっています（brew services）。メインアカウントを単独で同期します。このアプリでも同じアカウントを同期すると、同じファイルが同時に二重に同期されます。どちらか一方に任せてください。"
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
+msgstr "オフにするときはパスワードが必要です。ほかには何も変わりません。systemctl で、Homebrew のものは brew services start で再びオンにできます。"
+
+msgid "Turning it off changes nothing else. It can be switched back on with brew services start."
+msgstr "オフにしても、ほかには何も変わりません。brew services start で再びオンにできます。"
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl."
+msgstr "オフにするときはパスワードが必要です。ほかには何も変わりません。systemctl で再びオンにできます。"
+
 msgid "The others were turned off, but {} wasn't: {}"
 msgstr "ほかはオフにしましたが、{} はオフにできませんでした：{}"
 
@@ -3110,6 +3836,9 @@ msgstr "パソコンでパスワードを求められます…"
 
 msgid "Nothing was changed: your computer didn't allow it (the password wasn't accepted, or no password window could be shown)."
 msgstr "パソコンが許可しなかったため、変更はありません（パスワードが違うか、パスワード画面を表示できませんでした）。"
+
+msgid "Your computer still gets the OneDrive client from the place set up for your previous system version. Click \"{}\" again to switch it to this version and update. You'll see what changes before anything happens."
+msgstr "このコンピューターは、以前のシステムバージョン用に設定された場所から OneDrive クライアントを取得しています。もう一度「{}」をクリックすると、このバージョン用に切り替えて更新します。実行前に何が変わるかが表示されます。"
 
 msgid "Couldn't start the installer: {}"
 msgstr "インストーラーを起動できませんでした：{}"
@@ -3147,6 +3876,9 @@ msgstr "{} を変更できませんでした"
 msgid "Saved as {}. It opens now: read it before sharing it."
 msgstr "{}として保存しました。共有する前に内容を確認してください。"
 
+msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+msgstr "長すぎるため、この方法では開けません。少し短くして、残りは GitHub で追加してください。"
+
 msgid "The full report was copied to your clipboard. Paste it below the line in the GitHub issue."
 msgstr "完全なレポートをクリップボードにコピーしました。GitHub の課題でこの行の下に貼り付けてください。"
 
@@ -3171,11 +3903,17 @@ msgstr "{}を削除できませんでした"
 msgid "Added. Close every Dolphin window and open it again to see the badges."
 msgstr "追加しました。すべてのDolphinウィンドウを閉じて開き直すと、バッジが表示されます。"
 
+msgid "Couldn't copy details to the clipboard."
+msgstr "詳細をクリップボードにコピーできませんでした。"
+
 msgid "Once it's installed, this note goes away by itself."
 msgstr "インストールが完了すると、このメッセージは自動で消えます。"
 
 msgid "Couldn't save that: {}"
 msgstr "保存できませんでした：{}"
+
+msgid "Couldn't open the window: {}"
+msgstr "ウィンドウを開けませんでした: {}"
 
 msgid "The app file {} will be deleted."
 msgstr "アプリファイル{}を削除します。"
@@ -3240,12 +3978,6 @@ msgstr "バージョン {} をインストールしました。トレイアイ�
 msgid "Couldn't update DriveDeck"
 msgstr "DriveDeck をアップデートできませんでした"
 
-msgid "{} The download page is open in your browser instead."
-msgstr "{} 代わりにブラウザーでダウンロードページを開きました。"
-
-msgid "Couldn't ask GitHub about the new version."
-msgstr "新しいバージョンについて GitHub に問い合わせできませんでした。"
-
 msgid "The release doesn't list a checksum for {}, so it wasn't installed."
 msgstr "リリースに {} のチェックサムがないため、インストールしませんでした。"
 
@@ -3260,6 +3992,222 @@ msgstr "新しいバージョンを配置できませんでした: {}"
 
 msgid "The package manager couldn't install version {}."
 msgstr "パッケージマネージャーがバージョン {} をインストールできませんでした。"
+
+msgid "Couldn't open the server's page"
+msgstr "サーバーのページを開けませんでした"
+
+msgid "This needs Firefox, or a browser like Chrome. You can also open it on another device that's on your Tailscale."
+msgstr "これにはFirefox、またはChromeなどのブラウザーが必要です。Tailscaleに参加している別のデバイスでページを開くこともできます。"
+
+msgid "Microsoft sent an unexpected reply. Try again later."
+msgstr "Microsoftから予期しない応答がありました。後でもう一度お試しください。"
+
+msgid "The file is empty."
+msgstr "ファイルが空です。"
+
+msgid "The file changed meanwhile. Try again."
+msgstr "その間にファイルが変わりました。もう一度お試しください。"
+
+msgid "Couldn't save it: {}"
+msgstr "保存できませんでした：{}"
+
+msgid "{} isn't plain UTF-8 text, so it wasn't changed. Edit it by hand, or save it as UTF-8 and try again."
+msgstr "{}は通常のUTF-8テキストではないため、変更しませんでした。手動で編集するか、UTF-8として保存して、もう一度お試しください。"
+
+msgid "{} (Microsoft says: {})"
+msgstr "{}（Microsoftからの説明：{}）"
+
+msgid "Microsoft no longer accepts this sign-in. Open Settings and sign in again."
+msgstr "Microsoftがこのサインインを受け付けなくなりました。「設定」を開いて、もう一度サインインしてください。"
+
+msgid "This account doesn't have permission to do that. Check that you have access to this file or site."
+msgstr "このアカウントには操作する権限がありません。このファイルまたはサイトへのアクセス権を確認してください。"
+
+msgid "That item could not be found in OneDrive. It may have been moved or deleted."
+msgstr "OneDriveに項目が見つかりません。移動または削除された可能性があります。"
+
+msgid "OneDrive changed while this was running. Refresh and try again."
+msgstr "処理中にOneDriveが変更されました。更新して、もう一度お試しください。"
+
+msgid "That item is locked. Close it elsewhere or try again later."
+msgstr "この項目はロックされています。ほかの場所で閉じるか、後でもう一度お試しください。"
+
+msgid "Microsoft is busy right now. Try again in a minute."
+msgstr "現在Microsoftが混み合っています。少し待ってから、もう一度お試しください。"
+
+msgid "Your OneDrive storage is full. Free up space or get more storage, then try again."
+msgstr "OneDriveのストレージがいっぱいです。空き容量を増やすか、容量を追加してから、もう一度お試しください。"
+
+msgid "Microsoft is having a problem right now. Try again later."
+msgstr "現在Microsoftに問題が発生しています。後でもう一度お試しください。"
+
+msgid "Microsoft couldn't complete that request. Try again later."
+msgstr "Microsoftがリクエストを完了できませんでした。後でもう一度お試しください。"
+
+msgid "Microsoft sent an unexpected reply ({}). Try again later."
+msgstr "Microsoftから予期しない応答がありました（{}）。後でもう一度お試しください。"
+
+msgid "Azure Germany closed on October 29, 2021. Migrate this account to a supported Microsoft cloud and select that cloud here."
+msgstr "Azure Germanyは2021年10月29日に終了しました。このアカウントをサポート対象のMicrosoftクラウドに移行し、ここで選択してください。"
+
+msgid "This account isn't signed in."
+msgstr "このアカウントはサインインしていません。"
+
+msgid "Microsoft repeated a page while listing items. Try again later."
+msgstr "項目の一覧表示中にMicrosoftから同じページが繰り返し返されました。後でもう一度お試しください。"
+
+msgid "Microsoft sent too many pages for this list. Try again later."
+msgstr "この一覧に対してMicrosoftから返されたページが多すぎます。後でもう一度お試しください。"
+
+msgid "OneDrive didn't return a web address."
+msgstr "OneDriveからウェブアドレスが返されませんでした。"
+
+msgid "Couldn't check libraries on {}: {}"
+msgstr "{}のライブラリを確認できませんでした：{}"
+
+msgid "Microsoft returned a library without an ID."
+msgstr "MicrosoftからIDのないライブラリが返されました。"
+
+msgid "That doesn't look like a SharePoint address. Copy it from your browser's address bar — it starts with https://"
+msgstr "SharePointのアドレスではないようです。ブラウザーのアドレスバーからコピーしてください（https://で始まります）。"
+
+msgid "Couldn't open that site with this account: {}"
+msgstr "このアカウントでサイトを開けませんでした：{}"
+
+msgid "Microsoft didn't return the site."
+msgstr "Microsoftからサイトが返されませんでした。"
+
+msgid "This file is shared with you, but you can't see its version history. Ask its owner for an older version."
+msgstr "このファイルは共有されたものですが、バージョン履歴は表示できません。以前の版が必要な場合は、所有者に依頼してください。"
+
+msgid "{} already exists and isn't a regular file."
+msgstr "{}はすでに存在し、通常のファイルではありません。"
+
+msgid "Couldn't find where to save that version."
+msgstr "そのバージョンの保存先が見つかりませんでした。"
+
+msgid "Couldn't allocate a temporary file for that version download."
+msgstr "そのバージョンのダウンロード用に一時ファイルを作成できませんでした。"
+
+msgid "The download stopped: {}"
+msgstr "ダウンロードが停止しました：{}"
+
+msgid "Couldn't finish saving that version: {}"
+msgstr "そのバージョンの保存を完了できませんでした：{}"
+
+msgid "Someone"
+msgstr "ユーザー"
+
+msgid "Couldn't check what kind of account this is, so no link was made: {}"
+msgstr "アカウントの種類を確認できなかったため、リンクを作成しませんでした：{}"
+
+msgid "Anyone with the link and its password"
+msgstr "リンクとそのパスワードを知っている全員"
+
+msgid "{} (group)"
+msgstr "{}（グループ）"
+
+msgid "{} (team)"
+msgstr "{}（チーム）"
+
+msgid "{} (conversation)"
+msgstr "{}（会話）"
+
+msgid "The server would have let people change it, so no link was made."
+msgstr "サーバーの設定ではほかの人が変更できてしまうため、リンクは作成されませんでした。"
+
+msgid "It isn't yours alone: someone shares it with you, or it's in a team folder or a connected storage. The server doesn't tell you who else can open it."
+msgstr "これはご自身だけのものではありません。誰かが共有しているか、チームフォルダーまたは接続されたストレージにあります。ほかに誰が開けるかは、サーバーから知らされません。"
+
+msgid "More than one person on the server is called \"{}\". Type the name they sign in with, or their e-mail address."
+msgstr "サーバーに \"{}\" という名前の人が複数います。その人がログインに使う名前か、メールアドレスを入力してください。"
+
+msgid "Nobody on the server is called \"{}\"."
+msgstr "サーバーに \"{}\" という名前の人はいません。"
+
+msgid "This server doesn't keep earlier versions of files."
+msgstr "このサーバーは、ファイルの以前のバージョンを保存していません。"
+
+msgid "Couldn't reach your Nextcloud server. Check that it's on and that you're connected, and try again."
+msgstr "Nextcloudサーバーに接続できません。サーバーの電源とネットワーク接続を確認して、もう一度お試しください。"
+
+msgid "The Nextcloud server sent an unexpected reply. Try again later."
+msgstr "Nextcloudサーバーから予期しない応答がありました。しばらくしてからもう一度お試しください。"
+
+msgid "The Nextcloud server has another address now. Connect it again with that one."
+msgstr "Nextcloudサーバーのアドレスが変わりました。新しいアドレスで接続し直してください。"
+
+msgid "The Nextcloud server no longer accepts this sign-in. Connect it again."
+msgstr "Nextcloudサーバーがこのサインインを受け付けなくなりました。もう一度接続してください。"
+
+msgid "The Nextcloud server doesn't allow that here."
+msgstr "Nextcloudサーバーでは、ここでその操作は許可されていません。"
+
+msgid "It isn't on the Nextcloud server any more. It may have been moved or deleted."
+msgstr "Nextcloudサーバーにはもうありません。移動または削除された可能性があります。"
+
+msgid "The folder isn't on the Nextcloud server any more."
+msgstr "そのフォルダーはNextcloudサーバーにはもうありません。"
+
+msgid "It was changed on the Nextcloud server meanwhile."
+msgstr "その間にNextcloudサーバー上で変更されました。"
+
+msgid "The Nextcloud server doesn't take files that big."
+msgstr "Nextcloudサーバーはこれほど大きなファイルを受け付けません。"
+
+msgid "Someone is using it on the Nextcloud server just now. Try again later."
+msgstr "現在、Nextcloudサーバー上でほかの人が使用しています。しばらくしてからもう一度お試しください。"
+
+msgid "The Nextcloud server is busy. Try again in a minute."
+msgstr "Nextcloudサーバーが混み合っています。1分ほど待ってからもう一度お試しください。"
+
+msgid "The Nextcloud server is being looked after, or is too busy. Try again later."
+msgstr "Nextcloudサーバーはメンテナンス中か、混み合っています。しばらくしてからもう一度お試しください。"
+
+msgid "There's no room left on the Nextcloud server."
+msgstr "Nextcloudサーバーに空き容量がありません。"
+
+msgid "The Nextcloud server couldn't do that ({})."
+msgstr "Nextcloudサーバーで処理できませんでした ({})。"
+
+msgid "Couldn't reach that address. Check that it's right and that the server is on."
+msgstr "そのアドレスに接続できません。アドレスが正しいか、サーバーの電源が入っているかを確認してください。"
+
+msgid "That server is an ownCloud or a very old Nextcloud, which isn't supported."
+msgstr "そのサーバーはownCloudか、とても古いNextcloudのため、対応していません。"
+
+msgid "There's no Nextcloud at that address. Copy it from your browser while your files are open there."
+msgstr "そのアドレスにNextcloudが見つかりません。ブラウザーでファイルを開いた状態で、アドレスをコピーしてください。"
+
+msgid "{} (The server says: {})"
+msgstr "{} (サーバーからのメッセージ: {})"
+
+msgid "A file has that name already."
+msgstr "その名前のファイルがすでにあります。"
+
+msgid "Sign in to Tailscale to reach this server."
+msgstr "このサーバーに接続するには、Tailscaleにサインインしてください。"
+
+msgid "This device has to be approved in Tailscale before it can reach your server."
+msgstr "サーバーに接続するには、このデバイスがTailscaleで承認される必要があります。"
+
+msgid "Couldn't reach Tailscale. Check your internet connection."
+msgstr "Tailscaleに接続できませんでした。インターネット接続を確認してください。"
+
+msgid "That server isn't in your Tailscale. Check its name, and that it's signed in."
+msgstr "そのサーバーはTailscaleに参加していません。サーバーの名前と、サインインしているかを確認してください。"
+
+msgid "Your server doesn't answer over Tailscale. Check that it's on and connected."
+msgstr "サーバーがTailscale経由で応答しません。電源が入っていて、接続されているか確認してください。"
+
+msgid "The Tailscale connection couldn't be started. Try again."
+msgstr "Tailscaleの接続を開始できませんでした。もう一度お試しください。"
+
+msgid "Your server shows another certificate than the one you said yes to. If the server made a new one, sign in again to check it. If it didn't, this network may be answering in its place."
+msgstr "サーバーの証明書が、承認したものと異なります。サーバーが新しい証明書を作成した場合は、もう一度サインインして確認してください。そうでない場合は、このネットワークがサーバーの代わりに応答している可能性があります。"
+
+msgid "Your server's certificate has run out, so nothing is sent to it for now. It has to be renewed on the server. (If it hasn't run out, check this computer's date.)"
+msgstr "サーバーの証明書の期限が切れているため、今のところ何も送信されません。サーバー側で更新する必要があります。（期限が切れていない場合は、このパソコンの日付を確認してください。）"
 
 msgid "0 means never. Too low cuts off large transfers."
 msgstr "0は制限なしです。小さすぎると大きな転送が止まります。"
@@ -3513,9 +4461,6 @@ msgstr "ファイルの拡張属性（user.onedrive.createdBy、user.onedrive.la
 msgid "Subscription lasts"
 msgstr "サブスクリプションの有効期間"
 
-msgid "Syncing"
-msgstr "同期"
-
 msgid "The client can then only download. Uploads and online deletes fail."
 msgstr "この設定にすると、クライアントはダウンロードのみ行います。アップロードとオンラインでの削除は失敗します。"
 
@@ -3587,415 +4532,3 @@ msgstr "ピクチャ"
 
 msgid "Videos"
 msgstr "ビデオ"
-
-msgid ""
-"This file is shared with you, but you can't see its version history. Ask its "
-"owner for an older version."
-msgstr ""
-"このファイルは共有されたものですが、バージョン履歴は表示できません。以前の版"
-"が必要な場合は、所有者に依頼してください。"
-
-msgid ""
-"Someone shared this with you, so other people who have access may not be "
-"listed."
-msgstr ""
-"ほかの人から共有された項目のため、アクセスできるほかのユーザーが表示されない"
-"場合があります。"
-
-msgid "This file was replaced or deleted. Close this window and open it again."
-msgstr ""
-"このファイルは置き換えられたか、削除されました。このウィンドウを閉じて、もう"
-"一度開いてください。"
-
-#: ui/app.slint:5066
-msgid "Try again"
-msgstr "再試行"
-
-#~ msgid "won't upload: it's a link to another place"
-#~ msgstr "アップロードされません: 別の場所へのリンクです"
-
-#~ msgid "This account only syncs the folders you chose, and \"{}\" isn't one of them. Add it under Folders first (you can create it online)."
-#~ msgstr "このアカウントでは選択したフォルダーのみを同期し、「{}」は選ばれていません。先に「フォルダー」で追加してください（オンラインで作成できます）。"
-
-#~ msgid "Looks at this app's page on GitHub once a day. Nothing is downloaded or installed by itself."
-#~ msgstr "GitHubのこのアプリのページを1日1回確認します。自動でダウンロードやインストールはしません。"
-
-#~ msgid "Get it"
-#~ msgstr "入手"
-
-#~ msgid "Version {} is out — get it…"
-#~ msgstr "バージョン{}が公開されました — 入手…"
-
-#~ msgid "Version {} of this app is available. Click the OneDrive tray icon (or right-click it) to get it."
-#~ msgstr "このアプリのバージョン{}が利用できます。OneDriveのトレイアイコンをクリック（または右クリック）して入手してください。"
-
-#~ msgid "Keeps file dates exactly right online, at the cost of a little speed for small files."
-#~ msgstr "小さなファイルの速度が少し落ちますが、オンラインでファイルの日付を正確に保ちます。"
-
-#~ msgid "Upload every file in pieces"
-#~ msgstr "すべてのファイルを分割してアップロード"
-
-msgid "A new folder's size wasn't known yet, so this was checked first instead of starting straight away."
-msgstr "新しいフォルダーのサイズがまだ分からなかったため、すぐに開始せず先に確認しました。"
-
-msgid "The drive with your OneDrive folder isn't responding, so nothing was changed. Your previous settings come back when you close this. Check the drive, then try again."
-msgstr "OneDrive フォルダーのあるドライブが応答しないため、何も変更されていません。これを閉じると以前の設定に戻ります。ドライブを確認してから、もう一度お試しください。"
-
-msgid "Making a safety copy, then starting…"
-msgstr "安全のためのコピーを作成してから開始します…"
-
-msgid "Starting sync…"
-msgstr "同期を開始しています…"
-
-msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
-msgstr "現在はキャンセルできません。ファイルを安全な場所にコピーし、同期を開始しています。完了すると自動的に閉じます。"
-
-msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
-msgstr "確認中です。OneDrive フォルダーのあるドライブの応答が遅くなっています…"
-
-msgid "Photos"
-msgstr "写真"
-
-msgid "Open in Photos"
-msgstr "「写真」で開く"
-
-msgid "Also install DriveDeck Photos"
-msgstr "DriveDeck Photos もインストールする"
-
-msgid "A free app for the photos and videos in your OneDrive: look through them, search and edit them, all on this computer. You can also add it later in App settings."
-msgstr "OneDrive の写真と動画のための無料アプリです。閲覧、検索、編集がすべてこのコンピューター上でできます。あとで「アプリの設定」から追加することもできます。"
-
-msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit."
-msgstr "OneDrive のすべての写真と動画を一か所で閲覧、検索、編集できます。"
-
-msgid "Install"
-msgstr "インストール"
-
-msgid "See what it does"
-msgstr "できることを見る"
-
-msgid "Next"
-msgstr "次へ"
-
-msgid "Every photo and video in one place"
-msgstr "すべての写真と動画を一か所に"
-
-msgid "The photos and videos in your OneDrive and Nextcloud, by day, month, or year."
-msgstr "OneDrive と Nextcloud の写真と動画を、日、月、年ごとに表示します。"
-
-msgid "Found by place, date, or name"
-msgstr "場所、日付、名前で検索"
-
-msgid "Type a town, a month, a camera, or a tag. If you turn it on, also what's in the picture, like a dog on a beach."
-msgstr "町、月、カメラ、タグを入力します。オンにすると、「砂浜の犬」のように写っているものでも検索できます。"
-
-msgid "On the map where they were taken"
-msgstr "撮影した場所を地図に表示"
-
-msgid "All your photos on a map that's drawn on this computer."
-msgstr "このコンピューター上で描かれる地図に、すべての写真を表示します。"
-
-msgid "Edited without losing the original"
-msgstr "元の写真を残したまま編集"
-
-msgid "Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."
-msgstr "明るさ、切り抜き、描画。物を消したり、空を入れ替えたりできます。元の写真は必ず残ります。"
-
-msgid "New: DriveDeck Photos"
-msgstr "新登場: DriveDeck Photos"
-
-msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit. To install it, open DriveDeck's App settings."
-msgstr "OneDrive のすべての写真と動画を一か所で閲覧、検索、編集できます。インストールするには、DriveDeck の「アプリの設定」を開いてください。"
-
-msgid "Couldn't install DriveDeck Photos"
-msgstr "DriveDeck Photos をインストールできませんでした"
-
-msgid "DriveDeck Photos is installed"
-msgstr "DriveDeck Photos をインストールしました"
-
-msgid "Open it from your applications menu, or from DriveDeck's tray icon."
-msgstr "アプリケーションメニューか、DriveDeck のトレイアイコンから開けます。"
-
-msgid "Removed. Your photos stay where they are."
-msgstr "削除しました。写真はそのまま残っています。"
-
-msgid "Couldn't remove it: {}"
-msgstr "削除できませんでした: {}"
-
-msgid ""
-"Your computer still gets the OneDrive client from the place set up for your previous system version, so it can't update it. This switches that place to the one for {}, then updates the client.\n"
-"\n"
-"The old setting is kept as a backup (onedrive.list.bak). Nothing else is changed."
-msgstr ""
-"このコンピューターは、以前のシステムバージョン用に設定された場所から OneDrive クライアントを取得しているため、更新できません。この操作でその場所を {} 用に切り替えてから、クライアントを更新します。\n"
-"\n"
-"古い設定はバックアップ (onedrive.list.bak) として残ります。それ以外は何も変更されません。"
-
-msgid "Your computer still gets the OneDrive client from the place set up for your previous system version. Click \"{}\" again to switch it to this version and update. You'll see what changes before anything happens."
-msgstr "このコンピューターは、以前のシステムバージョン用に設定された場所から OneDrive クライアントを取得しています。もう一度「{}」をクリックすると、このバージョン用に切り替えて更新します。実行前に何が変わるかが表示されます。"
-
-#: ui/app.slint:2752
-msgid "Details"
-msgstr "詳細"
-
-#: ui/app.slint:2782
-msgid "Copy details"
-msgstr "詳細をコピー"
-
-#: ui/app.slint:2792
-msgid "You can also download the new version from the releases page."
-msgstr "新しいバージョンはリリースページからダウンロードすることもできます。"
-
-#: ui/app.slint:2795
-msgid "Open releases page"
-msgstr "リリースページを開く"
-
-msgid "Couldn't copy details to the clipboard."
-msgstr "詳細をクリップボードにコピーできませんでした。"
-
-msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Your folder is here now: {}"
-msgstr "OneDrive フォルダーのあるドライブの場所が変わったため、同期を待機しています。フォルダーは現在ここにあります: {}"
-
-msgid "Checking the folder at its new location…"
-msgstr "新しい場所のフォルダーを確認しています…"
-
-msgid "The drive isn't there any more. Nothing was changed."
-msgstr "ドライブが見つからなくなりました。何も変更していません。"
-
-msgid "Your OneDrive folder's new location is saved. The sync engine needs a full resync to carry on there — check the preview."
-msgstr "OneDrive フォルダーの新しい場所を保存しました。そこで続けるには完全な再同期が必要です。プレビューを確認してください。"
-
-msgid "Carry on at the new location"
-msgstr "新しい場所で続ける"
-
-msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Open Settings to carry on there."
-msgstr "OneDrive フォルダーのあるドライブの場所が変わったため、同期を待機しています。設定を開いて続けてください。"
-
-msgid "Use the new location…"
-msgstr "新しい場所を使う…"
-
-msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
-msgstr "移動やコピーは行いません。OneDrive がそこですべてのファイルを確認し直すため、ファイルが多いと時間がかかることがあります。実行される内容は先に表示されます。"
-
-msgid "The file is empty."
-msgstr "ファイルが空です。"
-
-msgid "The folder list was changed outside this window, so nothing was applied. This is how it is now: make your changes again."
-msgstr "フォルダーの一覧がこのウィンドウの外で変更されたため、何も適用しませんでした。現在の内容を表示しています。もう一度変更してください。"
-
-msgid "These still point to the old place: {}. Turn each of them off and on again."
-msgstr "次のものはまだ以前の場所を指しています: {}。それぞれオフにしてから、もう一度オンにしてください。"
-
-msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
-msgstr "このフォルダーのドライブには使えるごみ箱がないため、オンラインで削除されたファイルはここでも削除されます。"
-
-msgid "Screenshots"
-msgstr "スクリーンショット"
-
-msgid "The file changed meanwhile. Try again."
-msgstr "その間にファイルが変わりました。もう一度お試しください。"
-
-msgid "Couldn't reach your Nextcloud server. Check that it's on and that you're connected, and try again."
-msgstr "Nextcloudサーバーに接続できません。サーバーの電源とネットワーク接続を確認して、もう一度お試しください。"
-
-msgid "The Nextcloud server sent an unexpected reply. Try again later."
-msgstr "Nextcloudサーバーから予期しない応答がありました。しばらくしてからもう一度お試しください。"
-
-msgid "The Nextcloud server has another address now. Connect it again with that one."
-msgstr "Nextcloudサーバーのアドレスが変わりました。新しいアドレスで接続し直してください。"
-
-msgid "The Nextcloud server no longer accepts this sign-in. Connect it again."
-msgstr "Nextcloudサーバーがこのサインインを受け付けなくなりました。もう一度接続してください。"
-
-msgid "The Nextcloud server doesn't allow that here."
-msgstr "Nextcloudサーバーでは、ここでその操作は許可されていません。"
-
-msgid "It isn't on the Nextcloud server any more. It may have been moved or deleted."
-msgstr "Nextcloudサーバーにはもうありません。移動または削除された可能性があります。"
-
-msgid "The folder isn't on the Nextcloud server any more."
-msgstr "そのフォルダーはNextcloudサーバーにはもうありません。"
-
-msgid "It was changed on the Nextcloud server meanwhile."
-msgstr "その間にNextcloudサーバー上で変更されました。"
-
-msgid "The Nextcloud server doesn't take files that big."
-msgstr "Nextcloudサーバーはこれほど大きなファイルを受け付けません。"
-
-msgid "Someone is using it on the Nextcloud server just now. Try again later."
-msgstr "現在、Nextcloudサーバー上でほかの人が使用しています。しばらくしてからもう一度お試しください。"
-
-msgid "The Nextcloud server is busy. Try again in a minute."
-msgstr "Nextcloudサーバーが混み合っています。1分ほど待ってからもう一度お試しください。"
-
-msgid "The Nextcloud server is being looked after, or is too busy. Try again later."
-msgstr "Nextcloudサーバーはメンテナンス中か、混み合っています。しばらくしてからもう一度お試しください。"
-
-msgid "There's no room left on the Nextcloud server."
-msgstr "Nextcloudサーバーに空き容量がありません。"
-
-msgid "The Nextcloud server couldn't do that ({})."
-msgstr "Nextcloudサーバーで処理できませんでした ({})。"
-
-msgid "Couldn't reach that address. Check that it's right and that the server is on."
-msgstr "そのアドレスに接続できません。アドレスが正しいか、サーバーの電源が入っているかを確認してください。"
-
-msgid "That server is an ownCloud or a very old Nextcloud, which isn't supported."
-msgstr "そのサーバーはownCloudか、とても古いNextcloudのため、対応していません。"
-
-msgid "There's no Nextcloud at that address. Copy it from your browser while your files are open there."
-msgstr "そのアドレスにNextcloudが見つかりません。ブラウザーでファイルを開いた状態で、アドレスをコピーしてください。"
-
-msgid "{} (The server says: {})"
-msgstr "{} (サーバーからのメッセージ: {})"
-
-msgid "A file has that name already."
-msgstr "その名前のファイルがすでにあります。"
-
-msgid "The server would have let people change it, so no link was made."
-msgstr "サーバーの設定ではほかの人が変更できてしまうため、リンクは作成されませんでした。"
-
-msgid "A setting for the whole computer starts {} at login for everyone who uses it."
-msgstr "コンピューター全体の設定により、すべての利用者のログイン時に{}が起動します。"
-
-msgid "A system service, {}, starts syncing for you when the computer starts."
-msgstr "システムサービス {} が、コンピューターの起動時に同期を始めます。"
-
-msgid "Whoever looks after this computer may have set this up on purpose, or an older onedrive package left it behind. While it's there, OneDrive keeps syncing even when the account is turned off here."
-msgstr "このコンピューターの管理者が意図して設定したか、古い onedrive パッケージが残したものかもしれません。これがある間は、ここでアカウントをオフにしても OneDrive の同期が続きます。"
-
-msgid "Homebrew's own service for the client, {}, is switched on (brew services). It syncs your main account by itself. If this app syncs that account too, the same files are synced twice at once: let one of them do it."
-msgstr "クライアント用の Homebrew 自身のサービス {} がオンになっています（brew services）。メインアカウントを単独で同期します。このアプリでも同じアカウントを同期すると、同じファイルが同時に二重に同期されます。どちらか一方に任せてください。"
-
-msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl."
-msgstr "オフにするときはパスワードが必要です。ほかには何も変わりません。systemctl で再びオンにできます。"
-
-msgid "Turning it off changes nothing else. It can be switched back on with brew services start."
-msgstr "オフにしても、ほかには何も変わりません。brew services start で再びオンにできます。"
-
-msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
-msgstr "オフにするときはパスワードが必要です。ほかには何も変わりません。systemctl で、Homebrew のものは brew services start で再びオンにできます。"
-
-msgid "Interface size"
-msgstr "インターフェースのサイズ"
-
-#: ui/app.slint
-msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
-msgstr "DriveDeck 本体での Nextcloud の同期を開発中です。近いうちにバージョン 2.0 でお届けしたいと考えています。"
-
-#: ui/app.slint
-msgid "This is shown only once."
-msgstr "この案内は一度だけ表示されます。"
-
-msgid "4 hours"
-msgstr "4時間"
-
-msgid "Tomorrow"
-msgstr "明日"
-
-msgid "Full"
-msgstr "満杯"
-
-msgid "Failed"
-msgstr "失敗"
-
-msgid "{0} file did not sync"
-msgid_plural "{0} files did not sync"
-msgstr[0] "{0}個のファイルが同期されませんでした"
-
-msgid "Your storage is full"
-msgstr "ストレージがいっぱいです"
-
-msgid "This computer has no room left"
-msgstr "このコンピューターに空き容量がありません"
-
-msgid "Too large for OneDrive"
-msgstr "OneDriveには大きすぎます"
-
-msgid "They can't be read"
-msgstr "読み取れません"
-
-msgid "Another file there has the same name"
-msgstr "同じ名前のファイルがすでにあります"
-
-msgid "Open for editing elsewhere"
-msgstr "別の場所で編集中です"
-
-msgid "Shared with you read-only"
-msgstr "読み取り専用で共有されています"
-
-msgid "OneDrive turned them away for now"
-msgstr "OneDriveが今は受け付けませんでした"
-
-msgid "Some files didn't sync"
-msgstr "一部のファイルが同期されませんでした"
-
-msgid "Not synced, storage full"
-msgstr "未同期、ストレージがいっぱい"
-
-msgid "Not synced, no room on this computer"
-msgstr "未同期、このコンピューターに空き容量なし"
-
-msgid "Not synced, too large for OneDrive"
-msgstr "未同期、OneDriveには大きすぎます"
-
-msgid "Not synced, can't be read"
-msgstr "未同期、読み取れません"
-
-msgid "Not synced, same name as another file there"
-msgstr "未同期、同じ名前のファイルあり"
-
-msgid "Not synced, open for editing elsewhere"
-msgstr "未同期、別の場所で編集中"
-
-msgid "Not synced, shared with you read-only"
-msgstr "未同期、読み取り専用で共有"
-
-msgid "Not synced, OneDrive turned it away for now"
-msgstr "未同期、OneDriveが今は受け付けませんでした"
-
-msgid "Not synced"
-msgstr "未同期"
-
-msgid "{0} of {1} file"
-msgid_plural "{0} of {1} files"
-msgstr[0] "{0} / {1}個のファイル"
-
-msgid "{} to go"
-msgstr "残り{}"
-
-msgid "{} failed"
-msgstr "{}件失敗"
-
-msgid "Goes on at {}"
-msgstr "{}に再開"
-
-msgid "Looking for changes"
-msgstr "変更を確認中"
-
-msgid "Everything is synced"
-msgstr "すべて同期済み"
-
-msgid "This run"
-msgstr "今回"
-
-msgid "Last run"
-msgstr "前回"
-
-msgid "Now: {}, {}%"
-msgstr "現在: {}、{}%"
-
-msgid "Latest: {}"
-msgstr "最新: {}"
-
-msgid "Until {}"
-msgstr "{}まで"
-
-msgid "{} of {}"
-msgstr "{} / {}"
-
-msgid "Not downloaded, view-only"
-msgstr "ダウンロードされていません、表示のみ"
-
-msgid "Waiting"
-msgstr "待機中"

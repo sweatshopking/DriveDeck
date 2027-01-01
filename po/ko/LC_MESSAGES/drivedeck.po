@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-06 19:14+0000\n"
+"POT-Creation-Date: 2027-01-01 14:07+0000\n"
 "PO-Revision-Date: 2026-10-30 06:36+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -12,1105 +12,1327 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:486
+#: ui/app.slint:550
 msgid "This app needs one more free program, the OneDrive Client for Linux (version 2.5 or newer). It does the actual syncing in the background; this app is the window and tray icon for it."
 msgstr "이 앱에는 OneDrive Client for Linux(버전 2.5 이상)가 추가로 필요합니다. 실제 동기화는 백그라운드에서 이 프로그램이 수행하며, 이 앱은 이를 위한 창과 트레이 아이콘을 제공합니다."
 
-#: ui/app.slint:497
+#: ui/app.slint:561
 msgid "Updating…"
 msgstr "업데이트 중…"
 
-#: ui/app.slint:497
+#: ui/app.slint:561 ui/app.slint:917 ui/app.slint:3376
 msgid "Installing…"
 msgstr "설치 중…"
 
-#: ui/app.slint:497
+#: ui/app.slint:561
 msgid "Update it for me"
 msgstr "대신 업데이트"
 
-#: ui/app.slint:497
+#: ui/app.slint:561
 msgid "Install it for me"
 msgstr "대신 설치"
 
-#: ui/app.slint:505
+#: ui/app.slint:569
 msgid "Open installation instructions"
 msgstr "설치 안내 열기"
 
-#: ui/app.slint:511
+#: ui/app.slint:575
 msgid "Check again"
 msgstr "다시 확인"
 
-#: ui/app.slint:518
+#: ui/app.slint:582 ui/app.slint:905
 msgid "Not now"
 msgstr "나중에"
 
-#: ui/app.slint:533
+#: ui/app.slint:597
 msgid "Installed it another way (for example with Homebrew)?"
 msgstr "다른 방법으로 설치했나요(예: Homebrew)?"
 
-#: ui/app.slint:538 ui/app.slint:2765 ui/app.slint:2919
+#: ui/app.slint:602 ui/app.slint:3416 ui/app.slint:3646
 msgid "Checking…"
 msgstr "확인 중…"
 
-#: ui/app.slint:538
+#: ui/app.slint:602
 msgid "Choose it…"
 msgstr "선택…"
 
-#: ui/app.slint:566
+#: ui/app.slint:630
 msgid "Some changes on this computer aren't being noticed"
 msgstr "이 컴퓨터의 일부 변경 사항이 감지되지 않고 있습니다"
 
-#: ui/app.slint:579
+#: ui/app.slint:643
 msgid "Raising it…"
 msgstr "한도 늘리는 중…"
 
-#: ui/app.slint:579
+#: ui/app.slint:643
 msgid "Raise the limit"
 msgstr "한도 늘리기"
 
-#: ui/app.slint:611
+#: ui/app.slint:675
 msgid "Syncing is also set up outside this app"
 msgstr "이 앱 외부에서도 동기화가 설정되어 있습니다"
 
-#: ui/app.slint:624
+#: ui/app.slint:688
 msgid "Turning it off…"
 msgstr "끄는 중…"
 
-#: ui/app.slint:624
+#: ui/app.slint:688
 msgid "Turn it off"
 msgstr "끄기"
 
-#: ui/app.slint:631
+#: ui/app.slint:695
 msgid "Leave it as it is"
 msgstr "그대로 두기"
 
-#: ui/app.slint:650
+#: ui/app.slint:781
+msgid "Every photo and video in one place"
+msgstr "모든 사진과 동영상을 한곳에"
+
+#: ui/app.slint:781
+msgid "The photos and videos in your OneDrive and Nextcloud, by day, month, or year."
+msgstr "OneDrive와 Nextcloud의 사진과 동영상을 일, 월, 연도별로 봅니다."
+
+#: ui/app.slint:782
+msgid "Found by place, date, or name"
+msgstr "장소, 날짜, 이름으로 찾기"
+
+#: ui/app.slint:782
+msgid "Type a town, a month, a camera, or a tag. If you turn it on, also what's in the picture, like a dog on a beach."
+msgstr "도시, 월, 카메라 또는 태그를 입력하세요. 기능을 켜면 해변의 개처럼 사진 속 내용으로도 찾을 수 있습니다."
+
+#: ui/app.slint:783
+msgid "On the map where they were taken"
+msgstr "찍은 곳을 지도에서"
+
+#: ui/app.slint:783
+msgid "All your photos on a map that's drawn on this computer."
+msgstr "이 컴퓨터에서 그려지는 지도에 모든 사진이 표시됩니다."
+
+#: ui/app.slint:784
+msgid "Edited without losing the original"
+msgstr "원본을 잃지 않고 편집"
+
+#: ui/app.slint:784
+msgid "Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."
+msgstr "밝기, 자르기, 그리기. 물건을 지우거나 하늘을 바꿀 수 있습니다. 원본은 항상 보관됩니다."
+
+#: ui/app.slint:829
+msgid "New: DriveDeck Photos"
+msgstr "새 소식: DriveDeck Photos"
+
+#: ui/app.slint:836 ui/app.slint:905 ui/app.slint:3808 ui/app.slint:3995
+#: ui/app.slint:5824 ui/app.slint:6058
+msgid "Close"
+msgstr "닫기"
+
+#: ui/app.slint:911
+msgid "Next"
+msgstr "다음"
+
+#: ui/app.slint:917 ui/app.slint:3370 ui/app.slint:5336
+msgid "Open Photos"
+msgstr "사진 열기"
+
+#: ui/app.slint:917 ui/app.slint:3376
+msgid "Install"
+msgstr "설치"
+
+#: ui/app.slint:930
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "DriveDeck 자체의 Nextcloud 동기화를 개발하고 있습니다. 머지않아 2.0에서 선보일 수 있기를 바랍니다."
+
+#: ui/app.slint:930
+msgid "This is shown only once."
+msgstr "이 안내는 한 번만 표시됩니다."
+
+#: ui/app.slint:976
+msgid "Sign in to Tailscale"
+msgstr "Tailscale에 로그인"
+
+#: ui/app.slint:984
+msgid "Sign out of Tailscale"
+msgstr "Tailscale에서 로그아웃"
+
+#: ui/app.slint:996
 msgid "DriveDeck for OneDrive"
 msgstr "OneDrive용 DriveDeck"
 
-#: ui/app.slint:983 ui/app.slint:3983
+#: ui/app.slint:1340
+msgid "Nextcloud accounts stop syncing until DriveDeck is installed again. Their sign-in and settings are kept."
+msgstr "DriveDeck을 다시 설치할 때까지 Nextcloud 계정이 동기화되지 않습니다. 로그인 정보와 설정은 유지됩니다."
+
+#: ui/app.slint:1343
+msgid "Your Nextcloud accounts stop syncing, are signed out, and are removed from this computer."
+msgstr "Nextcloud 계정의 동기화가 중지되고, 로그아웃되며, 이 컴퓨터에서 제거됩니다."
+
+#: ui/app.slint:1399
+msgid "Photos"
+msgstr "사진"
+
+#: ui/app.slint:1410 ui/app.slint:5151
 msgid "Accounts"
 msgstr "계정"
 
-#: ui/app.slint:1058
+#: ui/app.slint:1485 ui/app.slint:3117
 msgid "Add account"
 msgstr "계정 추가"
 
-#: ui/app.slint:1070 ui/app.slint:2595
+#: ui/app.slint:1497 ui/app.slint:3145
 msgid "App settings"
 msgstr "앱 설정"
 
-#: ui/app.slint:1109
+#: ui/app.slint:1536
 msgid "OK"
 msgstr "확인"
 
-#: ui/app.slint:1235
+#: ui/app.slint:1662
 msgid "Status"
 msgstr "상태"
 
-#: ui/app.slint:1235
+#: ui/app.slint:1662
 msgid "Folders"
 msgstr "폴더"
 
-#: ui/app.slint:1235
+#: ui/app.slint:1662
 msgid "Options"
 msgstr "옵션"
 
-#: ui/app.slint:1235
+#: ui/app.slint:1662
 msgid "Activity"
 msgstr "활동"
 
-#: ui/app.slint:1256
+#: ui/app.slint:1692
 msgid "This account isn't signed in"
 msgstr "이 계정은 로그인되어 있지 않습니다"
 
-#: ui/app.slint:1259
+#: ui/app.slint:1695
+msgid "Sign in on your server's own page. Your browser will open so you can log in, then you'll come back here automatically."
+msgstr "사용하는 서버의 페이지에서 로그인하세요. 브라우저가 열리면 로그인한 뒤 자동으로 이 화면으로 돌아옵니다."
+
+#: ui/app.slint:1695
 msgid "Sign in with your Microsoft account. Your browser will open so you can log in, then you'll come back here automatically."
 msgstr "Microsoft 계정으로 로그인하세요. 브라우저가 열리면 로그인한 뒤 자동으로 이 화면으로 돌아옵니다."
 
-#: ui/app.slint:1264
+#: ui/app.slint:1700
 msgid "Sign in…"
 msgstr "로그인…"
 
-#: ui/app.slint:1281 ui/app.slint:2492
+#: ui/app.slint:1717 ui/app.slint:3027
 msgid "Name"
 msgstr "이름"
 
-#: ui/app.slint:1286 ui/app.slint:2497
+#: ui/app.slint:1722 ui/app.slint:3032
 msgid "Account name"
 msgstr "계정 이름"
 
-#: ui/app.slint:1293
+#: ui/app.slint:1729
 msgid "Rename"
 msgstr "이름 변경"
 
-#: ui/app.slint:1302
+#: ui/app.slint:1738
 msgid "Type"
 msgstr "유형"
 
-#: ui/app.slint:1314
+#: ui/app.slint:1750
 msgid "Folder"
 msgstr "폴더"
 
-#: ui/app.slint:1325 ui/app.slint:4406
+#: ui/app.slint:1761 ui/app.slint:4750 ui/app.slint:5636
 msgid "Open"
 msgstr "열기"
 
-#: ui/app.slint:1331
+#: ui/app.slint:1767 ui/app.slint:4756
+msgid "Open in Photos"
+msgstr "사진에서 열기"
+
+#: ui/app.slint:1773
 msgid "Move…"
 msgstr "이동…"
 
-#: ui/app.slint:1338
+#: ui/app.slint:1780
 msgid "Online ▾"
 msgstr "온라인 ▾"
 
-#: ui/app.slint:1348 ui/app.slint:4188 ui/app.slint:4206
+#: ui/app.slint:1790 ui/app.slint:5397
 msgid "OneDrive website"
 msgstr "OneDrive 웹사이트"
 
-#: ui/app.slint:1354 ui/app.slint:4194 ui/app.slint:4215
+#: ui/app.slint:1796 ui/app.slint:5403 ui/app.slint:5424
 msgid "Recycle bin"
 msgstr "휴지통"
 
-#: ui/app.slint:1360 ui/app.slint:4200 ui/app.slint:4224
+#: ui/app.slint:1802
+msgid "Back in time…"
+msgstr "과거 상태로 되돌리기…"
+
+#: ui/app.slint:1808 ui/app.slint:5409 ui/app.slint:5433
 msgid "Restore your OneDrive"
 msgstr "OneDrive 복원"
 
-#: ui/app.slint:1371
+#: ui/app.slint:1819
 msgid "Last sync"
 msgstr "마지막 동기화"
 
-#: ui/app.slint:1384
+#: ui/app.slint:1832
 msgid "Storage"
 msgstr "저장 공간"
 
-#: ui/app.slint:1419
+#: ui/app.slint:1871
+msgid "Use the new location…"
+msgstr "새 위치 사용…"
+
+#: ui/app.slint:1879
+msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
+msgstr "아무것도 옮기거나 복사하지 않습니다. OneDrive가 그곳에서 모든 파일을 다시 확인해야 하므로 파일이 많으면 시간이 걸릴 수 있습니다. 어떤 작업을 할지 먼저 보여 줍니다."
+
+#: ui/app.slint:1885
+msgid "Delete them here too…"
+msgstr "여기에서도 삭제…"
+
+#: ui/app.slint:1885
 msgid "Delete them online too…"
 msgstr "온라인에서도 삭제…"
 
-#: ui/app.slint:1426
+#: ui/app.slint:1892
+msgid "Put them back online…"
+msgstr "온라인에 다시 올리기…"
+
+#: ui/app.slint:1892
 msgid "Download them again…"
 msgstr "다시 다운로드…"
 
-#: ui/app.slint:1434
+#: ui/app.slint:1900
+msgid "Putting them back needs a full resync, which is turned off for this account in Options."
+msgstr "다시 가져오려면 전체 재동기화가 필요하지만, 이 계정의 옵션에서 꺼져 있습니다."
+
+#: ui/app.slint:1900
 msgid "Downloading them again needs a full resync, which is turned off for this account in Options."
 msgstr "다시 다운로드하려면 전체 재동기화가 필요하지만, 이 계정의 옵션에서 꺼져 있습니다."
 
-#: ui/app.slint:1448 ui/app.slint:1455
+#: ui/app.slint:1914 ui/app.slint:1921
 msgid "Background sync"
 msgstr "백그라운드 동기화"
 
-#: ui/app.slint:1451
+#: ui/app.slint:1917
 msgid "Keeps this folder in sync all the time, including after you restart."
 msgstr "재시작한 후에도 이 폴더를 항상 동기화합니다."
 
-#: ui/app.slint:1467 ui/app.slint:3927
+#: ui/app.slint:1933 ui/app.slint:5016
 msgid "Sync now"
 msgstr "지금 동기화"
 
-#: ui/app.slint:1474
+#: ui/app.slint:1940
 msgid "Sign out"
 msgstr "로그아웃"
 
-#: ui/app.slint:1491
+#: ui/app.slint:1957
 msgid "Files changed in two places"
 msgstr "두 곳에서 변경된 파일"
 
-#: ui/app.slint:1502
+#: ui/app.slint:1968
 msgid "These files were changed here and online before they could sync, so both versions were kept. Compare them, then choose which to keep."
 msgstr "동기화 전에 이 컴퓨터와 온라인에서 파일이 변경되어 두 버전이 모두 보관되었습니다. 비교한 다음 보관할 버전을 선택하세요."
 
-#: ui/app.slint:1549
+#: ui/app.slint:2015
 msgid "Compare"
 msgstr "비교"
 
-#: ui/app.slint:1555
+#: ui/app.slint:2021
 msgid "Keep… ▾"
 msgstr "보관… ▾"
 
-#: ui/app.slint:1568
+#: ui/app.slint:2034
 msgid "Keep this computer's version"
 msgstr "이 컴퓨터 버전 보관"
 
-#: ui/app.slint:1574
+#: ui/app.slint:2040
 msgid "Keep the OneDrive version"
 msgstr "OneDrive 버전 보관"
 
-#: ui/app.slint:1580
+#: ui/app.slint:2046
 msgid "Keep both"
 msgstr "둘 다 보관"
 
-#: ui/app.slint:1597
+#: ui/app.slint:2063
 msgid "Back up this computer's folders"
 msgstr "이 컴퓨터의 폴더 백업"
 
-#: ui/app.slint:1600
+#: ui/app.slint:2066
 msgid "Keep your important folders in OneDrive, so they're backed up and on your other devices. They stay where your apps expect them."
 msgstr "중요한 폴더를 OneDrive에 보관해 백업하고 다른 장치에서도 사용할 수 있습니다. 앱에서 기대하는 위치는 그대로 유지됩니다."
 
-#: ui/app.slint:1636
+#: ui/app.slint:2102
 msgid "✓ Backed up"
 msgstr "✓ 백업됨"
 
-#: ui/app.slint:1651
+#: ui/app.slint:2117
 msgid "Back up…"
 msgstr "백업…"
 
-#: ui/app.slint:1658
+#: ui/app.slint:2124
 msgid "Stop…"
 msgstr "중지…"
 
-#: ui/app.slint:1669
+#: ui/app.slint:2135
 msgid "Also list the other folders in my home folder"
 msgstr "내 홈 폴더의 다른 폴더도 표시"
 
-#: ui/app.slint:1677
+#: ui/app.slint:2143
 msgid "Choose a folder…"
 msgstr "폴더 선택…"
 
-#: ui/app.slint:1691
+#: ui/app.slint:2157
 msgid "Remove account from this computer…"
 msgstr "이 컴퓨터에서 계정 제거…"
 
-#: ui/app.slint:1715
+#: ui/app.slint:2181
 msgid "Sync everything"
 msgstr "모두 동기화"
 
-#: ui/app.slint:1722
+#: ui/app.slint:2188
 msgid "Every folder in this account is kept on this computer. Untick to choose specific folders."
 msgstr "이 계정의 모든 폴더를 이 컴퓨터에 보관합니다. 선택을 해제하면 특정 폴더를 선택할 수 있습니다."
 
-#: ui/app.slint:1722
+#: ui/app.slint:2188
 msgid "Only the ticked folders (and everything inside them) are kept on this computer."
 msgstr "선택한 폴더와 그 안의 모든 항목만 이 컴퓨터에 보관합니다."
 
-#: ui/app.slint:1725
+#: ui/app.slint:2191
+msgid "Storages that your server only connects to, like a network drive, stay out until you tick them."
+msgstr "네트워크 드라이브처럼 서버가 연결만 해 둔 저장소는 직접 선택하기 전까지 제외됩니다."
+
+#: ui/app.slint:2194
 msgid "Also sync files that sit at the top level (outside any folder)"
 msgstr "폴더 밖 최상위 위치의 파일도 동기화"
 
-#: ui/app.slint:1743
+#: ui/app.slint:2212
 msgid "Loading subfolders for "
 msgstr "하위 폴더 불러오는 중: "
 
-#: ui/app.slint:1743
+#: ui/app.slint:2212
 msgid "Collapse "
 msgstr "접기 "
 
-#: ui/app.slint:1743
+#: ui/app.slint:2212
 msgid "Expand "
 msgstr "펼치기 "
 
 #. row.inherited: some folders inside are ticked differently from this one
-#: ui/app.slint:1776
+#: ui/app.slint:2245
 msgid "{} (partly)"
 msgstr "{} (일부)"
 
-#: ui/app.slint:1836
+#: ui/app.slint:2305
 msgid "Reload"
 msgstr "새로고침"
 
-#: ui/app.slint:1842
+#: ui/app.slint:2311
 msgid "Apply changes…"
 msgstr "변경 사항 적용…"
 
-#: ui/app.slint:1865
+#: ui/app.slint:2346
 msgid "When to sync"
 msgstr "동기화 시간"
 
-#: ui/app.slint:1870
+#: ui/app.slint:2351
 msgid "Full check every"
 msgstr "전체 확인 주기"
 
-#: ui/app.slint:1875
+#: ui/app.slint:2356
 msgid "How often to check for changes"
 msgstr "변경 사항 확인 빈도"
 
-#: ui/app.slint:1876
+#: ui/app.slint:2357
 msgid "5 minutes"
 msgstr "5분"
 
-#: ui/app.slint:1876
+#: ui/app.slint:2357
 msgid "10 minutes"
 msgstr "10분"
 
-#: ui/app.slint:1876
+#: ui/app.slint:2357
 msgid "15 minutes"
 msgstr "15분"
 
-#: ui/app.slint:1876
+#: ui/app.slint:2357
 msgid "30 minutes"
 msgstr "30분"
 
-#: ui/app.slint:1876
+#: ui/app.slint:2357 ui/app.slint:5050
 msgid "1 hour"
 msgstr "1시간"
 
-#: ui/app.slint:1876
+#: ui/app.slint:2357
 msgid "2 hours"
 msgstr "2시간"
 
-#: ui/app.slint:1884
+#: ui/app.slint:2365
+msgid "Changes on this computer are sent right away, and changes online arrive within a minute."
+msgstr "이 컴퓨터의 변경 사항은 바로 전송되고, 온라인 변경 사항은 1분 안에 도착합니다."
+
+#: ui/app.slint:2365
 msgid "Changes on this computer are sent right away, and personal accounts also get online changes instantly. This sets how often a full check runs as well."
 msgstr "이 컴퓨터의 변경 사항은 즉시 전송되며 개인 계정은 온라인 변경 사항도 즉시 가져옵니다. 이 설정은 전체 확인 주기도 지정합니다."
 
-#: ui/app.slint:1889
+#: ui/app.slint:2370
 msgid "Only sync between"
 msgstr "다음 시간에만 동기화"
 
-#: ui/app.slint:1893
+#: ui/app.slint:2374
 msgid "Schedule start time"
 msgstr "예약 시작 시간"
 
-#: ui/app.slint:1900
+#: ui/app.slint:2381
 msgid "and"
 msgstr "부터"
 
-#: ui/app.slint:1904
+#: ui/app.slint:2385
 msgid "Schedule end time"
 msgstr "예약 종료 시간"
 
-#: ui/app.slint:1915
+#: ui/app.slint:2396
 msgid "Use 24-hour times. The window can cross midnight (for example 23:00 to 07:00 for overnight only). \"Sync now\" still works outside it for an hour. Needs the tray icon running."
 msgstr "24시간 형식으로 입력하세요. 자정을 넘는 시간대도 가능합니다(예: 밤에만 동기화하려면 23:00부터 07:00까지). 시간대 밖에서도 “지금 동기화”는 한 시간 동안 작동합니다. 트레이 아이콘이 실행 중이어야 합니다."
 
-#: ui/app.slint:1920
+#: ui/app.slint:2401
 msgid "Speed limit"
 msgstr "속도 제한"
 
-#: ui/app.slint:1925
+#: ui/app.slint:2406
 msgid "Sync speed limit"
 msgstr "동기화 속도 제한"
 
-#: ui/app.slint:1926
+#: ui/app.slint:2407
 msgid "No limit"
 msgstr "제한 없음"
 
-#: ui/app.slint:1926
+#: ui/app.slint:2407
 msgid "1 MB/s"
 msgstr "1 MB/s"
 
-#: ui/app.slint:1926
+#: ui/app.slint:2407
 msgid "2 MB/s"
 msgstr "2 MB/s"
 
-#: ui/app.slint:1926
+#: ui/app.slint:2407
 msgid "5 MB/s"
 msgstr "5 MB/s"
 
-#: ui/app.slint:1926
+#: ui/app.slint:2407
 msgid "10 MB/s"
 msgstr "10 MB/s"
 
-#: ui/app.slint:1926
+#: ui/app.slint:2407
 msgid "25 MB/s"
 msgstr "25 MB/s"
 
-#: ui/app.slint:1926
+#: ui/app.slint:2407
 msgid "50 MB/s"
 msgstr "50 MB/s"
 
-#: ui/app.slint:1934
+#: ui/app.slint:2415
+msgid "For all files together."
+msgstr "모든 파일을 합친 값입니다."
+
+#: ui/app.slint:2415
 msgid "Applies to each file being transferred."
 msgstr "전송 중인 각 파일에 적용됩니다."
 
-#: ui/app.slint:1937
+#: ui/app.slint:2418
 msgid "Connect over IPv4 only"
 msgstr "IPv4로만 연결"
 
-#: ui/app.slint:1941
+#: ui/app.slint:2422
 msgid "Can fix syncing that's slow to start or keeps timing out on some networks."
 msgstr "일부 네트워크에서 동기화 시작이 느리거나 계속 시간 초과되는 문제를 해결할 수 있습니다."
 
-#: ui/app.slint:1951
+#: ui/app.slint:2432
 msgid "Direction"
 msgstr "방향"
 
-#: ui/app.slint:1954
+#: ui/app.slint:2435
 msgid "Sync direction"
 msgstr "동기화 방향"
 
-#: ui/app.slint:1955
+#: ui/app.slint:2436
 msgid "Both ways (normal)"
 msgstr "양방향(일반)"
 
-#: ui/app.slint:1955
+#: ui/app.slint:2436
 msgid "Download only"
 msgstr "다운로드만"
 
-#: ui/app.slint:1955
+#: ui/app.slint:2436
 msgid "Upload only"
 msgstr "업로드만"
 
-#: ui/app.slint:1966
+#: ui/app.slint:2447
 msgid "Keeps this computer a copy of what's online. Changes you make here aren't sent to OneDrive."
 msgstr "온라인 파일의 사본을 이 컴퓨터에 보관합니다. 여기서 변경한 내용은 OneDrive로 전송되지 않습니다."
 
-#: ui/app.slint:1966
+#: ui/app.slint:2447
 msgid "Sends what you change here to OneDrive, but doesn't download changes made online. Good for backing up this computer."
 msgstr "여기서 변경한 내용을 OneDrive로 보내지만 온라인 변경 사항은 다운로드하지 않습니다. 이 컴퓨터를 백업하는 데 적합합니다."
 
-#: ui/app.slint:1966
+#: ui/app.slint:2447
 msgid "Changes made here go to OneDrive, and changes made online come here."
 msgstr "여기서 변경한 내용은 OneDrive로 전송되고 온라인 변경 사항은 이 컴퓨터로 가져옵니다."
 
-#: ui/app.slint:1969
+#: ui/app.slint:2450
 msgid "Also delete files here that aren't online"
 msgstr "온라인에 없는 파일도 여기서 삭제"
 
-#: ui/app.slint:1973
+#: ui/app.slint:2454
 msgid "This deletes files you put in this folder yourself, since they aren't online. You'll see exactly what would be deleted before anything happens."
 msgstr "이 폴더에 직접 추가한 파일은 온라인에 없으므로 삭제됩니다. 작업 전에 삭제될 항목을 정확히 확인할 수 있습니다."
 
-#: ui/app.slint:1979
+#: ui/app.slint:2460
 msgid "Keep files online when I delete them here"
 msgstr "여기서 삭제한 파일을 온라인에 보관"
 
-#: ui/app.slint:1983
+#: ui/app.slint:2464
 msgid "Changing the direction is checked first with a dry run, so you can see what would happen."
 msgstr "방향 변경은 먼저 시험 실행으로 확인하므로 결과를 미리 볼 수 있습니다."
 
-#: ui/app.slint:1993
+#: ui/app.slint:2474
 msgid "Files"
 msgstr "파일"
 
-#: ui/app.slint:1996
+#: ui/app.slint:2477
+msgid "Files deleted online go to this computer's Trash. Symbolic links aren't synced."
+msgstr "온라인에서 삭제된 파일은 이 컴퓨터의 휴지통으로 이동합니다. 심볼릭 링크는 동기화되지 않습니다."
+
+#: ui/app.slint:2480
 msgid "When a file is deleted online, move it to this computer's Trash instead of deleting it"
 msgstr "온라인에서 삭제된 파일을 이 컴퓨터에서 삭제하지 않고 휴지통으로 이동"
 
-#: ui/app.slint:2000
+#: ui/app.slint:2484
 msgid "Show desktop notifications for synced files"
 msgstr "동기화된 파일의 데스크톱 알림 표시"
 
-#: ui/app.slint:2004
+#: ui/app.slint:2488
 msgid "Don't sync hidden files and folders (names starting with a dot) *"
 msgstr "숨김 파일 및 폴더(이름이 점으로 시작)를 동기화하지 않음 *"
 
-#: ui/app.slint:2010
+#: ui/app.slint:2494
 msgid "Never sync files named *"
 msgstr "다음 이름의 파일을 동기화하지 않음 *"
 
-#: ui/app.slint:2014
+#: ui/app.slint:2498
 msgid "File name patterns to skip"
 msgstr "건너뛸 파일 이름 패턴"
 
-#: ui/app.slint:2020
+#: ui/app.slint:2504
 msgid "Separate patterns with | — for example  *.tmp|~*|Thumbs.db"
 msgstr "패턴은 |로 구분하세요. 예: *.tmp|~*|Thumbs.db"
 
-#: ui/app.slint:2025
+#: ui/app.slint:2509
 msgid "Never sync folders named *"
 msgstr "다음 이름의 폴더를 동기화하지 않음 *"
 
-#: ui/app.slint:2029
+#: ui/app.slint:2513
 msgid "Folder names or paths to skip"
 msgstr "건너뛸 폴더 이름 또는 경로"
 
-#: ui/app.slint:2034
+#: ui/app.slint:2518
 msgid "Add developer folders…"
 msgstr "개발자 폴더 추가…"
 
-#: ui/app.slint:2041
+#: ui/app.slint:2525
 msgid "A name skips every folder called that; a path like Projects/Old skips that folder."
 msgstr "이름을 입력하면 해당 이름의 모든 폴더를 건너뜁니다. Projects/Old와 같은 경로는 해당 폴더만 건너뜁니다."
 
-#: ui/app.slint:2044
+#: ui/app.slint:2528
 msgid "Don't sync symbolic links *"
 msgstr "심볼릭 링크를 동기화하지 않음 *"
 
-#: ui/app.slint:2048
+#: ui/app.slint:2532
 msgid "Skip any folder that holds a file named .nosync *"
 msgstr ".nosync라는 파일이 있는 폴더를 건너뜀 *"
 
-#: ui/app.slint:2052
+#: ui/app.slint:2536
 msgid "Sync shared folders I've added to My files *"
 msgstr "내 파일에 추가한 공유 폴더 동기화 *"
 
-#: ui/app.slint:2063
+#: ui/app.slint:2547
 msgid "Safety"
 msgstr "안전"
 
-#: ui/app.slint:2066
+#: ui/app.slint:2550
 msgid "Allow full resyncs for this account"
 msgstr "이 계정의 전체 재동기화 허용"
 
-#: ui/app.slint:2070
+#: ui/app.slint:2554
 msgid "Changing which folders sync, or the settings marked *, makes the sync engine rebuild its view of everything (a full resync). You always get a preview of what would be downloaded, uploaded or deleted before anything happens. Turn this off to lock those settings."
 msgstr "동기화할 폴더나 * 표시된 설정을 변경하면 동기화 엔진이 모든 항목의 상태를 다시 구성합니다(전체 재동기화). 작업 전에 다운로드, 업로드 또는 삭제될 항목을 항상 미리 볼 수 있습니다. 이 옵션을 끄면 해당 설정이 잠깁니다."
 
-#: ui/app.slint:2075
+#: ui/app.slint:2559
 msgid "Stop and ask when more than"
 msgstr "다음 개수보다 많이 삭제되면 중지하고 확인"
 
-#: ui/app.slint:2079
+#: ui/app.slint:2563
 msgid "Number of deleted items that stops syncing"
 msgstr "동기화를 중지하는 삭제 항목 수"
 
-#: ui/app.slint:2086
+#: ui/app.slint:2570
 msgid "items are deleted at once"
 msgstr "개 항목이 한 번에 삭제됨"
 
-#: ui/app.slint:2094
+#: ui/app.slint:2578
 msgid "Protects against deleting a lot online by accident, for example when a folder is moved out of OneDrive or a drive goes missing. Items inside deleted folders count too. The client's default is 1000."
 msgstr "폴더를 OneDrive 밖으로 옮기거나 드라이브가 사라졌을 때처럼 온라인 항목이 실수로 대량 삭제되는 것을 방지합니다. 삭제된 폴더 안의 항목도 포함됩니다. 클라이언트 기본값은 1000입니다."
 
-#: ui/app.slint:2109
+#: ui/app.slint:2593
 msgid "Advanced"
 msgstr "고급"
 
-#: ui/app.slint:2112
+#: ui/app.slint:2596
 msgid "Fine-tune the sync engine. Most people never need these."
 msgstr "동기화 엔진을 세부 조정합니다. 대부분은 변경할 필요가 없습니다."
 
-#: ui/app.slint:2116
+#: ui/app.slint:2600
 msgid "Shown"
 msgstr "표시됨"
 
-#: ui/app.slint:2116
+#: ui/app.slint:2600
 msgid "Hidden"
 msgstr "숨김"
 
-#: ui/app.slint:2117
+#: ui/app.slint:2601
 msgid "Show advanced settings"
 msgstr "고급 설정 표시"
 
-#: ui/app.slint:2126
+#: ui/app.slint:2611
 msgid "Search advanced settings"
 msgstr "고급 설정 검색"
 
-#: ui/app.slint:2127
+#: ui/app.slint:2612
 msgid "Search settings (threads, timeout, log…)"
 msgstr "설정 검색(스레드, 시간 제한, 로그…)"
 
-#: ui/app.slint:2194
+#: ui/app.slint:2679
 msgid "⚠ Can lose data"
 msgstr "⚠ 데이터가 손실될 수 있음"
 
-#: ui/app.slint:2198
+#: ui/app.slint:2683
 msgid "Full resync"
 msgstr "전체 재동기화"
 
-#: ui/app.slint:2202
+#: ui/app.slint:2687
 msgid "Sign in again"
 msgstr "다시 로그인"
 
-#: ui/app.slint:2211
+#: ui/app.slint:2696
 msgid "Reset "
 msgstr "초기화 "
 
-#: ui/app.slint:2211
+#: ui/app.slint:2696
 msgid " to the default"
 msgstr " 기본값으로"
 
-#: ui/app.slint:2216
+#: ui/app.slint:2701
 msgid "↺ Reset to default"
 msgstr "↺ 기본값으로 재설정"
 
-#: ui/app.slint:2274
+#: ui/app.slint:2760
 msgid "No setting matches \""
 msgstr "일치하는 설정이 없습니다: \""
 
-#: ui/app.slint:2281
+#: ui/app.slint:2767
 msgid "Show all settings in use"
 msgstr "사용 중인 모든 설정 표시"
 
-#: ui/app.slint:2287
+#: ui/app.slint:2773
 msgid "Open log folder"
 msgstr "로그 폴더 열기"
 
-#: ui/app.slint:2307
+#: ui/app.slint:2793
 msgid "Save"
 msgstr "저장"
 
-#: ui/app.slint:2324
+#: ui/app.slint:2810
 msgid "When"
 msgstr "시간"
 
-#: ui/app.slint:2324
+#: ui/app.slint:2810
 msgid "What"
 msgstr "항목"
 
-#: ui/app.slint:2324
+#: ui/app.slint:2810
 msgid "File"
 msgstr "파일"
 
-#: ui/app.slint:2331
+#: ui/app.slint:2817
 msgid "Recent uploads, downloads and deletions from the sync log."
 msgstr "동기화 로그의 최근 업로드, 다운로드 및 삭제 항목입니다."
 
-#: ui/app.slint:2336
+#: ui/app.slint:2822 ui/app.slint:4768
 msgid "Show in folder"
 msgstr "폴더에서 보기"
 
-#: ui/app.slint:2343
+#: ui/app.slint:2829
 msgid "Refresh"
 msgstr "새로고침"
 
-#: ui/app.slint:2360
-msgid "Welcome — let's add your OneDrive"
-msgstr "환영합니다 — OneDrive를 추가해 보세요"
+#: ui/app.slint:2846
+msgid "Welcome! Let's add your files"
+msgstr "환영합니다! 파일을 추가해 보세요"
 
-#: ui/app.slint:2360
+#: ui/app.slint:2846
 msgid "Add an account"
 msgstr "계정 추가"
 
-#: ui/app.slint:2365
+#: ui/app.slint:2851
 msgid "What would you like to sync?"
 msgstr "무엇을 동기화하시겠습니까?"
 
-#: ui/app.slint:2369 ui/app.slint:3805 ui/app.slint:3903
+#: ui/app.slint:2855 ui/app.slint:4859 ui/app.slint:4988
 msgid "OneDrive"
 msgstr "OneDrive"
 
-#: ui/app.slint:2370
+#: ui/app.slint:2856
 msgid "A personal Microsoft account (Outlook, Hotmail, Live) or a work or school account."
 msgstr "개인 Microsoft 계정(Outlook, Hotmail, Live) 또는 회사/학교 계정입니다."
 
-#: ui/app.slint:2377
+#: ui/app.slint:2863
 msgid "SharePoint library"
 msgstr "SharePoint 라이브러리"
 
-#: ui/app.slint:2378
+#: ui/app.slint:2864
 msgid "A document library from a SharePoint or Teams site. You'll need a work or school account added first."
 msgstr "SharePoint 또는 Teams 사이트의 문서 라이브러리입니다. 먼저 회사 또는 학교 계정을 추가해야 합니다."
 
-#: ui/app.slint:2392
+#: ui/app.slint:2871
+msgid "Nextcloud"
+msgstr "Nextcloud"
+
+#: ui/app.slint:2872
+msgid "Your own server, or one of a company, a school, or a provider."
+msgstr "직접 운영하는 서버 또는 회사, 학교, 서비스 업체의 서버입니다."
+
+#: ui/app.slint:2886
+msgid "Your server"
+msgstr "내 서버"
+
+#: ui/app.slint:2891 ui/app.slint:2896 ui/app.slint:5543 ui/app.slint:5547
+msgid "Account"
+msgstr "계정"
+
+#: ui/app.slint:2904
+msgid "Address"
+msgstr "주소"
+
+#: ui/app.slint:2909
+msgid "Address of the server"
+msgstr "서버 주소"
+
+#: ui/app.slint:2918
+msgid "The address you open your files at in a browser. You sign in on the server's own page."
+msgstr "브라우저에서 파일을 열 때 쓰는 주소입니다. 로그인은 서버의 자체 페이지에서 합니다."
+
+#: ui/app.slint:2927
 msgid "1. Find the library"
 msgstr "1. 라이브러리 찾기"
 
-#: ui/app.slint:2397
+#: ui/app.slint:2932
 msgid "Using account"
 msgstr "사용 계정"
 
-#: ui/app.slint:2402
+#: ui/app.slint:2937
 msgid "Work or school account for this library"
 msgstr "이 라이브러리에 사용할 회사 또는 학교 계정"
 
-#: ui/app.slint:2412
+#: ui/app.slint:2947
 msgid "Site"
 msgstr "사이트"
 
-#: ui/app.slint:2417
+#: ui/app.slint:2952
 msgid "SharePoint site address or name"
 msgstr "SharePoint 사이트 주소 또는 이름"
 
-#: ui/app.slint:2420
+#: ui/app.slint:2955
 msgid "Paste the site's address, or type part of its name"
 msgstr "사이트 주소를 붙여넣거나 이름 일부를 입력하세요"
 
-#: ui/app.slint:2426
+#: ui/app.slint:2961
 msgid "Find"
 msgstr "찾기"
 
-#: ui/app.slint:2434
+#: ui/app.slint:2969
 msgid "Copy the address from your browser while viewing the SharePoint site or library. Leave it empty to list the sites you belong to — only sites this account can already open appear."
 msgstr "SharePoint 사이트나 라이브러리를 보고 있을 때 브라우저에서 주소를 복사하세요. 비워 두면 소속된 사이트가 표시됩니다. 이 계정으로 이미 열 수 있는 사이트만 나타납니다."
 
-#: ui/app.slint:2487
+#: ui/app.slint:3022
 msgid "2. Where to keep it"
 msgstr "2. 저장 위치"
 
-#: ui/app.slint:2487
+#: ui/app.slint:3022
 msgid "Name and folder"
 msgstr "이름 및 폴더"
 
-#: ui/app.slint:2499
+#: ui/app.slint:3034
 msgid "e.g. Personal, Work"
 msgstr "예: 개인, 회사"
 
-#: ui/app.slint:2505
+#: ui/app.slint:3040
 msgid "Local folder"
 msgstr "로컬 폴더"
 
-#: ui/app.slint:2510
+#: ui/app.slint:3045
 msgid "Local folder for synced files"
 msgstr "동기화된 파일을 저장할 로컬 폴더"
 
-#: ui/app.slint:2514
+#: ui/app.slint:3049
 msgid "Browse…"
 msgstr "찾아보기…"
 
-#: ui/app.slint:2521
+#: ui/app.slint:3056
 msgid "Best to pick an empty or new folder. Anything already in it will be uploaded."
 msgstr "비어 있거나 새 폴더를 선택하는 것이 좋습니다. 폴더 안의 기존 항목은 업로드됩니다."
 
-#: ui/app.slint:2526 ui/app.slint:2531
+#: ui/app.slint:3061 ui/app.slint:3066
 msgid "Microsoft cloud"
 msgstr "Microsoft 클라우드"
 
-#: ui/app.slint:2532
+#: ui/app.slint:3067
 msgid "Worldwide (normal)"
 msgstr "전 세계(일반)"
 
-#: ui/app.slint:2532
+#: ui/app.slint:3067
 msgid "US Government (GCC High)"
 msgstr "미국 정부(GCC High)"
 
-#: ui/app.slint:2532
+#: ui/app.slint:3067
 msgid "US Government (DoD)"
 msgstr "미국 정부(DoD)"
 
-#: ui/app.slint:2532
+#: ui/app.slint:3067
 msgid "Germany"
 msgstr "독일"
 
-#: ui/app.slint:2532
+#: ui/app.slint:3067
 msgid "China (21Vianet)"
 msgstr "중국(21Vianet)"
 
-#: ui/app.slint:2542
+#: ui/app.slint:3077
 msgid "Tenant"
 msgstr "테넌트"
 
-#: ui/app.slint:2547
+#: ui/app.slint:3082
 msgid "Organization tenant"
 msgstr "조직 테넌트"
 
-#: ui/app.slint:2553
+#: ui/app.slint:3088
 msgid "Only for government and national cloud accounts. Your IT team can tell you the tenant."
 msgstr "정부 및 국가 클라우드 계정에만 해당합니다. 테넌트는 IT 담당자에게 문의하세요."
 
-#: ui/app.slint:2561
+#: ui/app.slint:3098
+msgid "Also install DriveDeck Photos"
+msgstr "DriveDeck Photos도 설치"
+
+#: ui/app.slint:3103
+msgid "A free app for the photos and videos in your OneDrive: look through them, search and edit them, all on this computer. You can also add it later in App settings."
+msgstr "OneDrive의 사진과 동영상을 위한 무료 앱입니다. 이 컴퓨터에서 바로 보고, 검색하고, 편집할 수 있습니다. 나중에 앱 설정에서 추가할 수도 있습니다."
+
+#: ui/app.slint:3111
 msgid "Back"
 msgstr "뒤로"
 
-#: ui/app.slint:2567
+#: ui/app.slint:3117
+msgid "Sync it with both"
+msgstr "둘 다와 동기화"
+
+#: ui/app.slint:3117
 msgid "Add library"
 msgstr "라이브러리 추가"
 
-#: ui/app.slint:2567
+#: ui/app.slint:3117
 msgid "Continue and sign in…"
 msgstr "계속하고 로그인…"
 
-#: ui/app.slint:2602
+#: ui/app.slint:3152
 msgid "Show the tray icon when I log in"
 msgstr "로그인할 때 트레이 아이콘 표시"
 
-#: ui/app.slint:2609
+#: ui/app.slint:3159
 msgid "Syncing itself keeps running in the background either way. The tray icon shows status and runs sync schedules."
 msgstr "어느 쪽이든 동기화는 백그라운드에서 계속 실행됩니다. 트레이 아이콘은 상태를 표시하고 동기화 일정을 실행합니다."
 
-#: ui/app.slint:2612
+#: ui/app.slint:3162
 msgid "Stop syncing when I quit the tray icon"
 msgstr "트레이 아이콘을 종료할 때 동기화 중지"
 
-#: ui/app.slint:2619
+#: ui/app.slint:3169
 msgid "\"Quit\" in the tray icon's menu then stops syncing too. It starts again the next time the app opens or you log in."
 msgstr "트레이 아이콘 메뉴에서 “종료”를 선택하면 동기화도 중지됩니다. 앱을 다시 열거나 로그인하면 다시 시작됩니다."
 
-#: ui/app.slint:2622
+#: ui/app.slint:3172
 msgid "Pause syncing on a metered network"
 msgstr "데이터 통신량 제한 네트워크에서 동기화 일시 중지"
 
-#: ui/app.slint:2629
+#: ui/app.slint:3179
 msgid "Saves your data allowance on a phone hotspot or a connection you've marked as metered in your network settings."
 msgstr "휴대폰 핫스팟이나 네트워크 설정에서 데이터 통신량 제한으로 지정한 연결에서 데이터 사용량을 줄입니다."
 
-#: ui/app.slint:2632
+#: ui/app.slint:3182
 msgid "Pause syncing while power saver is on"
 msgstr "절전 모드가 켜져 있는 동안 동기화 일시 중지"
 
-#: ui/app.slint:2639
+#: ui/app.slint:3189
 msgid "Syncing carries on by itself afterwards. \"Sync now\" still syncs for an hour if you need it to."
 msgstr "이후 동기화는 자동으로 다시 시작됩니다. 필요한 경우 “지금 동기화”를 누르면 한 시간 동안 동기화됩니다."
 
-#: ui/app.slint:2642
+#: ui/app.slint:3192
 msgid "Save screenshots to OneDrive"
 msgstr "스크린샷을 OneDrive에 저장"
 
-#: ui/app.slint:2651
+#: ui/app.slint:3201
 msgid "Save screenshots in"
 msgstr "스크린샷 저장 위치"
 
-#: ui/app.slint:2656
+#: ui/app.slint:3206
 msgid "OneDrive account for screenshots"
 msgstr "스크린샷에 사용할 OneDrive 계정"
 
-#: ui/app.slint:2665
+#: ui/app.slint:3215
 msgid "Show sync badges on files in Dolphin, Nemo and Caja"
 msgstr "Dolphin, Nemo 및 Caja의 파일에 동기화 배지 표시"
 
-#: ui/app.slint:2672
+#: ui/app.slint:3222
 msgid "A small tick, arrows or warning sign on the files in your OneDrive folders. File manager windows that are already open show them once they're reopened."
 msgstr "OneDrive 폴더의 파일에 작은 체크 표시, 화살표 또는 경고 표시를 보여 줍니다. 이미 열려 있는 파일 관리자 창에는 다시 열면 표시됩니다."
 
-#: ui/app.slint:2677
+#: ui/app.slint:3227
 msgid "Adding…"
 msgstr "추가 중…"
 
-#: ui/app.slint:2677
+#: ui/app.slint:3227
 msgid "Add badges to Dolphin…"
 msgstr "Dolphin에 배지 추가…"
 
-#: ui/app.slint:2685
+#: ui/app.slint:3235
 msgid "Dolphin needs a small plugin installed for everyone on this computer, so it asks for your password once."
 msgstr "Dolphin에서 이 컴퓨터의 모든 사용자가 사용할 수 있는 작은 플러그인을 설치해야 하므로 암호를 한 번 요청합니다."
 
-#: ui/app.slint:2691
+#: ui/app.slint:3241
 msgid "Search OneDrive from KRunner (Alt+Space)"
 msgstr "KRunner에서 OneDrive 검색(Alt+Space)"
 
-#: ui/app.slint:2698
+#: ui/app.slint:3248
 msgid "Finds files by name or content, including ones that aren't on this computer. While this is on, what you type in KRunner (three letters or more) is sent to Microsoft to look for matches."
 msgstr "이 컴퓨터에 없는 파일을 포함해 이름이나 내용으로 파일을 찾습니다. 이 기능을 켜면 KRunner에 입력한 세 글자 이상의 텍스트가 일치 항목을 찾기 위해 Microsoft로 전송됩니다."
 
-#: ui/app.slint:2701
+#: ui/app.slint:3251
 msgid "Search OneDrive from the GNOME overview"
 msgstr "GNOME 개요에서 OneDrive 검색"
 
-#: ui/app.slint:2708
+#: ui/app.slint:3258
 msgid "Typing in the overview searches your OneDrive. What you type is sent to Microsoft."
 msgstr "개요에서 입력하면 OneDrive를 검색합니다. 입력한 내용은 Microsoft로 전송됩니다."
 
-#: ui/app.slint:2711
+#: ui/app.slint:3261
 msgid "Tell me when a new version is out"
 msgstr "새 버전이 나오면 알림"
 
-#: ui/app.slint:2718
+#: ui/app.slint:3268
 msgid "Looks at this app's page on GitHub once a day. Nothing is downloaded or installed until you press Update now."
 msgstr "하루에 한 번 GitHub에서 이 앱의 페이지를 확인합니다. 지금 업데이트를 누르기 전에는 아무것도 다운로드하거나 설치하지 않습니다."
 
-#: ui/app.slint:2724 ui/app.slint:3960
+#: ui/app.slint:3274 ui/app.slint:5082
 msgid "Version "
 msgstr "버전 "
 
-#: ui/app.slint:2724
+#: ui/app.slint:3274
 msgid " is out."
 msgstr " 출시되었습니다."
 
-#: ui/app.slint:2729 ui/app.slint:3966
+#: ui/app.slint:3279 ui/app.slint:5088
 msgid "Update now"
 msgstr "지금 업데이트"
 
-#: ui/app.slint:2740
+#: ui/app.slint:3295
+msgid "Details"
+msgstr "세부 정보"
+
+#: ui/app.slint:3321
+msgid "Copy details"
+msgstr "세부 정보 복사"
+
+#: ui/app.slint:3331
+msgid "You can also download the new version from the releases page."
+msgstr "새 버전은 릴리스 페이지에서 다운로드할 수도 있습니다."
+
+#: ui/app.slint:3334
+msgid "Open releases page"
+msgstr "릴리스 페이지 열기"
+
+#: ui/app.slint:3345
 msgid "Add to my applications menu"
 msgstr "애플리케이션 메뉴에 추가"
 
-#: ui/app.slint:2756
+#: ui/app.slint:3364
+msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit."
+msgstr "OneDrive의 모든 사진과 동영상을 한곳에서 보고, 검색하고, 편집할 수 있습니다."
+
+#: ui/app.slint:3384
+msgid "See what it does"
+msgstr "무엇을 할 수 있는지 보기"
+
+#: ui/app.slint:3391 ui/app.slint:4208
+msgid "Remove"
+msgstr "제거"
+
+#: ui/app.slint:3407
 msgid "Something not right?"
 msgstr "문제가 있나요?"
 
-#: ui/app.slint:2759
+#: ui/app.slint:3410
 msgid "Checks the sync engine, the tray icon and every account in one go. The report is for a bug report: it leaves out your file names, email address, user and computer names and sign-in details, and opens so you can read it before sharing."
 msgstr "동기화 엔진, 트레이 아이콘 및 모든 계정을 한 번에 확인합니다. 버그 보고서용으로 파일 이름, 이메일 주소, 사용자 및 컴퓨터 이름, 로그인 정보를 제외합니다. 공유 전에 내용을 읽을 수 있도록 보고서를 엽니다."
 
-#: ui/app.slint:2765
+#: ui/app.slint:3416
 msgid "Check for problems"
 msgstr "문제 확인"
 
-#: ui/app.slint:2772
+#: ui/app.slint:3423
 msgid "Make a problem report"
 msgstr "문제 보고서 만들기"
 
-#: ui/app.slint:2779
+#: ui/app.slint:3430
 msgid "Report a bug…"
 msgstr "버그 신고…"
 
-#: ui/app.slint:2794
+#: ui/app.slint:3445
 msgid "Keep my file dates"
 msgstr "내 파일 날짜 유지"
 
-#: ui/app.slint:2808
+#: ui/app.slint:3459
 msgid "Report a bug"
 msgstr "버그 신고"
 
-#: ui/app.slint:2811
+#: ui/app.slint:3462
 msgid "This is what will be put in the bug report. Nothing has been sent. Read it, take out anything you don't want to share, then choose how to send it."
 msgstr "버그 보고서에 들어갈 내용입니다. 아무것도 전송되지 않았습니다. 내용을 읽고 공유하지 않을 항목을 지운 다음 전송 방법을 선택하세요."
 
-#: ui/app.slint:2814
+#: ui/app.slint:3465
 msgid "What were you doing, and what went wrong?"
 msgstr "무엇을 하고 있었으며 어떤 문제가 발생했나요?"
 
-#: ui/app.slint:2824
+#: ui/app.slint:3475
 msgid "The report (you can edit or delete anything here)"
 msgstr "보고서 (여기에서 무엇이든 편집하거나 삭제할 수 있습니다)"
 
-#: ui/app.slint:2840
+#: ui/app.slint:3491
 msgid "Open GitHub issue"
 msgstr "GitHub 이슈 열기"
 
-msgid "Feedback"
-msgstr "의견 보내기"
-
-msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
-msgstr "무엇이 마음에 들고, 무엇이 부족한가요? 여기에 쓴 내용만 담긴 게시물이 GitHub에서 열립니다. 그곳에서 버튼을 누르기 전에는 아무것도 게시되지 않습니다. 그 뒤에는 누구나 읽을 수 있습니다."
-
-msgid "Open on GitHub"
-msgstr "GitHub에서 열기"
-
-msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
-msgstr "너무 길어서 이 방법으로는 열 수 없습니다. 조금 줄이고 나머지는 GitHub에서 추가하세요."
-
-#: ui/app.slint:2845
+#: ui/app.slint:3496
 msgid "Copy to clipboard"
 msgstr "클립보드에 복사"
 
-#: ui/app.slint:2850
+#: ui/app.slint:3501
 msgid "Save as a file"
 msgstr "파일로 저장"
 
-#: ui/app.slint:2855 ui/app.slint:3042 ui/app.slint:3098 ui/app.slint:3170
-#: ui/app.slint:3304 ui/app.slint:3402 ui/app.slint:3454 ui/app.slint:4623
+#: ui/app.slint:3506 ui/app.slint:3808 ui/app.slint:3870 ui/app.slint:3970
+#: ui/app.slint:4104 ui/app.slint:4202 ui/app.slint:4254 ui/app.slint:5859
+#: ui/app.slint:6093
 msgid "Cancel"
 msgstr "취소"
 
-#: ui/app.slint:2867
+#: ui/app.slint:3518 ui/app.slint:3524
+msgid "Feedback"
+msgstr "의견 보내기"
+
+#: ui/app.slint:3521
+msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
+msgstr "무엇이 마음에 들고, 무엇이 부족한가요? 여기에 쓴 내용만 담긴 게시물이 GitHub에서 열립니다. 그곳에서 버튼을 누르기 전에는 아무것도 게시되지 않습니다. 그 뒤에는 누구나 읽을 수 있습니다."
+
+#: ui/app.slint:3535
+msgid "Open on GitHub"
+msgstr "GitHub에서 열기"
+
+#: ui/app.slint:3547
 msgid "Appearance"
 msgstr "모양"
 
-#: ui/app.slint:2870
+#: ui/app.slint:3550
 msgid "Colours, light or dark mode, text size and animations follow your desktop's settings."
 msgstr "색상, 밝거나 어두운 모드, 글자 크기 및 애니메이션은 데스크톱 설정을 따릅니다."
 
-#: ui/app.slint:2875 ui/app.slint:2880
+#: ui/app.slint:3555 ui/app.slint:3560
+msgid "Interface size"
+msgstr "인터페이스 크기"
+
+#: ui/app.slint:3574 ui/app.slint:3579
 msgid "Glass effect"
 msgstr "유리 효과"
 
-#: ui/app.slint:3378
-msgid "Icon in the app menu"
-msgstr "애플리케이션 메뉴의 아이콘"
-
-#: ui/app.slint:3385
-msgid "Teal"
-msgstr "청록색"
-
-#: ui/app.slint:3386
-msgid "Coral"
-msgstr "산호색"
-
-#: ui/app.slint:3387
-msgid "Grey"
-msgstr "회색"
-
-#: ui/app.slint:3401
-msgid "Your app menu may take a moment to show the new colour."
-msgstr "애플리케이션 메뉴에 새 색이 표시되기까지 잠시 걸릴 수 있습니다."
-
-#: ui/app.slint:2881
+#: ui/app.slint:3580
 msgid "Automatic"
 msgstr "자동"
 
-#: ui/app.slint:2881
+#: ui/app.slint:3580
 msgid "On"
 msgstr "켜기"
 
-#: ui/app.slint:2881
+#: ui/app.slint:3580
 msgid "Off"
 msgstr "끄기"
 
-#: ui/app.slint:2901
+#: ui/app.slint:3596
+msgid "Icon in the app menu"
+msgstr "애플리케이션 메뉴의 아이콘"
+
+#: ui/app.slint:3603
+msgid "Teal"
+msgstr "청록색"
+
+#: ui/app.slint:3604
+msgid "Coral"
+msgstr "산호색"
+
+#: ui/app.slint:3605
+msgid "Grey"
+msgstr "회색"
+
+#: ui/app.slint:3619
+msgid "Your app menu may take a moment to show the new colour."
+msgstr "애플리케이션 메뉴에 새 색이 표시되기까지 잠시 걸릴 수 있습니다."
+
+#: ui/app.slint:3628
 msgid "About"
 msgstr "정보"
 
-#: ui/app.slint:2904
+#: ui/app.slint:3631
 msgid "DriveDeck for OneDrive "
 msgstr "OneDrive용 DriveDeck "
 
-#: ui/app.slint:2908
+#: ui/app.slint:3635
 msgid "The easiest, most complete way to use OneDrive on Linux."
 msgstr "Linux에서 OneDrive를 가장 쉽고 완전하게 사용할 수 있는 방법입니다."
 
-#: ui/app.slint:2919
+#: ui/app.slint:3646
 msgid "Choose the client…"
 msgstr "클라이언트 선택…"
 
-#: ui/app.slint:2926
+#: ui/app.slint:3653
 msgid "Find it automatically"
 msgstr "자동으로 찾기"
 
-#: ui/app.slint:2934
+#: ui/app.slint:3661
 msgid "For a client this app didn't find by itself, for example one installed with Homebrew. Sync services this app set up are switched to the one you choose; the client's own settings aren't changed."
 msgstr "이 앱이 스스로 찾지 못한 클라이언트(예: Homebrew로 설치한 클라이언트)를 지정합니다. 이 앱이 설정한 동기화 서비스는 선택한 클라이언트를 사용하도록 바뀌며, 클라이언트 자체 설정은 변경되지 않습니다."
 
-#: ui/app.slint:2940
+#: ui/app.slint:3667
 msgid "Free software under the GNU GPL v3. Syncing is done by the OneDrive Client for Linux by abraunegg (GPL v3). Not made by or affiliated with Microsoft. OneDrive is a trademark of Microsoft."
 msgstr "GNU GPL v3에 따른 자유 소프트웨어입니다. 동기화는 abraunegg의 OneDrive Client for Linux(GPL v3)가 수행합니다. Microsoft에서 제작하거나 Microsoft와 제휴하지 않았습니다. OneDrive는 Microsoft의 상표입니다."
 
-#: ui/app.slint:2946
+#: ui/app.slint:3673
 msgid "Project page"
 msgstr "프로젝트 페이지"
 
-#: ui/app.slint:2952
+#: ui/app.slint:3679
 msgid "Sync engine (abraunegg/onedrive)"
 msgstr "동기화 엔진(abraunegg/onedrive)"
 
-#: ui/app.slint:2965 ui/app.slint:3131 ui/app.slint:3177
+#: ui/app.slint:3692 ui/app.slint:3931 ui/app.slint:3977
 msgid "Uninstall"
 msgstr "제거"
 
-#: ui/app.slint:2968
+#: ui/app.slint:3695
 msgid "Remove this app, and choose whether to keep your OneDrive setup for the command-line client or remove that too. Your synced files always stay on this computer."
 msgstr "이 앱을 제거하고 명령줄 클라이언트용 OneDrive 설정을 유지할지 함께 제거할지 선택합니다. 동기화된 파일은 항상 이 컴퓨터에 남습니다."
 
-#: ui/app.slint:2973
+#: ui/app.slint:3700
 msgid "Uninstall…"
 msgstr "제거…"
 
-#: ui/app.slint:3004
-msgid "Sign in to Microsoft"
-msgstr "Microsoft에 로그인"
+#: ui/app.slint:3756
+msgid "The sign-in page as a code for your phone's camera"
+msgstr "휴대폰 카메라로 읽을 수 있는 로그인 페이지 코드"
 
-#: ui/app.slint:3012
+#: ui/app.slint:3763
+msgid "Or use your phone"
+msgstr "또는 휴대폰 사용"
+
+#: ui/app.slint:3766
+msgid "Scan this with a phone that's on your Tailscale, and log in there. This window notices when you're done."
+msgstr "내 Tailscale에 있는 휴대폰으로 스캔한 뒤 그 휴대폰에서 로그인하세요. 완료되면 이 창이 자동으로 알아챕니다."
+
+#: ui/app.slint:3771
 msgid "Address from the blank sign-in page"
 msgstr "로그인 후 빈 페이지의 주소"
 
-#: ui/app.slint:3023
+#: ui/app.slint:3782
 msgid "Copy link"
 msgstr "링크 복사"
 
-#: ui/app.slint:3029
+#: ui/app.slint:3788
 msgid "Open sign-in page again"
 msgstr "로그인 페이지 다시 열기"
 
-#: ui/app.slint:3035
+#: ui/app.slint:3794
+msgid "Connect anyway"
+msgstr "그래도 연결"
+
+#: ui/app.slint:3801
 msgid "Finish sign-in"
 msgstr "로그인 완료"
 
-#: ui/app.slint:3042 ui/app.slint:3195 ui/app.slint:3361 ui/app.slint:4588
-msgid "Close"
-msgstr "닫기"
+#: ui/app.slint:3862
+msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
+msgstr "지금은 취소할 수 없습니다. 파일을 안전한 곳에 복사하고 동기화를 시작하는 중입니다. 완료되면 자동으로 닫힙니다."
 
-#: ui/app.slint:3104
+#: ui/app.slint:3877
 msgid "Apply"
 msgstr "적용"
 
-#: ui/app.slint:3137
+#: ui/app.slint:3937
+msgid "What should happen to your OneDrive and Nextcloud setup (sign-ins, chosen folders and options)? Your synced files stay on this computer either way."
+msgstr "OneDrive 및 Nextcloud 설정(로그인, 선택한 폴더, 옵션)을 어떻게 할까요? 동기화된 파일은 어떤 경우에도 이 컴퓨터에 남습니다."
+
+#: ui/app.slint:3937
 msgid "What should happen to your OneDrive setup (sign-ins, chosen folders and options)? Your synced files stay on this computer either way."
 msgstr "OneDrive 설정(로그인, 선택한 폴더 및 옵션)을 어떻게 하시겠습니까? 어떤 경우에도 동기화된 파일은 이 컴퓨터에 남습니다."
 
-#: ui/app.slint:3141
+#: ui/app.slint:3941
+msgid "Keep my setup"
+msgstr "내 설정 유지"
+
+#: ui/app.slint:3941
 msgid "Keep my OneDrive setup"
 msgstr "OneDrive 설정 유지"
 
-#: ui/app.slint:3142
+#: ui/app.slint:3942
 msgid "Only this app is removed. Your accounts keep syncing in the background with the OneDrive Client for Linux, which you can keep using from the command line."
 msgstr "이 앱만 제거됩니다. 계정은 OneDrive Client for Linux를 통해 백그라운드에서 계속 동기화되며, 명령줄에서 계속 사용할 수 있습니다."
 
-#: ui/app.slint:3150
+#: ui/app.slint:3950
 msgid "Remove everything"
 msgstr "모두 제거"
 
-#: ui/app.slint:3151
+#: ui/app.slint:3951
 msgid "Also stop all background syncing, sign out, and delete every OneDrive sync configuration on this computer, including ones made with the command-line client."
 msgstr "모든 백그라운드 동기화도 중지하고 로그아웃한 다음, 명령줄 클라이언트로 만든 설정을 포함해 이 컴퓨터의 모든 OneDrive 동기화 구성을 삭제합니다."
 
-#: ui/app.slint:3222
+#: ui/app.slint:4022
 msgid "Move your OneDrive folder"
 msgstr "OneDrive 폴더 이동"
 
-#: ui/app.slint:3226
+#: ui/app.slint:4026
 msgid "This moves the folder that holds this account's files, now "
 msgstr "이 계정의 파일이 들어 있는 현재 폴더 "
 
-#: ui/app.slint:3226
+#: ui/app.slint:4026
 msgid ", to a new place — for example another hard drive with more space. Your files stay in OneDrive the whole time, and nothing is downloaded again."
 msgstr "을(를) 새 위치로 이동합니다. 예를 들어 공간이 더 많은 다른 하드 드라이브를 선택할 수 있습니다. 파일은 계속 OneDrive에 있으며 다시 다운로드되지 않습니다."
 
-#: ui/app.slint:3230
+#: ui/app.slint:4030
 msgid "What happens after you choose the new place:"
 msgstr "새 위치를 선택한 후 진행되는 작업:"
 
-#: ui/app.slint:3235
+#: ui/app.slint:4035
 msgid ""
 "1. Syncing for this account pauses.\n"
 "2. The files go to the new place. On the same drive they're simply moved, which is instant. To another drive they're copied, which can take a while for a big folder.\n"
@@ -1120,289 +1342,361 @@ msgstr ""
 "2. 파일이 새 위치로 이동합니다. 같은 드라이브에서는 즉시 이동되고, 다른 드라이브에서는 복사되므로 큰 폴더의 경우 시간이 걸릴 수 있습니다.\n"
 "3. 온라인 항목과 모두 일치하는지 확인하는 시험 실행이 수행되며 아무것도 변경되지 않습니다. 적용을 누르면 새 위치에서 동기화가 계속됩니다."
 
-#: ui/app.slint:3239
+#: ui/app.slint:4039
 msgid "Moving to another drive leaves your old folder exactly as it was: nothing is ever deleted for you, so no files can be lost if the copy goes wrong. Once you've checked your files are in the new place, delete the old folder yourself to free up the space. Until then, it isn't synced any more and changes made in it won't reach OneDrive."
 msgstr "다른 드라이브로 이동해도 이전 폴더는 그대로 유지됩니다. 어떤 파일도 자동으로 삭제되지 않으므로 복사에 문제가 생겨도 파일을 잃지 않습니다. 새 위치에 파일이 있는지 확인한 후 이전 폴더를 직접 삭제해 공간을 확보하세요. 그때까지 이전 폴더는 더 이상 동기화되지 않으며 변경 사항도 OneDrive에 반영되지 않습니다."
 
-#: ui/app.slint:3244
+#: ui/app.slint:4044
 msgid "Pick an empty folder to use it as the new OneDrive folder. Pick a folder that already has things in it (like the top of a drive) and a folder named like the current one is made inside it. Make sure the new drive has enough free space and is always connected (mounted automatically)."
 msgstr "비어 있는 폴더를 새 OneDrive 폴더로 선택하세요. 드라이브 루트처럼 이미 항목이 있는 폴더를 선택하면 그 안에 현재 폴더와 같은 이름의 폴더가 만들어집니다. 새 드라이브에 충분한 공간이 있고 항상 연결되어 있는지(자동으로 마운트되는지) 확인하세요."
 
-#: ui/app.slint:3256
+#: ui/app.slint:4056
 msgid "Choose new location…"
 msgstr "새 위치 선택…"
 
-#: ui/app.slint:3338
+#: ui/app.slint:4138
 msgid "All settings in use"
 msgstr "사용 중인 모든 설정"
 
-#: ui/app.slint:3342
+#: ui/app.slint:4142
 msgid "What the sync engine reads from this account's config file, including the defaults for anything not set."
 msgstr "설정되지 않은 항목의 기본값을 포함해 동기화 엔진이 이 계정의 구성 파일에서 읽는 내용입니다."
 
-#: ui/app.slint:3387
+#: ui/app.slint:4187
 msgid "Remove account"
 msgstr "계정 제거"
 
-#: ui/app.slint:3395
+#: ui/app.slint:4195
 msgid "Also sign out and delete this account's sync settings"
 msgstr "로그아웃하고 이 계정의 동기화 설정도 삭제"
 
-#: ui/app.slint:3408
-msgid "Remove"
-msgstr "제거"
-
-#: ui/app.slint:3445
+#: ui/app.slint:4245
 msgid "I'll install it myself"
 msgstr "직접 설치하겠습니다"
 
-#: ui/app.slint:3486
+#: ui/app.slint:4286
 msgid "Skip developer folders"
 msgstr "개발자 폴더 건너뛰기"
 
-#: ui/app.slint:3490
+#: ui/app.slint:4290
 msgid ".git"
 msgstr ".git"
 
-#: ui/app.slint:3494
+#: ui/app.slint:4294
 msgid "node_modules"
 msgstr "node_modules"
 
-#: ui/app.slint:3498
+#: ui/app.slint:4298
 msgid "target"
 msgstr "target"
 
-#: ui/app.slint:3502
+#: ui/app.slint:4302
 msgid "__pycache__"
 msgstr "__pycache__"
 
-#: ui/app.slint:3506
+#: ui/app.slint:4306
 msgid ".venv"
 msgstr ".venv"
 
-#: ui/app.slint:3510
+#: ui/app.slint:4310
 msgid "venv"
 msgstr "venv"
 
-#: ui/app.slint:3514
+#: ui/app.slint:4314
 msgid ".gradle"
 msgstr ".gradle"
 
-#: ui/app.slint:3518
+#: ui/app.slint:4318
 msgid ".idea"
 msgstr ".idea"
 
-#: ui/app.slint:3522
+#: ui/app.slint:4322
 msgid ".cache"
 msgstr ".cache"
 
-#: ui/app.slint:3526
+#: ui/app.slint:4326
 msgid "build"
 msgstr "build"
 
-#: ui/app.slint:3530
+#: ui/app.slint:4330
 msgid "dist"
 msgstr "dist"
 
-#: ui/app.slint:3534
+#: ui/app.slint:4334
 msgid "build and dist are common folder names too, so select them only if you mean to skip them."
 msgstr "build와 dist는 흔한 폴더 이름이기도 하므로 실제로 건너뛰려는 경우에만 선택하세요."
 
-#: ui/app.slint:3546
+#: ui/app.slint:4346
 msgid "Add"
 msgstr "추가"
 
-#: ui/app.slint:3783
+#: ui/app.slint:4762 ui/app.slint:4821 ui/app.slint:5810
+msgid "Try again"
+msgstr "다시 시도"
+
+#: ui/app.slint:4838
 msgid "Show "
 msgstr "표시 "
 
-#: ui/app.slint:3783
+#: ui/app.slint:4838
 msgid " in its folder"
 msgstr " 폴더에서"
 
-#: ui/app.slint:3936
-msgid "Pause syncing"
-msgstr "동기화 일시 중지"
-
-#: ui/app.slint:3944
+#: ui/app.slint:5027
 msgid "Settings and accounts"
 msgstr "설정 및 계정"
 
-#: ui/app.slint:3960
+#: ui/app.slint:5039
+msgid "Syncing"
+msgstr "동기화 중"
+
+#: ui/app.slint:5057
+msgid "4 hours"
+msgstr "4시간"
+
+#: ui/app.slint:5064
+msgid "Tomorrow"
+msgstr "내일"
+
+#: ui/app.slint:5082
 msgid " of this app is out."
 msgstr " 버전이 출시되었습니다."
 
-#: ui/app.slint:4045
-msgid "Not synced ("
-msgstr "동기화되지 않음("
+#: ui/app.slint:5213
+msgid "Full"
+msgstr "가득 참"
 
-#: ui/app.slint:4063
-msgid "Syncing now"
-msgstr "지금 동기화"
+#: ui/app.slint:5247
+msgid "Uploaded"
+msgstr "업로드됨"
 
-#: ui/app.slint:4063
-msgid "Syncing now ("
-msgstr "지금 동기화("
+#: ui/app.slint:5252
+msgid "Downloaded"
+msgstr "다운로드됨"
 
-#: ui/app.slint:4068
-msgid "No large files are transferring right now."
-msgstr "현재 전송 중인 대용량 파일이 없습니다."
+#: ui/app.slint:5258
+msgid "Failed"
+msgstr "실패"
 
-#: ui/app.slint:4082
+#: ui/app.slint:5268
 msgid "Recent files"
 msgstr "최근 파일"
 
-#: ui/app.slint:4087
+#: ui/app.slint:5276
 msgid "Show recent files for account"
 msgstr "계정의 최근 파일 표시"
 
-#: ui/app.slint:4101
+#: ui/app.slint:5310
 msgid "Nothing has synced recently."
 msgstr "최근에 동기화된 항목이 없습니다."
 
-#: ui/app.slint:4115
+#: ui/app.slint:5342
 msgid "Open folder"
 msgstr "폴더 열기"
 
-#: ui/app.slint:4129
+#: ui/app.slint:5356
 msgid "View online"
 msgstr "온라인에서 보기"
 
-#: ui/app.slint:4146
-msgid "Pause for 1 hour"
-msgstr "1시간 동안 일시 중지"
+#: ui/app.slint:5415
+msgid "Open the website"
+msgstr "웹사이트 열기"
 
-#: ui/app.slint:4152
-msgid "Pause for 4 hours"
-msgstr "4시간 동안 일시 중지"
-
-#: ui/app.slint:4158
-msgid "Pause until tomorrow morning"
-msgstr "내일 아침까지 일시 중지"
-
-#: ui/app.slint:4165
-msgid "Resume syncing"
-msgstr "동기화 다시 시작"
-
-#: ui/app.slint:4254
+#: ui/app.slint:5463
 msgid "Version history — "
 msgstr "버전 기록 — "
 
-#: ui/app.slint:4254
+#: ui/app.slint:5463
 msgid "Who has access — "
 msgstr "액세스 권한이 있는 사용자 — "
 
-#: ui/app.slint:4254
+#: ui/app.slint:5463
 msgid "Share — "
 msgstr "공유 — "
 
-#: ui/app.slint:4314
+#: ui/app.slint:5528
 msgid "Version history"
 msgstr "버전 기록"
 
-#: ui/app.slint:4314
+#: ui/app.slint:5528
 msgid "Who has access"
 msgstr "액세스 권한이 있는 사용자"
 
-#: ui/app.slint:4314
+#: ui/app.slint:5528 ui/app.slint:5666
 msgid "Share with people"
 msgstr "사용자와 공유"
 
-#: ui/app.slint:4340
+#: ui/app.slint:5570
 msgid "Getting the saved versions…"
 msgstr "저장된 버전 가져오는 중…"
 
-#: ui/app.slint:4389
+#: ui/app.slint:5619
 msgid "Current"
 msgstr "현재"
 
-#: ui/app.slint:4413 ui/app.slint:4629
+#: ui/app.slint:5643 ui/app.slint:5865
 msgid "Restore"
 msgstr "복원"
 
-#: ui/app.slint:4427
+#: ui/app.slint:5657
 msgid "\"Open\" saves a copy of that version and opens it, without changing anything. \"Restore\" makes it the current version everywhere; the version it replaces is kept here too, so nothing is lost."
 msgstr "“열기”는 해당 버전의 복사본을 저장하고 열며 아무것도 변경하지 않습니다. “복원”은 모든 위치에서 현재 버전으로 설정합니다. 대체된 버전도 이곳에 보관되므로 손실되지 않습니다."
 
-#: ui/app.slint:4436
+#: ui/app.slint:5666
 msgid "Invite people by email"
 msgstr "이메일로 사용자 초대"
 
-#: ui/app.slint:4440
+#: ui/app.slint:5670
+msgid "People to share with"
+msgstr "공유할 사람"
+
+#: ui/app.slint:5670
 msgid "Email addresses to invite"
 msgstr "초대할 이메일 주소"
 
-#: ui/app.slint:4442
+#: ui/app.slint:5672
+msgid "anna, name@example.com"
+msgstr "anna, name@example.com"
+
+#: ui/app.slint:5672
 msgid "name@example.com, another@example.com"
 msgstr "name@example.com, another@example.com"
 
-#: ui/app.slint:4447
+#: ui/app.slint:5677
+msgid "Names or email addresses of people on your server, separated by commas. Anyone else gets an email with a link, if your server sends email."
+msgstr "서버에 있는 사람의 이름이나 이메일을 쉼표로 구분해 입력하세요. 그 외의 사람은 서버가 이메일을 보낼 수 있는 경우 링크가 담긴 이메일을 받습니다."
+
+#: ui/app.slint:5677
 msgid "Separate addresses with commas. Each person gets an email and signs in to open it. People outside your organization can only be added if your IT team allows it."
 msgstr "주소를 쉼표로 구분하세요. 각 사용자에게 이메일이 전송되며, 로그인해야 열 수 있습니다. 조직 외부 사용자는 IT 부서에서 허용한 경우에만 추가할 수 있습니다."
 
-#: ui/app.slint:4447
+#: ui/app.slint:5677
 msgid "Separate addresses with commas. Each person gets an email and signs in with a Microsoft account to open it."
 msgstr "주소를 쉼표로 구분하세요. 각 사용자에게 이메일이 전송되며, Microsoft 계정으로 로그인해야 열 수 있습니다."
 
-#: ui/app.slint:4455 ui/app.slint:4465
+#: ui/app.slint:5685 ui/app.slint:5695
 msgid "Can edit"
 msgstr "편집 가능"
 
-#: ui/app.slint:4459
+#: ui/app.slint:5689
 msgid "They can change it (and add or delete files in a folder)."
 msgstr "내용을 변경할 수 있습니다(폴더에서는 파일 추가 및 삭제도 가능)."
 
-#: ui/app.slint:4459
+#: ui/app.slint:5689
 msgid "They can view and download it, but not change it."
 msgstr "보기 및 다운로드는 가능하지만 변경할 수는 없습니다."
 
-#: ui/app.slint:4469
+#: ui/app.slint:5699
 msgid "Message (optional)"
 msgstr "메시지(선택 사항)"
 
-#: ui/app.slint:4473
+#: ui/app.slint:5703
 msgid "Invitation message"
 msgstr "초대 메시지"
 
-#: ui/app.slint:4494
+#: ui/app.slint:5724
 msgid "It isn't shared: only you can open it."
 msgstr "공유되지 않았습니다. 본인만 열 수 있습니다."
 
-#: ui/app.slint:4534
+#: ui/app.slint:5764
 msgid "Keep"
 msgstr "유지"
 
-#: ui/app.slint:4540
+#: ui/app.slint:5770
 msgid "Stop it"
 msgstr "중지"
 
-#: ui/app.slint:4540
+#: ui/app.slint:5770
 msgid "Stop sharing"
 msgstr "공유 중지"
 
-#: ui/app.slint:4543
+#: ui/app.slint:5773
 msgid "Stop sharing with "
 msgstr "다음 사용자와의 공유 중지: "
 
-#: ui/app.slint:4561
+#: ui/app.slint:5791
 msgid "Stopping a link makes it stop working for everyone who has it. Stopping a person's access takes the file away from their \"Shared\" list. Access that comes from a folder above can only be changed on that folder."
 msgstr "링크를 중지하면 링크를 가진 모든 사용자가 더 이상 사용할 수 없습니다. 사용자 액세스를 중지하면 해당 사용자의 “공유됨” 목록에서 파일이 사라집니다. 상위 폴더에서 상속된 액세스는 해당 폴더에서만 변경할 수 있습니다."
 
-#: ui/app.slint:4580
+#: ui/app.slint:5816
 msgid "Send invitation"
 msgstr "초대 보내기"
 
-#: ui/app.slint:4612
+#: ui/app.slint:5848
 msgid "Restore this version?"
 msgstr "이 버전을 복원하시겠습니까?"
 
-#: ui/app.slint:4616
+#: ui/app.slint:5852
 msgid "The version from "
 msgstr "버전 날짜: "
 
-#: ui/app.slint:4616
+#: ui/app.slint:5852
 msgid " becomes the current one, online and on this computer. The current version is kept in the history, so you can switch back."
 msgstr "이 온라인 및 이 컴퓨터의 현재 버전이 됩니다. 현재 버전은 기록에 보관되므로 다시 전환할 수 있습니다."
+
+#: ui/app.slint:5887 ui/app.slint:5930
+msgid "Back in time"
+msgstr "과거 상태로 되돌리기"
+
+#: ui/app.slint:5941
+msgid "Takes your files back to how they were at a time you pick. Nothing is lost: the versions of today are kept, and files that are newer move into a folder of their own. What others share with you stays as it is."
+msgstr "파일을 선택한 시점의 상태로 되돌립니다. 아무것도 사라지지 않습니다. 현재 버전은 보관되고, 더 새로운 파일은 별도의 폴더로 이동합니다. 다른 사람이 나와 공유한 항목은 그대로 유지됩니다."
+
+#: ui/app.slint:5950 ui/app.slint:5955
+msgid "Go back to"
+msgstr "되돌릴 시점"
+
+#: ui/app.slint:5956
+msgid "An hour ago"
+msgstr "1시간 전"
+
+#: ui/app.slint:5956
+msgid "Yesterday"
+msgstr "어제"
+
+#: ui/app.slint:5956
+msgid "3 days ago"
+msgstr "3일 전"
+
+#: ui/app.slint:5956
+msgid "A week ago"
+msgstr "1주 전"
+
+#: ui/app.slint:5956
+msgid "A month ago"
+msgstr "1개월 전"
+
+#: ui/app.slint:5965
+msgid "Date and time"
+msgstr "날짜 및 시간"
+
+#: ui/app.slint:5979 ui/app.slint:5984
+msgid "Only this folder"
+msgstr "이 폴더만"
+
+#: ui/app.slint:5986
+msgid "Empty: everything"
+msgstr "비워 두면 전체"
+
+#: ui/app.slint:6038
+msgid "Stop"
+msgstr "중지"
+
+#: ui/app.slint:6044
+msgid "Show what changes"
+msgstr "변경 내용 보기"
+
+#: ui/app.slint:6051
+msgid "Go back…"
+msgstr "되돌리기…"
+
+#: ui/app.slint:6082
+msgid "Go back in time?"
+msgstr "과거 상태로 되돌릴까요?"
+
+#: ui/app.slint:6099
+msgid "Go back"
+msgstr "되돌리기"
 
 msgid "needs a full path, starting with / or ~/"
 msgstr "/ 또는 ~/로 시작하는 전체 경로여야 합니다"
@@ -1632,6 +1926,105 @@ msgstr "{}이(가) 예상하지 못한 위치를 가리키므로 백업 기록�
 msgid "Couldn't remove the link: {}"
 msgstr "링크를 제거할 수 없습니다: {}"
 
+msgid "Comes back"
+msgstr "복원"
+
+msgid "Moves back"
+msgstr "원래 위치로 이동"
+
+msgid "Older version"
+msgstr "이전 버전"
+
+msgid "Version from {}: the one from then isn't kept"
+msgstr "{} 버전: 당시 버전은 더 이상 없음"
+
+msgid "Newer, set aside"
+msgstr "더 새로워 따로 보관"
+
+msgid "Newer folder"
+msgstr "더 새로운 폴더"
+
+msgid "Back to the recycle bin"
+msgstr "다시 휴지통으로"
+
+msgid "Gone for good"
+msgstr "영구적으로 삭제됨"
+
+msgid "No version from then"
+msgstr "당시 버전 없음"
+
+msgid "May be newer: see its versions"
+msgstr "더 새로울 수 있음: 버전을 확인하세요"
+
+msgid "Type the date and time like this: {}"
+msgstr "날짜와 시간을 다음과 같이 입력하세요: {}"
+
+msgid "That time hasn't come yet."
+msgstr "아직 오지 않은 시점입니다."
+
+msgid "Sign in to this account first."
+msgstr "먼저 이 계정에 로그인하세요."
+
+msgid "Stopping after this file…"
+msgstr "이 파일을 마치면 중지합니다…"
+
+msgid "Looking at what changed since then…"
+msgstr "그 이후에 바뀐 내용을 확인하는 중…"
+
+msgid "Newer than {}"
+msgstr "{} 이후의 새 파일"
+
+msgid "Stopped. Nothing was changed."
+msgstr "중지했습니다. 변경된 것은 없습니다."
+
+msgid "This server doesn't keep a list of what was done to your files (its Activity app is off), so it can't be taken back in time. Old versions of single files and the recycle bin still work."
+msgstr "이 서버는 파일에 어떤 작업을 했는지 기록하지 않아서(Activity 앱이 꺼져 있음) 과거 상태로 되돌릴 수 없습니다. 개별 파일의 이전 버전과 휴지통은 계속 사용할 수 있습니다."
+
+msgid "{} changes in your Nextcloud, and so on all your devices and for people you share with. Newer files move into the folder \"{}\". It can take a while, and you can stop it."
+msgstr "Nextcloud에서, 즉 모든 기기와 공유 대상에게서 {}개 항목이 변경됩니다. 더 새로운 파일은 \"{}\" 폴더로 이동합니다. 시간이 걸릴 수 있으며, 중간에 중지할 수 있습니다."
+
+msgid "{} files may be newer than that, though their date is older. Look at their versions."
+msgstr "파일 {}개는 날짜가 더 오래되었어도 실제로는 더 새로울 수 있습니다. 해당 파일의 버전을 확인하세요."
+
+msgid "Nothing changed since then."
+msgstr "그 이후로 바뀐 것이 없습니다."
+
+msgid "{} changes"
+msgstr "변경 {}개"
+
+msgid "{} changes. {} files can't come back: the server didn't keep them."
+msgstr "변경 {}개. 파일 {}개는 서버에 보관되어 있지 않아 되돌릴 수 없습니다."
+
+msgid "The server only remembers what was done since {}. Earlier changes stay as they are."
+msgstr "서버에는 {} 이후의 작업만 기록되어 있습니다. 그 이전의 변경 사항은 그대로 유지됩니다."
+
+msgid "Going back…"
+msgstr "되돌리는 중…"
+
+msgid "To undo it, go back to {}."
+msgstr "취소하려면 {} 상태로 되돌리세요."
+
+msgid "It stopped halfway: {} Do it again to go on. {}"
+msgstr "도중에 중지되었습니다: {} 계속하려면 다시 실행하세요. {}"
+
+msgid "Stopped halfway. Do it again to go on. {}"
+msgstr "도중에 중지했습니다. 계속하려면 다시 실행하세요. {}"
+
+msgid "Done, but for the files listed here. {}"
+msgstr "이 목록의 파일을 제외하고 완료했습니다. {}"
+
+msgid "Done. Your devices follow in a moment. {}"
+msgstr "완료했습니다. 다른 기기에도 곧 반영됩니다. {}"
+
+msgid ""
+"Your computer still gets the OneDrive client from the place set up for your previous system version, so it can't update it. This switches that place to the one for {}, then updates the client.\n"
+"\n"
+"The old setting is kept as a backup (onedrive.list.bak). Nothing else is changed."
+msgstr ""
+"컴퓨터가 아직 이전 시스템 버전용으로 설정된 곳에서 OneDrive 클라이언트를 받고 있어서 업데이트할 수 없습니다. 이 작업은 그 위치를 {}용으로 바꾼 다음 클라이언트를 업데이트합니다.\n"
+"\n"
+"이전 설정은 백업(onedrive.list.bak)으로 남겨 둡니다. 그 밖에는 아무것도 바뀌지 않습니다."
+
 msgid "This installs the OneDrive client from your system's own software collection, the same place your other programs come from. Your normal software updates keep it up to date."
 msgstr "시스템의 다른 프로그램과 같은 소프트웨어 저장소에서 OneDrive 클라이언트를 설치합니다. 일반 소프트웨어 업데이트를 통해 최신 상태로 유지됩니다."
 
@@ -1728,6 +2121,9 @@ msgstr "목록을 불러온 후 OneDrive 버전이 변경되었습니다. 목록
 msgid "Couldn't replace it: {}"
 msgstr "바꿀 수 없습니다: {}"
 
+msgid "\"{}\" is now this computer's version. The other one is in the Trash."
+msgstr "이제 \"{}\"은(는) 이 컴퓨터의 버전입니다. 다른 버전은 휴지통에 있습니다."
+
 msgid "\"{}\" is now this computer's version. OneDrive's version stays in its version history."
 msgstr "이제 “{}”은(는) 이 컴퓨터의 버전입니다. OneDrive 버전은 버전 기록에 남아 있습니다."
 
@@ -1763,9 +2159,6 @@ msgstr "OneDrive 클라이언트 버전 {}입니다. 이 앱에는 2.5.0 이상�
 
 msgid "{} is damaged ({}) and no copy could be kept ({}), so it isn't replaced"
 msgstr "{}이(가) 손상되었고({}) 복사본도 보관할 수 없어({}) 바꾸지 않았습니다"
-
-msgid "{} isn't plain UTF-8 text, so it wasn't changed. Edit it by hand, or save it as UTF-8 and try again."
-msgstr "{}은(는) 일반 UTF-8 텍스트가 아니므로 변경하지 않았습니다. 직접 편집하거나 UTF-8로 저장한 뒤 다시 시도하세요."
 
 msgid "the OneDrive Client for Linux isn't installed"
 msgstr "OneDrive Client for Linux가 설치되어 있지 않습니다"
@@ -1818,6 +2211,12 @@ msgstr "{}은(는) 시스템 폴더입니다. 홈 폴더나 개인 드라이브�
 msgid "{} is a file, not a folder."
 msgstr "{}은(는) 폴더가 아니라 파일입니다."
 
+msgid "Microsoft needs you to sign in again"
+msgstr "Microsoft에 다시 로그인해야 합니다"
+
+msgid "The Nextcloud server needs you to sign in again."
+msgstr "Nextcloud 서버에 다시 로그인해야 합니다."
+
 msgid "{} isn't a folder"
 msgstr "{}은(는) 폴더가 아닙니다"
 
@@ -1833,9 +2232,55 @@ msgstr "“{}”은(는) 이 PC에 없습니다. 다운로드 권한 없이 보�
 msgid "“{}” didn't upload: OneDrive turned it away for now. Your changes are still on this PC. Press “Sync now” to try again."
 msgstr "“{}”을(를) 업로드하지 못했습니다. OneDrive에서 일시적으로 거부했습니다. 변경 사항은 이 PC에 남아 있습니다. “지금 동기화”를 눌러 다시 시도하세요."
 
+msgid "“{}” didn't upload: the server doesn't allow this name. Rename it and it syncs."
+msgstr "“{}”을(를) 업로드하지 못했습니다. 서버에서 이 이름을 허용하지 않습니다. 이름을 바꾸면 동기화됩니다."
+
+msgid "“{}” doesn't sync: another file or folder has the same name there, or one that differs only in how it's written. Rename one of them."
+msgstr "“{}”이(가) 동기화되지 않습니다. 이름이 같거나 표기만 다른 파일 또는 폴더가 이미 있습니다. 둘 중 하나의 이름을 바꾸세요."
+
+msgid "“{}” changed on this PC and online, and this account only syncs one way. Both stay as they are."
+msgstr "“{}”이(가) 이 PC와 온라인에서 모두 변경되었는데, 이 계정은 한 방향으로만 동기화합니다. 둘 다 그대로 유지됩니다."
+
+msgid "“{}” didn't upload: there's no room left online. It's still on this PC."
+msgstr "“{}”을(를) 업로드하지 못했습니다. 온라인에 남은 공간이 없습니다. 파일은 이 PC에 남아 있습니다."
+
+msgid "“{}” waits: there's no room left on this PC."
+msgstr "“{}”이(가) 대기 중입니다. 이 PC에 남은 공간이 없습니다."
+
+msgid "“{}” didn't upload: it's bigger than the server takes at once. Ask whoever looks after the server."
+msgstr "“{}”을(를) 업로드하지 못했습니다. 서버가 한 번에 받는 크기보다 큽니다. 서버를 관리하는 사람에게 문의하세요."
+
+msgid "“{}” didn't upload: someone is using it on the server just now. Your changes are still on this PC, and they're sent once it's free."
+msgstr "“{}”을(를) 업로드하지 못했습니다. 지금 서버에서 다른 사람이 사용 중입니다. 변경 사항은 이 PC에 남아 있으며 사용이 끝나면 전송됩니다."
+
+msgid "“{}” is a link to another place now, and links don't sync. What was in it is still online."
+msgstr "“{}”은(는) 이제 다른 위치로 연결되는 링크이며, 링크는 동기화되지 않습니다. 안에 있던 항목은 온라인에 그대로 있습니다."
+
+msgid "“{}” is on a drive that isn't connected. Nothing in it is changed online until it's back."
+msgstr "“{}”은(는) 연결되지 않은 드라이브에 있습니다. 드라이브가 다시 연결될 때까지 온라인에서는 아무것도 바뀌지 않습니다."
+
+msgid "“{}” waits until it's closed: a program has it open."
+msgstr "“{}”이(가) 닫히기를 기다리는 중입니다. 프로그램에서 열려 있습니다."
+
+msgid "“{}” doesn't sync for now: the server or this computer refused it. It's tried again by itself."
+msgstr "“{}”이(가) 당분간 동기화되지 않습니다. 서버 또는 이 컴퓨터에서 거부했습니다. 자동으로 다시 시도합니다."
+
+msgid "“{}” is being written to all the time, so it's sent once that stops."
+msgstr "“{}”에 계속 쓰기 작업이 이루어지고 있어, 작업이 멈추면 전송됩니다."
+
+msgid "“{}” doesn't sync now: your settings leave it out, for its name or its size. What was synced before stays online."
+msgstr "“{}”은(는) 지금 동기화되지 않습니다. 이름이나 크기 때문에 설정에서 제외되었습니다. 이전에 동기화된 내용은 온라인에 남아 있습니다."
+
 msgid "…and 1 more file."
 msgid_plural "…and {n} more files."
 msgstr[0] "…파일 {n}개 더"
+
+msgid ""
+"{} are gone from the server. Syncing stopped before deleting them on this computer too, in case that was a mistake.\n"
+"Choose what to do below."
+msgstr ""
+"{}이(가) 서버에서 사라졌습니다. 실수일 수 있으므로 이 컴퓨터에서도 삭제하기 전에 동기화를 중지했습니다.\n"
+"아래에서 처리 방법을 선택하세요."
 
 msgid ""
 "{} were deleted on this computer. Syncing stopped before deleting them online too, in case that was a mistake.\n"
@@ -1938,6 +2383,9 @@ msgstr "변경된 내용이 없습니다. 컴퓨터에서 허용하지 않았습
 msgid "That didn't work: {}"
 msgstr "작업이 실패했습니다: {}"
 
+msgid "The OneDrive Client for Linux isn't installed."
+msgstr "OneDrive Client for Linux가 설치되어 있지 않습니다."
+
 msgid "This account is busy with another task. Try again when it has finished."
 msgstr "이 계정은 다른 작업 중입니다. 작업이 끝난 후 다시 시도하세요."
 
@@ -1965,8 +2413,8 @@ msgstr "OneDrive Client for Linux {}이(가) 설치되어 있습니다."
 msgid "OneDrive Client for Linux {} is too old for this app."
 msgstr "OneDrive Client for Linux {}은(는) 이 앱에 비해 너무 오래된 버전입니다."
 
-msgid "The OneDrive Client for Linux isn't installed."
-msgstr "OneDrive Client for Linux가 설치되어 있지 않습니다."
+msgid "DriveDeck itself syncs Nextcloud; the OneDrive Client for Linux isn't needed."
+msgstr "Nextcloud는 DriveDeck이 직접 동기화하며, OneDrive Client for Linux는 필요하지 않습니다."
 
 msgid "The OneDrive client you chose ({}) isn't there any more. Choose it again in About, or press \"Find it automatically\"."
 msgstr "선택한 OneDrive 클라이언트({})가 더 이상 없습니다. 정보에서 다시 선택하거나 \"자동으로 찾기\"를 누르세요."
@@ -2013,14 +2461,14 @@ msgstr "{}은(는) 이 앱 외부에서 시작되었습니다."
 msgid "Today"
 msgstr "오늘"
 
-msgid "Yesterday"
-msgstr "어제"
-
 msgid "\"{}\" isn't an email address."
 msgstr "“{}”은(는) 이메일 주소가 아닙니다."
 
 msgid "Type at least one email address."
 msgstr "이메일 주소를 하나 이상 입력하세요."
+
+msgid "Type at least one name or email address."
+msgstr "이름이나 이메일을 하나 이상 입력하세요."
 
 msgid "This version identifier and file extension are too long to save safely."
 msgstr "버전 식별자와 파일 확장자가 너무 길어 안전하게 저장할 수 없습니다."
@@ -2052,6 +2500,9 @@ msgstr "  ·  상위 폴더에서 상속"
 msgid "Checking who has access…"
 msgstr "액세스 권한 확인 중…"
 
+msgid "Someone shared this with you, so other people who have access may not be listed."
+msgstr "다른 사람이 공유한 항목이므로 액세스 권한이 있는 다른 사용자가 목록에 없을 수 있습니다."
+
 msgid "  ·  saved by {}"
 msgstr "  ·  저장한 사용자: {}"
 
@@ -2073,6 +2524,9 @@ msgstr "복원했습니다. 다음 동기화 때 이 컴퓨터에 반영됩니�
 msgid "Sending…"
 msgstr "전송 중…"
 
+msgid "Shared."
+msgstr "공유했습니다."
+
 msgid "Invitation sent."
 msgstr "초대를 보냈습니다."
 
@@ -2088,6 +2542,10 @@ msgstr "{}개 이상"
 msgid "There are Git repositories in this folder ({}). Syncing their .git folders can damage them, because the files arrive one at a time and out of order. Skip .git folders in Options, or keep repositories outside OneDrive."
 msgstr "이 폴더에 Git 저장소({})가 있습니다. .git 폴더의 파일은 순서와 상관없이 하나씩 도착하므로 동기화하면 저장소가 손상될 수 있습니다. 옵션에서 .git 폴더를 건너뛰거나 저장소를 OneDrive 밖에 두세요."
 
+msgid "There's 1 link (a shortcut to something elsewhere) in this folder. Links don't sync, so what it leads to isn't in your Nextcloud."
+msgid_plural "There are {n} links (shortcuts to something elsewhere) in this folder. Links don't sync, so what they lead to isn't in your Nextcloud."
+msgstr[0] "이 폴더에 링크(다른 위치로 가는 바로 가기)가 {n}개 있습니다. 링크는 동기화되지 않으므로 링크가 가리키는 항목은 Nextcloud에 없습니다."
+
 msgid "This folder is on a Windows drive, and Windows' OneDrive app uses it too. Files that Windows keeps online-only can't be opened from Linux, and the two apps can undo each other's changes. A separate folder for Linux is safer."
 msgstr "이 폴더는 Windows 드라이브에 있으며 Windows용 OneDrive 앱도 사용합니다. Windows가 온라인 전용으로 보관하는 파일은 Linux에서 열 수 없고 두 앱이 서로의 변경 사항을 되돌릴 수 있습니다. Linux용 별도 폴더를 사용하는 것이 더 안전합니다."
 
@@ -2096,99 +2554,6 @@ msgstr "이 폴더는 Windows(NTFS) 드라이브에 있습니다. Windows용 One
 
 msgid "Couldn't make {}: {}"
 msgstr "{}을(를) 만들 수 없습니다: {}"
-
-msgid "Couldn't reach Microsoft. Check your internet connection and try again."
-msgstr "Microsoft에 연결할 수 없습니다. 인터넷 연결을 확인하고 다시 시도하세요."
-
-msgid "{} (Microsoft says: {})"
-msgstr "{} (Microsoft 메시지: {})"
-
-msgid "Microsoft no longer accepts this sign-in. Open Settings and sign in again."
-msgstr "Microsoft에서 이 로그인 정보를 더 이상 허용하지 않습니다. 설정을 열고 다시 로그인하세요."
-
-msgid "This account doesn't have permission to do that. Check that you have access to this file or site."
-msgstr "이 계정에는 해당 작업을 수행할 권한이 없습니다. 이 파일이나 사이트에 액세스할 수 있는지 확인하세요."
-
-msgid "That item could not be found in OneDrive. It may have been moved or deleted."
-msgstr "OneDrive에서 항목을 찾을 수 없습니다. 이동되었거나 삭제되었을 수 있습니다."
-
-msgid "OneDrive changed while this was running. Refresh and try again."
-msgstr "작업 중 OneDrive가 변경되었습니다. 새로고침한 후 다시 시도하세요."
-
-msgid "That item is locked. Close it elsewhere or try again later."
-msgstr "항목이 잠겨 있습니다. 다른 위치에서 닫거나 나중에 다시 시도하세요."
-
-msgid "Microsoft is busy right now. Try again in a minute."
-msgstr "현재 Microsoft가 바쁩니다. 1분 후 다시 시도하세요."
-
-msgid "Your OneDrive storage is full. Free up space or get more storage, then try again."
-msgstr "OneDrive 저장 공간이 가득 찼습니다. 공간을 확보하거나 저장 공간을 늘린 후 다시 시도하세요."
-
-msgid "Microsoft is having a problem right now. Try again later."
-msgstr "현재 Microsoft에 문제가 있습니다. 나중에 다시 시도하세요."
-
-msgid "Microsoft couldn't complete that request. Try again later."
-msgstr "Microsoft에서 요청을 완료하지 못했습니다. 나중에 다시 시도하세요."
-
-msgid "Microsoft sent an unexpected reply ({}). Try again later."
-msgstr "Microsoft에서 예상하지 못한 응답을 보냈습니다({}). 나중에 다시 시도하세요."
-
-msgid "Azure Germany closed on October 29, 2021. Migrate this account to a supported Microsoft cloud and select that cloud here."
-msgstr "Azure Germany는 2021년 10월 29일에 종료되었습니다. 이 계정을 지원되는 Microsoft 클라우드로 이전한 다음 여기에서 해당 클라우드를 선택하세요."
-
-msgid "This account isn't signed in."
-msgstr "이 계정은 로그인되어 있지 않습니다."
-
-msgid "Microsoft repeated a page while listing items. Try again later."
-msgstr "항목 목록을 가져오는 중 Microsoft에서 페이지를 반복했습니다. 나중에 다시 시도하세요."
-
-msgid "Microsoft sent an unexpected reply. Try again later."
-msgstr "Microsoft에서 예상하지 못한 응답을 보냈습니다. 나중에 다시 시도하세요."
-
-msgid "Microsoft sent too many pages for this list. Try again later."
-msgstr "이 목록에 대해 Microsoft에서 페이지를 너무 많이 보냈습니다. 나중에 다시 시도하세요."
-
-msgid "OneDrive didn't return a web address."
-msgstr "OneDrive에서 웹 주소를 반환하지 않았습니다."
-
-msgid "Couldn't check libraries on {}: {}"
-msgstr "{}의 라이브러리를 확인할 수 없습니다: {}"
-
-msgid "Microsoft returned a library without an ID."
-msgstr "Microsoft에서 ID가 없는 라이브러리를 반환했습니다."
-
-msgid "That doesn't look like a SharePoint address. Copy it from your browser's address bar — it starts with https://"
-msgstr "SharePoint 주소가 아닌 것 같습니다. 브라우저 주소 표시줄에서 복사하세요. https://로 시작합니다."
-
-msgid "Couldn't open that site with this account: {}"
-msgstr "이 계정으로 해당 사이트를 열 수 없습니다: {}"
-
-msgid "Microsoft didn't return the site."
-msgstr "Microsoft에서 사이트를 반환하지 않았습니다."
-
-msgid "{} already exists and isn't a regular file."
-msgstr "{}이(가) 이미 있으며 일반 파일이 아닙니다."
-
-msgid "Couldn't find where to save that version."
-msgstr "해당 버전을 저장할 위치를 찾을 수 없습니다."
-
-msgid "Couldn't save it: {}"
-msgstr "저장할 수 없습니다: {}"
-
-msgid "Couldn't allocate a temporary file for that version download."
-msgstr "해당 버전을 다운로드할 임시 파일을 만들 수 없습니다."
-
-msgid "The download stopped: {}"
-msgstr "다운로드가 중지되었습니다: {}"
-
-msgid "Couldn't finish saving that version: {}"
-msgstr "해당 버전 저장을 완료할 수 없습니다: {}"
-
-msgid "Someone"
-msgstr "누군가"
-
-msgid "Couldn't check what kind of account this is, so no link was made: {}"
-msgstr "계정 유형을 확인할 수 없어 링크를 만들지 않았습니다: {}"
 
 msgid "won't upload: this account only downloads"
 msgstr "업로드되지 않음: 이 계정은 다운로드만 합니다"
@@ -2202,17 +2567,14 @@ msgstr "업로드되지 않음: 숨김 폴더는 건너뜁니다"
 msgid "won't upload: it has a .nosync file"
 msgstr "업로드되지 않음: .nosync 파일이 있습니다"
 
-msgid "shared, but switched off in Options"
-msgstr "공유 폴더, 옵션에서 꺼져 있음"
-
-msgid "shared with you"
-msgstr "나와 공유됨"
-
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "업로드되지 않음: “심볼릭 링크를 동기화하지 않음”으로 제외됨 (옵션)"
 
 msgid "won't upload: OneDrive doesn't allow this name"
 msgstr "업로드되지 않음: OneDrive에서 허용하지 않는 이름입니다"
+
+msgid "shared, but switched off in Options"
+msgstr "공유 폴더, 옵션에서 꺼져 있음"
 
 msgid "Updated to version {}."
 msgstr "버전 {}(으)로 업데이트했습니다."
@@ -2238,6 +2600,10 @@ msgid "1 h {0} min left"
 msgid_plural "{n} h {0} min left"
 msgstr[0] "남은 시간 {n}시간 {0}분"
 
+msgid "{0} file did not sync"
+msgid_plural "{0} files did not sync"
+msgstr[0] "파일 {0}개가 동기화되지 않음"
+
 msgid "No accounts yet"
 msgstr "계정이 아직 없습니다"
 
@@ -2245,15 +2611,136 @@ msgid "1 account needs attention"
 msgid_plural "{n} accounts need attention"
 msgstr[0] "확인이 필요한 계정 {n}개"
 
-msgid "Syncing 1 large file"
-msgid_plural "Syncing {n} large files"
-msgstr[0] "대용량 파일 {n}개 동기화 중"
-
 msgid "Not syncing right now"
 msgstr "현재 동기화 중이 아닙니다"
 
-msgid "All accounts"
-msgstr "모든 계정"
+msgid "Your storage is full"
+msgstr "저장 공간이 가득 찼습니다"
+
+msgid "This computer has no room left"
+msgstr "이 컴퓨터에 남은 공간이 없습니다"
+
+msgid "Too large for OneDrive"
+msgstr "OneDrive에 넣기에는 너무 큽니다"
+
+msgid "They can't be read"
+msgstr "읽을 수 없습니다"
+
+msgid "Another file there has the same name"
+msgstr "같은 이름의 다른 파일이 있습니다"
+
+msgid "Open for editing elsewhere"
+msgstr "다른 곳에서 편집 중입니다"
+
+msgid "Shared with you read-only"
+msgstr "읽기 전용으로 공유되었습니다"
+
+msgid "OneDrive turned them away for now"
+msgstr "OneDrive가 지금은 받지 않았습니다"
+
+msgid "Some files didn't sync"
+msgstr "일부 파일이 동기화되지 않았습니다"
+
+msgid "Not synced, storage full"
+msgstr "동기화되지 않음, 저장 공간 가득 참"
+
+msgid "Not synced, no room on this computer"
+msgstr "동기화되지 않음, 이 컴퓨터에 공간 없음"
+
+msgid "Not synced, too large for OneDrive"
+msgstr "동기화되지 않음, OneDrive에 넣기에 너무 큼"
+
+msgid "Not synced, can't be read"
+msgstr "동기화되지 않음, 읽을 수 없음"
+
+msgid "Not synced, same name as another file there"
+msgstr "동기화되지 않음, 같은 이름의 다른 파일 있음"
+
+msgid "Not synced, open for editing elsewhere"
+msgstr "동기화되지 않음, 다른 곳에서 편집 중"
+
+msgid "Not synced, shared with you read-only"
+msgstr "동기화되지 않음, 읽기 전용으로 공유됨"
+
+msgid "Not synced, OneDrive turned it away for now"
+msgstr "동기화되지 않음, OneDrive가 지금은 받지 않음"
+
+msgid "Not synced"
+msgstr "동기화되지 않음"
+
+msgid "Not downloaded, view-only"
+msgstr "다운로드되지 않음, 보기 전용"
+
+msgid "Not synced, the server doesn't allow this name"
+msgstr "동기화되지 않음, 서버에서 이 이름을 허용하지 않음"
+
+msgid "Not synced, changed here and online"
+msgstr "동기화되지 않음, 여기와 온라인에서 모두 변경됨"
+
+msgid "Not synced, it's a link to somewhere else"
+msgstr "동기화되지 않음, 다른 위치로 연결되는 링크"
+
+msgid "Not synced, its drive isn't connected"
+msgstr "동기화되지 않음, 드라이브가 연결되어 있지 않음"
+
+msgid "Not synced, your settings leave it out"
+msgstr "동기화되지 않음, 설정에서 제외됨"
+
+msgid "Waiting, a program has it open"
+msgstr "대기 중, 프로그램에서 열려 있음"
+
+msgid "Waiting, something keeps writing to it"
+msgstr "대기 중, 계속 쓰기 작업 중"
+
+msgid "Not synced, the server refused it"
+msgstr "동기화되지 않음, 서버에서 거부함"
+
+msgid "{0} of {1} file"
+msgid_plural "{0} of {1} files"
+msgstr[0] "파일 {1}개 중 {0}개"
+
+msgid "{} to go"
+msgstr "{}개 남음"
+
+msgid "{} failed"
+msgstr "{}개 실패"
+
+msgid "Goes on at {}"
+msgstr "{}에 다시 시작"
+
+msgid "Looking for changes"
+msgstr "변경 사항 확인 중"
+
+msgid "Everything is synced"
+msgstr "모두 동기화됨"
+
+msgid "This run"
+msgstr "이번 동기화"
+
+msgid "Last run"
+msgstr "지난 동기화"
+
+msgid "Now: {}, {}%"
+msgstr "지금: {}, {}%"
+
+msgid "Latest: {}"
+msgstr "최근: {}"
+
+msgid "1 file"
+msgid_plural "{n} files"
+msgstr[0] "파일 {n}개"
+
+msgid "Until {}"
+msgstr "{}까지"
+
+msgid "{} of {}"
+msgstr "{} / {}"
+
+msgid "in {}"
+msgstr "{}에서"
+
+msgid "Waiting"
+msgstr "대기 중"
 
 msgid "Uploading"
 msgstr "업로드 중"
@@ -2261,11 +2748,8 @@ msgstr "업로드 중"
 msgid "Downloading"
 msgstr "다운로드 중"
 
-msgid "Uploaded"
-msgstr "업로드됨"
-
-msgid "Downloaded"
-msgstr "다운로드됨"
+msgid "{} {}"
+msgstr "{} {}"
 
 msgid "Deleted"
 msgstr "삭제됨"
@@ -2273,11 +2757,26 @@ msgstr "삭제됨"
 msgid "New folder"
 msgstr "새 폴더"
 
-msgid "{} {}"
-msgstr "{} {}"
+msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit. To install it, open DriveDeck's App settings."
+msgstr "OneDrive의 모든 사진과 동영상을 한곳에서 보고, 검색하고, 편집할 수 있습니다. 설치하려면 DriveDeck의 앱 설정을 여세요."
 
-msgid "in {}"
-msgstr "{}에서"
+msgid "Couldn't install DriveDeck Photos"
+msgstr "DriveDeck Photos를 설치하지 못했습니다"
+
+msgid "{} The download page is open in your browser instead."
+msgstr "{} 대신 브라우저에서 다운로드 페이지를 열었습니다."
+
+msgid "DriveDeck Photos is installed"
+msgstr "DriveDeck Photos가 설치되었습니다"
+
+msgid "Open it from your applications menu, or from DriveDeck's tray icon."
+msgstr "애플리케이션 메뉴나 DriveDeck 트레이 아이콘에서 열 수 있습니다."
+
+msgid "Couldn't ask GitHub about the new version."
+msgstr "새 버전에 대해 GitHub에 확인할 수 없었습니다."
+
+msgid "All accounts"
+msgstr "모든 계정"
 
 msgid "Couldn't open OneDrive online"
 msgstr "OneDrive 온라인을 열 수 없습니다"
@@ -2304,17 +2803,32 @@ msgstr "OneDrive 파일"
 msgid "Search your OneDrive, including files that aren't on this computer"
 msgstr "이 컴퓨터에 없는 파일을 포함해 OneDrive 검색"
 
+msgid "Top of Nextcloud"
+msgstr "Nextcloud 최상위"
+
 msgid "Top of OneDrive"
 msgstr "OneDrive 최상위"
 
 msgid "Open on the OneDrive website"
 msgstr "OneDrive 웹사이트에서 열기"
 
+msgid "This file was replaced or deleted. Close this window and open it again."
+msgstr "이 파일이 바뀌었거나 삭제되었습니다. 이 창을 닫았다가 다시 여세요."
+
+msgid "Nextcloud doesn't have that."
+msgstr "Nextcloud에는 없는 기능입니다."
+
+msgid "Shared with {}, but not with {}: {}"
+msgstr "{}와(과) 공유했지만 {}와(과)는 공유하지 못했습니다: {}"
+
 msgid "That isn't inside any of your OneDrive folders."
 msgstr "OneDrive 폴더 안의 항목이 아닙니다."
 
 msgid "Anyone with the link"
 msgstr "링크가 있는 모든 사용자"
+
+msgid "Until {}, anyone with the link"
+msgstr "{}까지, 링크가 있는 모든 사용자"
 
 msgid "People in your organization with the link"
 msgstr "링크가 있는 조직 내 사용자"
@@ -2353,9 +2867,15 @@ msgstr "온라인에서 열 수 없습니다"
 msgid "only on this computer"
 msgstr "이 컴퓨터에만 있음"
 
+msgid "shared with you"
+msgstr "나와 공유됨"
+
 msgid "1 folder on this computer isn't in OneDrive yet (marked \"only on this computer\"). Tick it to upload it, then press \"Apply changes…\"."
 msgid_plural "{n} folders on this computer aren't in OneDrive yet (marked \"only on this computer\"). Tick the ones to upload, then press \"Apply changes…\"."
 msgstr[0] "이 컴퓨터의 폴더 {n}개가 아직 OneDrive에 없습니다(“이 컴퓨터에만 있음”으로 표시됨). 업로드할 폴더를 선택한 다음 “변경 사항 적용…”을 누르세요."
+
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "이 폴더의 드라이브에는 사용할 수 있는 휴지통이 없으므로 온라인에서 삭제된 파일은 여기서도 삭제됩니다."
 
 msgid "{} — {}"
 msgstr "{} — {}"
@@ -2375,6 +2895,9 @@ msgstr "해결 방법…"
 msgid "Show activity…"
 msgstr "활동 표시…"
 
+msgid "Resume syncing"
+msgstr "동기화 다시 시작"
+
 msgid "For 1 hour"
 msgstr "1시간 동안"
 
@@ -2384,8 +2907,8 @@ msgstr "4시간 동안"
 msgid "Until tomorrow morning"
 msgstr "내일 아침까지"
 
-msgid "Open Photos"
-msgstr "사진 열기"
+msgid "Pause syncing"
+msgstr "동기화 일시 중지"
 
 msgid "Settings and accounts…"
 msgstr "설정 및 계정…"
@@ -2396,9 +2919,6 @@ msgstr "종료하고 동기화 중지"
 msgid "Quit tray icon"
 msgstr "트레이 아이콘 종료"
 
-msgid "Microsoft needs you to sign in again"
-msgstr "Microsoft에 다시 로그인해야 합니다"
-
 msgid "The OneDrive Client for Linux isn't installed"
 msgstr "OneDrive Client for Linux가 설치되어 있지 않습니다"
 
@@ -2407,6 +2927,12 @@ msgstr "OneDrive Client for Linux ({})이(가) 너무 오래되었습니다"
 
 msgid "{} were deleted on this computer, so syncing stopped before deleting them online. Click the OneDrive icon to choose what to do."
 msgstr "이 컴퓨터에서 {}이(가) 삭제되어 온라인에서도 삭제하기 전에 동기화를 중지했습니다. OneDrive 아이콘을 눌러 작업을 선택하세요."
+
+msgid "{} are gone from the server, so syncing stopped before deleting them on this computer. Click the OneDrive icon to choose what to do."
+msgstr "{}이(가) 서버에서 사라져, 이 컴퓨터에서 삭제하기 전에 동기화를 중지했습니다. OneDrive 아이콘을 클릭해 처리 방법을 선택하세요."
+
+msgid "The Nextcloud server needs you to sign in again. Open the tray menu to fix it."
+msgstr "Nextcloud 서버에 다시 로그인해야 합니다. 트레이 메뉴를 열어 해결하세요."
 
 msgid "Microsoft needs you to sign in again. Open the tray menu to fix it."
 msgstr "Microsoft에 다시 로그인해야 합니다. 트레이 메뉴를 열어 해결하세요."
@@ -2419,6 +2945,9 @@ msgstr "동기화가 실행 중이지만 진행되지 않습니다. OneDrive 아
 
 msgid "Syncing hit an error. Open the tray menu for details."
 msgstr "동기화 중 오류가 발생했습니다. 자세한 내용은 트레이 메뉴를 여세요."
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Open Settings to carry on there."
+msgstr "OneDrive 폴더가 있는 드라이브의 위치가 바뀌어 동기화가 대기 중입니다. 설정을 열어 계속하세요."
 
 msgid "Linux's limit on folders watched for changes ran out, so some changes on this computer won't sync right away. Open Settings to raise it."
 msgstr "Linux의 변경 사항 감시 폴더 한도에 도달하여 이 컴퓨터의 일부 변경 사항이 즉시 동기화되지 않습니다. 설정을 열어 한도를 늘리세요."
@@ -2447,6 +2976,123 @@ msgstr "미리보기 복구에 주의가 필요합니다"
 msgid "Sync services weren't started because preview settings couldn't be put back: {}"
 msgstr "미리보기 설정을 복원할 수 없어 동기화 서비스가 시작되지 않았습니다: {}"
 
+msgid "Looking for the server…"
+msgstr "서버를 찾는 중…"
+
+msgid "Is this server on your Tailscale? DriveDeck can reach it with a connection of its own. Your computer doesn't join, and nothing else on it changes."
+msgstr "이 서버가 내 Tailscale에 있나요? DriveDeck은 자체 연결로 서버에 접속할 수 있습니다. 컴퓨터 자체는 참여하지 않으며, 그 밖에 바뀌는 것은 없습니다."
+
+msgid "Use Tailscale"
+msgstr "Tailscale 사용"
+
+msgid "Connecting to Tailscale…"
+msgstr "Tailscale에 연결하는 중…"
+
+msgid ""
+"Opening Tailscale's sign-in page in your browser…\n"
+"\n"
+"Sign in as you always do and connect the device. This window goes on by itself when you're done."
+msgstr ""
+"브라우저에서 Tailscale 로그인 페이지를 여는 중…\n"
+"\n"
+"평소처럼 로그인하고 기기를 연결하세요. 완료되면 이 창이 자동으로 다음 단계로 넘어갑니다."
+
+msgid "Nobody signed in to Tailscale for 20 minutes. Try again."
+msgstr "20분 동안 Tailscale에 로그인하지 않았습니다. 다시 시도하세요."
+
+msgid "Nobody vouches for this server's certificate. That's usual for a server at home that made its own."
+msgstr "이 서버의 인증서를 보증하는 기관이 없습니다. 인증서를 직접 만든 가정용 서버에서는 흔한 일입니다."
+
+msgid "This server's certificate isn't right: it's too old, or made for another address."
+msgstr "이 서버의 인증서가 올바르지 않습니다. 만료되었거나 다른 주소용으로 만들어졌습니다."
+
+msgid "If it's yours, compare this fingerprint with the server's. If it isn't, or you're on a network you don't know, don't connect: someone could be posing as the server."
+msgstr "본인의 서버라면 이 지문을 서버의 지문과 비교하세요. 본인의 서버가 아니거나 낯선 네트워크를 사용 중이라면 연결하지 마세요. 누군가 서버인 척하고 있을 수 있습니다."
+
+msgid "The server's certificate changed just now. Try again, and compare the fingerprint."
+msgstr "서버의 인증서가 방금 바뀌었습니다. 다시 시도하고 지문을 비교하세요."
+
+msgid "This server's address isn't private (http, not https): whoever is on the same network can read your password and your files. That's fine at home or over a private connection such as Tailscale, and nowhere else."
+msgstr "이 서버의 주소는 보호되지 않습니다(https가 아닌 http). 같은 네트워크에 있는 사람은 누구나 비밀번호와 파일을 읽을 수 있습니다. 집이나 Tailscale 같은 비공개 연결에서는 괜찮지만, 다른 곳에서는 사용하지 마세요."
+
+msgid "Your browser can't open this server's sign-in page here, as only DriveDeck is on your Tailscale. Open it on another device that is, log in there, and grant access."
+msgstr "내 Tailscale에는 DriveDeck만 있으므로 이 컴퓨터의 브라우저에서는 서버의 로그인 페이지를 열 수 없습니다. Tailscale에 있는 다른 기기에서 페이지를 열고 로그인한 뒤 접근을 허용하세요."
+
+msgid ""
+"Opening your server's sign-in page in a browser window of its own…\n"
+"\n"
+"Log in and grant access. This window updates by itself when you're done."
+msgstr ""
+"별도의 브라우저 창에서 서버의 로그인 페이지를 여는 중…\n"
+"\n"
+"로그인하고 접근을 허용하세요. 완료되면 이 창이 자동으로 업데이트됩니다."
+
+msgid ""
+"Opening your server's sign-in page in your browser…\n"
+"\n"
+"Log in and grant access. This window updates by itself when you're done."
+msgstr ""
+"브라우저에서 서버의 로그인 페이지를 여는 중…\n"
+"\n"
+"로그인하고 접근을 허용하세요. 완료되면 이 창이 자동으로 업데이트됩니다."
+
+msgid "Nobody signed in on the server's page for 20 minutes. Try again."
+msgstr "20분 동안 서버 페이지에서 로그인하지 않았습니다. 다시 시도하세요."
+
+msgid "Sign in to Nextcloud"
+msgstr "Nextcloud에 로그인"
+
+msgid ""
+"Sign-in didn't complete.\n"
+"\n"
+"{}"
+msgstr ""
+"로그인이 완료되지 않았습니다.\n"
+"\n"
+"{}"
+
+msgid "Another account"
+msgstr "다른 계정"
+
+msgid "Type your server's address."
+msgstr "서버 주소를 입력하세요."
+
+msgid "This account is already on this computer. Pick it in the list on the left."
+msgstr "이 계정은 이미 이 컴퓨터에 있습니다. 왼쪽 목록에서 선택하세요."
+
+msgid "Couldn't save the sign-in: {}"
+msgstr "로그인 정보를 저장하지 못했습니다: {}"
+
+msgid "Signed in. Your files will start syncing in a moment."
+msgstr "로그인했습니다. 잠시 후 파일 동기화가 시작됩니다."
+
+msgid "This account's server isn't known any more. Remove the account (your files stay) and add it again."
+msgstr "이 계정의 서버를 더 이상 알 수 없습니다. 계정을 제거한 뒤(파일은 남습니다) 다시 추가하세요."
+
+msgid "Your server has another address now. Remove this account (your files stay) and add it again with the new address."
+msgstr "서버의 주소가 바뀌었습니다. 이 계정을 제거한 뒤(파일은 남습니다) 새 주소로 다시 추가하세요."
+
+msgid "You signed in as {}, which is another account than this one. Sign out on the server's page first, and try again."
+msgstr "{}(으)로 로그인했는데, 이 계정과 다른 계정입니다. 먼저 서버 페이지에서 로그아웃한 뒤 다시 시도하세요."
+
+msgid "Uses the Tailscale that's already on this computer."
+msgstr "이 컴퓨터에 이미 있는 Tailscale을 사용합니다."
+
+msgid "This is \"{}\" in the Tailscale of {}. Only DriveDeck uses it. The rest of your computer doesn't."
+msgstr "\"{}\"입니다({}의 Tailscale). DriveDeck만 사용하며 컴퓨터의 다른 부분은 사용하지 않습니다."
+
+msgid "Tailscale asks you to sign in again on {}."
+msgstr "Tailscale에서 {}에 다시 로그인하라고 요청합니다."
+
+msgid "Connected to Tailscale."
+msgstr "Tailscale에 연결되었습니다."
+
+msgid "Sign in to Tailscale again to reach your server."
+msgstr "서버에 접속하려면 Tailscale에 다시 로그인하세요."
+
+msgid "Your files are safe. Syncing goes on by itself once you're signed in."
+msgstr "파일은 안전합니다. 로그인하면 동기화가 자동으로 계속됩니다."
+
 msgid "Microsoft needs you to sign in again."
 msgstr "Microsoft에 다시 로그인해야 합니다."
 
@@ -2471,11 +3117,17 @@ msgstr "동기화 서비스가 오류로 중지되었습니다. “지금 동기
 msgid "The sync engine needs a full resync before it can continue. Open the Folders tab and press \"Apply changes…\", or turn on \"Allow full resyncs\" in Options and save."
 msgstr "계속하려면 동기화 엔진에 전체 재동기화가 필요합니다. 폴더 탭을 열고 “변경 사항 적용…”을 누르거나 옵션에서 “전체 재동기화 허용”을 켜고 저장하세요."
 
+msgid "The server no longer accepts the saved sign-in (this happens after a password change, or when it's taken off the server's list of devices). Sign in again to continue."
+msgstr "서버가 저장된 로그인 정보를 더 이상 받아들이지 않습니다(비밀번호를 바꾸었거나 서버의 기기 목록에서 제거된 경우). 계속하려면 다시 로그인하세요."
+
 msgid "Microsoft no longer accepts the saved sign-in (this happens after a password change, or when access is revoked). Sign in again to continue."
 msgstr "Microsoft에서 저장된 로그인 정보를 더 이상 허용하지 않습니다(암호 변경 또는 액세스 취소 후 발생할 수 있음). 계속하려면 다시 로그인하세요."
 
 msgid "The sync engine is running but has stopped making progress, so changes aren't syncing. Press \"Sync now\" to restart it. If this keeps happening, check your network connection."
 msgstr "동기화 엔진은 실행 중이지만 진행되지 않아 변경 사항이 동기화되지 않습니다. “지금 동기화”를 눌러 다시 시작하세요. 계속 발생하면 네트워크 연결을 확인하세요."
+
+msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Your folder is here now: {}"
+msgstr "OneDrive 폴더가 있는 드라이브의 위치가 바뀌어 동기화가 대기 중입니다. 폴더는 현재 여기에 있습니다: {}"
 
 msgid "1 folder on this computer isn't in OneDrive yet. With \"Sync everything\" on it uploads at the next sync."
 msgid_plural "{n} folders on this computer aren't in OneDrive yet. With \"Sync everything\" on they upload at the next sync."
@@ -2625,14 +3277,26 @@ msgstr "삭제된 폴더 안의 항목을 모두 포함하면 총 {}개입니다
 msgid "Items deleted online go to the OneDrive recycle bin, where they can be restored for a while."
 msgstr "온라인에서 삭제된 항목은 OneDrive 휴지통으로 이동하며, 일정 기간 복원할 수 있습니다."
 
+msgid "Items deleted here go to this computer's Trash."
+msgstr "여기에서 삭제한 항목은 이 컴퓨터의 휴지통으로 이동합니다."
+
 msgid "Delete them online too"
 msgstr "온라인에서도 삭제"
+
+msgid "Delete them here too"
+msgstr "여기에서도 삭제"
 
 msgid "Download them again"
 msgstr "다시 다운로드"
 
+msgid "Put them back online"
+msgstr "온라인에 다시 올리기"
+
 msgid "The deleted items are downloaded again from OneDrive."
 msgstr "삭제된 항목을 OneDrive에서 다시 다운로드합니다."
+
+msgid "What's on this computer is uploaded again."
+msgstr "이 컴퓨터에 있는 항목을 다시 업로드합니다."
 
 msgid "Couldn't read the folder-selection rules: {}"
 msgstr "폴더 선택 규칙을 읽을 수 없습니다: {}"
@@ -2657,6 +3321,12 @@ msgstr "{} 바로 안에 있는 파일도 동기화됩니다. 안에 있는 폴�
 
 msgid "Run the full resync"
 msgstr "전체 재동기화 실행"
+
+msgid "The folder list was changed outside this window, so nothing was applied. This is how it is now: make your changes again."
+msgstr "폴더 목록이 이 창 밖에서 변경되어 아무것도 적용하지 않았습니다. 지금 상태는 다음과 같습니다. 다시 변경해 주세요."
+
+msgid "A new folder's size wasn't known yet, so this was checked first instead of starting straight away."
+msgstr "새 폴더의 크기를 아직 알 수 없어서 바로 시작하지 않고 먼저 확인했습니다."
 
 msgid "Change synced folders"
 msgstr "동기화 폴더 변경"
@@ -2703,6 +3373,12 @@ msgstr "폴더 목록을 쓸 수 없습니다: {}"
 msgid "Couldn't write the settings: {}"
 msgstr "설정을 쓸 수 없습니다: {}"
 
+msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
+msgstr "아직 확인 중: OneDrive 폴더가 있는 드라이브의 응답이 느립니다…"
+
+msgid "The drive with your OneDrive folder isn't responding, so nothing was changed. Your previous settings come back when you close this. Check the drive, then try again."
+msgstr "OneDrive 폴더가 있는 드라이브가 응답하지 않아 아무것도 변경되지 않았습니다. 이 창을 닫으면 이전 설정이 복원됩니다. 드라이브를 확인한 다음 다시 시도하세요."
+
 msgid "Couldn't start the sync engine: {}"
 msgstr "동기화 엔진을 시작할 수 없습니다: {}"
 
@@ -2711,9 +3387,6 @@ msgstr "복구 기록을 지울 수 없습니다: {}"
 
 msgid "Couldn't restore preview settings: {}"
 msgstr "미리보기 설정을 복원할 수 없습니다: {}"
-
-msgid "Couldn't read the preview recovery record: {}"
-msgstr "미리보기 복구 기록을 읽을 수 없습니다: {}"
 
 msgid "The preview recovery record is damaged: {}"
 msgstr "미리보기 복구 기록이 손상되었습니다: {}"
@@ -2726,6 +3399,12 @@ msgstr "이전 설정 복원 중…"
 
 msgid "Cancelling…"
 msgstr "취소 중…"
+
+msgid "Making a safety copy, then starting…"
+msgstr "안전 사본을 만든 다음 시작합니다…"
+
+msgid "Starting sync…"
+msgstr "동기화를 시작하는 중…"
 
 msgid "Resync started."
 msgstr "재동기화가 시작되었습니다."
@@ -2747,6 +3426,9 @@ msgstr "{}. 미리보기 설정을 완전히 복원할 수 없어 동기화가 �
 
 msgid "{}. The previous sync service couldn't be restarted: {}"
 msgstr "{}. 이전 동기화 서비스를 다시 시작할 수 없습니다: {}"
+
+msgid "Sign in to Microsoft"
+msgstr "Microsoft에 로그인"
 
 msgid "Preparing sign-in…"
 msgstr "로그인 준비 중…"
@@ -2790,23 +3472,11 @@ msgstr ""
 "\n"
 "로그인하면 빈 페이지가 표시됩니다. 주소 표시줄에서 해당 페이지의 전체 주소를 복사해 아래에 붙여넣으세요."
 
-msgid "Signed in. Your files will start syncing in a moment."
-msgstr "로그인했습니다. 잠시 후 파일 동기화가 시작됩니다."
-
 msgid "Signed in."
 msgstr "로그인했습니다."
 
 msgid "The sign-in didn't finish."
 msgstr "로그인이 완료되지 않았습니다."
-
-msgid ""
-"Sign-in didn't complete.\n"
-"\n"
-"{}"
-msgstr ""
-"로그인이 완료되지 않았습니다.\n"
-"\n"
-"{}"
 
 msgid "Sign-in failed, and the previously running sync engine couldn't be restarted: {}"
 msgstr "로그인에 실패했고 이전에 실행 중이던 동기화 엔진을 다시 시작할 수 없습니다: {}"
@@ -2819,6 +3489,9 @@ msgstr "로그인 시간이 초과되었습니다. 다시 시도하세요."
 
 msgid "Microsoft reported a problem: {}"
 msgstr "Microsoft에서 문제를 보고했습니다: {}"
+
+msgid "Couldn't reach Microsoft. Check your internet connection and try again."
+msgstr "Microsoft에 연결할 수 없습니다. 인터넷 연결을 확인하고 다시 시도하세요."
 
 msgid "Sync was enabled, but the tray couldn't be set to start at login: {}"
 msgstr "동기화가 활성화되었지만 로그인 시 트레이가 시작되도록 설정할 수 없습니다: {}"
@@ -2892,10 +3565,6 @@ msgstr "이 데스크톱에서는 폴더 선택 창을 사용할 수 없습니�
 msgid "Looking at your {} folder…"
 msgstr "{} 폴더 확인 중…"
 
-msgid "1 file"
-msgid_plural "{n} files"
-msgstr[0] "파일 {n}개"
-
 msgid "Your {} folder ({}) moves into OneDrive, at {}, and everything in it uploads: {}, {}. Your apps keep finding it in the same place."
 msgstr "{} 폴더({})가 OneDrive의 {}로 이동하며, 폴더의 모든 항목이 업로드됩니다: {}, {}. 앱에서는 계속 같은 위치에서 찾을 수 있습니다."
 
@@ -2963,6 +3632,33 @@ msgstr "OneDrive 폴더를 이동할 위치 선택"
 msgid "No folder chooser is available on this desktop, so the folder can't be moved from here."
 msgstr "이 데스크톱에는 폴더 선택기가 없어 여기에서 폴더를 이동할 수 없습니다."
 
+msgid "Screenshots"
+msgstr "스크린샷"
+
+msgid "These still point to the old place: {}. Turn each of them off and on again."
+msgstr "다음 항목은 아직 이전 위치를 가리킵니다: {}. 각각 껐다가 다시 켜세요."
+
+msgid "Checking the folder at its new location…"
+msgstr "새 위치의 폴더를 확인하는 중…"
+
+msgid "The drive isn't there any more. Nothing was changed."
+msgstr "드라이브가 더 이상 없습니다. 아무것도 변경하지 않았습니다."
+
+msgid "That folder overlaps with \"{}\" ({}). Pick a separate folder."
+msgstr "해당 폴더가 “{}”({})와 겹칩니다. 별도의 폴더를 선택하세요."
+
+msgid "Couldn't save the new folder in the settings: {}"
+msgstr "새 폴더를 설정에 저장할 수 없습니다: {}"
+
+msgid "Your OneDrive folder's new location is saved. The sync engine needs a full resync to carry on there — check the preview."
+msgstr "OneDrive 폴더의 새 위치를 저장했습니다. 그곳에서 계속하려면 전체 재동기화가 필요합니다. 미리 보기를 확인하세요."
+
+msgid "Carry on at the new location"
+msgstr "새 위치에서 계속"
+
+msgid "Your files are already in the new folder, so little or nothing should need to transfer."
+msgstr "파일이 이미 새 폴더에 있으므로 전송할 항목이 거의 없거나 없습니다."
+
 msgid "Couldn't safely resolve the selected destination folder."
 msgstr "선택한 대상 폴더의 경로를 안전하게 확인할 수 없습니다."
 
@@ -2972,8 +3668,8 @@ msgstr "{}은(는) 심볼릭 링크입니다. 실제 동기화 폴더를 이동�
 msgid "{} isn't there (is its drive connected?), so there's nothing to move."
 msgstr "{}이(가) 없습니다(드라이브가 연결되어 있나요?). 이동할 항목이 없습니다."
 
-msgid "That folder overlaps with \"{}\" ({}). Pick a separate folder."
-msgstr "해당 폴더가 “{}”({})와 겹칩니다. 별도의 폴더를 선택하세요."
+msgid "\"{}\" syncs this folder, too, and wouldn't find it any more. Remove one of the two accounts first (your files stay)."
+msgstr "\"{}\"도 이 폴더를 동기화하므로 더 이상 폴더를 찾지 못하게 됩니다. 먼저 두 계정 중 하나를 제거하세요(파일은 남습니다)."
 
 msgid "{} already exists and isn't empty. Pick an empty folder."
 msgstr "{}이(가) 이미 있으며 비어 있지 않습니다. 빈 폴더를 선택하세요."
@@ -2996,9 +3692,6 @@ msgstr "폴더 이동을 검토하는 동안 대상 드라이브가 변경되었
 msgid "Couldn't move the folder: {}"
 msgstr "폴더를 이동할 수 없습니다: {}"
 
-msgid "Couldn't save the new folder in the settings: {}"
-msgstr "새 폴더를 설정에 저장할 수 없습니다: {}"
-
 msgid "Couldn't save the new folder in the settings: {}; rollback also failed: {}"
 msgstr "새 폴더를 설정에 저장할 수 없습니다: {}. 변경 사항도 되돌릴 수 없습니다: {}"
 
@@ -3014,9 +3707,6 @@ msgstr "폴더를 복사했습니다. 이전 폴더({})는 변경하지 않았�
 msgid "Finish moving the folder"
 msgstr "폴더 이동 완료"
 
-msgid "Your files are already in the new folder, so little or nothing should need to transfer."
-msgstr "파일이 이미 새 폴더에 있으므로 전송할 항목이 거의 없거나 없습니다."
-
 msgid "Add and sign in to a work or school account first."
 msgstr "먼저 회사 또는 학교 계정을 추가하고 로그인하세요."
 
@@ -3026,23 +3716,29 @@ msgstr "OneDrive 클라이언트 확인 중…"
 msgid "Give the account a name and pick a local folder."
 msgstr "계정 이름을 입력하고 로컬 폴더를 선택하세요."
 
+msgid "You already have an account called \"{}\". Pick a different name."
+msgstr "“{}”이라는 계정이 이미 있습니다. 다른 이름을 선택하세요."
+
+msgid "Nextcloud's own app syncs this folder. Remove the folder there first (your files stay), so that only one of the two brings your Nextcloud here."
+msgstr "Nextcloud의 자체 앱이 이 폴더를 동기화하고 있습니다. 둘 중 하나만 Nextcloud를 여기로 가져오도록 먼저 그 앱에서 폴더를 제거하세요(파일은 남습니다)."
+
+msgid "\"{}\" already syncs this folder. Both can: then every change goes to both services, deletes too. Let the first one finish syncing before you add the second."
+msgstr "\"{}\"이(가) 이미 이 폴더를 동기화하고 있습니다. 둘 다 사용할 수도 있으며, 그러면 삭제를 포함한 모든 변경이 두 서비스에 모두 반영됩니다. 두 번째 계정을 추가하기 전에 첫 번째 계정의 동기화가 끝날 때까지 기다리세요."
+
+msgid "Created the account but couldn't find it again — try reopening the app."
+msgstr "계정을 만들었지만 다시 찾을 수 없습니다 — 앱을 다시 열어 보세요."
+
 msgid "A national cloud account needs your organisation's tenant (ask its IT team)."
 msgstr "국가 클라우드 계정에는 조직의 테넌트가 필요합니다(IT 담당자에게 문의하세요)."
 
 msgid "The tenant {}."
 msgstr "테넌트 {}."
 
-msgid "You already have an account called \"{}\". Pick a different name."
-msgstr "“{}”이라는 계정이 이미 있습니다. 다른 이름을 선택하세요."
-
 msgid "Search for and pick a library first."
 msgstr "먼저 라이브러리를 검색하고 선택하세요."
 
 msgid "Couldn't copy the sign-in: {}"
 msgstr "로그인 정보를 복사할 수 없습니다: {}"
-
-msgid "Created the account but couldn't find it again — try reopening the app."
-msgstr "계정을 만들었지만 다시 찾을 수 없습니다 — 앱을 다시 열어 보세요."
 
 msgid "Couldn't create the autostart folder: {}"
 msgstr "자동 시작 폴더를 만들 수 없습니다: {}"
@@ -3055,6 +3751,12 @@ msgstr "자동 시작 설정을 저장할 수 없습니다: {}"
 
 msgid "Couldn't remove {}: {}"
 msgstr "{}을(를) 제거할 수 없습니다: {}"
+
+msgid "Removed. Your photos stay where they are."
+msgstr "제거했습니다. 사진은 그대로 남아 있습니다."
+
+msgid "Couldn't remove it: {}"
+msgstr "제거하지 못했습니다: {}"
 
 msgid "Checking the sync engine…"
 msgstr "동기화 엔진 확인 중…"
@@ -3077,6 +3779,9 @@ msgstr "동기화 엔진: OneDrive Client for Linux {} ({}) — 너무 오래된
 msgid "Sync engine: the OneDrive Client for Linux isn't installed."
 msgstr "동기화 엔진: OneDrive Client for Linux가 설치되어 있지 않습니다."
 
+msgid "Sync engine: DriveDeck itself, for Nextcloud."
+msgstr "동기화: Nextcloud는 DriveDeck이 직접 합니다."
+
 msgid "Choose the OneDrive client (the program called onedrive)"
 msgstr "OneDrive 클라이언트 선택(onedrive라는 프로그램)"
 
@@ -3098,6 +3803,27 @@ msgstr "추가할 수 없습니다: {}"
 msgid "Found the OneDrive client ({}). You're ready to sync."
 msgstr "OneDrive 클라이언트({})를 찾았습니다. 동기화할 준비가 되었습니다."
 
+msgid "A setting for the whole computer starts {} at login for everyone who uses it."
+msgstr "컴퓨터 전체 설정이 모든 사용자의 로그인 시 {}을(를) 시작합니다."
+
+msgid "A system service, {}, starts syncing for you when the computer starts."
+msgstr "시스템 서비스 {}이(가) 컴퓨터가 시작될 때 동기화를 시작합니다."
+
+msgid "Whoever looks after this computer may have set this up on purpose, or an older onedrive package left it behind. While it's there, OneDrive keeps syncing even when the account is turned off here."
+msgstr "이 컴퓨터를 관리하는 사람이 일부러 설정했거나 이전 onedrive 패키지가 남긴 것일 수 있습니다. 이것이 있는 동안에는 여기에서 계정을 꺼도 OneDrive가 계속 동기화합니다."
+
+msgid "Homebrew's own service for the client, {}, is switched on (brew services). It syncs your main account by itself. If this app syncs that account too, the same files are synced twice at once: let one of them do it."
+msgstr "클라이언트용 Homebrew 자체 서비스 {}이(가) 켜져 있습니다(brew services). 기본 계정을 스스로 동기화합니다. 이 앱도 그 계정을 동기화하면 같은 파일이 동시에 두 번 동기화됩니다. 둘 중 하나만 하게 하세요."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
+msgstr "끄려면 비밀번호가 필요하며 다른 것은 바뀌지 않습니다. systemctl로, Homebrew의 것은 brew services start로 다시 켤 수 있습니다."
+
+msgid "Turning it off changes nothing else. It can be switched back on with brew services start."
+msgstr "꺼도 다른 것은 바뀌지 않습니다. brew services start로 다시 켤 수 있습니다."
+
+msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl."
+msgstr "끄려면 비밀번호가 필요하며 다른 것은 바뀌지 않습니다. systemctl로 다시 켤 수 있습니다."
+
 msgid "The others were turned off, but {} wasn't: {}"
 msgstr "나머지는 껐지만 {}은(는) 끄지 못했습니다: {}"
 
@@ -3112,6 +3838,9 @@ msgstr "컴퓨터에서 암호를 요청합니다…"
 
 msgid "Nothing was changed: your computer didn't allow it (the password wasn't accepted, or no password window could be shown)."
 msgstr "변경된 내용이 없습니다. 컴퓨터에서 허용하지 않았습니다(암호가 승인되지 않았거나 암호 창을 표시할 수 없음)."
+
+msgid "Your computer still gets the OneDrive client from the place set up for your previous system version. Click \"{}\" again to switch it to this version and update. You'll see what changes before anything happens."
+msgstr "컴퓨터가 아직 이전 시스템 버전용으로 설정된 곳에서 OneDrive 클라이언트를 받고 있습니다. \"{}\"을(를) 다시 클릭하면 이 버전용으로 바꾸고 업데이트합니다. 실제로 바뀌기 전에 무엇이 바뀌는지 먼저 보여 드립니다."
 
 msgid "Couldn't start the installer: {}"
 msgstr "설치 프로그램을 시작할 수 없습니다: {}"
@@ -3149,6 +3878,9 @@ msgstr "{}을(를) 변경할 수 없습니다"
 msgid "Saved as {}. It opens now: read it before sharing it."
 msgstr "{}(으)로 저장했습니다. 지금 열렸습니다. 공유하기 전에 내용을 확인하세요."
 
+msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+msgstr "너무 길어서 이 방법으로는 열 수 없습니다. 조금 줄이고 나머지는 GitHub에서 추가하세요."
+
 msgid "The full report was copied to your clipboard. Paste it below the line in the GitHub issue."
 msgstr "전체 보고서를 클립보드에 복사했습니다. GitHub 이슈에서 이 줄 아래에 붙여 넣으세요."
 
@@ -3173,11 +3905,17 @@ msgstr "{}을(를) 제거할 수 없습니다"
 msgid "Added. Close every Dolphin window and open it again to see the badges."
 msgstr "추가했습니다. 배지를 보려면 모든 Dolphin 창을 닫았다가 다시 여세요."
 
+msgid "Couldn't copy details to the clipboard."
+msgstr "세부 정보를 클립보드에 복사할 수 없습니다."
+
 msgid "Once it's installed, this note goes away by itself."
 msgstr "설치되면 이 알림은 자동으로 사라집니다."
 
 msgid "Couldn't save that: {}"
 msgstr "저장할 수 없습니다: {}"
+
+msgid "Couldn't open the window: {}"
+msgstr "창을 열지 못했습니다: {}"
 
 msgid "The app file {} will be deleted."
 msgstr "앱 파일 {}이(가) 삭제됩니다."
@@ -3242,12 +3980,6 @@ msgstr "버전 {}이(가) 설치되었습니다. 트레이 아이콘은 자동�
 msgid "Couldn't update DriveDeck"
 msgstr "DriveDeck을 업데이트할 수 없습니다"
 
-msgid "{} The download page is open in your browser instead."
-msgstr "{} 대신 브라우저에서 다운로드 페이지를 열었습니다."
-
-msgid "Couldn't ask GitHub about the new version."
-msgstr "새 버전에 대해 GitHub에 확인할 수 없었습니다."
-
 msgid "The release doesn't list a checksum for {}, so it wasn't installed."
 msgstr "릴리스에 {}의 체크섬이 없어 설치하지 않았습니다."
 
@@ -3262,6 +3994,222 @@ msgstr "새 버전을 설치 위치에 둘 수 없습니다: {}"
 
 msgid "The package manager couldn't install version {}."
 msgstr "패키지 관리자가 버전 {}을(를) 설치하지 못했습니다."
+
+msgid "Couldn't open the server's page"
+msgstr "서버 페이지를 열지 못했습니다"
+
+msgid "This needs Firefox, or a browser like Chrome. You can also open it on another device that's on your Tailscale."
+msgstr "이 기능에는 Firefox 또는 Chrome 같은 브라우저가 필요합니다. 내 Tailscale에 있는 다른 기기에서 페이지를 열 수도 있습니다."
+
+msgid "Microsoft sent an unexpected reply. Try again later."
+msgstr "Microsoft에서 예상하지 못한 응답을 보냈습니다. 나중에 다시 시도하세요."
+
+msgid "The file is empty."
+msgstr "파일이 비어 있습니다."
+
+msgid "The file changed meanwhile. Try again."
+msgstr "그사이 파일이 바뀌었습니다. 다시 시도하세요."
+
+msgid "Couldn't save it: {}"
+msgstr "저장할 수 없습니다: {}"
+
+msgid "{} isn't plain UTF-8 text, so it wasn't changed. Edit it by hand, or save it as UTF-8 and try again."
+msgstr "{}은(는) 일반 UTF-8 텍스트가 아니므로 변경하지 않았습니다. 직접 편집하거나 UTF-8로 저장한 뒤 다시 시도하세요."
+
+msgid "{} (Microsoft says: {})"
+msgstr "{} (Microsoft 메시지: {})"
+
+msgid "Microsoft no longer accepts this sign-in. Open Settings and sign in again."
+msgstr "Microsoft에서 이 로그인 정보를 더 이상 허용하지 않습니다. 설정을 열고 다시 로그인하세요."
+
+msgid "This account doesn't have permission to do that. Check that you have access to this file or site."
+msgstr "이 계정에는 해당 작업을 수행할 권한이 없습니다. 이 파일이나 사이트에 액세스할 수 있는지 확인하세요."
+
+msgid "That item could not be found in OneDrive. It may have been moved or deleted."
+msgstr "OneDrive에서 항목을 찾을 수 없습니다. 이동되었거나 삭제되었을 수 있습니다."
+
+msgid "OneDrive changed while this was running. Refresh and try again."
+msgstr "작업 중 OneDrive가 변경되었습니다. 새로고침한 후 다시 시도하세요."
+
+msgid "That item is locked. Close it elsewhere or try again later."
+msgstr "항목이 잠겨 있습니다. 다른 위치에서 닫거나 나중에 다시 시도하세요."
+
+msgid "Microsoft is busy right now. Try again in a minute."
+msgstr "현재 Microsoft가 바쁩니다. 1분 후 다시 시도하세요."
+
+msgid "Your OneDrive storage is full. Free up space or get more storage, then try again."
+msgstr "OneDrive 저장 공간이 가득 찼습니다. 공간을 확보하거나 저장 공간을 늘린 후 다시 시도하세요."
+
+msgid "Microsoft is having a problem right now. Try again later."
+msgstr "현재 Microsoft에 문제가 있습니다. 나중에 다시 시도하세요."
+
+msgid "Microsoft couldn't complete that request. Try again later."
+msgstr "Microsoft에서 요청을 완료하지 못했습니다. 나중에 다시 시도하세요."
+
+msgid "Microsoft sent an unexpected reply ({}). Try again later."
+msgstr "Microsoft에서 예상하지 못한 응답을 보냈습니다({}). 나중에 다시 시도하세요."
+
+msgid "Azure Germany closed on October 29, 2021. Migrate this account to a supported Microsoft cloud and select that cloud here."
+msgstr "Azure Germany는 2021년 10월 29일에 종료되었습니다. 이 계정을 지원되는 Microsoft 클라우드로 이전한 다음 여기에서 해당 클라우드를 선택하세요."
+
+msgid "This account isn't signed in."
+msgstr "이 계정은 로그인되어 있지 않습니다."
+
+msgid "Microsoft repeated a page while listing items. Try again later."
+msgstr "항목 목록을 가져오는 중 Microsoft에서 페이지를 반복했습니다. 나중에 다시 시도하세요."
+
+msgid "Microsoft sent too many pages for this list. Try again later."
+msgstr "이 목록에 대해 Microsoft에서 페이지를 너무 많이 보냈습니다. 나중에 다시 시도하세요."
+
+msgid "OneDrive didn't return a web address."
+msgstr "OneDrive에서 웹 주소를 반환하지 않았습니다."
+
+msgid "Couldn't check libraries on {}: {}"
+msgstr "{}의 라이브러리를 확인할 수 없습니다: {}"
+
+msgid "Microsoft returned a library without an ID."
+msgstr "Microsoft에서 ID가 없는 라이브러리를 반환했습니다."
+
+msgid "That doesn't look like a SharePoint address. Copy it from your browser's address bar — it starts with https://"
+msgstr "SharePoint 주소가 아닌 것 같습니다. 브라우저 주소 표시줄에서 복사하세요. https://로 시작합니다."
+
+msgid "Couldn't open that site with this account: {}"
+msgstr "이 계정으로 해당 사이트를 열 수 없습니다: {}"
+
+msgid "Microsoft didn't return the site."
+msgstr "Microsoft에서 사이트를 반환하지 않았습니다."
+
+msgid "This file is shared with you, but you can't see its version history. Ask its owner for an older version."
+msgstr "이 파일은 공유받은 파일이지만 버전 기록을 볼 수 없습니다. 이전 버전이 필요하면 소유자에게 요청하세요."
+
+msgid "{} already exists and isn't a regular file."
+msgstr "{}이(가) 이미 있으며 일반 파일이 아닙니다."
+
+msgid "Couldn't find where to save that version."
+msgstr "해당 버전을 저장할 위치를 찾을 수 없습니다."
+
+msgid "Couldn't allocate a temporary file for that version download."
+msgstr "해당 버전을 다운로드할 임시 파일을 만들 수 없습니다."
+
+msgid "The download stopped: {}"
+msgstr "다운로드가 중지되었습니다: {}"
+
+msgid "Couldn't finish saving that version: {}"
+msgstr "해당 버전 저장을 완료할 수 없습니다: {}"
+
+msgid "Someone"
+msgstr "누군가"
+
+msgid "Couldn't check what kind of account this is, so no link was made: {}"
+msgstr "계정 유형을 확인할 수 없어 링크를 만들지 않았습니다: {}"
+
+msgid "Anyone with the link and its password"
+msgstr "링크와 비밀번호가 있는 모든 사용자"
+
+msgid "{} (group)"
+msgstr "{}(그룹)"
+
+msgid "{} (team)"
+msgstr "{}(팀)"
+
+msgid "{} (conversation)"
+msgstr "{}(대화)"
+
+msgid "The server would have let people change it, so no link was made."
+msgstr "서버 설정상 다른 사람이 변경할 수 있게 되므로 링크를 만들지 않았습니다."
+
+msgid "It isn't yours alone: someone shares it with you, or it's in a team folder or a connected storage. The server doesn't tell you who else can open it."
+msgstr "나만의 항목이 아닙니다. 누군가 나와 공유했거나, 팀 폴더 또는 연결된 저장소에 있습니다. 그 밖에 누가 열 수 있는지는 서버가 알려 주지 않습니다."
+
+msgid "More than one person on the server is called \"{}\". Type the name they sign in with, or their e-mail address."
+msgstr "서버에 이름이 \"{}\"인 사람이 여러 명 있습니다. 로그인할 때 쓰는 이름이나 이메일을 입력하세요."
+
+msgid "Nobody on the server is called \"{}\"."
+msgstr "서버에 이름이 \"{}\"인 사람이 없습니다."
+
+msgid "This server doesn't keep earlier versions of files."
+msgstr "이 서버는 파일의 이전 버전을 보관하지 않습니다."
+
+msgid "Couldn't reach your Nextcloud server. Check that it's on and that you're connected, and try again."
+msgstr "Nextcloud 서버에 연결할 수 없습니다. 서버가 켜져 있고 인터넷에 연결되어 있는지 확인한 후 다시 시도하세요."
+
+msgid "The Nextcloud server sent an unexpected reply. Try again later."
+msgstr "Nextcloud 서버에서 예상치 못한 응답을 보냈습니다. 나중에 다시 시도하세요."
+
+msgid "The Nextcloud server has another address now. Connect it again with that one."
+msgstr "Nextcloud 서버의 주소가 바뀌었습니다. 새 주소로 다시 연결하세요."
+
+msgid "The Nextcloud server no longer accepts this sign-in. Connect it again."
+msgstr "Nextcloud 서버에서 이 로그인을 더 이상 허용하지 않습니다. 다시 연결하세요."
+
+msgid "The Nextcloud server doesn't allow that here."
+msgstr "Nextcloud 서버에서 여기서는 그 작업을 허용하지 않습니다."
+
+msgid "It isn't on the Nextcloud server any more. It may have been moved or deleted."
+msgstr "Nextcloud 서버에 더 이상 없습니다. 이동되었거나 삭제되었을 수 있습니다."
+
+msgid "The folder isn't on the Nextcloud server any more."
+msgstr "폴더가 Nextcloud 서버에 더 이상 없습니다."
+
+msgid "It was changed on the Nextcloud server meanwhile."
+msgstr "그사이 Nextcloud 서버에서 변경되었습니다."
+
+msgid "The Nextcloud server doesn't take files that big."
+msgstr "Nextcloud 서버에서 이렇게 큰 파일을 받지 않습니다."
+
+msgid "Someone is using it on the Nextcloud server just now. Try again later."
+msgstr "지금 다른 사람이 Nextcloud 서버에서 사용 중입니다. 나중에 다시 시도하세요."
+
+msgid "The Nextcloud server is busy. Try again in a minute."
+msgstr "Nextcloud 서버가 바쁩니다. 1분 후 다시 시도하세요."
+
+msgid "The Nextcloud server is being looked after, or is too busy. Try again later."
+msgstr "Nextcloud 서버가 점검 중이거나 너무 바쁩니다. 나중에 다시 시도하세요."
+
+msgid "There's no room left on the Nextcloud server."
+msgstr "Nextcloud 서버에 남은 공간이 없습니다."
+
+msgid "The Nextcloud server couldn't do that ({})."
+msgstr "Nextcloud 서버에서 처리하지 못했습니다({})."
+
+msgid "Couldn't reach that address. Check that it's right and that the server is on."
+msgstr "해당 주소에 연결할 수 없습니다. 주소가 맞는지, 서버가 켜져 있는지 확인하세요."
+
+msgid "That server is an ownCloud or a very old Nextcloud, which isn't supported."
+msgstr "해당 서버는 ownCloud이거나 아주 오래된 Nextcloud여서 지원되지 않습니다."
+
+msgid "There's no Nextcloud at that address. Copy it from your browser while your files are open there."
+msgstr "해당 주소에 Nextcloud가 없습니다. 브라우저에서 파일을 연 상태로 주소를 복사하세요."
+
+msgid "{} (The server says: {})"
+msgstr "{} (서버 메시지: {})"
+
+msgid "A file has that name already."
+msgstr "같은 이름의 파일이 이미 있습니다."
+
+msgid "Sign in to Tailscale to reach this server."
+msgstr "이 서버에 접속하려면 Tailscale에 로그인하세요."
+
+msgid "This device has to be approved in Tailscale before it can reach your server."
+msgstr "이 기기가 서버에 접속하려면 먼저 Tailscale에서 승인되어야 합니다."
+
+msgid "Couldn't reach Tailscale. Check your internet connection."
+msgstr "Tailscale에 연결하지 못했습니다. 인터넷 연결을 확인하세요."
+
+msgid "That server isn't in your Tailscale. Check its name, and that it's signed in."
+msgstr "해당 서버가 내 Tailscale에 없습니다. 서버의 이름과 로그인 상태를 확인하세요."
+
+msgid "Your server doesn't answer over Tailscale. Check that it's on and connected."
+msgstr "서버가 Tailscale을 통해 응답하지 않습니다. 서버가 켜져 있고 연결되어 있는지 확인하세요."
+
+msgid "The Tailscale connection couldn't be started. Try again."
+msgstr "Tailscale 연결을 시작하지 못했습니다. 다시 시도하세요."
+
+msgid "Your server shows another certificate than the one you said yes to. If the server made a new one, sign in again to check it. If it didn't, this network may be answering in its place."
+msgstr "서버가 동의한 것과 다른 인증서를 보여 줍니다. 서버가 새 인증서를 만들었다면 다시 로그인해 확인하세요. 그렇지 않다면 이 네트워크가 서버 대신 응답하고 있을 수 있습니다."
+
+msgid "Your server's certificate has run out, so nothing is sent to it for now. It has to be renewed on the server. (If it hasn't run out, check this computer's date.)"
+msgstr "서버의 인증서가 만료되어 지금은 서버로 아무것도 전송하지 않습니다. 서버에서 인증서를 갱신해야 합니다. (만료되지 않았다면 이 컴퓨터의 날짜를 확인하세요.)"
 
 msgid "0 means never. Too low cuts off large transfers."
 msgstr "0은 사용 안 함을 의미합니다. 너무 낮게 설정하면 대용량 전송이 중단됩니다."
@@ -3515,9 +4463,6 @@ msgstr "파일의 확장 속성(user.onedrive.createdBy, user.onedrive.lastModif
 msgid "Subscription lasts"
 msgstr "구독 기간"
 
-msgid "Syncing"
-msgstr "동기화 중"
-
 msgid "The client can then only download. Uploads and online deletes fail."
 msgstr "그러면 클라이언트는 다운로드만 할 수 있습니다. 업로드와 온라인 삭제는 실패합니다."
 
@@ -3589,413 +4534,3 @@ msgstr "사진"
 
 msgid "Videos"
 msgstr "비디오"
-
-msgid ""
-"This file is shared with you, but you can't see its version history. Ask its "
-"owner for an older version."
-msgstr ""
-"이 파일은 공유받은 파일이지만 버전 기록을 볼 수 없습니다. 이전 버전이 필요하"
-"면 소유자에게 요청하세요."
-
-msgid ""
-"Someone shared this with you, so other people who have access may not be "
-"listed."
-msgstr ""
-"다른 사람이 공유한 항목이므로 액세스 권한이 있는 다른 사용자가 목록에 없을 "
-"수 있습니다."
-
-msgid "This file was replaced or deleted. Close this window and open it again."
-msgstr "이 파일이 바뀌었거나 삭제되었습니다. 이 창을 닫았다가 다시 여세요."
-
-#: ui/app.slint:5066
-msgid "Try again"
-msgstr "다시 시도"
-
-#~ msgid "won't upload: it's a link to another place"
-#~ msgstr "업로드되지 않음: 다른 위치로 연결된 링크입니다"
-
-#~ msgid "This account only syncs the folders you chose, and \"{}\" isn't one of them. Add it under Folders first (you can create it online)."
-#~ msgstr "이 계정은 선택한 폴더만 동기화하며 “{}”은(는) 선택되지 않았습니다. 먼저 폴더 탭에서 추가하세요(온라인에서 만들 수도 있습니다)."
-
-#~ msgid "Looks at this app's page on GitHub once a day. Nothing is downloaded or installed by itself."
-#~ msgstr "하루에 한 번 GitHub에서 이 앱의 페이지를 확인합니다. 자동으로 다운로드하거나 설치하지 않습니다."
-
-#~ msgid "Get it"
-#~ msgstr "다운로드"
-
-#~ msgid "Version {} is out — get it…"
-#~ msgstr "버전 {}이(가) 출시되었습니다 — 다운로드…"
-
-#~ msgid "Version {} of this app is available. Click the OneDrive tray icon (or right-click it) to get it."
-#~ msgstr "이 앱의 버전 {}을(를) 사용할 수 있습니다. OneDrive 트레이 아이콘을 클릭하거나 마우스 오른쪽 버튼으로 눌러 다운로드하세요."
-
-#~ msgid "Keeps file dates exactly right online, at the cost of a little speed for small files."
-#~ msgstr "작은 파일의 속도를 약간 희생하여 온라인 파일 날짜를 정확하게 유지합니다."
-
-#~ msgid "Upload every file in pieces"
-#~ msgstr "모든 파일을 나누어 업로드"
-
-msgid "A new folder's size wasn't known yet, so this was checked first instead of starting straight away."
-msgstr "새 폴더의 크기를 아직 알 수 없어서 바로 시작하지 않고 먼저 확인했습니다."
-
-msgid "The drive with your OneDrive folder isn't responding, so nothing was changed. Your previous settings come back when you close this. Check the drive, then try again."
-msgstr "OneDrive 폴더가 있는 드라이브가 응답하지 않아 아무것도 변경되지 않았습니다. 이 창을 닫으면 이전 설정이 복원됩니다. 드라이브를 확인한 다음 다시 시도하세요."
-
-msgid "Making a safety copy, then starting…"
-msgstr "안전 사본을 만든 다음 시작합니다…"
-
-msgid "Starting sync…"
-msgstr "동기화를 시작하는 중…"
-
-msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
-msgstr "지금은 취소할 수 없습니다. 파일을 안전한 곳에 복사하고 동기화를 시작하는 중입니다. 완료되면 자동으로 닫힙니다."
-
-msgid "Still checking: the drive with your OneDrive folder is slow to answer…"
-msgstr "아직 확인 중: OneDrive 폴더가 있는 드라이브의 응답이 느립니다…"
-
-msgid "Photos"
-msgstr "사진"
-
-msgid "Open in Photos"
-msgstr "사진에서 열기"
-
-msgid "Also install DriveDeck Photos"
-msgstr "DriveDeck Photos도 설치"
-
-msgid "A free app for the photos and videos in your OneDrive: look through them, search and edit them, all on this computer. You can also add it later in App settings."
-msgstr "OneDrive의 사진과 동영상을 위한 무료 앱입니다. 이 컴퓨터에서 바로 보고, 검색하고, 편집할 수 있습니다. 나중에 앱 설정에서 추가할 수도 있습니다."
-
-msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit."
-msgstr "OneDrive의 모든 사진과 동영상을 한곳에서 보고, 검색하고, 편집할 수 있습니다."
-
-msgid "Install"
-msgstr "설치"
-
-msgid "See what it does"
-msgstr "무엇을 할 수 있는지 보기"
-
-msgid "Next"
-msgstr "다음"
-
-msgid "Every photo and video in one place"
-msgstr "모든 사진과 동영상을 한곳에"
-
-msgid "The photos and videos in your OneDrive and Nextcloud, by day, month, or year."
-msgstr "OneDrive와 Nextcloud의 사진과 동영상을 일, 월, 연도별로 봅니다."
-
-msgid "Found by place, date, or name"
-msgstr "장소, 날짜, 이름으로 찾기"
-
-msgid "Type a town, a month, a camera, or a tag. If you turn it on, also what's in the picture, like a dog on a beach."
-msgstr "도시, 월, 카메라 또는 태그를 입력하세요. 기능을 켜면 해변의 개처럼 사진 속 내용으로도 찾을 수 있습니다."
-
-msgid "On the map where they were taken"
-msgstr "찍은 곳을 지도에서"
-
-msgid "All your photos on a map that's drawn on this computer."
-msgstr "이 컴퓨터에서 그려지는 지도에 모든 사진이 표시됩니다."
-
-msgid "Edited without losing the original"
-msgstr "원본을 잃지 않고 편집"
-
-msgid "Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."
-msgstr "밝기, 자르기, 그리기. 물건을 지우거나 하늘을 바꿀 수 있습니다. 원본은 항상 보관됩니다."
-
-msgid "New: DriveDeck Photos"
-msgstr "새 소식: DriveDeck Photos"
-
-msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit. To install it, open DriveDeck's App settings."
-msgstr "OneDrive의 모든 사진과 동영상을 한곳에서 보고, 검색하고, 편집할 수 있습니다. 설치하려면 DriveDeck의 앱 설정을 여세요."
-
-msgid "Couldn't install DriveDeck Photos"
-msgstr "DriveDeck Photos를 설치하지 못했습니다"
-
-msgid "DriveDeck Photos is installed"
-msgstr "DriveDeck Photos가 설치되었습니다"
-
-msgid "Open it from your applications menu, or from DriveDeck's tray icon."
-msgstr "애플리케이션 메뉴나 DriveDeck 트레이 아이콘에서 열 수 있습니다."
-
-msgid "Removed. Your photos stay where they are."
-msgstr "제거했습니다. 사진은 그대로 남아 있습니다."
-
-msgid "Couldn't remove it: {}"
-msgstr "제거하지 못했습니다: {}"
-
-msgid ""
-"Your computer still gets the OneDrive client from the place set up for your previous system version, so it can't update it. This switches that place to the one for {}, then updates the client.\n"
-"\n"
-"The old setting is kept as a backup (onedrive.list.bak). Nothing else is changed."
-msgstr ""
-"컴퓨터가 아직 이전 시스템 버전용으로 설정된 곳에서 OneDrive 클라이언트를 받고 있어서 업데이트할 수 없습니다. 이 작업은 그 위치를 {}용으로 바꾼 다음 클라이언트를 업데이트합니다.\n"
-"\n"
-"이전 설정은 백업(onedrive.list.bak)으로 남겨 둡니다. 그 밖에는 아무것도 바뀌지 않습니다."
-
-msgid "Your computer still gets the OneDrive client from the place set up for your previous system version. Click \"{}\" again to switch it to this version and update. You'll see what changes before anything happens."
-msgstr "컴퓨터가 아직 이전 시스템 버전용으로 설정된 곳에서 OneDrive 클라이언트를 받고 있습니다. \"{}\"을(를) 다시 클릭하면 이 버전용으로 바꾸고 업데이트합니다. 실제로 바뀌기 전에 무엇이 바뀌는지 먼저 보여 드립니다."
-
-#: ui/app.slint:2752
-msgid "Details"
-msgstr "세부 정보"
-
-#: ui/app.slint:2782
-msgid "Copy details"
-msgstr "세부 정보 복사"
-
-#: ui/app.slint:2792
-msgid "You can also download the new version from the releases page."
-msgstr "새 버전은 릴리스 페이지에서 다운로드할 수도 있습니다."
-
-#: ui/app.slint:2795
-msgid "Open releases page"
-msgstr "릴리스 페이지 열기"
-
-msgid "Couldn't copy details to the clipboard."
-msgstr "세부 정보를 클립보드에 복사할 수 없습니다."
-
-msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Your folder is here now: {}"
-msgstr "OneDrive 폴더가 있는 드라이브의 위치가 바뀌어 동기화가 대기 중입니다. 폴더는 현재 여기에 있습니다: {}"
-
-msgid "Checking the folder at its new location…"
-msgstr "새 위치의 폴더를 확인하는 중…"
-
-msgid "The drive isn't there any more. Nothing was changed."
-msgstr "드라이브가 더 이상 없습니다. 아무것도 변경하지 않았습니다."
-
-msgid "Your OneDrive folder's new location is saved. The sync engine needs a full resync to carry on there — check the preview."
-msgstr "OneDrive 폴더의 새 위치를 저장했습니다. 그곳에서 계속하려면 전체 재동기화가 필요합니다. 미리 보기를 확인하세요."
-
-msgid "Carry on at the new location"
-msgstr "새 위치에서 계속"
-
-msgid "The drive with your OneDrive folder has a new location, so syncing is waiting. Open Settings to carry on there."
-msgstr "OneDrive 폴더가 있는 드라이브의 위치가 바뀌어 동기화가 대기 중입니다. 설정을 열어 계속하세요."
-
-msgid "Use the new location…"
-msgstr "새 위치 사용…"
-
-msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
-msgstr "아무것도 옮기거나 복사하지 않습니다. OneDrive가 그곳에서 모든 파일을 다시 확인해야 하므로 파일이 많으면 시간이 걸릴 수 있습니다. 어떤 작업을 할지 먼저 보여 줍니다."
-
-msgid "The file is empty."
-msgstr "파일이 비어 있습니다."
-
-msgid "The folder list was changed outside this window, so nothing was applied. This is how it is now: make your changes again."
-msgstr "폴더 목록이 이 창 밖에서 변경되어 아무것도 적용하지 않았습니다. 지금 상태는 다음과 같습니다. 다시 변경해 주세요."
-
-msgid "These still point to the old place: {}. Turn each of them off and on again."
-msgstr "다음 항목은 아직 이전 위치를 가리킵니다: {}. 각각 껐다가 다시 켜세요."
-
-msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
-msgstr "이 폴더의 드라이브에는 사용할 수 있는 휴지통이 없으므로 온라인에서 삭제된 파일은 여기서도 삭제됩니다."
-
-msgid "Screenshots"
-msgstr "스크린샷"
-
-msgid "The file changed meanwhile. Try again."
-msgstr "그사이 파일이 바뀌었습니다. 다시 시도하세요."
-
-msgid "Couldn't reach your Nextcloud server. Check that it's on and that you're connected, and try again."
-msgstr "Nextcloud 서버에 연결할 수 없습니다. 서버가 켜져 있고 인터넷에 연결되어 있는지 확인한 후 다시 시도하세요."
-
-msgid "The Nextcloud server sent an unexpected reply. Try again later."
-msgstr "Nextcloud 서버에서 예상치 못한 응답을 보냈습니다. 나중에 다시 시도하세요."
-
-msgid "The Nextcloud server has another address now. Connect it again with that one."
-msgstr "Nextcloud 서버의 주소가 바뀌었습니다. 새 주소로 다시 연결하세요."
-
-msgid "The Nextcloud server no longer accepts this sign-in. Connect it again."
-msgstr "Nextcloud 서버에서 이 로그인을 더 이상 허용하지 않습니다. 다시 연결하세요."
-
-msgid "The Nextcloud server doesn't allow that here."
-msgstr "Nextcloud 서버에서 여기서는 그 작업을 허용하지 않습니다."
-
-msgid "It isn't on the Nextcloud server any more. It may have been moved or deleted."
-msgstr "Nextcloud 서버에 더 이상 없습니다. 이동되었거나 삭제되었을 수 있습니다."
-
-msgid "The folder isn't on the Nextcloud server any more."
-msgstr "폴더가 Nextcloud 서버에 더 이상 없습니다."
-
-msgid "It was changed on the Nextcloud server meanwhile."
-msgstr "그사이 Nextcloud 서버에서 변경되었습니다."
-
-msgid "The Nextcloud server doesn't take files that big."
-msgstr "Nextcloud 서버에서 이렇게 큰 파일을 받지 않습니다."
-
-msgid "Someone is using it on the Nextcloud server just now. Try again later."
-msgstr "지금 다른 사람이 Nextcloud 서버에서 사용 중입니다. 나중에 다시 시도하세요."
-
-msgid "The Nextcloud server is busy. Try again in a minute."
-msgstr "Nextcloud 서버가 바쁩니다. 1분 후 다시 시도하세요."
-
-msgid "The Nextcloud server is being looked after, or is too busy. Try again later."
-msgstr "Nextcloud 서버가 점검 중이거나 너무 바쁩니다. 나중에 다시 시도하세요."
-
-msgid "There's no room left on the Nextcloud server."
-msgstr "Nextcloud 서버에 남은 공간이 없습니다."
-
-msgid "The Nextcloud server couldn't do that ({})."
-msgstr "Nextcloud 서버에서 처리하지 못했습니다({})."
-
-msgid "Couldn't reach that address. Check that it's right and that the server is on."
-msgstr "해당 주소에 연결할 수 없습니다. 주소가 맞는지, 서버가 켜져 있는지 확인하세요."
-
-msgid "That server is an ownCloud or a very old Nextcloud, which isn't supported."
-msgstr "해당 서버는 ownCloud이거나 아주 오래된 Nextcloud여서 지원되지 않습니다."
-
-msgid "There's no Nextcloud at that address. Copy it from your browser while your files are open there."
-msgstr "해당 주소에 Nextcloud가 없습니다. 브라우저에서 파일을 연 상태로 주소를 복사하세요."
-
-msgid "{} (The server says: {})"
-msgstr "{} (서버 메시지: {})"
-
-msgid "A file has that name already."
-msgstr "같은 이름의 파일이 이미 있습니다."
-
-msgid "The server would have let people change it, so no link was made."
-msgstr "서버 설정상 다른 사람이 변경할 수 있게 되므로 링크를 만들지 않았습니다."
-
-msgid "A setting for the whole computer starts {} at login for everyone who uses it."
-msgstr "컴퓨터 전체 설정이 모든 사용자의 로그인 시 {}을(를) 시작합니다."
-
-msgid "A system service, {}, starts syncing for you when the computer starts."
-msgstr "시스템 서비스 {}이(가) 컴퓨터가 시작될 때 동기화를 시작합니다."
-
-msgid "Whoever looks after this computer may have set this up on purpose, or an older onedrive package left it behind. While it's there, OneDrive keeps syncing even when the account is turned off here."
-msgstr "이 컴퓨터를 관리하는 사람이 일부러 설정했거나 이전 onedrive 패키지가 남긴 것일 수 있습니다. 이것이 있는 동안에는 여기에서 계정을 꺼도 OneDrive가 계속 동기화합니다."
-
-msgid "Homebrew's own service for the client, {}, is switched on (brew services). It syncs your main account by itself. If this app syncs that account too, the same files are synced twice at once: let one of them do it."
-msgstr "클라이언트용 Homebrew 자체 서비스 {}이(가) 켜져 있습니다(brew services). 기본 계정을 스스로 동기화합니다. 이 앱도 그 계정을 동기화하면 같은 파일이 동시에 두 번 동기화됩니다. 둘 중 하나만 하게 하세요."
-
-msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl."
-msgstr "끄려면 비밀번호가 필요하며 다른 것은 바뀌지 않습니다. systemctl로 다시 켤 수 있습니다."
-
-msgid "Turning it off changes nothing else. It can be switched back on with brew services start."
-msgstr "꺼도 다른 것은 바뀌지 않습니다. brew services start로 다시 켤 수 있습니다."
-
-msgid "Turning it off asks for your password and changes nothing else. It can be switched back on with systemctl, and Homebrew's with brew services start."
-msgstr "끄려면 비밀번호가 필요하며 다른 것은 바뀌지 않습니다. systemctl로, Homebrew의 것은 brew services start로 다시 켤 수 있습니다."
-
-msgid "Interface size"
-msgstr "인터페이스 크기"
-
-#: ui/app.slint
-msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
-msgstr "DriveDeck 자체의 Nextcloud 동기화를 개발하고 있습니다. 머지않아 2.0에서 선보일 수 있기를 바랍니다."
-
-#: ui/app.slint
-msgid "This is shown only once."
-msgstr "이 안내는 한 번만 표시됩니다."
-
-msgid "4 hours"
-msgstr "4시간"
-
-msgid "Tomorrow"
-msgstr "내일"
-
-msgid "Full"
-msgstr "가득 참"
-
-msgid "Failed"
-msgstr "실패"
-
-msgid "{0} file did not sync"
-msgid_plural "{0} files did not sync"
-msgstr[0] "파일 {0}개가 동기화되지 않음"
-
-msgid "Your storage is full"
-msgstr "저장 공간이 가득 찼습니다"
-
-msgid "This computer has no room left"
-msgstr "이 컴퓨터에 남은 공간이 없습니다"
-
-msgid "Too large for OneDrive"
-msgstr "OneDrive에 넣기에는 너무 큽니다"
-
-msgid "They can't be read"
-msgstr "읽을 수 없습니다"
-
-msgid "Another file there has the same name"
-msgstr "같은 이름의 다른 파일이 있습니다"
-
-msgid "Open for editing elsewhere"
-msgstr "다른 곳에서 편집 중입니다"
-
-msgid "Shared with you read-only"
-msgstr "읽기 전용으로 공유되었습니다"
-
-msgid "OneDrive turned them away for now"
-msgstr "OneDrive가 지금은 받지 않았습니다"
-
-msgid "Some files didn't sync"
-msgstr "일부 파일이 동기화되지 않았습니다"
-
-msgid "Not synced, storage full"
-msgstr "동기화되지 않음, 저장 공간 가득 참"
-
-msgid "Not synced, no room on this computer"
-msgstr "동기화되지 않음, 이 컴퓨터에 공간 없음"
-
-msgid "Not synced, too large for OneDrive"
-msgstr "동기화되지 않음, OneDrive에 넣기에 너무 큼"
-
-msgid "Not synced, can't be read"
-msgstr "동기화되지 않음, 읽을 수 없음"
-
-msgid "Not synced, same name as another file there"
-msgstr "동기화되지 않음, 같은 이름의 다른 파일 있음"
-
-msgid "Not synced, open for editing elsewhere"
-msgstr "동기화되지 않음, 다른 곳에서 편집 중"
-
-msgid "Not synced, shared with you read-only"
-msgstr "동기화되지 않음, 읽기 전용으로 공유됨"
-
-msgid "Not synced, OneDrive turned it away for now"
-msgstr "동기화되지 않음, OneDrive가 지금은 받지 않음"
-
-msgid "Not synced"
-msgstr "동기화되지 않음"
-
-msgid "{0} of {1} file"
-msgid_plural "{0} of {1} files"
-msgstr[0] "파일 {1}개 중 {0}개"
-
-msgid "{} to go"
-msgstr "{}개 남음"
-
-msgid "{} failed"
-msgstr "{}개 실패"
-
-msgid "Goes on at {}"
-msgstr "{}에 다시 시작"
-
-msgid "Looking for changes"
-msgstr "변경 사항 확인 중"
-
-msgid "Everything is synced"
-msgstr "모두 동기화됨"
-
-msgid "This run"
-msgstr "이번 동기화"
-
-msgid "Last run"
-msgstr "지난 동기화"
-
-msgid "Now: {}, {}%"
-msgstr "지금: {}, {}%"
-
-msgid "Latest: {}"
-msgstr "최근: {}"
-
-msgid "Until {}"
-msgstr "{}까지"
-
-msgid "{} of {}"
-msgstr "{} / {}"
-
-msgid "Not downloaded, view-only"
-msgstr "다운로드되지 않음, 보기 전용"
-
-msgid "Waiting"
-msgstr "대기 중"
