@@ -188,6 +188,8 @@ finally:
     run.terminate()
     assert run.wait(30) == 0
 occ("app:disable", "notify_push")
+# (the server itself knows of it only after a while)
+time.sleep(30)
 run = pc.start("--monitor")
 try:
     is_("missing")
