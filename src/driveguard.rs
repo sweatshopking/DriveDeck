@@ -77,6 +77,11 @@ fn holder<'a>(path: &Path, mounts: &'a [Mount]) -> Option<&'a Mount> {
         .map(|(_, m)| m)
 }
 
+/// The mount point holding `path` (one without links on its way).
+pub fn mount_point(path: &Path, mounts: &[Mount]) -> Option<PathBuf> {
+    holder(path, mounts).map(|m| m.point.clone())
+}
+
 /// `path` without "." parts, repeated or trailing slashes (no link is followed: the drive may be absent)
 fn normal(path: &Path) -> PathBuf {
     path.components()

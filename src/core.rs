@@ -365,6 +365,8 @@ pub const KEY_SINCE: &[(&str, (u32, u32, u32))] = &[
     ("delay_inotify_processing", (2, 5, 6)),
     ("force_session_upload", (2, 5, 6)),
     ("inotify_delay", (2, 5, 6)),
+    ("recycle_bin_path", (2, 5, 6)),
+    ("use_recycle_bin", (2, 5, 6)),
     ("disable_websocket_support", (2, 5, 8)),
     ("display_manager_integration", (2, 5, 8)),
     ("remove_source_folders", (2, 5, 8)),
@@ -2632,11 +2634,13 @@ pub fn files_from(
 }
 
 /// The log lines `files_from` reads.
-const FILE_LINE_PREFIXES: [&str; 10] = [
+const FILE_LINE_PREFIXES: [&str; 12] = [
     "Uploading new file: ",
     "Uploading modified file: ",
     "Downloading file: ",
     "Deleting local file: ",
+    "Moving this local file to the configured 'Recycle Bin': ",
+    "Moving this local directory to the configured 'Recycle Bin': ",
     "Successfully deleted item from Microsoft OneDrive: ",
     "Created local directory: ",
     "Creating local directory: ",
@@ -2860,6 +2864,17 @@ pub fn parse_log(msg: &str) -> Option<LogEvent> {
         ("Uploading modified file: ", "↑", true),
         ("Downloading file: ", "↓", true),
         ("Deleting local file: ", "✕", false),
+        // the same with the Trash on, where a folder goes as one
+        (
+            "Moving this local file to the configured 'Recycle Bin': ",
+            "✕",
+            false,
+        ),
+        (
+            "Moving this local directory to the configured 'Recycle Bin': ",
+            "✕",
+            false,
+        ),
         (
             "Successfully deleted item from Microsoft OneDrive: ",
             "✕",
@@ -4722,6 +4737,9 @@ ActiveEnterTimestampMonotonic=150
     fn keys_newer_than_the_client_are_not_accepted() {
         assert!(!client_knows("force_session_upload", Some((2, 5, 5))));
         assert!(client_knows("force_session_upload", Some((2, 5, 6))));
+        assert!(!client_knows("use_recycle_bin", Some((2, 5, 5))));
+        assert!(!client_knows("recycle_bin_path", Some((2, 5, 5))));
+        assert!(client_knows("use_recycle_bin", Some((2, 5, 6))));
         assert!(!client_knows("disable_permission_set", Some((2, 5, 4))));
         assert!(client_knows("disable_permission_set", Some((2, 5, 5))));
         assert!(!client_knows("mirror_local_state", Some((2, 5, 10))));
@@ -4733,7 +4751,7 @@ ActiveEnterTimestampMonotonic=150
         for (k, _) in KEY_SINCE {
             assert!(
                 crate::advanced::SPECS.iter().any(|s| s.key == *k)
-                    || *k == "disable_permission_set",
+                    || ["disable_permission_set", "use_recycle_bin"].contains(k),
                 "{k}"
             );
         }
@@ -5305,6 +5323,17 @@ ActiveEnterTimestampMonotonic=150
         assert!(
             matches!(parse_log("Downloading file: ./x/y.pdf ... done"), Some(LogEvent::File { path, .. }) if path == "x/y.pdf")
         );
+        // deleted online with the Trash on: a folder goes as one, and only its own line says so
+        for line in [
+            "Moving this local file to the configured 'Recycle Bin': Old/notes.txt",
+            "Moving this local directory to the configured 'Recycle Bin': Old/notes.txt",
+        ] {
+            assert!(
+                matches!(parse_log(line), Some(LogEvent::File { kind: "✕", path }) if path == "Old/notes.txt"),
+                "{line}"
+            );
+            assert!(FILE_LINE_PREFIXES.iter().any(|p| line.starts_with(p)));
+        }
         assert!(matches!(
             parse_log("Sync with Microsoft OneDrive is complete"),
             Some(LogEvent::Complete)

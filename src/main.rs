@@ -33,6 +33,7 @@ mod scale;
 mod share;
 #[cfg(feature = "test-driver")]
 mod testdrive;
+mod trash;
 mod tray;
 mod ui;
 mod uninstall;

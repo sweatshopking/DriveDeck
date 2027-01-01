@@ -3355,6 +3355,13 @@ impl PreviewLog {
         } else if let Some(path) = line
             .strip_prefix("Deleting local file: ")
             .or_else(|| line.strip_prefix("Deleting local directory: "))
+            // with the Trash on
+            .or_else(|| {
+                line.strip_prefix("Moving this local file to the configured 'Recycle Bin': ")
+            })
+            .or_else(|| {
+                line.strip_prefix("Moving this local directory to the configured 'Recycle Bin': ")
+            })
             // "download only" cleaning up what isn't online
             .or_else(|| line.strip_prefix("Attempting removal of local file: "))
             .or_else(|| line.strip_prefix("Attempting removal of local directory: "))
@@ -6080,6 +6087,7 @@ fn use_new_location(ctx: &Shared) {
             })?;
             let mut cfg = ClientConfig::load(&acc.confdir);
             cfg.set("sync_dir", Some(&shown.to_string_lossy()));
+            crate::trash::follow(&mut cfg, &shown);
             if core::needs_disable_permission_set(&shown)
                 && core::client_knows("disable_permission_set", core::client_numbers())
             {
@@ -6300,6 +6308,7 @@ fn move_folder_to(ctx: &Shared, acc: &AccountInfo, picked: &Path) {
                 };
                 let mut cfg = ClientConfig::load(&confdir);
                 cfg.set("sync_dir", Some(&dest.to_string_lossy()));
+                crate::trash::follow(&mut cfg, &dest);
                 if core::needs_disable_permission_set(&dest)
                     && core::client_knows("disable_permission_set", core::client_numbers())
                 {
@@ -6627,6 +6636,9 @@ fn add_create_ready(ctx: &Shared) {
         if core::client_knows("force_session_upload", client) {
             cfg.set("force_session_upload", Some("true"));
         }
+        // what's deleted online can be got back here, also files that never were online (only
+        // accounts this app sets up)
+        crate::trash::turn_on(&mut cfg, &folder, client);
         if !cloud.is_empty() {
             cfg.set("azure_ad_endpoint", Some(cloud));
             cfg.set("azure_tenant_id", Some(&tenant));
@@ -9704,6 +9716,19 @@ mod tests {
             file_url(Path::new("/home/test/OneDrive/Pictures/My shots")),
             "file:///home/test/OneDrive/Pictures/My%20shots"
         );
+    }
+
+    #[test]
+    fn dry_run_counts_what_goes_to_the_trash() {
+        // (the client says it twice; 2.5.12)
+        let out = "Trying to move this local directory to the configured 'Recycle Bin': Old\nMoving this local directory to the configured 'Recycle Bin': Old\nTrying to move this local file to the configured 'Recycle Bin': Old/notes.txt\nMoving this local file to the configured 'Recycle Bin': Old/notes.txt\n";
+        let s = summarize(out, true, false);
+        assert!(
+            s.text.contains("delete 2 item(s) on this computer"),
+            "{}",
+            s.text
+        );
+        assert!(s.warn.contains("  Old/notes.txt"), "{}", s.warn);
     }
 
     #[test]
