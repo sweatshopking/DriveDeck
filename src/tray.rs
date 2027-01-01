@@ -793,16 +793,21 @@ fn prune_phase_history(last_phase: &mut HashMap<String, Phase>, present: &HashSe
     last_phase.retain(|key, _| present.contains(key));
 }
 
+/// Whether journal output comes within a second: above 0 it does, 0 it doesn't, below that is an error.
+fn journal_waiting(out: &BufReader<std::process::ChildStdout>) -> libc::c_int {
+    let mut fd = libc::pollfd {
+        fd: out.get_ref().as_raw_fd(),
+        events: libc::POLLIN | libc::POLLHUP,
+        revents: 0,
+    };
+    // SAFETY: `fd` points to one initialized pollfd for the duration of the call.
+    unsafe { libc::poll(&mut fd, 1, 1000) }
+}
+
 /// Waits for journal output with a short timeout so a removed account can stop a quiet follower.
 fn journal_ready(out: &BufReader<std::process::ChildStdout>, control: &FollowControl) -> bool {
     while !control.stop.load(Ordering::Acquire) {
-        let mut fd = libc::pollfd {
-            fd: out.get_ref().as_raw_fd(),
-            events: libc::POLLIN | libc::POLLHUP,
-            revents: 0,
-        };
-        // SAFETY: `fd` points to one initialized pollfd for the duration of the call.
-        let ready = unsafe { libc::poll(&mut fd, 1, 1000) };
+        let ready = journal_waiting(out);
         if ready > 0 {
             return true;
         }
@@ -1145,13 +1150,22 @@ fn follow(handle: ksni::blocking::Handle<Tray>, unit: String, control: Arc<Follo
         let mut moving = HashSet::new();
         let mut notes = Vec::new();
         let mut left_out = crate::syncrun::LeftOut::default();
+        // the count waits until the older lines are all read: halfway through them it would be wrong
+        let began = Local::now().timestamp();
+        let mut caught_up = false;
         crate::syncstatus::restart(&unit);
         // Lines are read as bytes: a file name that isn't valid UTF-8 must not end the follow.
         // While more lines are already waiting (a busy sync), events are collected and applied
         // together, so a flood of file lines doesn't redraw the menu for every one of them.
         loop {
-            if out.buffer().is_empty() && !journal_ready(&out, &control) {
-                break;
+            if out.buffer().is_empty() {
+                if !caught_up && journal_waiting(&out) == 0 {
+                    caught_up = true;
+                    crate::syncstatus::note(&unit, std::mem::take(&mut notes));
+                }
+                if !journal_ready(&out, &control) {
+                    break;
+                }
             }
             raw.clear();
             match out.read_until(b'\n', &mut raw) {
@@ -1161,6 +1175,7 @@ fn follow(handle: ksni::blocking::Handle<Tray>, unit: String, control: Arc<Follo
             control.heard.store(awake_secs(), Ordering::Relaxed);
             let line = String::from_utf8_lossy(&raw);
             if let Some((when, msg)) = core::split_journal_line(line.trim_end()) {
+                caught_up |= when.timestamp() > began;
                 if let Some(n) = crate::syncrun::parse(when.timestamp(), msg) {
                     left_out.note(&n);
                     notes.push((when.timestamp(), n));
@@ -1177,7 +1192,9 @@ fn follow(handle: ksni::blocking::Handle<Tray>, unit: String, control: Arc<Follo
             if !out.buffer().is_empty() && batch.len() < 500 {
                 continue;
             }
-            crate::syncstatus::note(&unit, std::mem::take(&mut notes));
+            if caught_up {
+                crate::syncstatus::note(&unit, std::mem::take(&mut notes));
+            }
             if batch.is_empty() {
                 continue;
             }
