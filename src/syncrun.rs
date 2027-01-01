@@ -572,7 +572,14 @@ impl Tally {
 
     /// What it has left stops counting with time alone.
     pub fn expires(&self, now: i64) -> bool {
-        self.unsure(now) || self.unfinished(now).is_some_and(|r| r.watching && !r.cut)
+        // (a large file on its way has no such end)
+        self.run.as_ref().is_some_and(|r| {
+            r.watching
+                && !r.cut
+                && r.moving.is_empty()
+                && (r.unsure || r.left() > 0)
+                && !r.went_quiet(now)
+        })
     }
 
     /// Files are going up, and nothing says how many more there are.
@@ -676,7 +683,9 @@ impl Whole {
             taken.push(over.swap_remove(at));
             Some(taken[0].1.started)
         });
+        let unsure = parts.iter().any(|p| p.live && p.tally.unsure(now));
         let Some(mut start) = start else {
+            (w.unsure, w.going) = (unsure, unsure);
             return w;
         };
         w.going = w.busy
@@ -732,7 +741,7 @@ impl Whole {
         }
         w.missed.truncate(MAX_NAMED);
         w.secs = secs.filter(|_| w.busy);
-        if parts.iter().any(|p| p.live && p.tally.unsure(now)) {
+        if unsure {
             (w.unsure, w.going, w.busy) = (true, true, false);
             (w.left, w.secs, w.now) = (0, None, None);
         }
@@ -966,6 +975,14 @@ mod tests {
         l.pop();
         assert!(read(&l).expires(302) && !read(&l).expires(400));
         assert!(!one(&read(&l), 400).unsure);
+        // the same when it's the first thing ever heard of
+        let first = [
+            (0, END),
+            (10, "New items to upload to Microsoft OneDrive: 2"),
+            (90, "Uploading: v.mp4 ... 5%  |  ETA    00:10:00"),
+        ];
+        let w = one(&read(&first), 200);
+        assert_eq!((w.unsure, w.going, w.busy), (true, true, false));
         // a new announcement, or a whole run, is sure again
         l.push((302, "New items to upload to Microsoft OneDrive: 2"));
         let w = one(&read(&l), 303);
