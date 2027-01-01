@@ -8,7 +8,7 @@ use std::time::Duration;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::core::{self, AccountInfo};
-use crate::graph::{self, Version};
+use crate::graph::{self, Place, Version};
 use crate::ui::{AccessRow, FileWindow, Theme, VersionRow};
 
 const VERSION_CACHE_FILES: usize = 50;
@@ -59,6 +59,42 @@ fn say(ui: &FileWindow, tone: i32, text: impl AsRef<str>) {
     ui.set_msg_tone(tone);
 }
 
+thread_local! {
+    /// The file or folder this window is about, found once and then known by its ID: everything here is done to that
+    /// one, even if another has taken its path since.
+    static ITEM: std::cell::RefCell<Option<Place>> = const { std::cell::RefCell::new(None) };
+}
+
+fn item() -> Option<Place> {
+    ITEM.with(|i| i.borrow().clone())
+}
+
+/// Keeps the item a window opened with, and gives its list. Says why when there's none, and offers to try again when
+/// the item itself wasn't found: then there's nothing to act on.
+fn opened<T>(ui: &FileWindow, r: Result<(Place, Result<T, String>), String>) -> Option<(Place, T)> {
+    let r = r.and_then(|(place, list)| {
+        ITEM.with(|i| *i.borrow_mut() = Some(place.clone()));
+        list.map(|list| (place, list))
+    });
+    r.map_err(|e| {
+        say(ui, 2, e);
+        ui.set_can_retry(item().is_none());
+    })
+    .ok()
+}
+
+/// "Try again" does what opening the window did.
+fn on_retry(ui: &FileWindow, weak: &slint::Weak<FileWindow>, again: impl Fn() + 'static) {
+    let weak = weak.clone();
+    ui.on_try_again(move || {
+        if let Some(ui) = weak.upgrade() {
+            ui.set_can_retry(false);
+            say(&ui, 3, "");
+        }
+        again();
+    });
+}
+
 /// Splits what was typed into email addresses; Err names the first one that isn't.
 fn parse_emails(text: &str) -> Result<Vec<String>, String> {
     let mut out = Vec::new();
@@ -86,7 +122,7 @@ fn parse_emails(text: &str) -> Result<Vec<String>, String> {
 }
 
 /// Where an opened old version is saved: "Report (23 Oct 2026 1405, 3f2a9c01).docx" in the app's cache.
-fn version_copy_path(file: &Path, at: &graph::Place, v: &Version) -> Result<PathBuf, String> {
+fn version_copy_path(file: &Path, at: &Place, v: &Version) -> Result<PathBuf, String> {
     let stem = file
         .file_stem()
         .map_or_else(|| "file".into(), |s| s.to_string_lossy().to_string());
@@ -278,8 +314,8 @@ pub fn run(mode: Mode, path: &Path) {
 }
 
 thread_local! {
-    /// The links and people shown in "Who has access", and the item they're of (the UI thread's own copy)
-    static ACCESS: std::cell::RefCell<Option<(graph::Place, Vec<graph::Access>)>> = const { std::cell::RefCell::new(None) };
+    /// The links and people shown in "Who has access" (the UI thread's own copy)
+    static ACCESS: std::cell::RefCell<Vec<graph::Access>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 fn access_detail(a: &graph::Access) -> String {
@@ -303,55 +339,54 @@ fn load_access(weak: &slint::Weak<FileWindow>, acc: &AccountInfo, rel: &str) {
         ui.set_busy(true);
         say(&ui, 3, crate::tr!("Checking who has access…"));
     }
-    let (acc, rel) = (acc.clone(), rel.to_string());
+    let (acc, rel, known) = (acc.clone(), rel.to_string(), item());
     bg(
         weak,
         move || {
-            graph::token(&acc.confdir)
-                .and_then(|t| graph::access(&t, acc.drive_id.as_deref(), &rel))
+            let t = graph::token(&acc.confdir)?;
+            graph::listed(&t, acc.drive_id.as_deref(), &rel, known, graph::access)
         },
         |ui, r| {
             ui.set_busy(false);
-            match r {
-                Ok((place, list)) => {
-                    let rows: Vec<AccessRow> = list
-                        .iter()
-                        .map(|a| AccessRow {
-                            who: ss(&a.who),
-                            detail: ss(access_detail(a)),
-                            inherited: a.inherited,
-                        })
-                        .collect();
-                    ui.set_access_rows(ModelRc::new(VecModel::from(rows)));
-                    if place.shared {
-                        say(
-                            ui,
-                            3,
-                            crate::tr!(
-                                "Someone shared this with you, so other people who have access may not be listed."
-                            ),
-                        );
-                    } else {
-                        // an empty list is explained inside the list's box
-                        say(ui, 3, "");
-                    }
-                    ACCESS.with(|l| *l.borrow_mut() = Some((place, list)));
-                }
-                Err(e) => say(ui, 2, e),
+            let Some((place, list)) = opened(ui, r) else {
+                return;
+            };
+            let rows: Vec<AccessRow> = list
+                .iter()
+                .map(|a| AccessRow {
+                    who: ss(&a.who),
+                    detail: ss(access_detail(a)),
+                    inherited: a.inherited,
+                })
+                .collect();
+            ui.set_access_rows(ModelRc::new(VecModel::from(rows)));
+            if place.shared {
+                say(
+                    ui,
+                    3,
+                    crate::tr!(
+                        "Someone shared this with you, so other people who have access may not be listed."
+                    ),
+                );
+            } else {
+                // an empty list is explained inside the list's box
+                say(ui, 3, "");
             }
+            ACCESS.with(|l| *l.borrow_mut() = list);
         },
     );
 }
 
 fn access(ui: &FileWindow, weak: &slint::Weak<FileWindow>, acc: AccountInfo, rel: String) {
     load_access(weak, &acc, &rel);
+    {
+        let (weak, acc, rel) = (weak.clone(), acc.clone(), rel.clone());
+        on_retry(ui, &weak.clone(), move || load_access(&weak, &acc, &rel));
+    }
     let weak = weak.clone();
     ui.on_remove_access(move |i| {
-        let Some((place, a)) = ACCESS.with(|l| {
-            let shown = l.borrow();
-            let (place, list) = shown.as_ref()?;
-            Some((place.clone(), list.get(usize::try_from(i).ok()?)?.clone()))
-        }) else {
+        let a = ACCESS.with(|l| l.borrow().get(usize::try_from(i).ok()?).cloned());
+        let (Some(a), Some(place)) = (a, item()) else {
             return;
         };
         if let Some(ui) = weak.upgrade() {
@@ -376,8 +411,8 @@ fn access(ui: &FileWindow, weak: &slint::Weak<FileWindow>, acc: AccountInfo, rel
 }
 
 thread_local! {
-    /// The versions shown, newest first, and the file they're of (the UI thread's own copy)
-    static VERSIONS: std::cell::RefCell<Option<(graph::Place, Vec<Version>)>> = const { std::cell::RefCell::new(None) };
+    /// The versions shown, newest first (the UI thread's own copy)
+    static VERSIONS: std::cell::RefCell<Vec<Version>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// (Re)reads the versions and shows them.
@@ -385,54 +420,48 @@ fn load_versions(weak: &slint::Weak<FileWindow>, acc: &AccountInfo, rel: &str) {
     if let Some(ui) = weak.upgrade() {
         ui.set_busy(true);
     }
-    let (acc, rel) = (acc.clone(), rel.to_string());
+    let (acc, rel, known) = (acc.clone(), rel.to_string(), item());
     bg(
         weak,
         move || {
-            graph::token(&acc.confdir)
-                .and_then(|t| graph::versions(&t, acc.drive_id.as_deref(), &rel))
+            let t = graph::token(&acc.confdir)?;
+            graph::listed(&t, acc.drive_id.as_deref(), &rel, known, graph::versions)
         },
         |ui, r| {
             ui.set_busy(false);
-            match r {
-                Ok((place, vs)) => {
-                    let rows: Vec<VersionRow> = vs
-                        .iter()
-                        .map(|v| {
-                            let mut detail = graph::human_size(v.size);
-                            if !v.by.is_empty() {
-                                detail.push_str(&crate::tr!("  ·  saved by {}", v.by));
-                            }
-                            VersionRow {
-                                when: ss(when(&v.modified)),
-                                detail: ss(detail),
-                            }
-                        })
-                        .collect();
-                    ui.set_versions(ModelRc::new(VecModel::from(rows)));
-                    if vs.len() <= 1 {
-                        say(
-                            ui,
-                            3,
-                            crate::tr!(
-                                "There's only the current version so far. OneDrive keeps older ones as the file changes."
-                            ),
-                        );
+            let Some((_, vs)) = opened(ui, r) else {
+                return;
+            };
+            let rows: Vec<VersionRow> = vs
+                .iter()
+                .map(|v| {
+                    let mut detail = graph::human_size(v.size);
+                    if !v.by.is_empty() {
+                        detail.push_str(&crate::tr!("  ·  saved by {}", v.by));
                     }
-                    VERSIONS.with(|l| *l.borrow_mut() = Some((place, vs)));
-                }
-                Err(e) => say(ui, 2, e),
+                    VersionRow {
+                        when: ss(when(&v.modified)),
+                        detail: ss(detail),
+                    }
+                })
+                .collect();
+            ui.set_versions(ModelRc::new(VecModel::from(rows)));
+            if vs.len() <= 1 {
+                say(
+                    ui,
+                    3,
+                    crate::tr!(
+                        "There's only the current version so far. OneDrive keeps older ones as the file changes."
+                    ),
+                );
             }
+            VERSIONS.with(|l| *l.borrow_mut() = vs);
         },
     );
 }
 
-fn version_at(i: i32) -> Option<(graph::Place, Version)> {
-    VERSIONS.with(|l| {
-        let shown = l.borrow();
-        let (place, list) = shown.as_ref()?;
-        Some((place.clone(), list.get(usize::try_from(i).ok()?)?.clone()))
-    })
+fn version_at(i: i32) -> Option<Version> {
+    VERSIONS.with(|l| l.borrow().get(usize::try_from(i).ok()?).cloned())
 }
 
 fn versions(
@@ -444,9 +473,13 @@ fn versions(
 ) {
     load_versions(weak, &acc, &rel);
     {
+        let (weak, acc, rel) = (weak.clone(), acc.clone(), rel.clone());
+        on_retry(ui, &weak.clone(), move || load_versions(&weak, &acc, &rel));
+    }
+    {
         let (weak, acc) = (weak.clone(), acc.clone());
         ui.on_open_version(move |i| {
-            let Some((file, v)) = version_at(i) else {
+            let (Some(v), Some(file)) = (version_at(i), item()) else {
                 return;
             };
             if i == 0 {
@@ -500,7 +533,7 @@ fn versions(
     {
         let weak = weak.clone();
         ui.on_restore_version(move |i| {
-            let Some((file, v)) = version_at(i) else {
+            let (Some(v), Some(file)) = (version_at(i), item()) else {
                 return;
             };
             if let Some(ui) = weak.upgrade() {
@@ -536,10 +569,30 @@ fn versions(
     }
 }
 
+/// Finds what's being shared as the window opens. Until then nothing can be sent.
+fn find_item(weak: &slint::Weak<FileWindow>, acc: &AccountInfo, rel: &str) {
+    let (acc, rel) = (acc.clone(), rel.to_string());
+    bg(
+        weak,
+        move || {
+            let t = graph::token(&acc.confdir)?;
+            Ok((graph::find(&t, acc.drive_id.as_deref(), &rel)?, Ok(())))
+        },
+        |ui, r| ui.set_ready(opened(ui, r).is_some()),
+    );
+}
+
 fn share(ui: &FileWindow, weak: &slint::Weak<FileWindow>, acc: AccountInfo, rel: String) {
+    find_item(weak, &acc, &rel);
+    {
+        let (weak, acc) = (weak.clone(), acc.clone());
+        on_retry(ui, &weak.clone(), move || find_item(&weak, &acc, &rel));
+    }
     let weak2 = weak.clone();
     ui.on_send(move || {
-        let Some(ui) = weak2.upgrade() else { return };
+        let (Some(ui), Some(place)) = (weak2.upgrade(), item()) else {
+            return;
+        };
         let emails = match parse_emails(&ui.get_emails()) {
             Ok(e) => e,
             Err(e) => return say(&ui, 2, e),
@@ -547,13 +600,13 @@ fn share(ui: &FileWindow, weak: &slint::Weak<FileWindow>, acc: AccountInfo, rel:
         let (edit, message) = (ui.get_can_edit(), ui.get_message().to_string());
         ui.set_busy(true);
         say(&ui, 3, crate::tr!("Sending…"));
-        let (acc, rel) = (acc.clone(), rel.clone());
+        let acc = acc.clone();
         let count = emails.len();
         bg(
             &weak2,
             move || {
                 let t = graph::token(&acc.confdir)?;
-                graph::invite(&t, acc.drive_id.as_deref(), &rel, &emails, edit, &message)
+                graph::invite(&t, &place, &emails, edit, &message)
             },
             move |ui, r| {
                 ui.set_busy(false);
@@ -603,7 +656,7 @@ mod tests {
             size: 0,
             by: String::new(),
         };
-        let own = graph::Place {
+        let own = Place {
             address: "a".into(),
             shared: false,
         };
@@ -626,7 +679,7 @@ mod tests {
             by: String::new(),
         };
         let copy = |address: &str, shared| {
-            let at = graph::Place {
+            let at = Place {
                 address: address.into(),
                 shared,
             };

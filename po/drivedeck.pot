@@ -3861,3 +3861,10 @@ msgstr ""
 
 msgid "Someone shared this with you, so other people who have access may not be listed."
 msgstr ""
+
+msgid "This file was replaced or deleted. Close this window and open it again."
+msgstr ""
+
+#: ui/app.slint:5066
+msgid "Try again"
+msgstr ""

@@ -9,6 +9,8 @@ use crate::cloud::tests::{answer, server};
 const DRIVE: &str = "/me/drive/root:";
 const THEIRS: &str = "/drives/them/items/T%211";
 const FILE: &str = "Docs/Team/Plans/Report.docx";
+const MINE: &str = "Docs/Report.docx";
+const GONE: &str = "This file was replaced or deleted. Close this window and open it again.";
 
 /// A made-up OneDrive: the items by address, answers other than the usual ones, and everything it was asked.
 #[derive(Clone, Default)]
@@ -28,7 +30,7 @@ impl Made {
             ("/Docs", "DOCS"),
             ("/Docs/Report.docx", "MINE-DOCS"),
         ] {
-            made.put(&format!("{DRIVE}{path}"), serde_json::json!({"id": id}));
+            made.mine(path, id);
         }
         made.shortcut("/Docs/Team", "T!1");
         made.put(THEIRS, serde_json::json!({"id": "T!1"}));
@@ -41,6 +43,17 @@ impl Made {
 
     fn put(&self, address: &str, item: Value) {
         self.items.lock().unwrap().insert(address.into(), item);
+    }
+
+    /// A file or folder of my own: found by its path and by its ID.
+    fn mine(&self, path: &str, id: &str) {
+        let item = serde_json::json!({"id": id});
+        self.put(&format!("{DRIVE}{path}"), item.clone());
+        self.put(&format!("/me/drive/items/{id}"), item);
+    }
+
+    fn remove(&self, address: &str) {
+        self.items.lock().unwrap().remove(address).unwrap();
     }
 
     fn shortcut(&self, path: &str, to: &str) {
@@ -120,27 +133,12 @@ impl Made {
 
 type Act = fn(&Token, &str) -> Result<(), String>;
 
-/// Everything that finds an item by its path, and what's asked of the item when it does.
-const BY_PATH: [(Act, &str, &str); 5] = [
+/// What finds an item by its path and is done at once.
+const AT_ONCE: [(Act, &str, &str); 2] = [
     (
         |t, rel| item_web_url(t, None, rel).map(drop),
         "GET",
         "?$select=webUrl",
-    ),
-    (
-        |t, rel| versions(t, None, rel).map(drop),
-        "GET",
-        "/versions?$select=id,lastModifiedDateTime,size,lastModifiedBy",
-    ),
-    (
-        |t, rel| access(t, None, rel).map(drop),
-        "GET",
-        "/permissions",
-    ),
-    (
-        |t, rel| invite(t, None, rel, &["a@example.com".into()], false, ""),
-        "POST",
-        "/invite",
     ),
     (
         |t, rel| create_link(t, None, rel, "business", false).map(drop),
@@ -149,52 +147,96 @@ const BY_PATH: [(Act, &str, &str); 5] = [
     ),
 ];
 
+/// Those two, and what a window does as it opens.
+fn by_path() -> [Act; 3] {
+    [AT_ONCE[0].0, AT_ONCE[1].0, |t, rel| {
+        find(t, None, rel).map(drop)
+    }]
+}
+
 fn not_found() -> String {
     request_problem(404)
+}
+
+fn send(t: &Token, item: &Place) -> Result<(), String> {
+    invite(t, item, &["a@example.com".into()], false, "")
+}
+
+/// Everything a window does with the item it opened with: what each says, and all that was asked.
+fn in_a_window(made: &Made, t: &Token, item: &Place) -> (Vec<Result<(), String>>, Vec<String>) {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    let dest = std::env::temp_dir().join(format!("drivedeck-version-{}-{n}", std::process::id()));
+    made.asked();
+    let said = vec![
+        versions(t, item).map(drop),
+        download_version(t, item, "1.0", &dest),
+        restore_version(t, item, "1.0"),
+        access(t, item).map(drop),
+        remove_access(t, item, "p1"),
+        send(t, item),
+    ];
+    let _ = std::fs::remove_file(&dest);
+    (said, made.asked())
+}
+
+/// What those ask when it all goes to the item at this address.
+fn all_at(address: &str) -> Vec<String> {
+    vec![
+        format!("GET {address}/versions?$select=id,lastModifiedDateTime,size,lastModifiedBy"),
+        format!("GET {address}/versions/1.0/content"),
+        format!("POST {address}/versions/1.0/restoreVersion"),
+        format!("GET {address}/permissions"),
+        format!("DELETE {address}/permissions/p1"),
+        format!("POST {address}/invite"),
+    ]
 }
 
 #[test]
 fn an_ordinary_file_is_asked_for_once_and_as_before() {
     let (made, t) = Made::new();
-    for (act, method, what) in BY_PATH {
-        act(&t, "Docs/Report.docx").unwrap();
-        let own = format!("{DRIVE}/Docs/Report.docx:");
-        assert_eq!(made.asked(), [format!("{method} {own}{what}")]);
+    for (act, method, what) in AT_ONCE {
+        act(&t, MINE).unwrap();
+        assert_eq!(made.asked(), [format!("{method} {DRIVE}/{MINE}:{what}")]);
     }
-    let own = format!("{DRIVE}/Docs/Report.docx:");
-    let (file, list) = versions(&t, None, "Docs/Report.docx").unwrap();
-    assert!(!file.shared && list.len() == 2);
-    let dest = std::env::temp_dir().join(format!("drivedeck-own-version-{}", std::process::id()));
-    let _ = std::fs::remove_file(&dest);
-    made.asked();
-    download_version(&t, &file, "1.0", &dest).unwrap();
-    restore_version(&t, &file, "1.0").unwrap();
-    remove_access(&t, &file, "p1").unwrap();
-    std::fs::remove_file(&dest).unwrap();
+}
+
+#[test]
+fn a_window_asks_once_which_file_it_is_and_keeps_to_it() {
+    let (made, t) = Made::new();
+    let file = find(&t, None, MINE).unwrap();
     assert_eq!(
         made.asked(),
-        [
-            format!("GET {own}/versions/1.0/content"),
-            format!("POST {own}/versions/1.0/restoreVersion"),
-            format!("DELETE {own}/permissions/p1"),
-        ]
+        [format!("GET {DRIVE}/{MINE}:?$select=id,remoteItem")]
     );
+    // (my own isn't "shared", whatever the reply has about other drives)
+    assert!(!file.shared);
+    let (said, asked) = in_a_window(&made, &t, &file);
+    assert!(said.iter().all(Result::is_ok));
+    assert_eq!(asked, all_at("/me/drive/items/MINE-DOCS"));
+
+    let itself = serde_json::json!({"id": "MINE-DOCS", "remoteItem": {
+        "id": "MINE-DOCS", "parentReference": {"driveId": "me"}}});
+    made.put(&format!("{DRIVE}/{MINE}"), itself);
+    assert_eq!(find(&t, None, MINE).unwrap(), file);
 }
 
 #[test]
 fn a_file_in_a_shared_folder_is_found_in_its_owners_drive() {
     let (made, t) = Made::new();
-    for (act, method, what) in BY_PATH {
+    let way = [
+        format!("GET {DRIVE}/Docs?$select=id,remoteItem"),
+        format!("GET {DRIVE}/Docs/Team?$select=id,remoteItem"),
+        format!("GET {THEIRS}:/Plans/Report.docx:?$select=id,remoteItem"),
+    ];
+    for (act, method, what) in AT_ONCE {
         act(&t, FILE).unwrap();
+        let asked = made.asked();
+        assert_eq!(asked[0], format!("{method} {DRIVE}/{FILE}:{what}"));
+        assert_eq!(asked[1..4], way);
         assert_eq!(
-            made.asked(),
-            [
-                format!("{method} {DRIVE}/{FILE}:{what}"),
-                format!("GET {DRIVE}/Docs?$select=id,remoteItem"),
-                format!("GET {DRIVE}/Docs/Team?$select=id,remoteItem"),
-                format!("GET {THEIRS}:/Plans/Report.docx:?$select=id,remoteItem"),
-                format!("{method} /drives/them/items/R%212{what}"),
-            ]
+            asked[4..],
+            [format!("{method} /drives/them/items/R%212{what}")]
         );
     }
     // (each answer is that file's, not one of the same name elsewhere)
@@ -204,25 +246,105 @@ fn a_file_in_a_shared_folder_is_found_in_its_owners_drive() {
     let link = create_link(&t, None, FILE, "business", false).unwrap();
     assert_eq!(link.0, "https://made.up/link/R!2");
 
-    let (file, _) = versions(&t, None, FILE).unwrap();
-    let (item, list) = access(&t, None, FILE).unwrap();
-    assert!(file.shared && item.shared);
-    let dest = std::env::temp_dir().join(format!("drivedeck-version-{}", std::process::id()));
-    let _ = std::fs::remove_file(&dest);
     made.asked();
-    download_version(&t, &file, "1.0", &dest).unwrap();
-    assert_eq!(std::fs::read_to_string(&dest).unwrap(), "\"old R!2\"");
-    std::fs::remove_file(&dest).unwrap();
-    restore_version(&t, &file, "1.0").unwrap();
-    remove_access(&t, &item, &list[0].id).unwrap();
+    let file = find(&t, None, FILE).unwrap();
+    assert_eq!(made.asked()[1..], way);
+    assert!(file.shared);
+    let (said, asked) = in_a_window(&made, &t, &file);
+    assert!(said.iter().all(Result::is_ok));
+    assert_eq!(asked, all_at("/drives/them/items/R%212"));
+}
+
+#[test]
+fn a_shared_folders_shortcut_stands_for_the_folder() {
+    let (made, t) = Made::new();
+    let folder = find(&t, None, "Docs/Team").unwrap();
     assert_eq!(
         made.asked(),
-        [
-            "GET /drives/them/items/R%212/versions/1.0/content",
-            "POST /drives/them/items/R%212/versions/1.0/restoreVersion",
-            "DELETE /drives/them/items/R%212/permissions/p1",
-        ]
+        [format!("GET {DRIVE}/Docs/Team:?$select=id,remoteItem")]
     );
+    assert!(folder.shared);
+    assert_eq!(in_a_window(&made, &t, &folder).1, all_at(THEIRS));
+    // one that doesn't say where it points is no folder to act on
+    for remote in [
+        serde_json::json!({}),
+        serde_json::json!({"id": "T!1"}),
+        serde_json::json!({"parentReference": {"driveId": "them"}}),
+    ] {
+        let half = serde_json::json!({"id": "SHORTCUT", "remoteItem": remote});
+        made.put(&format!("{DRIVE}/Docs/Team"), half);
+        assert!(find(&t, None, "Docs/Team").is_err(), "{remote}");
+    }
+}
+
+#[test]
+fn a_file_replaced_after_the_window_opened_isnt_touched() {
+    let (made, t) = Made::new();
+    let replacements: [(&str, &str, fn(&Made)); 4] = [
+        (MINE, "/me/drive/items/MINE-DOCS", |m| {
+            m.mine("/Docs/Report.docx", "OTHER")
+        }),
+        (FILE, "/drives/them/items/R%212", |m| {
+            m.shared("Plans/Report.docx", "OTHER")
+        }),
+        // (the shortcut goes to another folder, or I get a file of my own there)
+        ("Docs/Team/Report.docx", "/drives/them/items/R%211", |m| {
+            m.shortcut("/Docs/Team", "ELSEWHERE")
+        }),
+        ("Report.docx", "/me/drive/items/MINE-TOP", |m| {
+            m.shortcut("/Report.docx", "ELSEWHERE")
+        }),
+    ];
+    for (rel, address, replace) in replacements {
+        let file = find(&t, None, rel).unwrap();
+        replace(&made);
+        // moved or renamed: it's still that one
+        let (said, asked) = in_a_window(&made, &t, &file);
+        assert!(said.iter().all(Result::is_ok), "{rel}");
+        assert_eq!(asked, all_at(address));
+        // deleted: nothing else is touched, looked for, or listed, however often it's tried
+        made.remove(address);
+        for _ in 0..2 {
+            let (said, asked) = in_a_window(&made, &t, &file);
+            assert_eq!(asked, all_at(address));
+            for (n, r) in said.into_iter().enumerate() {
+                // (a shared file's history has words of its own)
+                if n > 0 || !file.shared {
+                    assert_eq!(r, Err(GONE.into()), "{rel} {n}");
+                } else {
+                    assert!(r.is_err());
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_list_read_again_is_of_the_same_file() {
+    let (made, t) = Made::new();
+    for (rel, address) in [
+        (MINE, "/me/drive/items/MINE-DOCS"),
+        (FILE, "/drives/them/items/R%212"),
+    ] {
+        // the file is found but its first list isn't read: it's known all the same
+        made.refuse(&format!("{address}/versions"), 503);
+        let (file, list) = listed(&t, None, rel, None, versions).unwrap();
+        assert_eq!(list.unwrap_err(), request_problem(503));
+        made.refusals.lock().unwrap().clear();
+        if file.shared {
+            made.shared("Plans/Report.docx", "OTHER");
+        } else {
+            made.mine("/Docs/Report.docx", "OTHER");
+        }
+        made.asked();
+        let (again, list) = listed(&t, None, rel, Some(file.clone()), versions).unwrap();
+        assert!(again == file && list.is_ok());
+        assert_eq!(made.asked(), all_at(address)[..1]);
+    }
+    // when the file isn't found, no list is asked for
+    made.refuse(DRIVE, 503);
+    assert!(listed(&t, None, MINE, None, versions).is_err());
+    assert_eq!(made.asked().len(), 1);
 }
 
 #[test]
@@ -230,12 +352,16 @@ fn only_not_found_leads_to_a_second_look() {
     let (made, t) = Made::new();
     for status in [400, 401, 403, 409, 423, 429, 500, 503, 507] {
         made.refuse(&format!("{DRIVE}/{FILE}"), status);
-        for (act, _, _) in BY_PATH {
+        for act in by_path() {
             assert_eq!(act(&t, FILE), Err(request_problem(status)));
             assert_eq!(made.asked().len(), 1, "{status}");
         }
     }
     // hung up on, or answered with something unreadable: it may have been done, so it's never asked twice
+    let item = Place {
+        address: String::new(),
+        shared: true,
+    };
     for reply in [String::new(), answer("200 OK", "<html>")] {
         let count = Arc::new(Mutex::new(0));
         let seen = count.clone();
@@ -243,18 +369,27 @@ fn only_not_found_leads_to_a_second_look() {
             *seen.lock().unwrap() += 1;
             (reply.clone(), false)
         });
-        for (n, (act, _, _)) in BY_PATH.into_iter().enumerate() {
-            // (an invitation's own reply isn't needed)
-            let _ = act(&t, FILE);
-            assert_eq!(*count.lock().unwrap(), n + 1);
+        for act in by_path() {
+            assert!(act(&t, FILE).is_err());
+            assert_eq!(std::mem::take(&mut *count.lock().unwrap()), 1);
         }
+        // (an invitation's own reply isn't needed)
+        let address = format!("{}/a", t.graph);
+        let _ = send(
+            &t,
+            &Place {
+                address,
+                ..item.clone()
+            },
+        );
+        assert_eq!(*count.lock().unwrap(), 1);
     }
     // nobody answers at all
     let gone = Token {
         graph: "http://127.0.0.1:1/v1.0".into(),
         ..t
     };
-    for (act, _, _) in BY_PATH {
+    for act in by_path() {
         assert_eq!(act(&gone, FILE), Err(not_reached()));
     }
 }
@@ -265,10 +400,9 @@ fn a_second_look_that_fails_says_why() {
     for part in [
         format!("{DRIVE}/Docs/Team?"),
         format!("{THEIRS}:/Plans/Report.docx:?"),
-        "/drives/them/items/R%212".into(),
     ] {
         made.refuse(&part, 429);
-        for (act, _, _) in BY_PATH {
+        for act in by_path() {
             assert_eq!(act(&t, FILE), Err(request_problem(429)), "{part}");
         }
         made.refusals.lock().unwrap().clear();
@@ -287,14 +421,13 @@ fn whats_really_gone_is_still_not_found() {
         "Team/Report.docx",
         "Docs/Team 1/Report.docx",
     ] {
-        for (act, _, _) in BY_PATH {
+        for act in by_path() {
             assert_eq!(act(&t, gone), Err(not_found()), "{gone}");
         }
         // the one try at the ordinary address is the only thing that could have changed anything
         for line in made.asked() {
-            assert!(
-                line.starts_with("GET ") || line.contains(&format!("{gone}:/").replace(' ', "%20"))
-            );
+            let own = format!("{gone}:/").replace(' ', "%20");
+            assert!(line.starts_with("GET ") || line.contains(&own));
         }
     }
     // the shared folder's owner stopped sharing it: the shortcut leads nowhere
@@ -302,7 +435,7 @@ fn whats_really_gone_is_still_not_found() {
         .lock()
         .unwrap()
         .retain(|a, _| !a.starts_with("/drives/them"));
-    for (act, _, _) in BY_PATH {
+    for act in by_path() {
         assert_eq!(act(&t, FILE), Err(not_found()));
     }
     // the top of a drive is never inside a shared folder
@@ -313,90 +446,20 @@ fn whats_really_gone_is_still_not_found() {
 }
 
 #[test]
-fn what_was_listed_is_what_gets_changed() {
-    let (made, t) = Made::new();
-    let (file, _) = versions(&t, None, FILE).unwrap();
-    let (item, list) = access(&t, None, FILE).unwrap();
-    let changes = |file: &Place, item: &Place| {
-        made.asked();
-        (
-            restore_version(&t, file, "1.0"),
-            remove_access(&t, item, &list[0].id),
-            made.asked(),
-        )
-    };
-    let theirs = [
-        "POST /drives/them/items/R%212/versions/1.0/restoreVersion",
-        "DELETE /drives/them/items/R%212/permissions/p1",
-    ];
-    // another file takes the path, then the shortcut goes to another folder, then I get a file of my own there
-    made.shared("Plans/Report.docx", "OTHER");
-    assert_eq!(changes(&file, &item).2, theirs);
-    made.shortcut("/Docs/Team", "ELSEWHERE");
-    assert_eq!(changes(&file, &item).2, theirs);
-    made.put(
-        &format!("{DRIVE}/{FILE}"),
-        serde_json::json!({"id": "MINE"}),
-    );
-    assert_eq!(changes(&file, &item).2, theirs);
-    // and once it's deleted, nothing else is touched
-    made.items
-        .lock()
-        .unwrap()
-        .remove("/drives/them/items/R%212");
-    let (restored, removed, asked) = changes(&file, &item);
-    assert_eq!((restored, removed), (Err(not_found()), Err(not_found())));
-    assert_eq!(asked, theirs);
-}
-
-#[test]
-fn my_own_file_that_went_missing_isnt_looked_for_in_a_shared_folder() {
-    let (made, t) = Made::new();
-    // listed as my own, but by the time it's changed that path leads into a shared folder
-    made.put(
-        &format!("{DRIVE}/{FILE}"),
-        serde_json::json!({"id": "MINE"}),
-    );
-    let (file, _) = versions(&t, None, FILE).unwrap();
-    assert!(!file.shared);
-    made.items
-        .lock()
-        .unwrap()
-        .remove(&format!("{DRIVE}/{FILE}"));
-    made.asked();
-    assert_eq!(restore_version(&t, &file, "1.0"), Err(not_found()));
-    assert_eq!(remove_access(&t, &file, "p1"), Err(not_found()));
-    assert_eq!(made.asked().len(), 2);
-}
-
-#[test]
 fn a_shortcut_inside_the_shared_folder_isnt_followed() {
     let (made, t) = Made::new();
     let nested = serde_json::json!({"id": "N!1", "remoteItem": {
         "id": "FAR!1", "folder": {}, "parentReference": {"driveId": "far"}}});
     made.put(&format!("{THEIRS}:/Nested"), nested);
-    for (act, _, _) in BY_PATH {
+    for act in by_path() {
         assert_eq!(act(&t, "Docs/Team/Nested"), Err(not_found()));
         assert_eq!(act(&t, "Docs/Team/Nested/a.txt"), Err(not_found()));
     }
+    let asked = made.asked();
     assert!(
-        !made
-            .asked()
+        !asked
             .iter()
             .any(|l| l.contains("N%211") || l.contains("far"))
-    );
-}
-
-#[test]
-fn the_shared_folder_itself_is_the_one_the_shortcut_points_at() {
-    let (made, t) = Made::new();
-    // (when OneDrive doesn't share by the shortcut's own address)
-    made.refuse(&format!("{DRIVE}/Docs/Team:/invite"), 404);
-    invite(&t, None, "Docs/Team", &["a@example.com".into()], true, "").unwrap();
-    let asked = made.asked();
-    assert_eq!(
-        asked.last().unwrap(),
-        "POST /drives/them/items/T%211/invite"
     );
 }
 
@@ -404,16 +467,19 @@ fn the_shared_folder_itself_is_the_one_the_shortcut_points_at() {
 fn a_history_that_isnt_open_to_this_person_is_said_plainly() {
     let (made, t) = Made::new();
     let hidden = "This file is shared with you, but you can't see its version history. Ask its owner for an older version.";
+    let theirs = find(&t, None, FILE).unwrap();
     for status in [403, 404] {
         made.refuse("/drives/them/items/R%212/versions", status);
-        assert_eq!(versions(&t, None, FILE).unwrap_err(), hidden);
+        assert_eq!(versions(&t, &theirs).unwrap_err(), hidden);
     }
     // anything else keeps its own reason, and so does a file of my own
     made.refuse("/drives/them/items/R%212/versions", 500);
-    assert_eq!(versions(&t, None, FILE).unwrap_err(), request_problem(500));
-    made.refuse(&format!("{DRIVE}/Docs/Report.docx:/versions"), 403);
-    let own = versions(&t, None, "Docs/Report.docx").unwrap_err();
-    assert_eq!(own, request_problem(403));
+    assert_eq!(versions(&t, &theirs).unwrap_err(), request_problem(500));
+    let mine = find(&t, None, MINE).unwrap();
+    made.refuse("/me/drive/items/MINE-DOCS", 403);
+    for r in in_a_window(&made, &t, &mine).0 {
+        assert_eq!(r, Err(request_problem(403)));
+    }
 }
 
 #[test]
@@ -422,8 +488,14 @@ fn a_library_is_looked_through_in_its_own_drive() {
     let about = serde_json::json!({"id": "S", "remoteItem": {
         "id": "T!1", "folder": {}, "parentReference": {"driveId": "them"}}});
     made.put("/drives/lib/root:/Team", about);
+    made.put(
+        "/drives/lib/root:/Plan.docx",
+        serde_json::json!({"id": "P"}),
+    );
     let url = item_web_url(&t, Some("lib"), "Team/Report.docx").unwrap();
     assert_eq!(url, "https://made.up/R!1");
+    let plan = find(&t, Some("lib"), "Plan.docx").unwrap();
+    assert!(plan.address.ends_with("/drives/lib/items/P") && !plan.shared);
     assert!(!made.asked().iter().any(|l| l.contains("/me/")));
 }
 

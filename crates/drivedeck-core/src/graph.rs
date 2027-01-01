@@ -440,6 +440,10 @@ fn shared_target(tok: &Token, base: &str, path: &str) -> Result<Option<String>, 
 /// The item at a path at or inside a shortcut to a shared folder, by its ID in the owner's drive: whatever takes that
 /// path later, this address stays the same item's. None when nothing is there.
 fn shared_item(tok: &Token, base: &str, path: &str) -> Result<Option<String>, Refusal> {
+    // (the top of a drive isn't inside anything)
+    if path.is_empty() {
+        return Ok(None);
+    }
     let Some(there) = shared_target(tok, base, path)? else {
         return Ok(None);
     };
@@ -451,10 +455,15 @@ fn shared_item(tok: &Token, base: &str, path: &str) -> Result<Option<String>, Re
         return Err(crate::tr!("Microsoft sent an unexpected reply. Try again later.").into());
     };
     // (the owner's own shortcut to yet another folder isn't the item it points at)
-    if item["remoteItem"]["id"].as_str().is_some_and(|r| r != id) {
+    if is_shortcut(&item) {
         return Ok(None);
     }
     Ok(Some(format!("{drive}/items/{}", enc(id))))
+}
+
+/// An item that only points at another one, in someone else's drive.
+fn is_shortcut(item: &Value) -> bool {
+    item["remoteItem"].is_object() && item["remoteItem"]["id"] != item["id"]
 }
 
 /// The address of `rest` inside the folder a shortcut points at.
@@ -810,51 +819,94 @@ fn item_url(tok: &Token, drive_id: Option<&str>, rel: &str) -> String {
     }
 }
 
-/// Where Microsoft has an item: my own by its path, one in a shared folder by its ID. What's done to something in a
-/// list goes to the place that list came from, so for a shared one it can't reach another that took its path since.
+/// An item by its ID, as `find` found it: what's done to it can't reach another one that took its path since.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Place {
     pub address: String,
-    /// It's in a folder someone else shared
+    /// It's someone else's, shared with me
     pub shared: bool,
 }
 
-/// Does `act` with the item at `rel`. When OneDrive has nothing there and the path leads into a folder someone shared,
-/// it's done with the item in the owner's drive instead. Any other refusal is final.
+/// The item at `rel` as it is now. A shortcut to a shared folder stands for that folder, and what's inside one is in
+/// its owner's drive.
+pub fn find(tok: &Token, drive_id: Option<&str>, rel: &str) -> Result<Place, String> {
+    let base = drive_base(tok, drive_id);
+    let url = format!("{}?$select=id,remoteItem", item_url(tok, drive_id, rel));
+    let item = match get(tok, &url) {
+        Err(e) if e.not_found() => {
+            let address = shared_item(tok, &base, rel.trim_matches('/'))?.ok_or(e.said)?;
+            return Ok(Place {
+                address,
+                shared: true,
+            });
+        }
+        other => other?,
+    };
+    let shared = is_shortcut(&item);
+    let address = if shared {
+        remote_address(&tok.graph, &item, &[])
+    } else {
+        item["id"]
+            .as_str()
+            .map(|id| format!("{base}/items/{}", enc(id)))
+    };
+    Ok(Place {
+        address: address
+            .ok_or_else(|| crate::tr!("Microsoft sent an unexpected reply. Try again later."))?,
+        shared,
+    })
+}
+
+/// Lists something of the item that's already known, or of the one at `rel` when none is yet. Once found, it stays
+/// known even if the list can't be read.
+pub fn listed<T>(
+    tok: &Token,
+    drive_id: Option<&str>,
+    rel: &str,
+    known: Option<Place>,
+    list: impl Fn(&Token, &Place) -> Result<T, String>,
+) -> Result<(Place, Result<T, String>), String> {
+    let place = match known {
+        Some(place) => place,
+        None => find(tok, drive_id, rel)?,
+    };
+    let list = list(tok, &place);
+    Ok((place, list))
+}
+
+/// What to say when something couldn't be done to an item that `find` found. Gone is gone: it isn't looked for again.
+fn undone(e: Refusal) -> String {
+    if e.not_found() {
+        crate::tr!("This file was replaced or deleted. Close this window and open it again.")
+    } else {
+        e.said
+    }
+}
+
+/// Does `act` with the address of the item at `rel`. When OneDrive has nothing there and the path leads into a folder
+/// someone shared, it's done with the item in the owner's drive instead. Any other refusal is final.
 fn at_item<T>(
     tok: &Token,
     drive_id: Option<&str>,
     rel: &str,
-    act: impl Fn(&Place) -> Result<T, Refusal>,
-) -> Result<(Place, T), String> {
-    let own = Place {
-        address: item_url(tok, drive_id, rel),
-        shared: false,
+    act: impl Fn(&str) -> Result<T, Refusal>,
+) -> Result<T, String> {
+    let missing = match act(&item_url(tok, drive_id, rel)) {
+        Err(e) if e.not_found() => e,
+        other => return Ok(other?),
     };
-    let path = rel.trim_matches('/');
-    let missing = match act(&own) {
-        Ok(done) => return Ok((own, done)),
-        Err(e) if e.not_found() && !path.is_empty() => e,
-        Err(e) => return Err(e.said),
-    };
-    let Some(address) = shared_item(tok, &drive_base(tok, drive_id), path)? else {
-        return Err(missing.said);
-    };
-    let theirs = Place {
-        address,
-        shared: true,
-    };
-    let done = act(&theirs)?;
-    Ok((theirs, done))
+    match shared_item(tok, &drive_base(tok, drive_id), rel.trim_matches('/'))? {
+        Some(theirs) => Ok(act(&theirs)?),
+        None => Err(missing.said),
+    }
 }
 
 /// The OneDrive website address for a file or folder (`rel` relative to the account's folder).
 pub fn item_web_url(tok: &Token, drive_id: Option<&str>, rel: &str) -> Result<String, String> {
-    let (_, url) = at_item(tok, drive_id, rel, |at| {
-        let v = get(tok, &format!("{}?$select=webUrl", at.address))?;
+    at_item(tok, drive_id, rel, |item| {
+        let v = get(tok, &format!("{item}?$select=webUrl"))?;
         Ok(web_address(v["webUrl"].as_str().unwrap_or(""))?)
-    })?;
-    Ok(url)
+    })
 }
 
 pub fn web_url(tok: &Token, drive_id: Option<&str>) -> Result<String, String> {
@@ -1028,25 +1080,18 @@ pub struct Version {
     pub by: String,
 }
 
-/// A file's saved versions, newest (the current one) first, and where the file is.
-pub fn versions(
-    tok: &Token,
-    drive_id: Option<&str>,
-    rel: &str,
-) -> Result<(Place, Vec<Version>), String> {
-    let (place, items) = at_item(tok, drive_id, rel, |at| {
-        let url = format!(
-            "{}/versions?$select=id,lastModifiedDateTime,size,lastModifiedBy",
-            at.address
-        );
-        get_all(tok, url).map_err(|e| match e.status {
-            // the file itself was just found, so it's its history that isn't open to this person
-            Some(403 | 404) if at.shared => crate::tr!(
-                "This file is shared with you, but you can't see its version history. Ask its owner for an older version."
-            )
-            .into(),
-            _ => e,
-        })
+/// A file's saved versions, newest (the current one) first.
+pub fn versions(tok: &Token, file: &Place) -> Result<Vec<Version>, String> {
+    let url = format!(
+        "{}/versions?$select=id,lastModifiedDateTime,size,lastModifiedBy",
+        file.address
+    );
+    let items = get_all(tok, url).map_err(|e| match e.status {
+        // the file itself was just found, so it's its history that isn't open to this person
+        Some(403 | 404) if file.shared => crate::tr!(
+            "This file is shared with you, but you can't see its version history. Ask its owner for an older version."
+        ),
+        _ => undone(e),
     })?;
     let mut out: Vec<Version> = items
         .iter()
@@ -1063,7 +1108,7 @@ pub fn versions(
         .collect();
     // RFC 3339 times in UTC sort as text
     out.sort_by(|a, b| b.modified.cmp(&a.modified));
-    Ok((place, out))
+    Ok(out)
 }
 
 fn version_url(file: &Place, id: &str) -> String {
@@ -1087,7 +1132,7 @@ pub fn download_version(tok: &Token, file: &Place, id: &str, dest: &Path) -> Res
         .call()
         .map_err(unreachable)?;
     if resp.status().as_u16() >= 400 {
-        return Err(request_problem(resp.status().as_u16()));
+        return Err(undone(problem(resp.status().as_u16(), &Value::Null)));
     }
     static NEXT_DOWNLOAD: AtomicU64 = AtomicU64::new(0);
     let parent = dest
@@ -1167,8 +1212,9 @@ pub fn restore_version(tok: &Token, file: &Place, id: &str) -> Result<(), String
         tok,
         &format!("{}/restoreVersion", version_url(file, id)),
         None,
-    )?;
-    Ok(())
+    )
+    .map(|_| ())
+    .map_err(undone)
 }
 
 /// One way a file or folder is shared: a link, or a person (or group) given access
@@ -1184,17 +1230,11 @@ pub struct Access {
     pub inherited: bool,
 }
 
-/// Everyone and every link that can open the item, except its owner, and where the item is. (Of someone else's item
-/// Microsoft may only list the access that applies to this person.)
-pub fn access(
-    tok: &Token,
-    drive_id: Option<&str>,
-    rel: &str,
-) -> Result<(Place, Vec<Access>), String> {
-    let (place, items) = at_item(tok, drive_id, rel, |at| {
-        get_all(tok, format!("{}/permissions", at.address))
-    })?;
-    Ok((place, items.iter().filter_map(access_from).collect()))
+/// Everyone and every link that can open the item, except its owner. (Of someone else's item Microsoft may only list
+/// the access that applies to this person.)
+pub fn access(tok: &Token, item: &Place) -> Result<Vec<Access>, String> {
+    let items = get_all(tok, format!("{}/permissions", item.address)).map_err(undone)?;
+    Ok(items.iter().filter_map(access_from).collect())
 }
 
 fn access_from(p: &Value) -> Option<Access> {
@@ -1258,15 +1298,14 @@ pub fn remove_access(tok: &Token, item: &Place, id: &str) -> Result<(), String> 
         return Ok(());
     }
     let v = read_reply(&mut resp).unwrap_or(Value::Null);
-    Err(problem(status, &v).said)
+    Err(undone(problem(status, &v)))
 }
 
 /// Shares a file or folder with particular people by email: they get an invitation and must
 /// sign in to open it.
 pub fn invite(
     tok: &Token,
-    drive_id: Option<&str>,
-    rel: &str,
+    item: &Place,
     emails: &[String],
     edit: bool,
     message: &str,
@@ -1284,10 +1323,9 @@ pub fn invite(
     if !message.trim().is_empty() {
         body["message"] = Value::String(message.trim().chars().take(2000).collect());
     }
-    at_item(tok, drive_id, rel, |at| {
-        post(tok, &format!("{}/invite", at.address), Some(body.clone()))
-    })?;
-    Ok(())
+    post(tok, &format!("{}/invite", item.address), Some(body))
+        .map(|_| ())
+        .map_err(undone)
 }
 
 /// Who a sharing link works for.
@@ -1325,17 +1363,16 @@ pub fn create_link(
         "personal" => &[("anonymous", LinkScope::Anyone)],
         _ => &[("organization", LinkScope::Organization)],
     };
-    let (_, link) = at_item(tok, drive_id, rel, |at| link_at(tok, at, scopes, edit))?;
-    Ok(link)
+    at_item(tok, drive_id, rel, |item| link_to(tok, item, scopes, edit))
 }
 
-fn link_at(
+fn link_to(
     tok: &Token,
-    item: &Place,
+    item: &str,
     scopes: &[(&str, LinkScope)],
     edit: bool,
 ) -> Result<(String, LinkScope), Refusal> {
-    let url = format!("{}/createLink", item.address);
+    let url = format!("{item}/createLink");
     let mut last = Refusal::from(String::new());
     for &(scope, kind) in scopes {
         let mut resp = agent()

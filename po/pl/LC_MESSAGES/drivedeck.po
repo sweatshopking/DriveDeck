@@ -3727,3 +3727,12 @@ msgid ""
 msgstr ""
 "Ktoś Ci to udostępnił, więc inne osoby z dostępem mogą nie być widoczne na "
 "liście."
+
+msgid "This file was replaced or deleted. Close this window and open it again."
+msgstr ""
+"Ten plik został zastąpiony lub usunięty. Zamknij to okno i otwórz je "
+"ponownie."
+
+#: ui/app.slint:5066
+msgid "Try again"
+msgstr "Spróbuj ponownie"

@@ -3715,3 +3715,11 @@ msgid ""
 msgstr ""
 "Någon har delat det här med dig, så andra personer som har åtkomst kanske "
 "inte visas i listan."
+
+msgid "This file was replaced or deleted. Close this window and open it again."
+msgstr ""
+"Filen har ersatts eller tagits bort. Stäng fönstret och öppna det igen."
+
+#: ui/app.slint:5066
+msgid "Try again"
+msgstr "Försök igen"

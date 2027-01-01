@@ -69,6 +69,8 @@ impl Driven for FileWindow {
         Some(match k {
             "msg" => self.get_msg().to_string(),
             "mode" => self.get_mode().to_string(),
+            "ready" => self.get_ready().to_string(),
+            "can_retry" => self.get_can_retry().to_string(),
             _ => return None,
         })
     }
@@ -83,8 +85,16 @@ impl Driven for FileWindow {
         }
         true
     }
-    fn call(&self, _name: &str, _n: Option<i32>) -> bool {
-        false
+    fn call(&self, name: &str, n: Option<i32>) -> bool {
+        match (name, n) {
+            ("send", _) => self.invoke_send(),
+            ("try_again", _) => self.invoke_try_again(),
+            ("open_version", Some(i)) => self.invoke_open_version(i),
+            ("restore_version", Some(i)) => self.invoke_restore_version(i),
+            ("remove_access", Some(i)) => self.invoke_remove_access(i),
+            _ => return false,
+        }
+        true
     }
     /// A made-up file's history, for README screenshots.
     fn demo(&self) {

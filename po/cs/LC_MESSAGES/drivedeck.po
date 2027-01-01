@@ -3727,3 +3727,11 @@ msgid ""
 msgstr ""
 "Tuto položku s vámi někdo sdílí, takže další lidé s přístupem tu nemusí být "
 "uvedeni."
+
+msgid "This file was replaced or deleted. Close this window and open it again."
+msgstr ""
+"Tento soubor byl nahrazen nebo smazán. Zavřete toto okno a otevřete ho znovu."
+
+#: ui/app.slint:5066
+msgid "Try again"
+msgstr "Zkusit znovu"
