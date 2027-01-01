@@ -609,6 +609,15 @@ pub struct Part<'a> {
     pub live: bool,
 }
 
+/// How far one account's run has got.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Progress {
+    pub done: u64,
+    /// Announced so far, those that failed included
+    pub total: u64,
+    pub left: u64,
+}
+
 /// The whole sync: every account's part that ran at the same time.
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -624,6 +633,8 @@ pub struct Whole {
     pub failed: u64,
     /// The same for each part
     pub failed_by: Vec<u64>,
+    /// Each part's own run while its files are moving, and how many is known
+    pub runs: Vec<Option<Progress>>,
     /// Files still to come; with `busy` unset, what a stopped sync left
     pub left: u64,
     /// Seconds left, when that can be told fairly
@@ -655,6 +666,14 @@ impl Whole {
             .filter_map(|(i, p)| Some((i, p.tally.under_way(now)?)))
             .collect();
         w.busy = !busy.is_empty();
+        w.runs = vec![None; parts.len()];
+        for (i, r) in &busy {
+            w.runs[*i] = Some(Progress {
+                done: r.up + r.down,
+                total: r.finished() + r.left(),
+                left: r.left(),
+            });
+        }
         let open: Vec<(usize, &Run)> = if w.busy || parts.iter().any(|p| p.live && !p.tally.cut()) {
             busy
         } else {
@@ -823,7 +842,8 @@ mod tests {
             601,
         );
         assert_eq!((counts(&w), w.going, w.at), ((1, 1, 0, false), false, 3));
-        assert_eq!(one(&Tally::default(), 5), Whole::default());
+        let nothing = one(&Tally::default(), 5);
+        assert_eq!((counts(&nothing), nothing.at), ((0, 0, 0, false), 0));
     }
 
     #[test]
@@ -983,6 +1003,7 @@ mod tests {
         ];
         let w = one(&read(&first), 200);
         assert_eq!((w.unsure, w.going, w.busy), (true, true, false));
+        assert_eq!(w.runs, [None]);
         // a new announcement, or a whole run, is sure again
         l.push((302, "New items to upload to Microsoft OneDrive: 2"));
         let w = one(&read(&l), 303);
@@ -1175,7 +1196,11 @@ mod tests {
             (1, "Downloading file: a ... done"),
             (2, "Downloading file: b ... done"),
         ];
-        assert_eq!(one(&read(&l), 2), Whole::default());
+        let w = one(&read(&l), 2);
+        assert_eq!(
+            (counts(&w), w.at, &w.runs[..]),
+            ((0, 0, 0, false), 0, &[None][..])
+        );
         // until a run ends, or starts
         l.push((3, END));
         l.push((4, "Uploading modified file: c ... done"));
@@ -1247,6 +1272,14 @@ mod tests {
         let w = both(true);
         assert_eq!(counts(&w), (3, 12, 0, true));
         assert_eq!((w.up, w.down), (2, 1));
+        // and each on its own, while it moves files
+        let own = Progress {
+            done: 1,
+            total: 10,
+            left: 9,
+        };
+        assert_eq!(w.runs, [Some(own), None]);
+        assert_eq!(both(false).runs, [None, None]);
         // the first one paused: the other has nothing more to do, and what was moved still adds up
         assert_eq!(counts(&both(false)), (3, 3, 0, false));
     }

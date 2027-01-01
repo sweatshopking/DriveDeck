@@ -71,6 +71,14 @@ pub struct Report {
     pub paused_until: i64,
 }
 
+impl Report {
+    /// How far this account's own run has got, by AccountInfo::key.
+    pub fn run_of(&self, key: &str) -> Option<&crate::syncrun::Progress> {
+        let part = self.keys.iter().position(|k| k == key)?;
+        self.whole.runs.get(part)?.as_ref()
+    }
+}
+
 /// The accounts' phases and counts as one report.
 pub fn report(
     accounts: &[Account],
