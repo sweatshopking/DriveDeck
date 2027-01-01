@@ -383,6 +383,30 @@ mod tests {
         assert!(problems.is_empty(), "{}", problems.join("\n\n"));
     }
 
+    /// A form that stands for several counts has to show which one it is: in Russian the first one is for 1, 21, and
+    /// 31, and "1 file" for 21 files is wrong.
+    #[test]
+    fn a_plural_form_for_several_counts_shows_the_count() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../po");
+        let mut wrong = Vec::new();
+        for language in AVAILABLE_LANGUAGES {
+            let path = root.join(language).join("LC_MESSAGES/drivedeck.po");
+            let catalog = po::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
+            for entry in &catalog {
+                if !entry.plural.as_ref().is_some_and(|p| p.contains("{n}")) {
+                    continue;
+                }
+                for (index, form) in &entry.plural_translations {
+                    let counts = (0..200).filter(|n| plural_index(language, *n) == *index);
+                    if counts.count() > 1 && !form.contains("{n}") {
+                        wrong.push(format!("{language}: {form:?}"));
+                    }
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
     // New or changed text is translated into every shipped language in the same change, so a
     // release never shows some of it in English.
     #[test]

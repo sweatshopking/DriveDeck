@@ -1803,7 +1803,7 @@ msgstr "“{}”을(를) 업로드하지 못했습니다. OneDrive에서 일시�
 
 msgid "…and 1 more file."
 msgid_plural "…and {n} more files."
-msgstr[0] "…파일 1개 더"
+msgstr[0] "…파일 {n}개 더"
 
 msgid ""
 "{} were deleted on this computer. Syncing stopped before deleting them online too, in case that was a mistake.\n"
@@ -2896,7 +2896,7 @@ msgstr "이제 {}이(가) OneDrive에 백업됩니다."
 
 msgid "1 name was already taken in OneDrive, so it was saved with \"(from …)\" added."
 msgid_plural "{n} names were already taken in OneDrive, so they were saved with \"(from …)\" added."
-msgstr[0] "OneDrive에서 이름이 이미 사용 중이어서 “(from …)”을 추가해 저장했습니다."
+msgstr[0] "OneDrive에서 이름 {n}개가 이미 사용 중이어서 “(from …)”을 추가해 저장했습니다."
 
 msgid "Your original folder is kept at {}: delete it yourself once you've checked your files in OneDrive."
 msgstr "원래 폴더는 {}에 보관됩니다. OneDrive의 파일을 확인한 후 직접 삭제하세요."
