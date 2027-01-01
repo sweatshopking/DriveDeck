@@ -50,6 +50,11 @@ pub enum Event {
     Would(Step, String),
 }
 
+/// So often within an hour something has to leave a place before it's two services that chase each other (see `calm`). A
+/// person can do the same a few times, too, and that's followed: a file switched off and on by its name, or two versions of
+/// it tried in turn.
+const CHASE: u32 = 8;
+
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Block {
     ReadOnly,
@@ -1695,13 +1700,13 @@ impl<'a> Engine<'a> {
     }
 
     /// Two services in one folder, each a step behind the other on some computer, can chase one another forever: what one
-    /// deletes comes back from the other, which hears of the delete just as it's back in the first. What left a place twice
-    /// within the hour and is there again, the same as before, isn't followed a third time: it stays, on both sides. What
+    /// deletes comes back from the other, which hears of the delete just as it's back in the first. What left a place `CHASE`
+    /// times within the hour and is there again, the same as before, isn't followed once more: it stays, on both sides. What
     /// goes back and forth between two places ends in the one that all computers pick alike.
     fn calm(&mut self, p: &mut Pass) {
         self.went
             .retain(|_, (_, t)| t.elapsed() < Duration::from_secs(3600));
-        if self.went.values().all(|(n, _)| *n < 2) {
+        if self.went.values().all(|(n, _)| *n < CHASE) {
             return;
         }
         for id in 1..p.f.nodes.len() {
@@ -1712,7 +1717,7 @@ impl<'a> Engine<'a> {
             let hash = p.facts[id].row.as_ref().and_then(|r| r.hash);
             let often = |path: &str| {
                 let w = self.went.get(&(path.to_string(), hash));
-                w.is_some_and(|(n, _)| *n >= 2)
+                w.is_some_and(|(n, _)| *n >= CHASE)
             };
             let (here, there) = (p.f.path(Side::Here, id), p.f.path(Side::There, id));
             match (here, there) {
