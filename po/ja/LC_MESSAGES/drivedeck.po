@@ -929,6 +929,18 @@ msgstr "レポート（ここでは何でも編集または削除できます）
 msgid "Open GitHub issue"
 msgstr "GitHub の課題を開く"
 
+msgid "Feedback"
+msgstr "フィードバック"
+
+msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
+msgstr "気に入っている点や、足りない点を教えてください。ここに書いた内容だけを入れた投稿が GitHub で開きます。GitHub でボタンを押すまでは何も公開されません。公開後は誰でも読めます。"
+
+msgid "Open on GitHub"
+msgstr "GitHub で開く"
+
+msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+msgstr "長すぎるため、この方法では開けません。少し短くして、残りは GitHub で追加してください。"
+
 #: ui/app.slint:2845
 msgid "Copy to clipboard"
 msgstr "クリップボードにコピー"

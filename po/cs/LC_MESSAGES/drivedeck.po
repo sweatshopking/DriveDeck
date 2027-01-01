@@ -985,6 +985,18 @@ msgstr "Hlášení (cokoli tu můžete upravit nebo smazat)"
 msgid "Open GitHub issue"
 msgstr "Otevřít hlášení na GitHubu"
 
+msgid "Feedback"
+msgstr "Zpětná vazba"
+
+msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
+msgstr "Co se vám líbí a co chybí? Otevře se příspěvek na GitHubu s tím, co sem napíšete, a s ničím jiným. Dokud tam nestisknete tlačítko, nic se nezveřejní. Potom si ho může přečíst kdokoli."
+
+msgid "Open on GitHub"
+msgstr "Otevřít na GitHubu"
+
+msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+msgstr "Na otevření tímto způsobem je to příliš dlouhé. Trochu to zkraťte a zbytek doplňte na GitHubu."
+
 #: ui/app.slint:3012
 msgid "Copy to clipboard"
 msgstr "Kopírovat do schránky"

@@ -525,6 +525,7 @@ fn set(ui: &AppWindow, k: &str, v: &str) -> bool {
         "app_krunner_supported" => ui.set_app_krunner_supported(b),
         "app_gnome_search" => ui.set_app_gnome_search(b),
         "app_gnome_search_supported" => ui.set_app_gnome_search_supported(b),
+        "app_feedback" => ui.set_app_feedback(s),
         "app_bug_visible" => ui.set_app_bug_visible(b),
         "app_bug_description" => ui.set_app_bug_description(s),
         "app_bug_report" => ui.set_app_bug_report(s),

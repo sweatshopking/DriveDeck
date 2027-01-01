@@ -929,6 +929,18 @@ msgstr "Rapor (burada her şeyi düzenleyebilir veya silebilirsiniz)"
 msgid "Open GitHub issue"
 msgstr "GitHub sorununu aç"
 
+msgid "Feedback"
+msgstr "Geri bildirim"
+
+msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
+msgstr "Neleri beğeniyorsunuz, neler eksik? Bu, GitHub'da yalnızca buraya yazdıklarınızı içeren bir gönderi açar. Oradaki düğmeye basana kadar hiçbir şey yayımlanmaz. Sonrasında herkes okuyabilir."
+
+msgid "Open on GitHub"
+msgstr "GitHub'da aç"
+
+msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+msgstr "Bu şekilde açmak için çok uzun. Biraz kısaltın ve kalanını GitHub'da ekleyin."
+
 #: ui/app.slint:2845
 msgid "Copy to clipboard"
 msgstr "Panoya kopyala"

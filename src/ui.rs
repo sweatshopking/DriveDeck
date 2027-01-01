@@ -8261,6 +8261,22 @@ pub fn run(account: Option<String>) {
             }
         });
     });
+    on!(on_app_feedback_open, |c| {
+        let ui = c.borrow().ui();
+        if ui.get_app_feedback().trim().is_empty() {
+            return;
+        }
+        let url = crate::doctor::feedback_url(&ui.get_app_feedback());
+        ui.set_app_feedback_message(ss(match &url {
+            Some(_) => String::new(),
+            None => crate::tr!(
+                "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+            ),
+        }));
+        if let Some(url) = url {
+            crate::core::run_detached("xdg-open", &[&url]);
+        }
+    });
     on!(on_app_bug_open, |c| {
         let ui = c.borrow().ui();
         let description = ui.get_app_bug_description().to_string();

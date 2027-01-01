@@ -985,6 +985,18 @@ msgstr "Rapporten (du kan ändra eller ta bort vad som helst här)"
 msgid "Open GitHub issue"
 msgstr "Öppna GitHub-ärende"
 
+msgid "Feedback"
+msgstr "Feedback"
+
+msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
+msgstr "Vad gillar du, och vad saknas? Det här öppnar ett inlägg på GitHub med det du skriver här, och inget annat. Inget publiceras förrän du trycker på knappen där. Sedan kan vem som helst läsa det."
+
+msgid "Open on GitHub"
+msgstr "Öppna på GitHub"
+
+msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+msgstr "Det är för långt för att öppnas så här. Korta ned det lite och lägg till resten på GitHub."
+
 #: ui/app.slint:3012
 msgid "Copy to clipboard"
 msgstr "Kopiera till urklipp"
