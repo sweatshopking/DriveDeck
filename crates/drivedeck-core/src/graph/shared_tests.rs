@@ -280,7 +280,8 @@ fn a_shared_folders_shortcut_stands_for_the_folder() {
 #[test]
 fn a_file_replaced_after_the_window_opened_isnt_touched() {
     let (made, t) = Made::new();
-    let replacements: [(&str, &str, fn(&Made)); 4] = [
+    type Replace = fn(&Made);
+    let replacements: [(&str, &str, Replace); 4] = [
         (MINE, "/me/drive/items/MINE-DOCS", |m| {
             m.mine("/Docs/Report.docx", "OTHER")
         }),
