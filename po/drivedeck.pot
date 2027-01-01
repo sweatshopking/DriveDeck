@@ -1132,6 +1132,18 @@ msgstr ""
 msgid "Open GitHub issue"
 msgstr ""
 
+msgid "Feedback"
+msgstr ""
+
+msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
+msgstr ""
+
+msgid "Open on GitHub"
+msgstr ""
+
+msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+msgstr ""
+
 #: ui/app.slint:3253
 msgid "Copy to clipboard"
 msgstr ""

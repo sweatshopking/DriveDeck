@@ -922,6 +922,18 @@ msgstr "Der Bericht (du kannst hier alles bearbeiten oder löschen)"
 msgid "Open GitHub issue"
 msgstr "GitHub-Problem öffnen"
 
+msgid "Feedback"
+msgstr "Feedback"
+
+msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
+msgstr "Was gefällt dir, und was fehlt? Das öffnet einen Beitrag auf GitHub mit dem, was du hier schreibst, und sonst nichts. Veröffentlicht wird erst, wenn du dort auf die Schaltfläche drückst. Danach kann ihn jeder lesen."
+
+msgid "Open on GitHub"
+msgstr "Auf GitHub öffnen"
+
+msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+msgstr "Das ist zu lang, um es so zu öffnen. Kürze es etwas und ergänze den Rest auf GitHub."
+
 #: ui/app.slint:2845
 msgid "Copy to clipboard"
 msgstr "In die Zwischenablage kopieren"

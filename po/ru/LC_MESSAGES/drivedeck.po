@@ -929,6 +929,18 @@ msgstr "Отчёт (здесь можно изменить или удалить
 msgid "Open GitHub issue"
 msgstr "Открыть задачу GitHub"
 
+msgid "Feedback"
+msgstr "Отзыв"
+
+msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
+msgstr "Что вам нравится, а чего не хватает? Откроется сообщение на GitHub с тем, что вы напишете здесь, и больше ни с чем. Ничего не публикуется, пока вы не нажмёте кнопку там. После этого его сможет прочитать любой."
+
+msgid "Open on GitHub"
+msgstr "Открыть на GitHub"
+
+msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+msgstr "Текст слишком длинный, чтобы открыть его так. Немного сократите его, а остальное добавьте на GitHub."
+
 #: ui/app.slint:2845
 msgid "Copy to clipboard"
 msgstr "Копировать в буфер обмена"

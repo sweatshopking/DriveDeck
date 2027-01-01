@@ -985,6 +985,18 @@ msgstr "Звіт (тут можна змінити або видалити бу�
 msgid "Open GitHub issue"
 msgstr "Відкрити звернення на GitHub"
 
+msgid "Feedback"
+msgstr "Відгук"
+
+msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
+msgstr "Що вам подобається, а чого бракує? Відкриється допис на GitHub із тим, що ви напишете тут, і більше ні з чим. Нічого не буде опубліковано, доки ви не натиснете кнопку там. Після цього його зможе прочитати будь-хто."
+
+msgid "Open on GitHub"
+msgstr "Відкрити на GitHub"
+
+msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+msgstr "Текст задовгий, щоб відкрити його так. Трохи скоротіть його, а решту додайте на GitHub."
+
 #: ui/app.slint:3012
 msgid "Copy to clipboard"
 msgstr "Копіювати до буфера обміну"

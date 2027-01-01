@@ -929,6 +929,18 @@ msgstr "报告（你可以在这里编辑或删除任何内容）"
 msgid "Open GitHub issue"
 msgstr "打开 GitHub 问题"
 
+msgid "Feedback"
+msgstr "反馈"
+
+msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
+msgstr "你喜欢什么？还缺少什么？这会在 GitHub 上打开一篇帖子，其中只有你在这里写的内容。在那里按下按钮之前，不会发布任何内容。之后任何人都可以阅读。"
+
+msgid "Open on GitHub"
+msgstr "在 GitHub 上打开"
+
+msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+msgstr "内容太长，无法这样打开。请稍微缩短，其余部分在 GitHub 上补充。"
+
 #: ui/app.slint:2845
 msgid "Copy to clipboard"
 msgstr "复制到剪贴板"

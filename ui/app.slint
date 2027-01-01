@@ -1125,6 +1125,10 @@ export component AppWindow inherits Window {
     callback app-bug-copy();
     callback app-bug-save();
     callback app-bug-cancel();
+    // what people think of the app
+    in-out property <string> app-feedback;
+    in property <string> app-feedback-message;
+    callback app-feedback-open();
     // glass: 0 automatic, 1 on, 2 off
     in-out property <int> app-glass;
     in property <string> app-glass-note;
@@ -3263,6 +3267,35 @@ export component AppWindow inherits Window {
                                     text: @tr("Cancel");
                                     enabled: !root.app-bug-busy;
                                     clicked => { root.app-bug-cancel(); }
+                                }
+                            }
+                        }
+                    }
+                    Card {
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 8px;
+                            Heading {
+                                text: @tr("Feedback");
+                            }
+                            Hint {
+                                text: @tr("What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it.");
+                            }
+                            TextEdit {
+                                accessible-label: @tr("Feedback");
+                                text <=> root.app-feedback;
+                                height: 80px;
+                                wrap: word-wrap;
+                            }
+                            if root.app-feedback-message != "": Hint {
+                                text: root.app-feedback-message;
+                            }
+                            HorizontalLayout {
+                                alignment: start;
+                                Button {
+                                    text: @tr("Open on GitHub");
+                                    enabled: root.app-feedback != "";
+                                    clicked => { root.app-feedback-open(); }
                                 }
                             }
                         }

@@ -929,6 +929,18 @@ msgstr "보고서 (여기에서 무엇이든 편집하거나 삭제할 수 있�
 msgid "Open GitHub issue"
 msgstr "GitHub 이슈 열기"
 
+msgid "Feedback"
+msgstr "의견 보내기"
+
+msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
+msgstr "무엇이 마음에 들고, 무엇이 부족한가요? 여기에 쓴 내용만 담긴 게시물이 GitHub에서 열립니다. 그곳에서 버튼을 누르기 전에는 아무것도 게시되지 않습니다. 그 뒤에는 누구나 읽을 수 있습니다."
+
+msgid "Open on GitHub"
+msgstr "GitHub에서 열기"
+
+msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+msgstr "너무 길어서 이 방법으로는 열 수 없습니다. 조금 줄이고 나머지는 GitHub에서 추가하세요."
+
 #: ui/app.slint:2845
 msgid "Copy to clipboard"
 msgstr "클립보드에 복사"
