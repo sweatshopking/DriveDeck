@@ -1238,6 +1238,18 @@ export component AppWindow inherits Window {
                 padding: 10px;
                 padding-top: 14px;
                 spacing: 4px;
+                // (opens the other app, so it's never the one that's selected)
+                if root.photos-here: NavRow {
+                    text: @tr("Photos");
+                    icon: 2;
+                    emphasised: true;
+                    clicked => {
+                        root.photos-open();
+                    }
+                }
+                if root.photos-here: Rectangle {
+                    height: 6px;
+                }
                 Text {
                     text: @tr("Accounts");
                     x: 8px;
@@ -1324,13 +1336,6 @@ export component AppWindow inherits Window {
                 }
                 Rectangle {
                     vertical-stretch: 1;
-                }
-                if root.photos-here: NavRow {
-                    text: @tr("Photos");
-                    icon: 2;
-                    clicked => {
-                        root.photos-open();
-                    }
                 }
                 NavRow {
                     text: @tr("App settings");
