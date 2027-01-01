@@ -752,6 +752,7 @@ pub fn made_up(state: i32) -> Data {
                 down,
                 failed,
                 failed_by: vec![failed, 0],
+                runs: Vec::new(),
                 left,
                 secs: (state == 1).then_some(200),
                 now: (left > 0).then(|| {
