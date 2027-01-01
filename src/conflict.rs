@@ -19,6 +19,8 @@ pub struct Conflict {
     pub sure: bool,
     /// The kept copy's last modification time, read during the scan.
     pub modified: Option<SystemTime>,
+    /// The synced folder that it's in
+    root: PathBuf,
     copy_identity: Option<FileIdentity>,
     original_identity: Option<FileIdentity>,
 }
@@ -141,6 +143,7 @@ pub fn find(root: &Path, limit: usize) -> Result<(Vec<Conflict>, Option<String>)
                 out.push((
                     t,
                     Conflict {
+                        root: root.to_path_buf(),
                         copy_identity: metadata.as_ref().map(identity_from_metadata),
                         original_identity: identity(&original),
                         copy: p,
@@ -221,7 +224,7 @@ pub fn why_not(c: &Conflict) -> Option<String> {
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[allow(clippy::enum_variant_names)] // the words people see: keep mine, keep online, keep both
 pub enum Choice {
-    /// This computer's version becomes the file (OneDrive keeps the other in version history)
+    /// This computer's version becomes the file (the other one goes to the Trash)
     KeepMine,
     /// OneDrive's version stays; this computer's copy goes to the Trash
     KeepOnline,
@@ -262,24 +265,31 @@ fn clear_name_numbered(c: &Conflict, n: u64) -> Result<PathBuf, String> {
     Ok(dir.join(format!("{}{suffix}", &stem[..end])))
 }
 
-/// `nextcloud`: which service it's about. (Not every Nextcloud keeps versions.)
-pub fn settle(c: &Conflict, choice: Choice, nextcloud: bool) -> Result<String, String> {
-    settle_with(c, choice, nextcloud, &to_trash)
+pub fn settle(c: &Conflict, choice: Choice) -> Result<String, String> {
+    match choice {
+        Choice::KeepMine => settle_with(c, choice, &|p| {
+            crate::trash::keep(p, &c.root).map_err(|e| crate::tr!("Couldn't replace it: {}", e))
+        }),
+        _ => settle_with(c, choice, &to_trash),
+    }
 }
 
+/// `trash`: for the file that's replaced it puts a second one there, and that stays. The copy is moved.
 fn settle_with(
     c: &Conflict,
     choice: Choice,
-    nextcloud: bool,
-    to_trash: &dyn Fn(&Path) -> Result<(), String>,
+    trash: &dyn Fn(&Path) -> Result<(), String>,
 ) -> Result<String, String> {
     if identity(&c.copy) != c.copy_identity || c.copy_identity.is_none() {
         return Err(crate::tr!("That copy isn't there any more."));
     }
-    if identity(&c.original) != c.original_identity {
-        return Err(crate::tr!(
+    let changed = || {
+        crate::tr!(
             "The OneDrive version changed since this list was loaded. Refresh the list and choose again."
-        ));
+        )
+    };
+    if identity(&c.original) != c.original_identity {
+        return Err(changed());
     }
     if let Some(why) = why_not(c)
         && (choice == Choice::KeepOnline || choice == Choice::KeepMine && !c.sure)
@@ -291,35 +301,46 @@ fn settle_with(
             .map_or_else(String::new, |n| crate::core::a_name(&n.to_string_lossy()))
     };
     match choice {
-        Choice::KeepMine if nextcloud && c.original_identity.is_some() => {
-            // (both have a name at any time: one that's gone for a moment looks deleted)
-            let swapped = drivedeck_sync::local::exchange(&c.copy, &c.original).is_ok();
-            if let Err(e) = to_trash(if swapped { &c.copy } else { &c.original }) {
-                if swapped {
-                    let _ = drivedeck_sync::local::exchange(&c.copy, &c.original);
+        Choice::KeepMine => {
+            let replace =
+                |r: io::Result<()>| r.map_err(|e| crate::tr!("Couldn't replace it: {}", e));
+            let Some(was) = &c.original_identity else {
+                // (nothing is there, and nothing that came just now may be replaced)
+                match crate::core::rename_noreplace(&c.copy, &c.original) {
+                    Err(e) if e.kind() == io::ErrorKind::AlreadyExists => return Err(changed()),
+                    Err(_) if identity(&c.original).is_some() => return Err(changed()),
+                    Err(_) => replace(fs::rename(&c.copy, &c.original))?,
+                    Ok(()) => {}
                 }
-                return Err(e);
+                return Ok(crate::tr!(
+                    "\"{}\" is now this computer's version.",
+                    name(&c.original)
+                ));
+            };
+            // (what's replaced may hold an edit that never got online, so nobody's history has it. And it's replaced in one
+            // step: a name without a file for a moment looks deleted, and two that are swapped look renamed to OneDrive's
+            // client, which then does that online)
+            trash(&c.original)?;
+            // (a second name in the Trash gives it a new ctime, and no more)
+            let same = |is: FileIdentity| {
+                let (ctime, ctime_nsec) = (was.ctime, was.ctime_nsec);
+                FileIdentity {
+                    ctime,
+                    ctime_nsec,
+                    ..is
+                } == *was
+            };
+            if !identity(&c.original).is_some_and(same) {
+                return Err(changed());
             }
-            if !swapped {
-                fs::rename(&c.copy, &c.original)
-                    .map_err(|e| crate::tr!("Couldn't replace it: {}", e))?;
-            }
+            replace(fs::rename(&c.copy, &c.original))?;
             Ok(crate::tr!(
                 "\"{}\" is now this computer's version. The other one is in the Trash.",
                 name(&c.original)
             ))
         }
-        Choice::KeepMine => {
-            // the version being replaced stays in OneDrive's version history
-            fs::rename(&c.copy, &c.original)
-                .map_err(|e| crate::tr!("Couldn't replace it: {}", e))?;
-            Ok(crate::tr!(
-                "\"{}\" is now this computer's version. OneDrive's version stays in its version history.",
-                name(&c.original)
-            ))
-        }
         Choice::KeepOnline => {
-            to_trash(&c.copy)?;
+            trash(&c.copy)?;
             Ok(crate::tr!(
                 "Kept OneDrive's version of \"{}\". This computer's copy is in the Trash.",
                 name(&c.original)
@@ -379,7 +400,7 @@ mod tests {
         assert!(found[0].modified.is_some());
         // (made on another computer, as far as can be told here)
         assert!(!found[0].sure);
-        let msg = settle(&found[0], Choice::KeepBoth, false).unwrap();
+        let msg = settle(&found[0], Choice::KeepBoth).unwrap();
         assert!(msg.contains("my-report-dev (this computer's copy).docx"));
         assert!(
             dir.join("my-report-dev (this computer's copy).docx")
@@ -390,12 +411,53 @@ mod tests {
             original: dir.join(format!("{}.txt", "x".repeat(245))),
             sure: true,
             modified: None,
+            root: dir.clone(),
             copy_identity: None,
             original_identity: None,
         };
         let candidate = clear_name_numbered(&long, 1).unwrap();
         assert!(candidate.file_name().unwrap().to_string_lossy().len() <= 255);
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// Somebody went on working in the file after the clash, offline: nobody else has that.
+    #[test]
+    fn what_is_replaced_goes_to_the_trash_with_its_last_edit() {
+        let dir = made("last-edit", &["a.txt", &ours()]);
+        fs::write(dir.join("a.txt"), "an edit that isn't online").unwrap();
+        let bin = made("last-edit-trash", &[]);
+        let (found, _) = find(&dir, 1000).unwrap();
+        let second = |p: &Path| fs::hard_link(p, bin.join("a.txt")).map_err(|e| e.to_string());
+        let msg = settle_with(&found[0], Choice::KeepMine, &second).unwrap();
+        assert!(msg.contains("The other one is in the Trash"), "{msg}");
+        let is = |p: PathBuf| fs::read_to_string(p).unwrap();
+        assert_eq!(is(bin.join("a.txt")), "an edit that isn't online");
+        assert_eq!(is(dir.join("a.txt")), ours());
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+        fs::remove_dir_all(&dir).unwrap();
+        fs::remove_dir_all(&bin).unwrap();
+    }
+
+    /// Saved once more while it's on its way to the Trash
+    #[test]
+    fn an_edit_at_the_last_moment_isnt_replaced() {
+        let dir = made("last-moment", &["a.txt", &ours()]);
+        let (found, _) = find(&dir, 1000).unwrap();
+        let busy = |p: &Path| fs::write(p, "the newest of all").map_err(|e| e.to_string());
+        assert!(settle_with(&found[0], Choice::KeepMine, &busy).is_err());
+        let left = fs::read_to_string(dir.join("a.txt")).unwrap();
+        assert_eq!(left, "the newest of all");
+        assert!(found[0].copy.is_file());
+        // (nor what came where nothing was)
+        fs::remove_file(dir.join("a.txt")).unwrap();
+        let (found, _) = find(&dir, 1000).unwrap();
+        let msg = settle(&found[0], Choice::KeepMine).unwrap();
+        assert!(msg.ends_with("is now this computer's version."), "{msg}");
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    fn ours() -> String {
+        format!("a-{}-safeBackup-0001.txt", hosts()[1])
     }
 
     fn made(name: &str, files: &[&str]) -> PathBuf {
@@ -417,9 +479,9 @@ mod tests {
             let (found, _) = find(&dir, 1000).unwrap();
             assert_eq!(found[0].original, dir.join("report-final.docx"));
             // (and it's the only version, so it doesn't go to the Trash as if the other one were kept)
-            assert!(settle(&found[0], Choice::KeepOnline, false).is_err());
+            assert!(settle(&found[0], Choice::KeepOnline).is_err());
             assert!(found[0].copy.is_file());
-            let r = settle(&found[0], Choice::KeepMine, false);
+            let r = settle(&found[0], Choice::KeepMine);
             // (this computer's own name is known, so the copy takes the name that it had)
             assert_eq!(r.is_ok(), host != "pc", "{r:?}");
             let left = fs::read_to_string(dir.join("report.docx")).unwrap();
@@ -466,7 +528,7 @@ mod tests {
         let (found, _) = find(&dir, 1000).unwrap();
         assert_eq!(found.len(), 2);
         for c in &found {
-            settle(c, Choice::KeepBoth, false).unwrap();
+            settle(c, Choice::KeepBoth).unwrap();
         }
         assert!(dir.join("a (this computer's copy).txt").is_file());
         assert!(dir.join("b (this computer's copy).txt").is_file());
@@ -520,13 +582,13 @@ mod reader5 {
         fs::write(&orig, "online").unwrap();
         fs::write(&copy, "mine").unwrap();
         let (found, _) = find(&dir, 1000).unwrap();
-        let r = settle_with(&found[0], Choice::KeepMine, true, &none);
+        let r = settle_with(&found[0], Choice::KeepMine, &none);
         println!("{r:?}");
         let now = fs::read_to_string(&orig).unwrap();
         println!("a.txt after the first try: {now}");
         // (the window reads the list again, and it's still there)
         let (found, _) = find(&dir, 1000).unwrap();
-        let r2 = settle_with(&found[0], Choice::KeepMine, true, &none);
+        let r2 = settle_with(&found[0], Choice::KeepMine, &none);
         let again = fs::read_to_string(&orig).unwrap();
         println!("{r2:?}\na.txt after the second: {again}");
         let _ = fs::remove_dir_all(&dir);

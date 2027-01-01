@@ -2143,11 +2143,11 @@ msgstr "이 사본은 다른 컴퓨터에서 온 것 같습니다. 그 컴퓨터
 msgid "The other version isn't there any more, so this copy is the only one."
 msgstr "다른 버전이 더 이상 없으므로 이 사본이 유일합니다."
 
+msgid "\"{}\" is now this computer's version."
+msgstr "이제 \"{}\"은(는) 이 컴퓨터의 버전입니다."
+
 msgid "\"{}\" is now this computer's version. The other one is in the Trash."
 msgstr "이제 \"{}\"은(는) 이 컴퓨터의 버전입니다. 다른 버전은 휴지통에 있습니다."
-
-msgid "\"{}\" is now this computer's version. OneDrive's version stays in its version history."
-msgstr "이제 “{}”은(는) 이 컴퓨터의 버전입니다. OneDrive 버전은 버전 기록에 남아 있습니다."
 
 msgid "Kept OneDrive's version of \"{}\". This computer's copy is in the Trash."
 msgstr "“{}”의 OneDrive 버전을 유지했습니다. 이 컴퓨터의 복사본은 휴지통에 있습니다."

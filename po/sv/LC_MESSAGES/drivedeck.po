@@ -2143,11 +2143,11 @@ msgstr "Den här kopian verkar komma från en annan dator. Välj på den datorn,
 msgid "The other version isn't there any more, so this copy is the only one."
 msgstr "Den andra versionen finns inte kvar, så den här kopian är den enda."
 
+msgid "\"{}\" is now this computer's version."
+msgstr "\"{}\" är nu den här datorns version."
+
 msgid "\"{}\" is now this computer's version. The other one is in the Trash."
 msgstr "\"{}\" är nu den här datorns version. Den andra ligger i papperskorgen."
-
-msgid "\"{}\" is now this computer's version. OneDrive's version stays in its version history."
-msgstr "”{}” är nu den här datorns version. OneDrives version finns kvar i versionshistoriken."
 
 msgid "Kept OneDrive's version of \"{}\". This computer's copy is in the Trash."
 msgstr "Behöll OneDrives version av ”{}”. Den här datorns kopia ligger i papperskorgen."

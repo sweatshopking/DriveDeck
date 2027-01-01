@@ -2286,10 +2286,10 @@ msgstr ""
 msgid "The other version isn't there any more, so this copy is the only one."
 msgstr ""
 
-msgid "\"{}\" is now this computer's version. The other one is in the Trash."
+msgid "\"{}\" is now this computer's version."
 msgstr ""
 
-msgid "\"{}\" is now this computer's version. OneDrive's version stays in its version history."
+msgid "\"{}\" is now this computer's version. The other one is in the Trash."
 msgstr ""
 
 msgid "Kept OneDrive's version of \"{}\". This computer's copy is in the Trash."

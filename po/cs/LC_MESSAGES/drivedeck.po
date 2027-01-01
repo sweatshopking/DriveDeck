@@ -2143,11 +2143,11 @@ msgstr "Tato kopie je zřejmě z jiného počítače. Vyberte na tom počítači
 msgid "The other version isn't there any more, so this copy is the only one."
 msgstr "Druhá verze už tu není, takže tato kopie je jediná."
 
+msgid "\"{}\" is now this computer's version."
+msgstr "\"{}\" je teď verze z tohoto počítače."
+
 msgid "\"{}\" is now this computer's version. The other one is in the Trash."
 msgstr "\"{}\" je teď verze z tohoto počítače. Ta druhá je v koši."
-
-msgid "\"{}\" is now this computer's version. OneDrive's version stays in its version history."
-msgstr "„{}“ je nyní verzí z tohoto počítače. Verze na OneDrive zůstává v historii verzí."
 
 msgid "Kept OneDrive's version of \"{}\". This computer's copy is in the Trash."
 msgstr "Ponechána verze „{}“ z OneDrive. Kopie z tohoto počítače je v koši."

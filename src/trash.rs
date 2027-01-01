@@ -8,9 +8,11 @@
 
 use crate::core::{self, ClientConfig};
 use crate::driveguard::{Mount, mount_point, mounts};
-use std::fs;
+use std::fs::{self, File};
+use std::io::{self, Write};
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 /// Has the client move what's deleted online from `sync_dir` to a Trash. Nothing is changed if none
 /// works for that folder, or the client is too old to know the setting.
@@ -76,8 +78,7 @@ fn place(sync_dir: &Path, home: &Path, mounts: &[Mount]) -> Option<PathBuf> {
         return Some(home.to_path_buf());
     }
     let top = mount_point(&fs::canonicalize(sync_dir).ok()?, mounts)?;
-    // SAFETY: getuid has no preconditions and can't fail
-    let uid = unsafe { libc::getuid() };
+    let uid = uid();
     // one for everybody counts only as a real folder with the sticky bit
     let shared = top.join(".Trash");
     let shared_ok = fs::symlink_metadata(&shared)
@@ -149,6 +150,103 @@ fn works(trash: &Path, sync_dir: &Path) -> bool {
     moved
 }
 
+/// Puts what's in `file` in the Trash while the file itself stays where it is, for something that's about to take its place.
+/// So its name is never without a file: to a program that syncs the folder that's a delete. And never in a Trash that's in
+/// that folder, `sync_dir`, as it would go online.
+pub fn keep(file: &Path, sync_dir: &Path) -> io::Result<()> {
+    let trash = place(sync_dir, &home_trash(), &mounts()).unwrap_or_else(home_trash);
+    keep_in(file, &trash, trash != home_trash())
+}
+
+/// `own`: the Trash is the one at the top of the file's own drive.
+fn keep_in(file: &Path, trash: &Path, own: bool) -> io::Result<()> {
+    let (files, info) = (trash.join("files"), trash.join("info"));
+    for d in [&files, &info] {
+        fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(d)?;
+    }
+    let name = file.file_name().ok_or(io::ErrorKind::InvalidInput)?;
+    let from = fs::canonicalize(file.parent().unwrap_or(Path::new("/")))?.join(name);
+    // (there the path is from the top of the drive: ".Trash-1000" is right in it, ".Trash/1000" one further down)
+    let up = match trash.ends_with(format!(".Trash/{}", uid())) {
+        true => trash.parent().and_then(Path::parent),
+        false => trash.parent(),
+    };
+    let told = up.filter(|_| own).and_then(|t| from.strip_prefix(t).ok());
+    let told = told.unwrap_or(&from);
+    let told: Vec<String> = told
+        .components()
+        .filter_map(|c| match c {
+            Component::Normal(n) => Some(encoded(n.as_bytes())),
+            _ => None,
+        })
+        .collect();
+    let root = if own { "" } else { "/" };
+    let when = chrono::Local::now().format("%Y-%m-%dT%H:%M:%S");
+    let text = format!(
+        "[Trash Info]\nPath={root}{}\nDeletionDate={when}\n",
+        told.join("/")
+    );
+    // (the name in the Trash is only for the Trash, and leaves room for what's added to it)
+    let name = name.to_string_lossy();
+    let mut end = name.len().min(200);
+    while !name.is_char_boundary(end) {
+        end -= 1;
+    }
+    for n in 1..10_000 {
+        let name = match n {
+            1 => name[..end].to_string(),
+            n => format!("{n} {}", &name[..end]),
+        };
+        let (to, note) = (files.join(&name), info.join(format!("{name}.trashinfo")));
+        // (whoever makes the note has the name)
+        let mut f = match File::create_new(&note) {
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            f => f?,
+        };
+        if fs::symlink_metadata(&to).is_ok() {
+            let _ = fs::remove_file(&note);
+            continue;
+        }
+        let put = f
+            .write_all(text.as_bytes())
+            .and_then(|()| fs::hard_link(file, &to).or_else(|_| copied(file, &to)));
+        if put.is_err() {
+            let _ = fs::remove_file(&to);
+            let _ = fs::remove_file(&note);
+        }
+        return put;
+    }
+    Err(io::ErrorKind::AlreadyExists.into())
+}
+
+/// The same on another drive, and really there: the other one is about to go.
+fn copied(file: &Path, to: &Path) -> io::Result<()> {
+    fs::copy(file, to)?;
+    let f = File::open(to)?;
+    if let Ok(t) = fs::metadata(file).and_then(|m| m.modified()) {
+        let _ = f.set_modified(t);
+    }
+    f.sync_all()
+}
+
+fn encoded(name: &[u8]) -> String {
+    let plain = |b: &u8| b.is_ascii_alphanumeric() || b"-_.~".contains(b);
+    name.iter()
+        .map(|b| match plain(b) {
+            true => (*b as char).to_string(),
+            false => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
+fn uid() -> u32 {
+    // SAFETY: getuid has no preconditions and can't fail
+    unsafe { libc::getuid() }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -168,11 +266,6 @@ mod tests {
         }]
     }
 
-    fn uid() -> u32 {
-        // SAFETY: as above
-        unsafe { libc::getuid() }
-    }
-
     fn names(d: &Path) -> Vec<String> {
         let mut n: Vec<String> = fs::read_dir(d)
             .unwrap()
@@ -180,6 +273,59 @@ mod tests {
             .collect();
         n.sort();
         n
+    }
+
+    /// The file stays, the Trash has it under a name of its own, and knows where it was.
+    #[test]
+    fn a_second_one_is_put_in_the_trash() {
+        for own in [false, true] {
+            let d = fs::canonicalize(tmp(&std::env::temp_dir(), "keep")).unwrap();
+            let trash = d.join(match own {
+                true => format!(".Trash-{}", uid()),
+                false => "share/Trash".into(),
+            });
+            let file = d.join("Übersicht 1.txt");
+            for text in ["one", "two"] {
+                fs::write(d.join("new"), text).unwrap();
+                fs::rename(d.join("new"), &file).unwrap();
+                keep_in(&file, &trash, own).unwrap();
+                assert_eq!(fs::read_to_string(&file).unwrap(), text);
+            }
+            assert_eq!(
+                names(&trash.join("files")),
+                ["2 Übersicht 1.txt", "Übersicht 1.txt"]
+            );
+            let is = |n: &str| fs::read_to_string(trash.join(n)).unwrap();
+            assert_eq!(is("files/Übersicht 1.txt"), "one");
+            assert_eq!(is("files/2 Übersicht 1.txt"), "two");
+            let top = if own {
+                String::new()
+            } else {
+                format!("{}/", d.display())
+            };
+            let path = format!("Path={top}%C3%9Cbersicht%201.txt\n");
+            let note = is("info/2 Übersicht 1.txt.trashinfo");
+            assert!(
+                note.starts_with(&format!("[Trash Info]\n{path}Dele")),
+                "{note}"
+            );
+            fs::remove_dir_all(&d).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_second_one_on_another_drive_is_a_copy() {
+        let Some((here, other)) = two_drives("keep2") else {
+            return;
+        };
+        let file = other.join("a.txt");
+        fs::write(&file, "one").unwrap();
+        keep_in(&file, &here.join("Trash"), false).unwrap();
+        fs::write(&file, "two").unwrap();
+        let is = fs::read_to_string(here.join("Trash/files/a.txt")).unwrap();
+        fs::remove_dir_all(&here).unwrap();
+        fs::remove_dir_all(&other).unwrap();
+        assert_eq!(is, "one");
     }
 
     /// Two folders on two drives, where this machine has them (/dev/shm is its own nearly everywhere)

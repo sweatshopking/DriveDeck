@@ -2143,11 +2143,11 @@ msgstr "Bu kopya başka bir bilgisayardan gelmiş gibi görünüyor. O bilgisaya
 msgid "The other version isn't there any more, so this copy is the only one."
 msgstr "Diğer sürüm artık yok, bu yüzden tek sürüm bu kopya."
 
+msgid "\"{}\" is now this computer's version."
+msgstr "\"{}\" artık bu bilgisayarın sürümü."
+
 msgid "\"{}\" is now this computer's version. The other one is in the Trash."
 msgstr "\"{}\" artık bu bilgisayarın sürümü. Diğeri çöp kutusunda."
-
-msgid "\"{}\" is now this computer's version. OneDrive's version stays in its version history."
-msgstr "“{}” artık bu bilgisayarın sürümü. OneDrive sürümü sürüm geçmişinde kalır."
 
 msgid "Kept OneDrive's version of \"{}\". This computer's copy is in the Trash."
 msgstr "OneDrive sürümündeki “{}” tutuldu. Bu bilgisayardaki kopya Çöp Kutusu'na taşındı."

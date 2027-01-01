@@ -5821,16 +5821,6 @@ fn conflict_open(ctx: &Shared, i: usize) {
     }
 }
 
-/// Whether a Nextcloud syncs this file, by itself or beside a OneDrive. Then the other version may have come from there, and
-/// OneDrive's history needn't have it.
-fn with_nextcloud(accounts: &[AccountInfo], file: &Path) -> bool {
-    // (one may get to the same folder by way of a link)
-    let real = |p: &Path| fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
-    let file = file.parent().map(real).unwrap_or_default();
-    let mut all = accounts.iter().filter(|a| a.is_nextcloud());
-    all.any(|a| file.starts_with(real(&a.sync_dir)))
-}
-
 fn conflict_settle(ctx: &Shared, i: usize, choice: i32) {
     let Some(c) = ctx.borrow().conflicts.get(i).cloned() else {
         return;
@@ -5840,14 +5830,10 @@ fn conflict_settle(ctx: &Shared, i: usize, choice: i32) {
         1 => crate::conflict::Choice::KeepOnline,
         _ => crate::conflict::Choice::KeepBoth,
     };
-    // no need to pause syncing: settle() rechecks both files and never replaces anything, and
+    // no need to pause syncing: settle() rechecks both files, and what it replaces is in the Trash;
     // restarting the client would make it rescan the whole OneDrive for every click
     let nextcloud = current(ctx).is_some_and(|a| a.is_nextcloud());
-    let trash = {
-        let s = ctx.borrow();
-        with_nextcloud(&s.accounts, &c.original)
-    };
-    let settle = move || crate::conflict::settle(&c, choice, trash);
+    let settle = move || crate::conflict::settle(&c, choice);
     bg(
         move || match nextcloud {
             true => settle()
@@ -10557,37 +10543,6 @@ mod reader10 {
         );
         assert!(here && !without_a_dry_run);
     }
-
-    /// "Keep mine" on the OneDrive page overwrites the other version, as OneDrive's history has it. With a Nextcloud on the
-    /// same folder it may be the Nextcloud's: that goes to the Trash.
-    #[test]
-    fn the_other_version_goes_to_the_trash_where_a_nextcloud_syncs() {
-        let account = |confdir: PathBuf, dir: &str| AccountInfo {
-            name: "Home".into(),
-            sync_dir: dir.into(),
-            confdir,
-            unit: None,
-            managed: true,
-            signed_in: true,
-            drive_id: None,
-            kind: "personal".into(),
-        };
-        let one = account("/home/me/.config/onedrive".into(), "/home/me/Files");
-        let next = account(
-            drivedeck_core::nextcloud::dir().join("me"),
-            "/home/me/Files/Docs",
-        );
-        let both = [one.clone(), next];
-        assert!(with_nextcloud(
-            &both,
-            Path::new("/home/me/Files/Docs/a.txt")
-        ));
-        assert!(!with_nextcloud(&both, Path::new("/home/me/Files/b.txt")));
-        assert!(!with_nextcloud(
-            &[one],
-            Path::new("/home/me/Files/Docs/a.txt")
-        ));
-    }
 }
 
 #[cfg(test)]
@@ -10616,28 +10571,6 @@ mod reader11 {
         t.click_row("/Work", false);
         println!("{:?}, only adds: {}", t.rule_lines(), t.only_adds());
         assert_eq!(syncs(&t), [In::Yes, In::No]);
-    }
-
-    /// The Nextcloud syncs the same folder by way of a link (a folder on another drive, say).
-    #[test]
-    fn the_other_version_goes_to_the_trash_where_a_nextcloud_syncs_by_a_link() {
-        let dir = std::env::temp_dir().join(format!("reader11-link-{}", std::process::id()));
-        fs::create_dir_all(dir.join("drive/OneDrive")).unwrap();
-        std::os::unix::fs::symlink(dir.join("drive/OneDrive"), dir.join("Files")).unwrap();
-        fs::write(dir.join("drive/OneDrive/a.txt"), "a").unwrap();
-        let next = AccountInfo {
-            name: "Home".into(),
-            sync_dir: dir.join("Files"),
-            confdir: drivedeck_core::nextcloud::dir().join("me"),
-            unit: None,
-            managed: true,
-            signed_in: true,
-            drive_id: None,
-            kind: "nextcloud".into(),
-        };
-        let is = with_nextcloud(&[next], &dir.join("drive/OneDrive/a.txt"));
-        let _ = fs::remove_dir_all(&dir);
-        assert!(is);
     }
 
     /// "2023 to 2024.xlsx" couldn't sync and was deleted since. What waits in the folder "2023" is still not synced: the sync

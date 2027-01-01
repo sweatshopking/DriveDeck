@@ -2143,11 +2143,11 @@ msgstr "このコピーは別のパソコンのもののようです。そのパ
 msgid "The other version isn't there any more, so this copy is the only one."
 msgstr "もう一方のバージョンはもうないため、残っているのはこのコピーだけです。"
 
+msgid "\"{}\" is now this computer's version."
+msgstr "\"{}\" はこのパソコンのバージョンになりました。"
+
 msgid "\"{}\" is now this computer's version. The other one is in the Trash."
 msgstr "\"{}\" はこのパソコンのバージョンになりました。もう一方はごみ箱にあります。"
-
-msgid "\"{}\" is now this computer's version. OneDrive's version stays in its version history."
-msgstr "「{}」をこのパソコンの版として保存しました。OneDriveの版はバージョン履歴に残ります。"
 
 msgid "Kept OneDrive's version of \"{}\". This computer's copy is in the Trash."
 msgstr "「{}」はOneDriveの版を残しました。このパソコンのコピーはごみ箱にあります。"

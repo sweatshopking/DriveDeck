@@ -2143,11 +2143,11 @@ msgstr "此副本似乎来自另一台电脑。请在那台电脑上选择，或
 msgid "The other version isn't there any more, so this copy is the only one."
 msgstr "另一个版本已经不在了，因此这个副本是唯一的。"
 
+msgid "\"{}\" is now this computer's version."
+msgstr "\"{}\" 现在是这台电脑上的版本。"
+
 msgid "\"{}\" is now this computer's version. The other one is in the Trash."
 msgstr "\"{}\" 现在是这台电脑上的版本。另一个版本在回收站里。"
-
-msgid "\"{}\" is now this computer's version. OneDrive's version stays in its version history."
-msgstr "“{}”现在是此电脑上的版本。OneDrive 版本仍保留在版本历史记录中。"
 
 msgid "Kept OneDrive's version of \"{}\". This computer's copy is in the Trash."
 msgstr "已保留“{}”的 OneDrive 版本。此电脑上的副本位于回收站中。"

@@ -2143,11 +2143,11 @@ msgstr "Похоже, эта копия с другого компьютера. 
 msgid "The other version isn't there any more, so this copy is the only one."
 msgstr "Другой версии больше нет, поэтому эта копия — единственная."
 
+msgid "\"{}\" is now this computer's version."
+msgstr "\"{}\" — теперь версия этого компьютера."
+
 msgid "\"{}\" is now this computer's version. The other one is in the Trash."
 msgstr "\"{}\" — теперь версия этого компьютера. Другая лежит в корзине."
-
-msgid "\"{}\" is now this computer's version. OneDrive's version stays in its version history."
-msgstr "Теперь «{}» — версия с этого компьютера. Версия OneDrive остаётся в истории версий."
 
 msgid "Kept OneDrive's version of \"{}\". This computer's copy is in the Trash."
 msgstr "Сохранена версия OneDrive для «{}». Копия с этого компьютера находится в корзине."
