@@ -2210,26 +2210,26 @@ msgstr "不到一分钟"
 
 msgid "1 min left"
 msgid_plural "{n} min left"
-msgstr[0] "还剩 1 分钟"
+msgstr[0] "还剩 {n} 分钟"
 
 msgid "1 h left"
 msgid_plural "{n} h left"
-msgstr[0] "还剩 1 小时"
+msgstr[0] "还剩 {n} 小时"
 
 msgid "1 h {0} min left"
 msgid_plural "{n} h {0} min left"
-msgstr[0] "还剩 1 小时 {0} 分钟"
+msgstr[0] "还剩 {n} 小时 {0} 分钟"
 
 msgid "No accounts yet"
 msgstr "尚无帐户"
 
 msgid "1 account needs attention"
 msgid_plural "{n} accounts need attention"
-msgstr[0] "有 1 个帐户需要处理"
+msgstr[0] "有 {n} 个帐户需要处理"
 
 msgid "Syncing 1 large file"
 msgid_plural "Syncing {n} large files"
-msgstr[0] "正在同步 1 个大文件"
+msgstr[0] "正在同步 {n} 个大文件"
 
 msgid "Not syncing right now"
 msgstr "当前未同步"
@@ -2865,7 +2865,7 @@ msgstr "正在检查你的 {} 文件夹…"
 
 msgid "1 file"
 msgid_plural "{n} files"
-msgstr[0] "1 个文件"
+msgstr[0] "{n} 个文件"
 
 msgid "Your {} folder ({}) moves into OneDrive, at {}, and everything in it uploads: {}, {}. Your apps keep finding it in the same place."
 msgstr "你的 {} 文件夹（{}）将移到 OneDrive 的 {}，其中的所有内容都会上传：{}、{}。你的应用仍会在原位置找到它。"
@@ -3773,3 +3773,119 @@ msgstr "DriveDeck 自身的 Nextcloud 同步功能正在开发中。我们希望
 #: ui/app.slint
 msgid "This is shown only once."
 msgstr "此内容只显示一次。"
+
+msgid "Try again"
+msgstr "重试"
+
+msgid "4 hours"
+msgstr "4 小时"
+
+msgid "Tomorrow"
+msgstr "明天"
+
+msgid "Full"
+msgstr "已满"
+
+msgid "Failed"
+msgstr "失败"
+
+msgid "{0} file did not sync"
+msgid_plural "{0} files did not sync"
+msgstr[0] "{0} 个文件未同步"
+
+msgid "Your storage is full"
+msgstr "你的存储空间已满"
+
+msgid "This computer has no room left"
+msgstr "这台电脑没有剩余空间"
+
+msgid "Too large for OneDrive"
+msgstr "超出 OneDrive 的大小限制"
+
+msgid "They can't be read"
+msgstr "无法读取这些文件"
+
+msgid "Another file there has the same name"
+msgstr "那里已有同名文件"
+
+msgid "Open for editing elsewhere"
+msgstr "正在别处编辑"
+
+msgid "Shared with you read-only"
+msgstr "以只读方式与你共享"
+
+msgid "OneDrive turned them away for now"
+msgstr "OneDrive 暂时拒绝了这些文件"
+
+msgid "Some files didn't sync"
+msgstr "部分文件未同步"
+
+msgid "Not synced, storage full"
+msgstr "未同步，存储空间已满"
+
+msgid "Not synced, no room on this computer"
+msgstr "未同步，这台电脑空间不足"
+
+msgid "Not synced, too large for OneDrive"
+msgstr "未同步，超出 OneDrive 的大小限制"
+
+msgid "Not synced, can't be read"
+msgstr "未同步，无法读取"
+
+msgid "Not synced, same name as another file there"
+msgstr "未同步，与另一个文件同名"
+
+msgid "Not synced, open for editing elsewhere"
+msgstr "未同步，正在别处编辑"
+
+msgid "Not synced, shared with you read-only"
+msgstr "未同步，以只读方式与你共享"
+
+msgid "Not synced, OneDrive turned it away for now"
+msgstr "未同步，OneDrive 暂时拒绝"
+
+msgid "Not synced"
+msgstr "未同步"
+
+msgid "{0} of {1} file"
+msgid_plural "{0} of {1} files"
+msgstr[0] "{0} / {1} 个文件"
+
+msgid "{} to go"
+msgstr "还剩 {}"
+
+msgid "{} failed"
+msgstr "{} 个失败"
+
+msgid "Goes on at {}"
+msgstr "{} 继续"
+
+msgid "Looking for changes"
+msgstr "正在查找更改"
+
+msgid "Everything is synced"
+msgstr "全部已同步"
+
+msgid "This run"
+msgstr "本次"
+
+msgid "Last run"
+msgstr "上次"
+
+msgid "Now: {}, {}%"
+msgstr "当前：{}，{}%"
+
+msgid "Latest: {}"
+msgstr "最近：{}"
+
+msgid "Until {}"
+msgstr "至 {}"
+
+msgid "{} of {}"
+msgstr "{} / {}"
+
+msgid "Not downloaded, view-only"
+msgstr "未下载，仅供查看"
+
+msgid "Waiting"
+msgstr "等待中"

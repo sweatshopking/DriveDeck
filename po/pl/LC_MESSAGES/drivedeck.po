@@ -3733,3 +3733,123 @@ msgstr "Pracujemy nad synchronizacją z Nextcloud w samym DriveDeck. Mamy nadzie
 #: ui/app.slint
 msgid "This is shown only once."
 msgstr "To okno pojawia się tylko raz."
+
+msgid "Try again"
+msgstr "Spróbuj ponownie"
+
+msgid "4 hours"
+msgstr "4 godziny"
+
+msgid "Tomorrow"
+msgstr "Jutro"
+
+msgid "Full"
+msgstr "Pełne"
+
+msgid "Failed"
+msgstr "Nieudane"
+
+msgid "{0} file did not sync"
+msgid_plural "{0} files did not sync"
+msgstr[0] "{0} plik nie został zsynchronizowany"
+msgstr[1] "{0} pliki nie zostały zsynchronizowane"
+msgstr[2] "{0} plików nie zostało zsynchronizowanych"
+
+msgid "Your storage is full"
+msgstr "Twoje miejsce jest pełne"
+
+msgid "This computer has no room left"
+msgstr "Na tym komputerze nie ma już miejsca"
+
+msgid "Too large for OneDrive"
+msgstr "Za duże dla OneDrive"
+
+msgid "They can't be read"
+msgstr "Nie można ich odczytać"
+
+msgid "Another file there has the same name"
+msgstr "Inny plik ma tam tę samą nazwę"
+
+msgid "Open for editing elsewhere"
+msgstr "Otwarte do edycji gdzie indziej"
+
+msgid "Shared with you read-only"
+msgstr "Udostępnione Ci tylko do odczytu"
+
+msgid "OneDrive turned them away for now"
+msgstr "OneDrive na razie je odrzucił"
+
+msgid "Some files didn't sync"
+msgstr "Niektóre pliki nie zostały zsynchronizowane"
+
+msgid "Not synced, storage full"
+msgstr "Niezsynchronizowane, brak miejsca"
+
+msgid "Not synced, no room on this computer"
+msgstr "Niezsynchronizowane, brak miejsca na tym komputerze"
+
+msgid "Not synced, too large for OneDrive"
+msgstr "Niezsynchronizowane, za duże dla OneDrive"
+
+msgid "Not synced, can't be read"
+msgstr "Niezsynchronizowane, nie można odczytać"
+
+msgid "Not synced, same name as another file there"
+msgstr "Niezsynchronizowane, ta sama nazwa co inny plik"
+
+msgid "Not synced, open for editing elsewhere"
+msgstr "Niezsynchronizowane, otwarte do edycji gdzie indziej"
+
+msgid "Not synced, shared with you read-only"
+msgstr "Niezsynchronizowane, udostępnione Ci tylko do odczytu"
+
+msgid "Not synced, OneDrive turned it away for now"
+msgstr "Niezsynchronizowane, na razie odrzucone przez OneDrive"
+
+msgid "Not synced"
+msgstr "Niezsynchronizowane"
+
+msgid "{0} of {1} file"
+msgid_plural "{0} of {1} files"
+msgstr[0] "{0} z {1} pliku"
+msgstr[1] "{0} z {1} plików"
+msgstr[2] "{0} z {1} plików"
+
+msgid "{} to go"
+msgstr "pozostało {}"
+
+msgid "{} failed"
+msgstr "nieudane: {}"
+
+msgid "Goes on at {}"
+msgstr "Wznowienie o {}"
+
+msgid "Looking for changes"
+msgstr "Szukanie zmian"
+
+msgid "Everything is synced"
+msgstr "Wszystko jest zsynchronizowane"
+
+msgid "This run"
+msgstr "Tym razem"
+
+msgid "Last run"
+msgstr "Ostatnio"
+
+msgid "Now: {}, {}%"
+msgstr "Teraz: {}, {}%"
+
+msgid "Latest: {}"
+msgstr "Ostatni: {}"
+
+msgid "Until {}"
+msgstr "Do {}"
+
+msgid "{} of {}"
+msgstr "{} z {}"
+
+msgid "Not downloaded, view-only"
+msgstr "Nie pobrano, tylko do wyświetlania"
+
+msgid "Waiting"
+msgstr "Oczekuje"

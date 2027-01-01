@@ -3783,3 +3783,121 @@ msgstr "DriveDeck’in kendisi için Nextcloud eşitlemesi üzerinde çalışıy
 #: ui/app.slint
 msgid "This is shown only once."
 msgstr "Bu yalnızca bir kez gösterilir."
+
+msgid "Try again"
+msgstr "Yeniden dene"
+
+msgid "4 hours"
+msgstr "4 saat"
+
+msgid "Tomorrow"
+msgstr "Yarın"
+
+msgid "Full"
+msgstr "Dolu"
+
+msgid "Failed"
+msgstr "Başarısız"
+
+msgid "{0} file did not sync"
+msgid_plural "{0} files did not sync"
+msgstr[0] "{0} dosya eşitlenemedi"
+msgstr[1] "{0} dosya eşitlenemedi"
+
+msgid "Your storage is full"
+msgstr "Depolama alanın dolu"
+
+msgid "This computer has no room left"
+msgstr "Bu bilgisayarda yer kalmadı"
+
+msgid "Too large for OneDrive"
+msgstr "OneDrive için çok büyük"
+
+msgid "They can't be read"
+msgstr "Okunamıyorlar"
+
+msgid "Another file there has the same name"
+msgstr "Orada aynı adlı başka bir dosya var"
+
+msgid "Open for editing elsewhere"
+msgstr "Başka bir yerde düzenleniyor"
+
+msgid "Shared with you read-only"
+msgstr "Seninle salt okunur paylaşıldı"
+
+msgid "OneDrive turned them away for now"
+msgstr "OneDrive şimdilik kabul etmedi"
+
+msgid "Some files didn't sync"
+msgstr "Bazı dosyalar eşitlenemedi"
+
+msgid "Not synced, storage full"
+msgstr "Eşitlenmedi, depolama alanı dolu"
+
+msgid "Not synced, no room on this computer"
+msgstr "Eşitlenmedi, bu bilgisayarda yer yok"
+
+msgid "Not synced, too large for OneDrive"
+msgstr "Eşitlenmedi, OneDrive için çok büyük"
+
+msgid "Not synced, can't be read"
+msgstr "Eşitlenmedi, okunamıyor"
+
+msgid "Not synced, same name as another file there"
+msgstr "Eşitlenmedi, başka bir dosyayla aynı ad"
+
+msgid "Not synced, open for editing elsewhere"
+msgstr "Eşitlenmedi, başka bir yerde düzenleniyor"
+
+msgid "Not synced, shared with you read-only"
+msgstr "Eşitlenmedi, seninle salt okunur paylaşıldı"
+
+msgid "Not synced, OneDrive turned it away for now"
+msgstr "Eşitlenmedi, OneDrive şimdilik kabul etmedi"
+
+msgid "Not synced"
+msgstr "Eşitlenmedi"
+
+msgid "{0} of {1} file"
+msgid_plural "{0} of {1} files"
+msgstr[0] "{0} / {1} dosya"
+msgstr[1] "{0} / {1} dosya"
+
+msgid "{} to go"
+msgstr "{} kaldı"
+
+msgid "{} failed"
+msgstr "{} başarısız"
+
+msgid "Goes on at {}"
+msgstr "{} itibarıyla sürecek"
+
+msgid "Looking for changes"
+msgstr "Değişiklikler aranıyor"
+
+msgid "Everything is synced"
+msgstr "Her şey eşitlendi"
+
+msgid "This run"
+msgstr "Bu sefer"
+
+msgid "Last run"
+msgstr "Son sefer"
+
+msgid "Now: {}, {}%"
+msgstr "Şimdi: {}, %{}"
+
+msgid "Latest: {}"
+msgstr "Son: {}"
+
+msgid "Until {}"
+msgstr "{} zamanına kadar"
+
+msgid "{} of {}"
+msgstr "{} / {}"
+
+msgid "Not downloaded, view-only"
+msgstr "İndirilmedi, yalnızca görüntüleme"
+
+msgid "Waiting"
+msgstr "Bekliyor"

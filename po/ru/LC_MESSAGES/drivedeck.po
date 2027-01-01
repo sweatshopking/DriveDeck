@@ -1823,7 +1823,7 @@ msgstr "Не удалось отправить «{}»: OneDrive временно
 
 msgid "…and 1 more file."
 msgid_plural "…and {n} more files."
-msgstr[0] "…и ещё 1 файл."
+msgstr[0] "…и ещё {n} файл."
 msgstr[1] "…и ещё {n} файла."
 msgstr[2] "…и ещё {n} файлов."
 
@@ -1860,7 +1860,7 @@ msgstr "Синхронизация…"
 
 msgid "1 file not synced"
 msgid_plural "{n} files not synced"
-msgstr[0] "Не синхронизирован 1 файл"
+msgstr[0] "Не синхронизирован {n} файл"
 msgstr[1] "Не синхронизированы: {n} файла"
 msgstr[2] "Не синхронизировано {n} файлов"
 
@@ -2214,19 +2214,19 @@ msgstr "меньше минуты осталось"
 
 msgid "1 min left"
 msgid_plural "{n} min left"
-msgstr[0] "осталась 1 минута"
+msgstr[0] "осталась {n} минута"
 msgstr[1] "осталось {n} минуты"
 msgstr[2] "осталось {n} минут"
 
 msgid "1 h left"
 msgid_plural "{n} h left"
-msgstr[0] "остался 1 час"
+msgstr[0] "остался {n} час"
 msgstr[1] "осталось {n} часа"
 msgstr[2] "осталось {n} часов"
 
 msgid "1 h {0} min left"
 msgid_plural "{n} h {0} min left"
-msgstr[0] "остался 1 ч {0} мин"
+msgstr[0] "остался {n} ч {0} мин"
 msgstr[1] "осталось {n} ч {0} мин"
 msgstr[2] "осталось {n} ч {0} мин"
 
@@ -2235,13 +2235,13 @@ msgstr "Учётных записей пока нет"
 
 msgid "1 account needs attention"
 msgid_plural "{n} accounts need attention"
-msgstr[0] "Требует внимания 1 учётная запись"
+msgstr[0] "Требует внимания {n} учётная запись"
 msgstr[1] "Требуют внимания {n} учётные записи"
 msgstr[2] "Требуют внимания {n} учётных записей"
 
 msgid "Syncing 1 large file"
 msgid_plural "Syncing {n} large files"
-msgstr[0] "Синхронизируется 1 большой файл"
+msgstr[0] "Синхронизируется {n} большой файл"
 msgstr[1] "Синхронизируются {n} больших файла"
 msgstr[2] "Синхронизируются {n} больших файлов"
 
@@ -2896,7 +2896,7 @@ msgstr "Проверка папки {}…"
 
 msgid "1 file"
 msgid_plural "{n} files"
-msgstr[0] "1 файл"
+msgstr[0] "{n} файл"
 msgstr[1] "{n} файла"
 msgstr[2] "{n} файлов"
 
@@ -3808,3 +3808,123 @@ msgstr "Мы работаем над синхронизацией с Nextcloud �
 #: ui/app.slint
 msgid "This is shown only once."
 msgstr "Это окно показывается только один раз."
+
+msgid "Try again"
+msgstr "Повторить"
+
+msgid "4 hours"
+msgstr "4 часа"
+
+msgid "Tomorrow"
+msgstr "Завтра"
+
+msgid "Full"
+msgstr "Заполнено"
+
+msgid "Failed"
+msgstr "С ошибкой"
+
+msgid "{0} file did not sync"
+msgid_plural "{0} files did not sync"
+msgstr[0] "{0} файл не синхронизирован"
+msgstr[1] "{0} файла не синхронизировано"
+msgstr[2] "{0} файлов не синхронизировано"
+
+msgid "Your storage is full"
+msgstr "Ваше хранилище заполнено"
+
+msgid "This computer has no room left"
+msgstr "На этом компьютере не осталось места"
+
+msgid "Too large for OneDrive"
+msgstr "Слишком большой размер для OneDrive"
+
+msgid "They can't be read"
+msgstr "Их не удаётся прочитать"
+
+msgid "Another file there has the same name"
+msgstr "Там есть другой файл с таким же именем"
+
+msgid "Open for editing elsewhere"
+msgstr "Открыто для изменения в другом месте"
+
+msgid "Shared with you read-only"
+msgstr "Доступно вам только для чтения"
+
+msgid "OneDrive turned them away for now"
+msgstr "OneDrive пока их не принял"
+
+msgid "Some files didn't sync"
+msgstr "Некоторые файлы не синхронизированы"
+
+msgid "Not synced, storage full"
+msgstr "Не синхронизировано, хранилище заполнено"
+
+msgid "Not synced, no room on this computer"
+msgstr "Не синхронизировано, нет места на этом компьютере"
+
+msgid "Not synced, too large for OneDrive"
+msgstr "Не синхронизировано, слишком большой размер для OneDrive"
+
+msgid "Not synced, can't be read"
+msgstr "Не синхронизировано, не удаётся прочитать"
+
+msgid "Not synced, same name as another file there"
+msgstr "Не синхронизировано, такое же имя у другого файла"
+
+msgid "Not synced, open for editing elsewhere"
+msgstr "Не синхронизировано, открыто для изменения в другом месте"
+
+msgid "Not synced, shared with you read-only"
+msgstr "Не синхронизировано, доступно вам только для чтения"
+
+msgid "Not synced, OneDrive turned it away for now"
+msgstr "Не синхронизировано, OneDrive пока не принял"
+
+msgid "Not synced"
+msgstr "Не синхронизировано"
+
+msgid "{0} of {1} file"
+msgid_plural "{0} of {1} files"
+msgstr[0] "{0} из {1} файла"
+msgstr[1] "{0} из {1} файлов"
+msgstr[2] "{0} из {1} файлов"
+
+msgid "{} to go"
+msgstr "осталось {}"
+
+msgid "{} failed"
+msgstr "с ошибкой: {}"
+
+msgid "Goes on at {}"
+msgstr "Продолжится в {}"
+
+msgid "Looking for changes"
+msgstr "Поиск изменений"
+
+msgid "Everything is synced"
+msgstr "Всё синхронизировано"
+
+msgid "This run"
+msgstr "В этот раз"
+
+msgid "Last run"
+msgstr "В прошлый раз"
+
+msgid "Now: {}, {}%"
+msgstr "Сейчас: {}, {} %"
+
+msgid "Latest: {}"
+msgstr "Последний: {}"
+
+msgid "Until {}"
+msgstr "До {}"
+
+msgid "{} of {}"
+msgstr "{} из {}"
+
+msgid "Not downloaded, view-only"
+msgstr "Не скачано, только просмотр"
+
+msgid "Waiting"
+msgstr "Ожидает"

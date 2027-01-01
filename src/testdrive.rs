@@ -130,7 +130,15 @@ impl Driven for PopupPanel {
         use slint::Model;
         let files = |m: slint::ModelRc<PanelFile>| {
             m.iter()
-                .map(|f| format!("[{}|{}|kind {}{}]", f.name, f.detail, f.kind, if f.missed { "|missed" } else { "" }))
+                .map(|f| {
+                    format!(
+                        "[{}|{}|kind {}{}]",
+                        f.name,
+                        f.detail,
+                        f.kind,
+                        if f.missed { "|missed" } else { "" }
+                    )
+                })
                 .collect::<Vec<_>>()
                 .join(" ")
         };
@@ -140,7 +148,12 @@ impl Driven for PopupPanel {
             "accounts" => self
                 .get_accounts()
                 .iter()
-                .map(|a: PanelAccount| format!("[{}|{}|tone {}|{}|{}]", a.name, a.status, a.tone, a.when, a.space))
+                .map(|a: PanelAccount| {
+                    format!(
+                        "[{}|{}|tone {}|{}|{}]",
+                        a.name, a.status, a.tone, a.when, a.space
+                    )
+                })
                 .collect::<Vec<_>>()
                 .join(" "),
             "recent" => files(self.get_recent()),

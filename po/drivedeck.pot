@@ -3875,3 +3875,121 @@ msgstr ""
 
 msgid "Videos"
 msgstr ""
+
+msgid "Try again"
+msgstr ""
+
+msgid "4 hours"
+msgstr ""
+
+msgid "Tomorrow"
+msgstr ""
+
+msgid "Full"
+msgstr ""
+
+msgid "Failed"
+msgstr ""
+
+msgid "{0} file did not sync"
+msgid_plural "{0} files did not sync"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Your storage is full"
+msgstr ""
+
+msgid "This computer has no room left"
+msgstr ""
+
+msgid "Too large for OneDrive"
+msgstr ""
+
+msgid "They can't be read"
+msgstr ""
+
+msgid "Another file there has the same name"
+msgstr ""
+
+msgid "Open for editing elsewhere"
+msgstr ""
+
+msgid "Shared with you read-only"
+msgstr ""
+
+msgid "OneDrive turned them away for now"
+msgstr ""
+
+msgid "Some files didn't sync"
+msgstr ""
+
+msgid "Not synced, storage full"
+msgstr ""
+
+msgid "Not synced, no room on this computer"
+msgstr ""
+
+msgid "Not synced, too large for OneDrive"
+msgstr ""
+
+msgid "Not synced, can't be read"
+msgstr ""
+
+msgid "Not synced, same name as another file there"
+msgstr ""
+
+msgid "Not synced, open for editing elsewhere"
+msgstr ""
+
+msgid "Not synced, shared with you read-only"
+msgstr ""
+
+msgid "Not synced, OneDrive turned it away for now"
+msgstr ""
+
+msgid "Not synced"
+msgstr ""
+
+msgid "{0} of {1} file"
+msgid_plural "{0} of {1} files"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "{} to go"
+msgstr ""
+
+msgid "{} failed"
+msgstr ""
+
+msgid "Goes on at {}"
+msgstr ""
+
+msgid "Looking for changes"
+msgstr ""
+
+msgid "Everything is synced"
+msgstr ""
+
+msgid "This run"
+msgstr ""
+
+msgid "Last run"
+msgstr ""
+
+msgid "Now: {}, {}%"
+msgstr ""
+
+msgid "Latest: {}"
+msgstr ""
+
+msgid "Until {}"
+msgstr ""
+
+msgid "{} of {}"
+msgstr ""
+
+msgid "Not downloaded, view-only"
+msgstr ""
+
+msgid "Waiting"
+msgstr ""

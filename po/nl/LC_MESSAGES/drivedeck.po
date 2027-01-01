@@ -3796,3 +3796,121 @@ msgstr "Er wordt gewerkt aan Nextcloud-synchronisatie voor DriveDeck zelf. We ho
 #: ui/app.slint
 msgid "This is shown only once."
 msgstr "Dit wordt maar één keer getoond."
+
+msgid "Try again"
+msgstr "Opnieuw proberen"
+
+msgid "4 hours"
+msgstr "4 uur"
+
+msgid "Tomorrow"
+msgstr "Morgen"
+
+msgid "Full"
+msgstr "Vol"
+
+msgid "Failed"
+msgstr "Mislukt"
+
+msgid "{0} file did not sync"
+msgid_plural "{0} files did not sync"
+msgstr[0] "{0} bestand niet gesynchroniseerd"
+msgstr[1] "{0} bestanden niet gesynchroniseerd"
+
+msgid "Your storage is full"
+msgstr "Je opslag is vol"
+
+msgid "This computer has no room left"
+msgstr "Er is geen ruimte meer op deze computer"
+
+msgid "Too large for OneDrive"
+msgstr "Te groot voor OneDrive"
+
+msgid "They can't be read"
+msgstr "Ze kunnen niet worden gelezen"
+
+msgid "Another file there has the same name"
+msgstr "Een ander bestand daar heeft dezelfde naam"
+
+msgid "Open for editing elsewhere"
+msgstr "Elders geopend om te bewerken"
+
+msgid "Shared with you read-only"
+msgstr "Alleen-lezen met je gedeeld"
+
+msgid "OneDrive turned them away for now"
+msgstr "OneDrive heeft ze voorlopig geweigerd"
+
+msgid "Some files didn't sync"
+msgstr "Sommige bestanden zijn niet gesynchroniseerd"
+
+msgid "Not synced, storage full"
+msgstr "Niet gesynchroniseerd, opslag vol"
+
+msgid "Not synced, no room on this computer"
+msgstr "Niet gesynchroniseerd, geen ruimte op deze computer"
+
+msgid "Not synced, too large for OneDrive"
+msgstr "Niet gesynchroniseerd, te groot voor OneDrive"
+
+msgid "Not synced, can't be read"
+msgstr "Niet gesynchroniseerd, niet leesbaar"
+
+msgid "Not synced, same name as another file there"
+msgstr "Niet gesynchroniseerd, zelfde naam als een ander bestand"
+
+msgid "Not synced, open for editing elsewhere"
+msgstr "Niet gesynchroniseerd, elders geopend om te bewerken"
+
+msgid "Not synced, shared with you read-only"
+msgstr "Niet gesynchroniseerd, alleen-lezen met je gedeeld"
+
+msgid "Not synced, OneDrive turned it away for now"
+msgstr "Niet gesynchroniseerd, voorlopig geweigerd door OneDrive"
+
+msgid "Not synced"
+msgstr "Niet gesynchroniseerd"
+
+msgid "{0} of {1} file"
+msgid_plural "{0} of {1} files"
+msgstr[0] "{0} van {1} bestand"
+msgstr[1] "{0} van {1} bestanden"
+
+msgid "{} to go"
+msgstr "nog {}"
+
+msgid "{} failed"
+msgstr "{} mislukt"
+
+msgid "Goes on at {}"
+msgstr "Gaat verder om {}"
+
+msgid "Looking for changes"
+msgstr "Zoeken naar wijzigingen"
+
+msgid "Everything is synced"
+msgstr "Alles is gesynchroniseerd"
+
+msgid "This run"
+msgstr "Deze keer"
+
+msgid "Last run"
+msgstr "Vorige keer"
+
+msgid "Now: {}, {}%"
+msgstr "Nu: {}, {}%"
+
+msgid "Latest: {}"
+msgstr "Laatste: {}"
+
+msgid "Until {}"
+msgstr "Tot {}"
+
+msgid "{} of {}"
+msgstr "{} van {}"
+
+msgid "Not downloaded, view-only"
+msgstr "Niet gedownload, alleen bekijken"
+
+msgid "Waiting"
+msgstr "Wacht"

@@ -4679,7 +4679,7 @@ export component PopupPanel inherits Window {
 
     // some account's storage is known: every row has room for it
     in property <bool> spaces;
-    property <length> acc-row-h: root.spaces ? 59px : 42px;
+    property <length> acc-row-h: root.spaces ? 58.75px : 42px;
     property <length> accounts-h: max(1, min(root.short ? 1 : 3, root.accounts.length)) * root.acc-row-h + 12px;
 
     forward-focus: rec;

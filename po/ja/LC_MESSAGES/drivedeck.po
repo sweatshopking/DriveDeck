@@ -1823,7 +1823,7 @@ msgstr "「{}」はアップロードされませんでした。OneDriveが一�
 
 msgid "…and 1 more file."
 msgid_plural "…and {n} more files."
-msgstr[0] "…ほかに1個のファイル。"
+msgstr[0] "…ほかに{n}個のファイル。"
 
 msgid ""
 "{} were deleted on this computer. Syncing stopped before deleting them online too, in case that was a mistake.\n"
@@ -1856,7 +1856,7 @@ msgstr "同期中…"
 
 msgid "1 file not synced"
 msgid_plural "{n} files not synced"
-msgstr[0] "同期されていないファイルが1個"
+msgstr[0] "同期されていないファイルが{n}個"
 
 msgid "Up to date ({})"
 msgstr "最新の状態（{}）"
@@ -2874,7 +2874,7 @@ msgstr "{}フォルダーを確認中…"
 
 msgid "1 file"
 msgid_plural "{n} files"
-msgstr[0] "1個のファイル"
+msgstr[0] "{n}個のファイル"
 
 msgid "Your {} folder ({}) moves into OneDrive, at {}, and everything in it uploads: {}, {}. Your apps keep finding it in the same place."
 msgstr "あなたの{}フォルダー（{}）をOneDrive内の{}に移動し、中のすべてをアップロードします：{}, {}。アプリからは引き続き同じ場所に見えます。"
@@ -3782,3 +3782,119 @@ msgstr "DriveDeck 本体での Nextcloud の同期を開発中です。近いう
 #: ui/app.slint
 msgid "This is shown only once."
 msgstr "この案内は一度だけ表示されます。"
+
+msgid "Try again"
+msgstr "再試行"
+
+msgid "4 hours"
+msgstr "4時間"
+
+msgid "Tomorrow"
+msgstr "明日"
+
+msgid "Full"
+msgstr "満杯"
+
+msgid "Failed"
+msgstr "失敗"
+
+msgid "{0} file did not sync"
+msgid_plural "{0} files did not sync"
+msgstr[0] "{0}個のファイルが同期されませんでした"
+
+msgid "Your storage is full"
+msgstr "ストレージがいっぱいです"
+
+msgid "This computer has no room left"
+msgstr "このコンピューターに空き容量がありません"
+
+msgid "Too large for OneDrive"
+msgstr "OneDriveには大きすぎます"
+
+msgid "They can't be read"
+msgstr "読み取れません"
+
+msgid "Another file there has the same name"
+msgstr "同じ名前のファイルがすでにあります"
+
+msgid "Open for editing elsewhere"
+msgstr "別の場所で編集中です"
+
+msgid "Shared with you read-only"
+msgstr "読み取り専用で共有されています"
+
+msgid "OneDrive turned them away for now"
+msgstr "OneDriveが今は受け付けませんでした"
+
+msgid "Some files didn't sync"
+msgstr "一部のファイルが同期されませんでした"
+
+msgid "Not synced, storage full"
+msgstr "未同期、ストレージがいっぱい"
+
+msgid "Not synced, no room on this computer"
+msgstr "未同期、このコンピューターに空き容量なし"
+
+msgid "Not synced, too large for OneDrive"
+msgstr "未同期、OneDriveには大きすぎます"
+
+msgid "Not synced, can't be read"
+msgstr "未同期、読み取れません"
+
+msgid "Not synced, same name as another file there"
+msgstr "未同期、同じ名前のファイルあり"
+
+msgid "Not synced, open for editing elsewhere"
+msgstr "未同期、別の場所で編集中"
+
+msgid "Not synced, shared with you read-only"
+msgstr "未同期、読み取り専用で共有"
+
+msgid "Not synced, OneDrive turned it away for now"
+msgstr "未同期、OneDriveが今は受け付けませんでした"
+
+msgid "Not synced"
+msgstr "未同期"
+
+msgid "{0} of {1} file"
+msgid_plural "{0} of {1} files"
+msgstr[0] "{0} / {1}個のファイル"
+
+msgid "{} to go"
+msgstr "残り{}"
+
+msgid "{} failed"
+msgstr "{}件失敗"
+
+msgid "Goes on at {}"
+msgstr "{}に再開"
+
+msgid "Looking for changes"
+msgstr "変更を確認中"
+
+msgid "Everything is synced"
+msgstr "すべて同期済み"
+
+msgid "This run"
+msgstr "今回"
+
+msgid "Last run"
+msgstr "前回"
+
+msgid "Now: {}, {}%"
+msgstr "現在: {}、{}%"
+
+msgid "Latest: {}"
+msgstr "最新: {}"
+
+msgid "Until {}"
+msgstr "{}まで"
+
+msgid "{} of {}"
+msgstr "{} / {}"
+
+msgid "Not downloaded, view-only"
+msgstr "ダウンロードされていません、表示のみ"
+
+msgid "Waiting"
+msgstr "待機中"

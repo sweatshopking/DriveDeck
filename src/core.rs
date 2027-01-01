@@ -2472,16 +2472,6 @@ pub fn track_blocked(list: &mut Vec<Blocked>, ev: &LogEvent) {
 }
 
 impl BlockReason {
-    /// A few words on why, for a list
-    pub fn short(self) -> &'static str {
-        match self {
-            BlockReason::Locked => "Didn't upload: open for editing elsewhere",
-            BlockReason::ReadOnly => "Didn't upload: shared with you read-only",
-            BlockReason::NoDownload => "Not downloaded: view-only",
-            BlockReason::NotNow => "Didn't upload: OneDrive turned it away for now",
-        }
-    }
-
     /// Changes the user made that aren't online. A view-only file is the sharer's choice, not
     /// something to keep flagging.
     pub fn needs_attention(self) -> bool {

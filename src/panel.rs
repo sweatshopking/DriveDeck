@@ -7,7 +7,9 @@ use std::path::PathBuf;
 use chrono::{DateTime, Local, TimeZone};
 use slint::SharedString;
 
-use crate::core::{self, AccountInfo, AppSettings, FileActivity, Phase, Status, Transfer};
+use crate::core::{
+    self, AccountInfo, AppSettings, BlockReason, FileActivity, Phase, Status, Transfer,
+};
 use crate::syncrun::{Whole, Why};
 use crate::syncstatus::{Report, State};
 use crate::ui::{PanelAccount, PanelFile, PanelSync};
@@ -75,7 +77,11 @@ fn size(bytes: u64) -> String {
     match text.split_once('.') {
         Some((whole, rest)) if whole.len() >= 3 => {
             // rounded, not cut (999.9 GB may say 1000 GB)
-            let value: f64 = text.split(' ').next().and_then(|v| v.parse().ok()).unwrap_or(0.0);
+            let value: f64 = text
+                .split(' ')
+                .next()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(0.0);
             format!("{value:.0} {}", rest.split_once(' ').map_or("", |r| r.1))
         }
         _ => text,
@@ -100,7 +106,10 @@ fn clock(at: i64) -> Option<String> {
 }
 
 fn did_not_sync(n: u64) -> String {
-    crate::tr!("1 file did not sync" | "{0} files did not sync" % n, digits(n))
+    crate::tr!(
+        "{0} file did not sync" | "{0} files did not sync" % n,
+        digits(n)
+    )
 }
 
 /// Which accounts are paused by the user (not by a schedule, or switched off for good).
@@ -199,8 +208,8 @@ pub fn summary(d: &Data) -> (String, i32) {
             _ => {
                 return (
                     crate::tr!(
-                        "1 account needs attention" | "{n} accounts need attention"
-                            % problems.len()
+                        "1 account needs attention"
+                            | "{n} accounts need attention" % problems.len()
                     ),
                     2,
                 );
@@ -273,9 +282,9 @@ fn missed_words(why: Why) -> String {
         Why::TooBig => crate::tr!("Not synced, too large for OneDrive"),
         Why::Unreadable => crate::tr!("Not synced, can't be read"),
         Why::SameName => crate::tr!("Not synced, same name as another file there"),
-        Why::Locked => core::BlockReason::Locked.short().to_string(),
-        Why::ReadOnly => core::BlockReason::ReadOnly.short().to_string(),
-        Why::NotNow => core::BlockReason::NotNow.short().to_string(),
+        Why::Locked => crate::tr!("Not synced, open for editing elsewhere"),
+        Why::ReadOnly => crate::tr!("Not synced, shared with you read-only"),
+        Why::NotNow => crate::tr!("Not synced, OneDrive turned it away for now"),
         Why::Other => crate::tr!("Not synced"),
     }
 }
@@ -299,7 +308,11 @@ pub fn sync(d: &Data) -> PanelSync {
     let missed = w.failed > 0 && !w.busy && !w.going && w.left == 0;
     let mut card = if w.busy || stopped || missed {
         // the number of files done is bold, wherever the language puts it
-        let words = crate::tr!("{0} of 1 file" | "{0} of {1} files" % w.total(), "\u{1}", digits(w.total()));
+        let words = crate::tr!(
+            "{0} of {1} file" | "{0} of {1} files" % w.total(),
+            "\u{1}",
+            digits(w.total())
+        );
         let (before, after) = words.split_once('\u{1}').unwrap_or((&words, ""));
         let part = |n: u64| n as f32 / w.total().max(1) as f32;
         PanelSync {
@@ -415,7 +428,7 @@ pub fn accounts(d: &Data) -> Vec<PanelAccount> {
                 _ => 0,
             };
             let when = if files > 0 {
-                crate::tr!("1 file" | "{0} files" % files, digits(files))
+                crate::tr!("1 file" | "{n} files" % files)
             } else {
                 match s.phase {
                     Phase::UpToDate => s.last_complete.map(core::short_time).unwrap_or_default(),
@@ -500,10 +513,17 @@ pub fn files(d: &Data, only: Option<usize>, max: usize) -> Vec<(Row, PanelFile)>
 
     for (ai, s) in d.statuses.iter().enumerate() {
         for b in &s.blocked {
+            let words = match b.reason {
+                BlockReason::Locked => missed_words(Why::Locked),
+                BlockReason::ReadOnly => missed_words(Why::ReadOnly),
+                BlockReason::NotNow => missed_words(Why::NotNow),
+                BlockReason::NoDownload => crate::tr!("Not downloaded, view-only"),
+            };
+            // (a view-only file is the sharer's choice: trying again wouldn't help)
             push(
                 partial(ai, &b.path),
-                vec![b.reason.short().to_string()],
-                true,
+                vec![words],
+                b.reason.needs_attention(),
             );
         }
     }
@@ -673,13 +693,21 @@ pub fn made_up(state: i32) -> Data {
     let tb = 1u64 << 40;
     let gb = 1u64 << 30;
     let space = |used, total| Space { used, total, at: 0 };
-    let (up, down, failed, left) = [(74, 1996, 0, 0), (46, 1238, 0, 786), (46, 1238, 0, 786), (71, 1996, 3, 0)]
-        [state as usize];
+    let (up, down, failed, left) = [
+        (74, 1996, 0, 0),
+        (46, 1238, 0, 786),
+        (46, 1238, 0, 786),
+        (71, 1996, 3, 0),
+    ][state as usize];
     Data {
         statuses: vec![
             status(phase, at(9, 41)),
             status(
-                if state == 2 { Phase::Paused } else { Phase::UpToDate },
+                if state == 2 {
+                    Phase::Paused
+                } else {
+                    Phase::UpToDate
+                },
                 at(9, 38),
             ),
         ],
@@ -736,7 +764,11 @@ pub fn made_up(state: i32) -> Data {
                 at: at(9, 41).timestamp(),
             },
             keys: infos.iter().map(|i| i.key()).collect(),
-            paused_until: if state == 2 { at(23, 59).timestamp() } else { 0 },
+            paused_until: if state == 2 {
+                at(23, 59).timestamp()
+            } else {
+                0
+            },
         }),
         spaces: HashMap::from([
             (
@@ -747,5 +779,216 @@ pub fn made_up(state: i32) -> Data {
         ]),
         photos: false,
         infos,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn said(s: &PanelSync) -> String {
+        format!(
+            "{}{}{} | {} | {} | {} {} {} {}",
+            s.before, s.done, s.after, s.right, s.note, s.run, s.up, s.down, s.failed
+        )
+    }
+
+    #[test]
+    fn the_four_states_read_as_drawn() {
+        let of = |s| {
+            let d = made_up(s);
+            (summary(&d), said(&sync(&d)))
+        };
+        assert_eq!(
+            of(0),
+            (
+                ("Up to date (09:41)".into(), 0),
+                "Everything is synced | 09:41 |  | Last run 74 1,996 ".into()
+            )
+        );
+        assert_eq!(
+            of(1),
+            (
+                ("Syncing".into(), 1),
+                "1,284 of 2,070 files | 4 min left | Now: Orchard walk.mp4, 35% | This run 46 1,238 "
+                    .into()
+            )
+        );
+        assert_eq!(
+            of(2),
+            (
+                ("Paused until 23:59".into(), 3),
+                "1,284 of 2,070 files | 786 to go | Goes on at 23:59 | This run 46 1,238 ".into()
+            )
+        );
+        assert_eq!(
+            of(3),
+            (
+                ("3 files did not sync".into(), 2),
+                "2,067 of 2,070 files | 3 failed | Your storage is full | Last run 71 1,996 3"
+                    .into()
+            )
+        );
+        let card = sync(&made_up(3));
+        assert!(card.bad && card.counting && (card.failed_part * 2070.0).round() == 3.0);
+    }
+
+    #[test]
+    fn accounts_say_how_they_are_and_how_full() {
+        let row = |s: i32, i: usize| {
+            let a = accounts(&made_up(s)).swap_remove(i);
+            format!("{} {} {} {} {}", a.initial, a.when, a.tone, a.space, a.full)
+        };
+        assert_eq!(row(0, 0), "P 09:41 0 982 GB of 1.0 TB false");
+        assert_eq!(row(1, 0), "P Syncing 1 982 GB of 1.0 TB false");
+        assert_eq!(row(1, 1), "S 09:38 0 310 GB of 1.0 TB false");
+        assert_eq!(row(2, 0), "P Until 23:59 3 982 GB of 1.0 TB false");
+        assert_eq!(row(3, 0), "P 3 files 2 1.0 TB of 1.0 TB true");
+        // storage that isn't known (or has no limit) has no bar
+        let mut d = made_up(0);
+        d.spaces.remove(&d.infos[1].key());
+        d.spaces.get_mut(&d.infos[0].key()).unwrap().total = 0;
+        assert!(accounts(&d).iter().all(|a| a.space.is_empty()));
+    }
+
+    #[test]
+    fn files_that_need_something_come_first() {
+        let list = |s: i32, only| {
+            files(&made_up(s), only, 200)
+                .iter()
+                .take(2)
+                .map(|(r, f)| format!("{} / {} / {}{}", f.name, f.detail, f.missed, r.partial))
+                .collect::<Vec<_>>()
+        };
+        let map = "Orchard map.pdf / Uploaded 09:41 · in Documents/Garden / falsefalse";
+        let walk = |w: &str| format!("Orchard walk.mp4 / {w} · in Videos/2026 / falsetrue");
+        assert_eq!(list(0, None)[0], map);
+        assert_eq!(list(1, None), [&walk("Uploading 35%"), map]);
+        assert_eq!(list(2, None), [&walk("Waiting"), map]);
+        assert_eq!(
+            list(3, None),
+            [
+                "Orchard walk.mp4 / Not synced, storage full / truetrue",
+                map
+            ]
+        );
+        // the picker is for the recent ones
+        assert_eq!(list(3, Some(1)).len(), 1);
+        // one both blocked and failed is there once
+        let mut d = made_up(3);
+        d.statuses[0].blocked = vec![core::Blocked {
+            path: "Videos/2026/Orchard walk.mp4".into(),
+            reason: BlockReason::Locked,
+        }];
+        let rows = files(&d, None, 200);
+        assert_eq!(rows.iter().filter(|(_, f)| f.missed).count(), 1);
+    }
+
+    #[test]
+    fn without_a_count_nothing_is_made_up() {
+        for s in 0..4 {
+            let mut d = made_up(s);
+            d.report = None;
+            let c = sync(&d);
+            assert!(
+                !c.counting && c.run.is_empty() && !c.before.is_empty(),
+                "{s}"
+            );
+        }
+        // a sync that has found nothing to do yet, and one between two batches
+        let mut d = made_up(1);
+        d.report.as_mut().unwrap().state = State::Checking;
+        d.report.as_mut().unwrap().whole = Whole::default();
+        assert_eq!(said(&sync(&d)), "Looking for changes |  |  |    ");
+        // no time left that couldn't be told
+        let mut d = made_up(1);
+        d.report.as_mut().unwrap().whole.secs = None;
+        assert_eq!(sync(&d).right, "");
+        // and no accounts at all
+        let d = Data::default();
+        assert_eq!(said(&sync(&d)), "No accounts yet |  |  |    ");
+        assert!(accounts(&d).is_empty() && files(&d, None, 9).is_empty());
+        assert_eq!((paused_for(&d), can_pause(&d)), (-1, false));
+    }
+
+    #[test]
+    fn a_problem_that_stops_an_account_is_said() {
+        let mut d = made_up(1);
+        d.statuses[1].phase = Phase::SignedOut;
+        // the other one goes on, and its count stays
+        assert_eq!(summary(&d), ("1 account needs attention".into(), 2));
+        assert!(sync(&d).counting);
+        let mut d = made_up(0);
+        d.statuses[1].phase = Phase::SignedOut;
+        let c = sync(&d);
+        assert_eq!((c.before.as_str(), c.bad), ("Studio: Signed out", true));
+        // one file's error in the middle of a run isn't the end of it
+        let mut d = made_up(1);
+        d.statuses[0].phase = Phase::Error;
+        d.report.as_mut().unwrap().whole.failed = 1;
+        assert_eq!(summary(&d).1, 1);
+        assert_eq!(sync(&d).failed, "1");
+    }
+
+    #[test]
+    fn the_switch_shows_the_pause() {
+        let with = |secs: [i64; 2], paused: [bool; 2]| {
+            let mut d = made_up(0);
+            for i in 0..2 {
+                let dir = d.infos[i].confdir.clone();
+                let p = d.settings.prefs_mut(&dir);
+                p.pause_secs = secs[i];
+                p.pause_until = if paused[i] {
+                    Local::now().timestamp() + 999
+                } else {
+                    0
+                };
+            }
+            paused_for(&d)
+        };
+        let both = [true, true];
+        assert_eq!(with([3600; 2], both), 1);
+        assert_eq!(with([14400; 2], both), 2);
+        assert_eq!(with([-1; 2], both), 3);
+        // from an older version, or not the same for both
+        assert_eq!(with([0; 2], both), 0);
+        assert_eq!(with([3600, -1], both), 0);
+        // one of two paused: syncing isn't off
+        assert_eq!(with([3600; 2], [true, false]), -1);
+        assert_eq!(pause_code(0), -1);
+    }
+
+    #[test]
+    fn numbers_and_sizes() {
+        for (l, text) in [
+            ("en", "1,234,567"),
+            ("de", "1.234.567"),
+            ("pt_BR", "1.234.567"),
+            ("fr", "1\u{202f}234\u{202f}567"),
+            ("ru", "1\u{a0}234\u{a0}567"),
+            ("zh_CN", "1,234,567"),
+        ] {
+            assert_eq!(digits_in(l, 1_234_567), text);
+        }
+        assert_eq!(
+            [999, 1000, 2070].map(|n| digits_in("en", n)),
+            ["999", "1,000", "2,070"]
+        );
+        // four figures stay together in Spanish and Polish
+        assert_eq!(digits_in("es", 2070), "2070");
+        assert_eq!(digits_in("pl", 12070), "12\u{a0}070");
+        let gb = 1u64 << 30;
+        assert_eq!(
+            [0, 5 * gb, 99 * gb + gb / 2, 310 * gb, 1024 * gb].map(size),
+            ["0 B", "5.0 GB", "99.5 GB", "310 GB", "1.0 TB"]
+        );
+    }
+
+    #[test]
+    fn time_left() {
+        assert_eq!(eta_words(30), "less than a minute left");
+        assert_eq!(eta_words(80), "2 min left");
+        assert_eq!(eta_words(3599), "1 h left");
+        assert_eq!(eta_words(5400), "1 h 30 min left");
     }
 }
