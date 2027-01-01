@@ -150,7 +150,7 @@ struct Shared {
     /// per service unit
     tallies: Option<HashMap<String, Tally>>,
     dirty: bool,
-    /// Files were moving at the last report: it changes with the time alone
+    /// The last report changes with the time alone
     busy: bool,
 }
 
@@ -262,7 +262,8 @@ pub fn serve() {
                 }
                 s.dirty = false;
                 let now = latest(&s);
-                s.busy = now.whole.busy;
+                let at = Local::now().timestamp();
+                s.busy = now.whole.busy || s.tallies.iter().flatten().any(|(_, t)| t.expires(at));
                 now
             };
             let values = shown(&now);

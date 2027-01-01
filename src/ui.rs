@@ -541,6 +541,7 @@ fn log_state(unit: Option<&str>) -> LogState {
     };
     let (mut phase, mut last, mut err) = (Phase::Unknown, None, None);
     let mut run_error = false;
+    let mut files_left = None;
     for line in core::journal_status_lines(unit) {
         let Some((when, msg)) = core::split_journal_line(&line) else {
             continue;
@@ -549,6 +550,7 @@ fn log_state(unit: Option<&str>) -> LogState {
             Some(LogEvent::Syncing) => {
                 phase = Phase::Syncing;
                 run_error = false;
+                files_left = None;
             }
             Some(LogEvent::Complete) => {
                 phase = Phase::UpToDate;
@@ -559,11 +561,13 @@ fn log_state(unit: Option<&str>) -> LogState {
                 phase = Phase::Error;
                 if !run_error {
                     err = Some(crate::tr!("Some files didn't sync"));
+                    files_left = Some(when);
                 }
             }
             Some(LogEvent::Error(e)) => {
                 phase = Phase::Error;
                 run_error = true;
+                files_left = None;
                 err = Some(e);
             }
             Some(LogEvent::Offline(e)) => {
@@ -590,6 +594,10 @@ fn log_state(unit: Option<&str>) -> LogState {
             }
             _ => {}
         }
+    }
+    // as the tray has it: nothing is wrong when they're only open elsewhere, or view-only
+    if phase == Phase::Error && files_left.is_some() && core::only_told_files_left(unit) {
+        (phase, last, err) = (Phase::UpToDate, files_left, None);
     }
     LogState {
         phase,

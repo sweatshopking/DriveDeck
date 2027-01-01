@@ -44,7 +44,7 @@ struct Acc {
     moving: HashSet<String>,
     /// The run under way logged an error of its own
     run_error: bool,
-    /// Its phase is Error only because files were left out at the end of a run: shown, not announced again and again
+    /// The log's last word is that files were left out, without an error
     files_only: bool,
     /// The client has said nothing for far too long while running (see core::stall_limit)
     stalled_since: Option<DateTime<Local>>,
@@ -1019,10 +1019,12 @@ fn apply_one(a: &mut Acc, when: DateTime<Local>, ev: LogEvent) {
         LogEvent::Syncing => {
             a.log_phase = Phase::Syncing;
             a.run_error = false;
+            a.files_only = false;
         }
         LogEvent::Complete => {
             a.told_big_delete = false;
             a.log_phase = Phase::UpToDate;
+            a.files_only = false;
             a.last_complete = Some(when);
             a.last_error = None;
         }
@@ -1841,8 +1843,13 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                             a.info.key(),
                             a.info.name.clone(),
                             match a.status().phase {
+                                // files left out at the end of a run, and nothing worse: shown, not announced
                                 // (every run would say it again)
-                                Phase::Error if a.files_only => Phase::UpToDate,
+                                Phase::Error
+                                    if a.files_only && !a.unit.failed && !a.unit.retrying =>
+                                {
+                                    Phase::UpToDate
+                                }
                                 phase => phase,
                             },
                             a.info.unit.clone(),
@@ -3062,6 +3069,26 @@ mod tests {
         w.step("b", Phase::Error, Some(Phase::UpToDate), Duration::ZERO, t0);
         w.forget_except(&HashSet::from(["b".to_string()]));
         assert!(!w.errors.contains_key("a") && w.errors.contains_key("b"));
+    }
+
+    #[test]
+    fn files_left_out_are_not_an_error_to_announce() {
+        let mut a = acc();
+        let now = Local::now();
+        apply_one(&mut a, now, LogEvent::Partial);
+        assert!(a.files_only && a.log_phase == Phase::Error);
+        // the next run starts clean, whatever comes of it
+        apply_one(&mut a, now, LogEvent::Syncing);
+        assert!(!a.files_only);
+        apply_one(&mut a, now, LogEvent::Partial);
+        apply_one(&mut a, now, LogEvent::Complete);
+        assert!(!a.files_only && a.last_error.is_none());
+        // an error in the run is told as before, in its own words
+        apply_one(&mut a, now, LogEvent::Syncing);
+        apply_one(&mut a, now, LogEvent::Error("disk".into()));
+        apply_one(&mut a, now, LogEvent::Partial);
+        assert!(!a.files_only && a.log_phase == Phase::Error);
+        assert_eq!(a.last_error.as_deref(), Some("disk"));
     }
 
     #[test]

@@ -447,7 +447,12 @@ impl Tally {
         if self.run.as_ref().is_some_and(|r| r.cut) {
             self.close();
         }
-        if self.run.as_ref().is_some_and(|r| r.went_quiet(at)) {
+        // (with files still announced it may only have been waiting, turned away by Microsoft for a while: the count goes on)
+        if self
+            .run
+            .as_ref()
+            .is_some_and(|r| r.went_quiet(at) && r.waiting == 0)
+        {
             self.close();
         }
         if self.run.is_none() {
@@ -508,6 +513,9 @@ impl Tally {
                 }
             }
             Note::Batch(n) => {
+                if self.run.as_ref().is_some_and(|r| r.went_quiet(at)) {
+                    self.close();
+                }
                 if let Some(r) = self.current(at) {
                     r.batch(at, n);
                 }
@@ -553,6 +561,11 @@ impl Tally {
 
     fn under_way(&self, now: i64) -> Option<&Run> {
         self.unfinished(now).filter(|r| !r.cut)
+    }
+
+    /// What it has left stops counting with time alone.
+    pub fn expires(&self, now: i64) -> bool {
+        self.unfinished(now).is_some_and(|r| r.watching && !r.cut)
     }
 
     /// Its client said it was stopped, and hasn't started again.
@@ -921,8 +934,12 @@ mod tests {
             "Sync with Microsoft OneDrive was interrupted (SIGTERM) before completion",
         ));
         assert_eq!(stopped(&l, 501), (1, 1, 0, false));
-        // later changes are a run of their own
         l.pop();
+        // it was only waiting (Microsoft can ask for minutes of quiet): the count goes on
+        l.push((300, "Uploading new file: b ... done"));
+        assert_eq!(counts(&one(&read(&l), 301)), (2, 3, 0, true));
+        l.pop();
+        // newly announced changes are a run of their own
         l.push((600, "New items to upload to Microsoft OneDrive: 2"));
         assert_eq!(counts(&one(&read(&l), 601)), (0, 2, 0, true));
         // within a run, a large batch can be quiet for longer: its end is what counts
