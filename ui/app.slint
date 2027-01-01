@@ -999,6 +999,7 @@ export component AppWindow inherits Window {
     in-out property <string> o-to;
     in-out property <int> o-rate;
     in-out property <bool> o-recycle;
+    in property <bool> o-recycle-offered: true; // not with a client too old for it
     in-out property <bool> o-notify;
     in-out property <bool> o-skip-hidden;
     in-out property <string> o-skip-files;
@@ -2282,7 +2283,7 @@ export component AppWindow inherits Window {
                                         Heading {
                                             text: @tr("Files");
                                         }
-                                        CheckBox {
+                                        if root.o-recycle-offered: CheckBox {
                                             text: @tr("When a file is deleted online, move it to this computer's Trash instead of deleting it");
                                             checked <=> root.o-recycle;
                                         }

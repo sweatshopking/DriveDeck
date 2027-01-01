@@ -1196,7 +1196,11 @@ fn load_options(ctx: &Shared, acc: &AccountInfo) {
     } else {
         &prefs.schedule.to
     }));
-    ui.set_o_recycle(cfg.get_bool("use_recycle_bin"));
+    let recycle = cfg.get_bool("use_recycle_bin");
+    ui.set_o_recycle(recycle);
+    ui.set_o_recycle_offered(
+        recycle || core::client_knows("use_recycle_bin", core::client_numbers_cached()),
+    );
     ui.set_o_notify(!cfg.get_bool("disable_notifications"));
     ui.set_o_skip_hidden(cfg.get_bool("skip_dotfiles"));
     ui.set_o_skip_files(ss(cfg
@@ -2273,9 +2277,19 @@ fn save_options(ctx: &Shared) {
         for (k, v) in &plain {
             cfg.set(k, v.as_deref());
         }
+        // just ticked, and no Trash folder given: one that works for this folder's drive
+        let ticked = plain
+            .iter()
+            .any(|(k, v)| k == "use_recycle_bin" && v.is_some());
+        if ticked && cfg.get("recycle_bin_path").is_none() {
+            crate::trash::follow(&mut cfg, &acc.sync_dir);
+        }
         if let Err(e) = cfg.save() {
             ui.set_o_msg(ss(crate::tr!("Couldn't save: {}", e)));
             return;
+        }
+        if ticked {
+            show_trash_folder(&acc, &ui, &cfg);
         }
     }
     if resync.is_empty() && direction_changes.is_empty() {
@@ -2413,6 +2427,20 @@ fn big_delete_choose(ctx: &Shared, delete_online: bool) {
                 note: crate::tr!("The deleted items are downloaded again from OneDrive."),
             },
         );
+    }
+}
+
+/// The Advanced section's "Trash folder" as it is saved now (else the next save would put back what
+/// its row still says).
+fn show_trash_folder(acc: &AccountInfo, ui: &AppWindow, cfg: &ClientConfig) {
+    let specs = adv_specs(acc);
+    let rows = ui.get_o_adv();
+    if let Some(i) = specs.iter().position(|s| s.key == "recycle_bin_path")
+        && rows.row_count() == specs.len()
+        && let Some(mut row) = rows.row_data(i)
+    {
+        row.text = ss(advanced::current(specs[i], cfg));
+        rows.set_row_data(i, row);
     }
 }
 
