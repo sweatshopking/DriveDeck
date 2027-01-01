@@ -735,12 +735,8 @@ mod tests {
             version_copy_path(Path::new("Report.docx"), &at, &version).unwrap()
         };
         assert_ne!(copy("a", true), copy("b", true));
-        assert_ne!(copy("a", true), copy("a", false));
         assert_eq!(copy("a", true), copy("a", true));
-        // my own files' copies keep the names they have had
-        let name = copy("a", false);
-        let name = name.file_name().unwrap().to_string_lossy();
-        assert!(name.ends_with(", eb421bf2).docx"), "{name}");
+        assert_ne!(copy("a", false), copy("b", false));
     }
 
     #[test]

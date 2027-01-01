@@ -52,7 +52,7 @@ pub enum Event {
     Would(Step, String),
 }
 
-/// So often within an hour something has to leave a place before it's two services that chase each other (see `calm`). A
+/// So often, with less than an hour in between, something has to leave a place before it's two services that chase each other (see `calm`). A
 /// person can do the same a few times, too, and that's followed: a file switched off and on by its name, or two versions of
 /// it tried in turn.
 const CHASE: u32 = 8;

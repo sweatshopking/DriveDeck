@@ -93,13 +93,17 @@ fn git_repos(root: &Path, max: usize) -> Vec<PathBuf> {
 
 /// How many links are in `root`, which a Nextcloud's sync leaves alone: None when there are none. In a very big folder
 /// not all of it is looked through, so it can be more.
-fn links(root: &Path) -> Option<usize> {
+fn links(root: &Path, scope: &drivedeck_sync::scope::Scope) -> Option<usize> {
+    let syncs = |dir: &Path| {
+        let rel = dir.strip_prefix(root).unwrap_or(dir).to_string_lossy();
+        scope.folder(&rel) != drivedeck_sync::scope::In::No
+    };
     let (mut todo, mut seen, mut count) = (vec![root.to_path_buf()], 0, 0);
     while let Some(dir) = todo.pop().filter(|_| seen < MAX_DIRS) {
         seen += 1;
         for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
             match e.file_type() {
-                Ok(t) if t.is_dir() => todo.push(e.path()),
+                Ok(t) if t.is_dir() => todo.extend(Some(e.path()).filter(|p| syncs(p))),
                 Ok(t) if t.is_symlink() => count += 1,
                 _ => {}
             }
@@ -109,8 +113,9 @@ fn links(root: &Path) -> Option<usize> {
 }
 
 /// What a Nextcloud's own sync leaves alone, in a line.
-pub fn links_note(sync_dir: &Path) -> Option<String> {
-    links(sync_dir).map(|n| {
+pub fn links_note(sync_dir: &Path, confdir: &Path) -> Option<String> {
+    let scope = drivedeck_sync::scope::Scope::load(confdir).ok()?;
+    links(sync_dir, &scope).map(|n| {
         crate::tr!(
             "There's 1 link (a shortcut to something elsewhere) in this folder. Links don't sync, so what it leads to isn't in your Nextcloud."
                 | "There are {n} links (shortcuts to something elsewhere) in this folder. Links don't sync, so what they lead to isn't in your Nextcloud." % n
@@ -334,10 +339,11 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("a/b")).unwrap();
         std::fs::write(d.join("a/file"), "x").unwrap();
-        assert_eq!(links_note(&d), None);
+        let all = drivedeck_sync::scope::Scope::default();
+        assert_eq!(links(&d, &all), None);
         std::os::unix::fs::symlink(&d, d.join("a/b/up")).unwrap();
         std::os::unix::fs::symlink("nowhere", d.join("gone")).unwrap();
-        assert_eq!(links(&d), Some(2));
+        assert_eq!(links(&d, &all), Some(2));
         std::fs::remove_dir_all(&d).unwrap();
     }
 }

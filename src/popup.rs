@@ -937,7 +937,7 @@ pub fn run(at: Option<(i32, i32)>) {
                 for i in &infos {
                     match core::sync_now(i) {
                         Ok(_) => started += 1,
-                        Err(e) => errors.push(crate::tr!("{}: {}", i.name, e)),
+                        Err(e) => errors.push(crate::tr!("{}: {}", i.name, i.words(e))),
                     }
                 }
                 // at once, rather than at the next refresh
@@ -990,7 +990,7 @@ pub fn run(at: Option<(i32, i32)>) {
                 let mut errors = Vec::new();
                 for i in &infos {
                     if let Err(e) = core::pause(i, secs as i64) {
-                        errors.push(crate::tr!("{}: {}", i.name, e));
+                        errors.push(crate::tr!("{}: {}", i.name, i.words(e)));
                     }
                 }
                 if errors.is_empty() {
@@ -1074,7 +1074,7 @@ pub fn run(at: Option<(i32, i32)>) {
         if let Some(info) = info.filter(|i| i.signed_in) {
             keep_pending(std::thread::spawn(move || {
                 if let Err(e) = core::sync_now(&info) {
-                    crate::share::notify_problem(&format!("OneDrive: {}", info.name), &e);
+                    crate::share::notify_problem(&info.title(), &info.words(e));
                 }
             }));
         }

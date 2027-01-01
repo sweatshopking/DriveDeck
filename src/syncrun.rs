@@ -36,6 +36,8 @@ pub enum Why {
 pub enum Note {
     ClientStart,
     Start,
+    /// A Nextcloud's run goes on, or a new one starts: a long one stops now and then to look at both sides again
+    OnWithIt,
     /// This many files are about to go up or come down
     Batch(u64),
     Done {
@@ -50,6 +52,8 @@ pub enum Note {
     NoRoomHere,
     /// Left alone without anything being wrong: gone before its turn, or view-only
     Skipped(String),
+    /// Nothing is left to do for one that didn't sync: it's gone, or it's the same on both sides
+    Settled(String),
     /// A large file on its way
     Moving(Moving),
     /// The run finished, whether or not every file made it
@@ -111,6 +115,9 @@ fn eta_secs(eta: &str) -> Option<i64> {
 /// Reads one line of the client's log; `at` is when it was logged.
 pub fn parse(at: i64, msg: &str) -> Option<Note> {
     // (a Nextcloud's sync program says the same with its own service's name)
+    if msg.trim() == drivedeck_sync::lines::START {
+        return Some(Note::OnWithIt);
+    }
     let msg = &*drivedeck_sync::lines::as_onedrive(msg.trim());
     for prefix in ANNOUNCED
         .into_iter()
@@ -170,6 +177,7 @@ pub fn parse(at: i64, msg: &str) -> Option<Note> {
         LogEvent::ClientStart => Note::ClientStart,
         LogEvent::Syncing => Note::Start,
         LogEvent::Complete | LogEvent::Partial => Note::End,
+        LogEvent::Settled(path) => Note::Settled(path),
         LogEvent::File { kind: "↑", path } => Note::Done { up: true, path },
         LogEvent::File { kind: "↓", path } => Note::Done { up: false, path },
         LogEvent::Progress {
@@ -222,7 +230,7 @@ pub struct LeftOut {
 impl LeftOut {
     pub fn note(&mut self, n: &Note) {
         match n {
-            Note::ClientStart | Note::Start => *self = Self::default(),
+            Note::ClientStart | Note::Start | Note::OnWithIt => *self = Self::default(),
             Note::Skipped(path)
             | Note::Failed {
                 path,
@@ -490,6 +498,11 @@ impl Tally {
     }
 
     pub fn note(&mut self, at: i64, note: Note) {
+        let note = match (note, &self.run) {
+            (Note::OnWithIt, Some(r)) if !r.watching && !r.cut => return,
+            (Note::OnWithIt, _) => Note::Start,
+            (note, _) => note,
+        };
         if let Note::Done { path, .. } | Note::Failed { path, .. } = &note {
             self.forget(path);
         }
@@ -498,7 +511,16 @@ impl Tally {
                 self.close();
                 self.whole = true;
             }
-            Note::Start => {
+            Note::Settled(path) => {
+                self.forget(&path);
+                if let Some(r) = &mut self.run
+                    && r.bad.remove(&id(&path))
+                {
+                    r.failed -= 1;
+                    r.named.retain(|(p, _)| *p != path);
+                }
+            }
+            Note::OnWithIt | Note::Start => {
                 self.close();
                 self.whole = true;
                 self.run = Some(Run::new(at, false));
@@ -864,8 +886,21 @@ mod tests {
         let w = at(&lines, 6);
         assert_eq!((w.up, w.down, w.failed, w.left), (1, 1, 1, 0));
         assert_eq!(w.missed, [(0, "c".to_string(), Why::TooBig)]);
+        // it looks at both sides again in between: still the same run
+        lines.extend(
+            [Event::Starting, Event::Transfers(2)]
+                .iter()
+                .flat_map(drivedeck_sync::lines::line),
+        );
+        let w = at(&lines, 8);
+        assert_eq!((w.up, w.down, w.failed, w.left), (1, 1, 1, 2));
+        lines.extend(drivedeck_sync::lines::line(&Event::Settled("c".into())));
+        let w = at(&lines, 9);
+        assert_eq!((w.up, w.down, w.failed, w.missed.len()), (1, 1, 0, 0));
         lines.push(drivedeck_sync::lines::DONE.into());
-        assert!(!at(&lines, 7).busy);
+        assert!(!at(&lines, 10).busy);
+        lines.extend(drivedeck_sync::lines::line(&Event::Starting));
+        assert_eq!(at(&lines, 11).up, 1, "the last one that moved something");
     }
 
     #[test]

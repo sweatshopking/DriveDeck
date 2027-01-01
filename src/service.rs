@@ -35,12 +35,10 @@ impl Spot {
     }
 
     /// Tells a file's old versions from those of another one with the same name: a OneDrive numbers them "1.0", "2.0",
-    /// and so on in every file (that's known of the shared ones only, so that the copies of all others keep the names
-    /// they have had), and a Nextcloud names them by their date alone.
+    /// and so on in every file, and a Nextcloud names them by their date alone.
     pub fn tells_apart(&self) -> &str {
         match self {
-            Spot::Microsoft(p) if p.shared => &p.address,
-            Spot::Microsoft(_) => "",
+            Spot::Microsoft(p) => &p.address,
             Spot::Nextcloud(rel) => rel,
         }
     }

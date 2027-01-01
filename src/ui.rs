@@ -5733,7 +5733,7 @@ fn load_folder_notes(ctx: &Shared, acc: &AccountInfo) {
                 crate::folderchecks::notes(&root, &skip_dirs, cfg.get_bool("skip_dotfiles"));
             notes.extend(
                 nextcloud
-                    .then(|| crate::folderchecks::links_note(&root))
+                    .then(|| crate::folderchecks::links_note(&root, &confdir))
                     .flatten(),
             );
             notes
