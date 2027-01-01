@@ -51,10 +51,7 @@ fn follow_to(cfg: &mut ClientConfig, sync_dir: &Path, home: &Path, mounts: &[Mou
     let found = place(sync_dir, home, mounts);
     match &found {
         Some(trash) => set_place(cfg, trash),
-        None => {
-            cfg.set("use_recycle_bin", None);
-            cfg.set("recycle_bin_path", None);
-        }
+        None => cfg.set("use_recycle_bin", None),
     }
     found.is_none()
 }
@@ -297,7 +294,7 @@ mod tests {
         ));
         assert!(cfg.get_bool("use_recycle_bin"));
         assert!(follow_to(&mut cfg, &other, &home, &drive(&other)));
-        assert_eq!((cfg.get("use_recycle_bin"), said(&cfg)), (None, None));
+        assert_eq!(cfg.get("use_recycle_bin"), None);
         assert!(!follow_to(&mut cfg, &other, &home, &drive(&other)));
         fs::remove_dir_all(&here).unwrap();
         fs::remove_dir_all(&other).unwrap();

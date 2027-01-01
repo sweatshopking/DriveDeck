@@ -2311,11 +2311,12 @@ fn save_options(ctx: &Shared) {
         for (k, v) in &plain {
             cfg.set(k, v.as_deref());
         }
-        // just ticked, and no Trash folder given: one that works for this folder's drive
+        // just ticked, and no Trash folder typed along: one that works for this folder's drive (the
+        // one kept from before may be for another)
         let ticked = plain
             .iter()
             .any(|(k, v)| k == "use_recycle_bin" && v.is_some());
-        if ticked && cfg.get("recycle_bin_path").is_none() {
+        if ticked && !plain.iter().any(|(k, _)| k == "recycle_bin_path") {
             no_trash = crate::trash::follow(&mut cfg, &acc.sync_dir);
         }
         if let Err(e) = cfg.save() {
@@ -2360,14 +2361,14 @@ fn save_options(ctx: &Shared) {
         resync.clear();
     }
     if resync.is_empty() {
-        let mut note = String::new();
+        let mut note = None;
         if direction_changes
             .iter()
             .any(|(k, v)| k == "cleanup_local_files" && v.is_some())
         {
-            note = crate::tr!(
+            note = Some(crate::tr!(
                 "Files here that aren't online are deleted, including new files you put in this folder from now on."
-            );
+            ));
         }
         start_preview(
             ctx,
@@ -2380,7 +2381,7 @@ fn save_options(ctx: &Shared) {
                 mode: PreviewMode::Check,
                 dry_run: true,
                 checks: None,
-                note,
+                note: both(note, no_trash).unwrap_or_default(),
             },
         );
         return;
@@ -2401,7 +2402,7 @@ fn save_options(ctx: &Shared) {
             mode: PreviewMode::Resync,
             dry_run: true,
             checks: None,
-            note: String::new(),
+            note: no_trash.unwrap_or_default(),
         },
     );
 }
@@ -3440,6 +3441,9 @@ struct PreviewLog {
     local_deletions: u64,
     online_samples: Vec<String>,
     local_samples: Vec<String>,
+    /// Folders that go to the Trash: the client only names the folder (without the Trash it names
+    /// each item in it)
+    trashed_folders: Vec<String>,
     errors: u64,
     first_error: Option<String>,
 }
@@ -3478,6 +3482,9 @@ impl PreviewLog {
             .or_else(|| line.strip_prefix("Attempting removal of local directory: "))
         {
             self.local_deletions = self.local_deletions.saturating_add(1);
+            if line.starts_with(FOLDER_TO_TRASH) {
+                self.trashed_folders.push(path.to_string());
+            }
             add_preview_sample(&mut self.local_samples, path);
         } else if line.starts_with("ERROR") {
             self.errors = self.errors.saturating_add(1);
@@ -3490,24 +3497,29 @@ impl PreviewLog {
 
 const FOLDER_TO_TRASH: &str = "Moving this local directory to the configured 'Recycle Bin': ";
 
-/// How many items go to the Trash with the folder `line` is about: the client only names the folder
-/// (without the Trash it names each item). 0 for any other line.
-fn inside_trashed(line: &str, sync_dir: &Path) -> u64 {
-    fn count(dir: &Path) -> u64 {
+/// Counts what's inside the folders that go to the Trash as deleted too. Once the dry run has ended:
+/// a big folder takes a while, and nothing may wait on the log meanwhile.
+fn count_trashed_folders(out: &Mutex<PreviewLog>, sync_dir: &Path, cancelled: &AtomicBool) {
+    fn count(dir: &Path, cancelled: &AtomicBool) -> u64 {
         let Ok(items) = fs::read_dir(dir) else {
             return 0;
         };
         items
             .flatten()
+            .take_while(|_| !cancelled.load(Ordering::SeqCst))
             .map(|e| match e.file_type() {
-                Ok(t) if t.is_dir() => 1 + count(&e.path()),
+                Ok(t) if t.is_dir() => 1 + count(&e.path(), cancelled),
                 _ => 1,
             })
             .sum()
     }
-    line.trim()
-        .strip_prefix(FOLDER_TO_TRASH)
-        .map_or(0, |path| count(&sync_dir.join(path)))
+    let folders = std::mem::take(&mut out.lock().unwrap().trashed_folders);
+    let inside: u64 = folders
+        .iter()
+        .map(|f| count(&sync_dir.join(f), cancelled))
+        .sum();
+    let mut out = out.lock().unwrap();
+    out.local_deletions = out.local_deletions.saturating_add(inside);
 }
 
 fn add_preview_sample(samples: &mut Vec<String>, path: &str) {
@@ -3521,7 +3533,6 @@ fn add_preview_sample(samples: &mut Vec<String>, path: &str) {
 /// Captures a dry run as totals and a short tail instead of keeping one line per file.
 fn spawn_preview_capture(
     mut cmd: Command,
-    sync_dir: &Path,
     out: Arc<Mutex<PreviewLog>>,
 ) -> std::io::Result<(Child, Vec<std::thread::JoinHandle<()>>)> {
     let mut child = cmd
@@ -3535,7 +3546,7 @@ fn spawn_preview_capture(
     ];
     let mut readers = Vec::new();
     for mut pipe in pipes.into_iter().flatten() {
-        let (out, sync_dir) = (out.clone(), sync_dir.to_path_buf());
+        let out = out.clone();
         readers.push(std::thread::spawn(move || {
             let mut buf = [0u8; 8192];
             let mut line = Vec::new();
@@ -3553,10 +3564,7 @@ fn spawn_preview_capture(
                     }
                 }
                 if !lines.is_empty() {
-                    // (counted before the lock: the window waits on it)
-                    let inside: u64 = lines.iter().map(|l| inside_trashed(l, &sync_dir)).sum();
                     let mut out = out.lock().unwrap();
-                    out.local_deletions = out.local_deletions.saturating_add(inside);
                     for line in lines.drain(..) {
                         out.observe(&line);
                     }
@@ -3877,7 +3885,7 @@ fn start_preview_ready(
                 .arg(&confdir)
                 .args(change.mode.client_args())
                 .args(["--dry-run", "--verbose"]);
-            let (mut child, readers) = spawn_preview_capture(cmd, &sync_dir, out)
+            let (mut child, readers) = spawn_preview_capture(cmd, out.clone())
                 .map_err(|e| crate::tr!("Couldn't start the sync engine: {}", e))?;
             let child_pid = child.id();
             let raw_fd =
@@ -3922,6 +3930,7 @@ fn start_preview_ready(
                 std::thread::sleep(Duration::from_millis(20));
             };
             finish_reading(readers);
+            count_trashed_folders(&out, &sync_dir, &cancelled);
             Ok(ok)
         },
         move |ctx, r| {
@@ -6257,7 +6266,7 @@ fn use_new_location(ctx: &Shared) {
                     let mut said = crate::tr!(
                         "Your OneDrive folder's new location is saved. The sync engine needs a full resync to carry on there — check the preview."
                     );
-                    if let Some(left) = left {
+                    if let Some(left) = &left {
                         said = format!("{said} {left}");
                     }
                     ui.set_s_msg(ss(said));
@@ -6273,9 +6282,8 @@ fn use_new_location(ctx: &Shared) {
                             mode: PreviewMode::Resync,
                             dry_run: true,
                             checks: None,
-                            note: crate::tr!(
-                                "Your files are already in the new folder, so little or nothing should need to transfer."
-                            ),
+                            // (the preview covers the message above)
+note: both(Some(crate::tr!("Your files are already in the new folder, so little or nothing should need to transfer.")), left).unwrap_or_default(),
                         },
                     );
                 }
@@ -6534,7 +6542,7 @@ fn move_folder_to(ctx: &Shared, acc: &AccountInfo, picked: &Path) {
                             old_shown
                         ),
                     };
-                    ui.set_s_msg(ss(match left {
+                    ui.set_s_msg(ss(match &left {
                         Some(left) => format!("{said} {left}"),
                         None => said,
                     }));
@@ -6549,9 +6557,8 @@ fn move_folder_to(ctx: &Shared, acc: &AccountInfo, picked: &Path) {
                             mode: PreviewMode::Resync,
                             dry_run: true,
                             checks: None,
-                            note: crate::tr!(
-                                "Your files are already in the new folder, so little or nothing should need to transfer."
-                            ),
+                            // (the preview covers the message above)
+note: both(Some(crate::tr!("Your files are already in the new folder, so little or nothing should need to transfer.")), left).unwrap_or_default(),
                         },
                     );
                 }
@@ -9955,11 +9962,12 @@ mod tests {
         let mut cmd = Command::new("printf");
         cmd.arg("Trying to move this local directory to the configured 'Recycle Bin': Old\\nMoving this local directory to the configured 'Recycle Bin': Old\\n");
         let out = Arc::new(Mutex::new(PreviewLog::default()));
-        let (mut child, readers) = spawn_preview_capture(cmd, &d, out.clone()).unwrap();
+        let (mut child, readers) = spawn_preview_capture(cmd, out.clone()).unwrap();
         child.wait().unwrap();
         for r in readers {
             r.join().unwrap();
         }
+        count_trashed_folders(&out, &d, &AtomicBool::new(false));
         // the folder, a.txt, sub, sub/b.txt, and the link itself
         assert_eq!(out.lock().unwrap().local_deletions, 5);
         fs::remove_dir_all(&d).unwrap();
