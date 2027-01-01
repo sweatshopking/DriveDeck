@@ -1023,6 +1023,26 @@ msgstr "Кольори, світла чи темна тема, розмір те
 msgid "Glass effect"
 msgstr "Ефект скла"
 
+#: ui/app.slint:3378
+msgid "Icon in the app menu"
+msgstr "Значок у меню програм"
+
+#: ui/app.slint:3385
+msgid "Teal"
+msgstr "Бірюзовий"
+
+#: ui/app.slint:3386
+msgid "Coral"
+msgstr "Кораловий"
+
+#: ui/app.slint:3387
+msgid "Grey"
+msgstr "Сірий"
+
+#: ui/app.slint:3401
+msgid "Your app menu may take a moment to show the new colour."
+msgstr "Новий колір може з’явитися в меню програм не одразу."
+
 #: ui/app.slint:3048
 msgid "Automatic"
 msgstr "Автоматично"

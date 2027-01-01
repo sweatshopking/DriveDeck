@@ -966,6 +966,26 @@ msgstr "Renkler, açık veya koyu görünüm, yazı boyutu ve animasyonlar masa�
 msgid "Glass effect"
 msgstr "Cam efekti"
 
+#: ui/app.slint:3378
+msgid "Icon in the app menu"
+msgstr "Uygulamalar menüsündeki simge"
+
+#: ui/app.slint:3385
+msgid "Teal"
+msgstr "Camgöbeği"
+
+#: ui/app.slint:3386
+msgid "Coral"
+msgstr "Mercan"
+
+#: ui/app.slint:3387
+msgid "Grey"
+msgstr "Gri"
+
+#: ui/app.slint:3401
+msgid "Your app menu may take a moment to show the new colour."
+msgstr "Uygulamalar menüsünün yeni rengi göstermesi biraz zaman alabilir."
+
 #: ui/app.slint:2881
 msgid "Automatic"
 msgstr "Otomatik"

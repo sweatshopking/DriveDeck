@@ -113,7 +113,7 @@ pub fn install(_held: Installing) -> bool {
     let outcome = install_quietly();
     let failed = |why: &str| {
         core::run_detached("xdg-open", &[PAGE]);
-        crate::share::notify(
+        crate::share::notify_problem(
             &crate::tr!("Couldn't install DriveDeck Photos"),
             &crate::tr!("{} The download page is open in your browser instead.", why),
         );

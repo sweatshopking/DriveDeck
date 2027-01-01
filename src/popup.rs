@@ -795,7 +795,9 @@ fn view_online(info: AccountInfo, page: crate::graph::WebPage) {
             .and_then(|t| crate::graph::web_page(&t, info.drive_id.as_deref(), page));
         match url {
             Ok(u) => core::run_detached("xdg-open", &[&u]),
-            Err(e) => crate::share::notify(&crate::tr!("Couldn't open OneDrive online"), &e),
+            Err(e) => {
+                crate::share::notify_problem(&crate::tr!("Couldn't open OneDrive online"), &e)
+            }
         }
     }));
 }

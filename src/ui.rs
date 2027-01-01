@@ -830,6 +830,11 @@ fn apply_look(ui: &AppWindow, setting: Option<bool>, look: Look) {
     ui.set_app_glass_note(ss(glass_note(setting, look)));
 }
 
+/// The colour of the icon in the app menu, in App settings.
+fn show_icon_colour(ui: &AppWindow, chosen: Option<&str>) {
+    ui.set_app_icon_colour(crate::share::menu_colour(chosen) as i32);
+}
+
 /// What App settings offers for the size of the interface.
 fn show_sizes(ui: &AppWindow, size: Option<u32>) {
     let sizes = crate::scale::offered(ui.window(), size);
@@ -6816,6 +6821,7 @@ fn prepare_app_page(ctx: &Shared) {
     prepare_screenshot_settings(ctx, &settings);
     ui.set_app_autostart(autostart_file().exists());
     ui.set_app_stop_on_quit(settings.stop_sync_on_quit);
+    show_icon_colour(&ui, settings.menu_colour.as_deref());
     ui.set_app_pause_metered(settings.pause_on_metered.unwrap_or(true));
     ui.set_app_pause_saver(settings.pause_on_power_saver.unwrap_or(true));
     ui.set_app_badges(settings.show_badges.unwrap_or(true));
@@ -7844,7 +7850,7 @@ pub fn run(account: Option<String>) {
     }
     let recovery_error = recover_interrupted_preview().err();
     if let Some(e) = &recovery_error {
-        crate::share::notify(
+        crate::share::notify_problem(
             "Preview recovery needs attention",
             &format!(
                 "Sync services were not started because preview settings could not be recovered: {e}"
@@ -7862,7 +7868,7 @@ pub fn run(account: Option<String>) {
             // started from a menu, a message on the terminal alone would go unseen
             eprintln!("The window couldn't open: {e}");
             let first = e.to_string().lines().next().unwrap_or_default().to_string();
-            crate::share::notify(
+            crate::share::notify_problem(
                 &crate::tr!("Couldn't open OneDrive settings"),
                 &crate::tr!("The window couldn't open ({}).", first),
             );
@@ -8499,6 +8505,25 @@ pub fn run(account: Option<String>) {
         // copied out first: apply_look locks LOOK itself, and a guard in the call would still hold it
         let look = *LOOK.lock().unwrap();
         apply_look(&ui, glass, look);
+    });
+    on!(on_app_icon_colour_changed, |c, i: i32| {
+        let ui = c.borrow().ui();
+        if ui.get_app_icon_colour() == i {
+            return;
+        }
+        let colour = i as usize;
+        let name = crate::share::MENU_COLOURS[colour].0.to_string();
+        let chosen = (colour > 0).then_some(name);
+        // (the icon first: a colour that couldn't be written isn't remembered as chosen)
+        let done = crate::share::set_menu_colour(colour)
+            .and_then(|()| AppSettings::update(|s| s.menu_colour = chosen));
+        match done {
+            Ok(settings) => {
+                c.borrow_mut().settings = settings;
+                ui.set_app_icon_colour(i);
+            }
+            Err(e) => ui.set_app_msg(ss(crate::tr!("Couldn't save the setting: {}", e))),
+        }
     });
     on!(on_app_size_changed, |c, i: i32| {
         let ui = c.borrow().ui();

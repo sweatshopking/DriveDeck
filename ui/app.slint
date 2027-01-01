@@ -459,6 +459,57 @@ component ChoiceCard inherits Card {
     }
 }
 
+// A colour for the icon in the app menu: the cloud in that colour, and its name.
+component IconColour inherits Rectangle {
+    in property <string> text;
+    in property <color> colour;
+    in property <bool> chosen;
+    callback clicked();
+    height: 36px;
+    border-radius: 7px;
+    border-width: fs.has-focus ? 2px : 1px;
+    border-color: root.chosen || fs.has-focus ? Theme.accent : Theme.card-border;
+    background: ta.has-hover ? Theme.hover : Theme.dark ? #ffffff0d : #0000000b;
+    accessible-role: radio-button;
+    accessible-label: text;
+    accessible-checked: root.chosen;
+    accessible-action-default => {
+        root.clicked();
+    }
+    ta := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+    fs := FocusScope {
+        x: 0;
+        width: 0; // clicks go to the TouchArea
+        key-pressed(event) => {
+            if (event.text == Key.Space || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 13px;
+        spacing: 7px;
+        Image {
+            width: 22px;
+            height: 22px;
+            y: (parent.height - self.height) / 2;
+            source: @image-url("../assets/ui/cloud-bold.svg");
+            colorize: root.colour;
+        }
+        Text {
+            text: root.text;
+            vertical-alignment: center;
+        }
+    }
+}
+
 // Shown above every page while the OneDrive Client for Linux is missing or too old.
 component ClientBanner inherits Rectangle {
     in property <string> problem;
@@ -879,7 +930,7 @@ component News inherits Card {
 
 export component AppWindow inherits Window {
     title: @tr("DriveDeck for OneDrive");
-    icon: @image-url("../assets/drivedeck.svg");
+    icon: root.dark ? @image-url("../assets/ui/cloud.svg") : @image-url("../assets/ui/cloud-ink.svg");
     preferred-width: 1020px;
     preferred-height: 700px;
     min-width: 780px;
@@ -1133,6 +1184,9 @@ export component AppWindow inherits Window {
     in-out property <int> app-glass;
     in property <string> app-glass-note;
     callback app-glass-changed();
+    // the icon in the app menu: 0 teal, 1 coral, 2 grey
+    in property <int> app-icon-colour;
+    callback app-icon-colour-changed(int);
     in property <[string]> app-sizes;
     in-out property <int> app-size;
     callback app-size-changed(int);
@@ -3356,6 +3410,34 @@ export component AppWindow inherits Window {
                             Hint {
                                 text: root.app-glass-note;
                             }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                Text {
+                                    text: @tr("Icon in the app menu");
+                                    vertical-alignment: center;
+                                    width: 170px;
+                                    wrap: word-wrap;
+                                }
+                                // (the colours are share::MENU_COLOURS)
+                                for choice[i] in [
+                                    { name: @tr("Teal"), colour: #12a594 },
+                                    { name: @tr("Coral"), colour: #e8604c },
+                                    { name: @tr("Grey"), colour: #7d8590 },
+                                ]: IconColour {
+                                    text: choice.name;
+                                    colour: choice.colour;
+                                    chosen: root.app-icon-colour == i;
+                                    clicked => {
+                                        root.app-icon-colour-changed(i);
+                                    }
+                                }
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                }
+                            }
+                            Hint {
+                                text: @tr("Your app menu may take a moment to show the new colour.");
+                            }
                         }
                     }
                     Card {
@@ -4286,7 +4368,7 @@ component FileList inherits Rectangle {
 
 export component PopupPanel inherits Window {
     title: @tr("OneDrive");
-    icon: @image-url("../assets/drivedeck.svg");
+    icon: root.dark ? @image-url("../assets/ui/cloud.svg") : @image-url("../assets/ui/cloud-ink.svg");
     no-frame: true;
     width: 380px;
     // 600px where there's room; on a short screen (or with big text) the desktop or the panel
@@ -4398,10 +4480,11 @@ export component PopupPanel inherits Window {
                 hdr := HorizontalLayout {
                     spacing: 10px;
                     Image {
-                        width: 30px;
-                        height: 30px;
+                        width: 32px;
+                        height: 32px;
                         y: (parent.height - self.height) / 2;
-                        source: @image-url("../assets/drivedeck.svg");
+                        source: @image-url("../assets/ui/cloud.svg");
+                        colorize: Palette.foreground;
                     }
                     VerticalLayout {
                         alignment: center;
@@ -4773,7 +4856,7 @@ export struct AccessRow {
 
 export component FileWindow inherits Window {
     title: (root.mode == 0 ? @tr("Version history — ") : root.mode == 2 ? @tr("Who has access — ") : @tr("Share — ")) + root.file-name;
-    icon: @image-url("../assets/drivedeck.svg");
+    icon: root.dark ? @image-url("../assets/ui/cloud.svg") : @image-url("../assets/ui/cloud-ink.svg");
     preferred-width: 520px;
     preferred-height: root.mode == 0 ? 560px : 500px;
     min-width: 380px;
