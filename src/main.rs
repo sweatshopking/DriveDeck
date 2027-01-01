@@ -25,12 +25,15 @@ mod i18n;
 // tr! is drivedeck-core's (shared with DriveDeck Photos); crate::tr! keeps working
 use drivedeck_core::tr;
 mod localfolders;
+mod panel;
 mod photos;
 mod popup;
 mod rename;
 mod runner;
 mod scale;
 mod share;
+mod syncrun;
+mod syncstatus;
 #[cfg(feature = "test-driver")]
 mod testdrive;
 mod tray;

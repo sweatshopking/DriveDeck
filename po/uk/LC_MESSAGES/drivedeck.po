@@ -3773,3 +3773,120 @@ msgstr ""
 #: ui/app.slint:5066
 msgid "Try again"
 msgstr "Спробувати ще раз"
+
+msgid "4 hours"
+msgstr "4 години"
+
+msgid "Tomorrow"
+msgstr "Завтра"
+
+msgid "Full"
+msgstr "Заповнено"
+
+msgid "Failed"
+msgstr "З помилкою"
+
+msgid "{0} file did not sync"
+msgid_plural "{0} files did not sync"
+msgstr[0] "{0} файл не синхронізовано"
+msgstr[1] "{0} файли не синхронізовано"
+msgstr[2] "{0} файлів не синхронізовано"
+
+msgid "Your storage is full"
+msgstr "Ваше сховище заповнено"
+
+msgid "This computer has no room left"
+msgstr "На цьому комп'ютері не залишилося місця"
+
+msgid "Too large for OneDrive"
+msgstr "Завеликий розмір для OneDrive"
+
+msgid "They can't be read"
+msgstr "Їх не вдається прочитати"
+
+msgid "Another file there has the same name"
+msgstr "Там є інший файл із такою самою назвою"
+
+msgid "Open for editing elsewhere"
+msgstr "Відкрито для редагування в іншому місці"
+
+msgid "Shared with you read-only"
+msgstr "Вам надано доступ лише для читання"
+
+msgid "OneDrive turned them away for now"
+msgstr "OneDrive поки що їх не прийняв"
+
+msgid "Some files didn't sync"
+msgstr "Деякі файли не синхронізовано"
+
+msgid "Not synced, storage full"
+msgstr "Не синхронізовано, сховище заповнено"
+
+msgid "Not synced, no room on this computer"
+msgstr "Не синхронізовано, немає місця на цьому комп'ютері"
+
+msgid "Not synced, too large for OneDrive"
+msgstr "Не синхронізовано, завеликий розмір для OneDrive"
+
+msgid "Not synced, can't be read"
+msgstr "Не синхронізовано, не вдається прочитати"
+
+msgid "Not synced, same name as another file there"
+msgstr "Не синхронізовано, така сама назва в іншого файлу"
+
+msgid "Not synced, open for editing elsewhere"
+msgstr "Не синхронізовано, відкрито для редагування в іншому місці"
+
+msgid "Not synced, shared with you read-only"
+msgstr "Не синхронізовано, вам надано доступ лише для читання"
+
+msgid "Not synced, OneDrive turned it away for now"
+msgstr "Не синхронізовано, OneDrive поки що не прийняв"
+
+msgid "Not synced"
+msgstr "Не синхронізовано"
+
+msgid "{0} of {1} file"
+msgid_plural "{0} of {1} files"
+msgstr[0] "{0} з {1} файлу"
+msgstr[1] "{0} з {1} файлів"
+msgstr[2] "{0} з {1} файлів"
+
+msgid "{} to go"
+msgstr "залишилося {}"
+
+msgid "{} failed"
+msgstr "з помилкою: {}"
+
+msgid "Goes on at {}"
+msgstr "Продовжиться о {}"
+
+msgid "Looking for changes"
+msgstr "Пошук змін"
+
+msgid "Everything is synced"
+msgstr "Усе синхронізовано"
+
+msgid "This run"
+msgstr "Цього разу"
+
+msgid "Last run"
+msgstr "Минулого разу"
+
+msgid "Now: {}, {}%"
+msgstr "Зараз: {}, {} %"
+
+msgid "Latest: {}"
+msgstr "Останній: {}"
+
+msgid "Until {}"
+msgstr "До {}"
+
+msgid "{} of {}"
+msgstr "{} з {}"
+
+msgid "Not downloaded, view-only"
+msgstr "Не завантажено, лише перегляд"
+
+msgid "Waiting"
+msgstr "Очікує"

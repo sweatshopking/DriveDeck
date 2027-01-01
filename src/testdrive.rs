@@ -140,7 +140,15 @@ impl Driven for PopupPanel {
         use slint::Model;
         let files = |m: slint::ModelRc<PanelFile>| {
             m.iter()
-                .map(|f| format!("[{}|{}|kind {}|{}%]", f.name, f.detail, f.kind, f.percent))
+                .map(|f| {
+                    format!(
+                        "[{}|{}|kind {}{}]",
+                        f.name,
+                        f.detail,
+                        f.kind,
+                        if f.missed { "|missed" } else { "" }
+                    )
+                })
                 .collect::<Vec<_>>()
                 .join(" ")
         };
@@ -150,11 +158,14 @@ impl Driven for PopupPanel {
             "accounts" => self
                 .get_accounts()
                 .iter()
-                .map(|a: PanelAccount| format!("[{}|{}|tone {}]", a.name, a.status, a.tone))
+                .map(|a: PanelAccount| {
+                    format!(
+                        "[{}|{}|tone {}|{}|{}]",
+                        a.name, a.status, a.tone, a.when, a.space
+                    )
+                })
                 .collect::<Vec<_>>()
                 .join(" "),
-            "transfers" => files(self.get_transfers()),
-            "blocked" => files(self.get_blocked()),
             "recent" => files(self.get_recent()),
             "recent_count" => self.get_recent().row_count().to_string(),
             "filters" => self
@@ -164,11 +175,17 @@ impl Driven for PopupPanel {
                 .collect::<Vec<_>>()
                 .join("|"),
             "filter" => self.get_filter().to_string(),
-            "any_paused" => self.get_any_paused().to_string(),
+            "paused_for" => self.get_paused_for().to_string(),
+            "sync" => {
+                let s = self.get_sync();
+                format!(
+                    "{}{}{} | {} | {} | {} {} {} {}",
+                    s.before, s.done, s.after, s.right, s.note, s.run, s.up, s.down, s.failed
+                )
+            }
             "update" => self.get_update().to_string(),
             "can_sync" => self.get_can_sync().to_string(),
             "rec_current" => self.get_rec_current().to_string(),
-            "tr_current" => self.get_tr_current().to_string(),
             "acc_current" => self.get_acc_current().to_string(),
             _ => return None,
         })
@@ -189,14 +206,8 @@ impl Driven for PopupPanel {
                 let many: Vec<PanelAccount> = (0..i).map(|_| first.clone()).collect();
                 self.set_accounts(ModelRc::new(VecModel::from(many)));
             }
-            "blocked_n" => {
-                use slint::{Model, ModelRc, VecModel};
-                let Some(first) = self.get_blocked().row_data(0) else {
-                    return false;
-                };
-                let many: Vec<PanelFile> = (0..i).map(|_| first.clone()).collect();
-                self.set_blocked(ModelRc::new(VecModel::from(many)));
-            }
+            // one of the made-up states (popup::demo)
+            "state" => crate::popup::demo(self, i),
             _ => return false,
         }
         true
@@ -207,12 +218,11 @@ impl Driven for PopupPanel {
             "sync_now" => self.invoke_sync_now(),
             "settings" => self.invoke_settings(n),
             "pause" => self.invoke_pause(n),
-            "open_recent" => self.invoke_open_file(false, n),
+            "open_recent" => self.invoke_open_file(n),
             "open_photos" => self.invoke_open_photos(n),
-            "reveal_recent" => self.invoke_reveal_file(false, n),
-            "open_transfer" => self.invoke_open_file(true, n),
+            "reveal_recent" => self.invoke_reveal_file(n),
+            "retry_recent" => self.invoke_retry_file(n),
             "open_folder" => self.invoke_open_folder(n),
-            "reveal_blocked" => self.invoke_reveal_blocked(n),
             "filter_changed" => self.invoke_filter_changed(),
             "close_panel" => self.invoke_close_panel(),
             _ => return false,
@@ -221,92 +231,8 @@ impl Driven for PopupPanel {
     }
     /// Made-up accounts and files for README screenshots.
     fn demo(&self) {
-        use slint::{ModelRc, VecModel};
-        let acc = |name: &str, status: &str, tone| PanelAccount {
-            name: name.into(),
-            status: status.into(),
-            tone,
-            personal: name == "Personal",
-        };
-        self.set_accounts(ModelRc::new(VecModel::from(vec![
-            acc("Personal", "Up to date (09:41)", 0),
-            acc("Contoso", "Syncing…", 1),
-            acc("Marketing team", "Up to date (09:38)", 0),
-        ])));
-        self.set_summary("Syncing 2 large files".into());
-        self.set_summary_tone(1);
-        let file = |name: &str, detail: &str, kind, percent| PanelFile {
-            name: name.into(),
-            detail: detail.into(),
-            kind,
-            percent,
-            can_open: percent < 0,
-        };
-        self.set_transfers(ModelRc::new(VecModel::from(vec![
-            file(
-                "Lisbon trip.mp4",
-                "Uploading · 62% · 2 min left · Personal",
-                7,
-                62,
-            ),
-            file(
-                "Q3 forecast.xlsx",
-                "Downloading · 35% · less than a minute left · Contoso",
-                3,
-                35,
-            ),
-        ])));
-        self.set_recent(ModelRc::new(VecModel::from(vec![
-            file(
-                "Budget 2027.ods",
-                "Uploaded 09:41 · in Documents/Finances · Personal",
-                3,
-                -1,
-            ),
-            file(
-                "IMG_2041.jpg",
-                "Downloaded 09:40 · in Pictures/Camera Roll · Personal",
-                6,
-                -1,
-            ),
-            file(
-                "Launch plan.docx",
-                "Uploaded 09:38 · in Campaigns/Spring · Marketing team",
-                2,
-                -1,
-            ),
-            file(
-                "Brand guide.pdf",
-                "Downloaded 09:31 · in Brand · Marketing team",
-                5,
-                -1,
-            ),
-            file(
-                "Pitch deck.pptx",
-                "Uploaded 09:12 · in Sales · Contoso",
-                4,
-                -1,
-            ),
-            file(
-                "notes.md",
-                "Uploaded 08:55 · in Projects/garden-planner · Personal",
-                11,
-                -1,
-            ),
-            file(
-                "Essay - final.odt",
-                "Uploaded Oct 17, 22:03 · in Documents/School · Personal",
-                2,
-                -1,
-            ),
-        ])));
-        self.set_filters(ModelRc::new(VecModel::from(vec![
-            "All accounts".into(),
-            "Personal".into(),
-            "Contoso".into(),
-            "Marketing team".into(),
-        ])));
-        self.set_filter(0);
+        crate::popup::demo(self, 1);
+        println!("STEP demo");
     }
 }
 

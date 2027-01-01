@@ -3761,3 +3761,118 @@ msgstr ""
 #: ui/app.slint:5066
 msgid "Try again"
 msgstr "Försök igen"
+
+msgid "4 hours"
+msgstr "4 timmar"
+
+msgid "Tomorrow"
+msgstr "I morgon"
+
+msgid "Full"
+msgstr "Fullt"
+
+msgid "Failed"
+msgstr "Misslyckade"
+
+msgid "{0} file did not sync"
+msgid_plural "{0} files did not sync"
+msgstr[0] "{0} fil synkades inte"
+msgstr[1] "{0} filer synkades inte"
+
+msgid "Your storage is full"
+msgstr "Ditt lagringsutrymme är fullt"
+
+msgid "This computer has no room left"
+msgstr "Det finns inget utrymme kvar på datorn"
+
+msgid "Too large for OneDrive"
+msgstr "För stort för OneDrive"
+
+msgid "They can't be read"
+msgstr "De går inte att läsa"
+
+msgid "Another file there has the same name"
+msgstr "En annan fil där har samma namn"
+
+msgid "Open for editing elsewhere"
+msgstr "Öppen för redigering någon annanstans"
+
+msgid "Shared with you read-only"
+msgstr "Delad med dig som skrivskyddad"
+
+msgid "OneDrive turned them away for now"
+msgstr "OneDrive tog inte emot dem just nu"
+
+msgid "Some files didn't sync"
+msgstr "Vissa filer synkades inte"
+
+msgid "Not synced, storage full"
+msgstr "Inte synkad, lagringen är full"
+
+msgid "Not synced, no room on this computer"
+msgstr "Inte synkad, inget utrymme på datorn"
+
+msgid "Not synced, too large for OneDrive"
+msgstr "Inte synkad, för stor för OneDrive"
+
+msgid "Not synced, can't be read"
+msgstr "Inte synkad, går inte att läsa"
+
+msgid "Not synced, same name as another file there"
+msgstr "Inte synkad, samma namn som en annan fil"
+
+msgid "Not synced, open for editing elsewhere"
+msgstr "Inte synkad, öppen för redigering någon annanstans"
+
+msgid "Not synced, shared with you read-only"
+msgstr "Inte synkad, delad med dig som skrivskyddad"
+
+msgid "Not synced, OneDrive turned it away for now"
+msgstr "Inte synkad, OneDrive tog inte emot den just nu"
+
+msgid "Not synced"
+msgstr "Inte synkad"
+
+msgid "{0} of {1} file"
+msgid_plural "{0} of {1} files"
+msgstr[0] "{0} av {1} fil"
+msgstr[1] "{0} av {1} filer"
+
+msgid "{} to go"
+msgstr "{} kvar"
+
+msgid "{} failed"
+msgstr "{} misslyckades"
+
+msgid "Goes on at {}"
+msgstr "Fortsätter {}"
+
+msgid "Looking for changes"
+msgstr "Letar efter ändringar"
+
+msgid "Everything is synced"
+msgstr "Allt är synkat"
+
+msgid "This run"
+msgstr "Den här gången"
+
+msgid "Last run"
+msgstr "Förra gången"
+
+msgid "Now: {}, {}%"
+msgstr "Nu: {}, {} %"
+
+msgid "Latest: {}"
+msgstr "Senaste: {}"
+
+msgid "Until {}"
+msgstr "Till {}"
+
+msgid "{} of {}"
+msgstr "{} av {}"
+
+msgid "Not downloaded, view-only"
+msgstr "Inte hämtad, endast visning"
+
+msgid "Waiting"
+msgstr "Väntar"

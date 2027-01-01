@@ -3837,3 +3837,118 @@ msgstr "Stiamo preparando la sincronizzazione con Nextcloud per DriveDeck stesso
 #: ui/app.slint
 msgid "This is shown only once."
 msgstr "Questo messaggio viene mostrato una sola volta."
+
+msgid "4 hours"
+msgstr "4 ore"
+
+msgid "Tomorrow"
+msgstr "Domani"
+
+msgid "Full"
+msgstr "Pieno"
+
+msgid "Failed"
+msgstr "Non riusciti"
+
+msgid "{0} file did not sync"
+msgid_plural "{0} files did not sync"
+msgstr[0] "{0} file non sincronizzato"
+msgstr[1] "{0} file non sincronizzati"
+
+msgid "Your storage is full"
+msgstr "Il tuo spazio di archiviazione è pieno"
+
+msgid "This computer has no room left"
+msgstr "Non c'è più spazio su questo computer"
+
+msgid "Too large for OneDrive"
+msgstr "Troppo grande per OneDrive"
+
+msgid "They can't be read"
+msgstr "Non si possono leggere"
+
+msgid "Another file there has the same name"
+msgstr "Un altro file lì ha lo stesso nome"
+
+msgid "Open for editing elsewhere"
+msgstr "Aperto in modifica altrove"
+
+msgid "Shared with you read-only"
+msgstr "Condiviso con te in sola lettura"
+
+msgid "OneDrive turned them away for now"
+msgstr "Per ora OneDrive li ha rifiutati"
+
+msgid "Some files didn't sync"
+msgstr "Alcuni file non sono stati sincronizzati"
+
+msgid "Not synced, storage full"
+msgstr "Non sincronizzato, spazio esaurito"
+
+msgid "Not synced, no room on this computer"
+msgstr "Non sincronizzato, niente spazio su questo computer"
+
+msgid "Not synced, too large for OneDrive"
+msgstr "Non sincronizzato, troppo grande per OneDrive"
+
+msgid "Not synced, can't be read"
+msgstr "Non sincronizzato, illeggibile"
+
+msgid "Not synced, same name as another file there"
+msgstr "Non sincronizzato, stesso nome di un altro file"
+
+msgid "Not synced, open for editing elsewhere"
+msgstr "Non sincronizzato, aperto in modifica altrove"
+
+msgid "Not synced, shared with you read-only"
+msgstr "Non sincronizzato, condiviso con te in sola lettura"
+
+msgid "Not synced, OneDrive turned it away for now"
+msgstr "Non sincronizzato, rifiutato da OneDrive per ora"
+
+msgid "Not synced"
+msgstr "Non sincronizzato"
+
+msgid "{0} of {1} file"
+msgid_plural "{0} of {1} files"
+msgstr[0] "{0} di {1} file"
+msgstr[1] "{0} di {1} file"
+
+msgid "{} to go"
+msgstr "{} rimanenti"
+
+msgid "{} failed"
+msgstr "{} non riusciti"
+
+msgid "Goes on at {}"
+msgstr "Riprende alle {}"
+
+msgid "Looking for changes"
+msgstr "Ricerca di modifiche"
+
+msgid "Everything is synced"
+msgstr "Tutto è sincronizzato"
+
+msgid "This run"
+msgstr "Questa volta"
+
+msgid "Last run"
+msgstr "Ultima volta"
+
+msgid "Now: {}, {}%"
+msgstr "Ora: {}, {}%"
+
+msgid "Latest: {}"
+msgstr "Ultimo: {}"
+
+msgid "Until {}"
+msgstr "Fino alle {}"
+
+msgid "{} of {}"
+msgstr "{} di {}"
+
+msgid "Not downloaded, view-only"
+msgstr "Non scaricato, sola visualizzazione"
+
+msgid "Waiting"
+msgstr "In attesa"

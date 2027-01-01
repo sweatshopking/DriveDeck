@@ -42,6 +42,10 @@ struct Acc {
     told_big_delete: bool,
     /// Large files being uploaded or downloaded right now (file manager badges)
     moving: HashSet<String>,
+    /// The run under way logged an error of its own
+    run_error: bool,
+    /// The log's last word is that files were left out, without an error
+    files_only: bool,
     /// The client has said nothing for far too long while running (see core::stall_limit)
     stalled_since: Option<DateTime<Local>>,
     /// We restarted the service once for being stuck; until a sync completes after this, a
@@ -68,6 +72,8 @@ impl Acc {
             told_blocked_when: HashMap::new(),
             told_big_delete: false,
             moving: HashSet::new(),
+            run_error: false,
+            files_only: false,
             stalled_since: None,
             stall_restart: None,
             fresh_watch_limit: false,
@@ -265,7 +271,7 @@ fn toggle_popup(at: Option<(i32, i32)>) {
 
 /// The tray icon's one state for all the accounts: a problem first, then work in progress, then waiting for the
 /// network, then off; otherwise up to date.
-fn overall_of(ps: &[Phase], client_problem: bool) -> Phase {
+pub(crate) fn overall_of(ps: &[Phase], client_problem: bool) -> Phase {
     if client_problem
         || ps.iter().any(|p| {
             matches!(
@@ -807,8 +813,21 @@ fn journal_ready(out: &BufReader<std::process::ChildStdout>, control: &FollowCon
     false
 }
 
-/// Hands the file manager badges the accounts' current state.
+/// Hands the file manager badges, and whatever shows the sync's progress, the accounts' current state.
 fn publish_badges(t: &Tray) {
+    crate::syncstatus::publish(
+        t.accs
+            .iter()
+            .map(|a| crate::syncstatus::Account {
+                key: a.info.key(),
+                unit: a.info.unit.clone(),
+                phase: a.status().phase,
+                running: a.unit.active,
+                paused_until: a.prefs.pause_until,
+            })
+            .collect(),
+        t.client_problem.is_some(),
+    );
     if !crate::badges::enabled() {
         // switched off: every file answers "no badge"
         crate::badges::publish(Vec::new());
@@ -997,15 +1016,31 @@ fn apply_one(a: &mut Acc, when: DateTime<Local>, ev: LogEvent) {
         _ => {}
     }
     match ev {
-        LogEvent::Syncing => a.log_phase = Phase::Syncing,
+        LogEvent::Syncing => {
+            a.log_phase = Phase::Syncing;
+            a.run_error = false;
+            a.files_only = false;
+        }
         LogEvent::Complete => {
             a.told_big_delete = false;
             a.log_phase = Phase::UpToDate;
+            a.files_only = false;
             a.last_complete = Some(when);
             a.last_error = None;
         }
+        // (the client used to be shown as syncing until its next run)
+        LogEvent::Partial => {
+            a.told_big_delete = false;
+            a.log_phase = Phase::Error;
+            a.files_only = !a.run_error;
+            if a.files_only {
+                a.last_error = Some(crate::tr!("Some files didn't sync"));
+            }
+        }
         LogEvent::Error(e) => {
             a.log_phase = Phase::Error;
+            a.run_error = true;
+            a.files_only = false;
             a.last_error = Some(e);
         }
         // can't reach Microsoft: waiting, not an error (no red icon, no "Syncing hit an error"; issue #5)
@@ -1086,13 +1121,12 @@ fn follow(handle: ksni::blocking::Handle<Tray>, unit: String, control: Arc<Follo
                 "-u",
                 &unit,
                 "-f",
-                "-n",
-                "400",
                 "-o",
                 "short-unix",
                 "--no-pager",
                 "-q",
             ])
+            .args(core::follow_from(&unit))
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn();
@@ -1109,6 +1143,9 @@ fn follow(handle: ksni::blocking::Handle<Tray>, unit: String, control: Arc<Follo
         let mut raw = Vec::new();
         let mut batch = Vec::new();
         let mut moving = HashSet::new();
+        let mut notes = Vec::new();
+        let mut left_out = crate::syncrun::LeftOut::default();
+        crate::syncstatus::restart(&unit);
         // Lines are read as bytes: a file name that isn't valid UTF-8 must not end the follow.
         // While more lines are already waiting (a busy sync), events are collected and applied
         // together, so a flood of file lines doesn't redraw the menu for every one of them.
@@ -1123,13 +1160,25 @@ fn follow(handle: ksni::blocking::Handle<Tray>, unit: String, control: Arc<Follo
             }
             control.heard.store(awake_secs(), Ordering::Relaxed);
             let line = String::from_utf8_lossy(&raw);
-            if let Some((when, msg)) = core::split_journal_line(line.trim_end())
-                && let Some(ev) = core::parse_log(msg)
-                && track_follower_event(&mut moving, &ev)
-            {
-                batch.push((when, ev));
+            if let Some((when, msg)) = core::split_journal_line(line.trim_end()) {
+                if let Some(n) = crate::syncrun::parse(when.timestamp(), msg) {
+                    left_out.note(&n);
+                    notes.push((when.timestamp(), n));
+                }
+                if let Some(mut ev) = core::parse_log(msg)
+                    && track_follower_event(&mut moving, &ev)
+                {
+                    if ev == LogEvent::Partial && left_out.only_told() {
+                        ev = LogEvent::Complete;
+                    }
+                    batch.push((when, ev));
+                }
             }
-            if batch.is_empty() || (!out.buffer().is_empty() && batch.len() < 500) {
+            if !out.buffer().is_empty() && batch.len() < 500 {
+                continue;
+            }
+            crate::syncstatus::note(&unit, std::mem::take(&mut notes));
+            if batch.is_empty() {
                 continue;
             }
             if apply_events(&handle, &unit, std::mem::take(&mut batch)) != Some(true) {
@@ -1793,7 +1842,16 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                         (
                             a.info.key(),
                             a.info.name.clone(),
-                            a.status().phase,
+                            match a.status().phase {
+                                // files left out at the end of a run, and nothing worse: shown, not announced
+                                // (every run would say it again)
+                                Phase::Error
+                                    if a.files_only && !a.unit.failed && !a.unit.retrying =>
+                                {
+                                    Phase::UpToDate
+                                }
+                                phase => phase,
+                            },
                             a.info.unit.clone(),
                             a.unit.retrying,
                         )
@@ -2121,6 +2179,7 @@ pub fn run() {
         }
     };
     crate::badges::serve();
+    crate::syncstatus::serve();
     crate::badges::install_user_files();
     log_panics();
     let h = handle.clone();
@@ -3010,6 +3069,26 @@ mod tests {
         w.step("b", Phase::Error, Some(Phase::UpToDate), Duration::ZERO, t0);
         w.forget_except(&HashSet::from(["b".to_string()]));
         assert!(!w.errors.contains_key("a") && w.errors.contains_key("b"));
+    }
+
+    #[test]
+    fn files_left_out_are_not_an_error_to_announce() {
+        let mut a = acc();
+        let now = Local::now();
+        apply_one(&mut a, now, LogEvent::Partial);
+        assert!(a.files_only && a.log_phase == Phase::Error);
+        // the next run starts clean, whatever comes of it
+        apply_one(&mut a, now, LogEvent::Syncing);
+        assert!(!a.files_only);
+        apply_one(&mut a, now, LogEvent::Partial);
+        apply_one(&mut a, now, LogEvent::Complete);
+        assert!(!a.files_only && a.last_error.is_none());
+        // an error in the run is told as before, in its own words
+        apply_one(&mut a, now, LogEvent::Syncing);
+        apply_one(&mut a, now, LogEvent::Error("disk".into()));
+        apply_one(&mut a, now, LogEvent::Partial);
+        assert!(!a.files_only && a.log_phase == Phase::Error);
+        assert_eq!(a.last_error.as_deref(), Some("disk"));
     }
 
     #[test]

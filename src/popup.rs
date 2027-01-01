@@ -11,7 +11,8 @@ use std::time::Duration;
 
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
-use crate::core::{self, AccountInfo, AppSettings, FileActivity, Phase, Status, Transfer};
+use crate::core::{self, AccountInfo, Phase};
+use crate::panel::{self, Data, Row};
 use crate::ui::{PanelAccount, PanelFile, PopupPanel, Theme};
 
 /// Recent files kept per account, and in the list
@@ -19,18 +20,6 @@ const RECENT_MAX: usize = 200;
 
 /// The OneDrive client is installed and new enough (checked once, when the panel opens)
 static CLIENT_OK: AtomicBool = AtomicBool::new(true);
-
-/// One read of everything the panel shows.
-#[derive(Clone)]
-struct Data {
-    infos: Vec<AccountInfo>,
-    statuses: Vec<Status>,
-    settings: AppSettings,
-    /// per account, as in `infos`
-    files: Vec<(Vec<FileActivity>, Vec<Transfer>)>,
-    /// DriveDeck Photos is installed
-    photos: bool,
-}
 
 fn read_data() -> Data {
     let snap = crate::ui::take_snapshot();
@@ -47,26 +36,15 @@ fn read_data() -> Data {
         statuses: snap.statuses,
         settings: snap.settings,
         files,
+        report: crate::syncstatus::ask(),
+        spaces: panel::known_spaces(),
         photos: core::photos_app().is_some(),
     }
 }
 
-/// A row in one of the file lists, with what the UI doesn't show but acting on it needs.
-#[derive(Clone, PartialEq)]
-struct Row {
-    account: usize,
-    path: String,
-    folder: bool,
-    deleted: bool,
-}
-
 struct State {
     data: Data,
-    transfers: Vec<Row>,
     recent: Vec<Row>,
-    blocked: Vec<Row>,
-    blocked_model: Rc<VecModel<PanelFile>>,
-    transfer_model: Rc<VecModel<PanelFile>>,
     recent_model: Rc<VecModel<PanelFile>>,
     account_model: Rc<VecModel<PanelAccount>>,
 }
@@ -77,27 +55,6 @@ thread_local! {
 
 fn ss(s: impl AsRef<str>) -> SharedString {
     s.as_ref().into()
-}
-
-/// "Documents/Reports" for a file in it, or "" at the top of the sync folder.
-fn folder_of(path: &str) -> &str {
-    path.rsplit_once('/').map(|(d, _)| d).unwrap_or("")
-}
-
-fn eta_words(eta: &str) -> Option<String> {
-    let mut parts = eta.split(':').map(|p| p.parse::<u64>().ok());
-    let (h, m, s) = (parts.next()??, parts.next()??, parts.next()??);
-    let secs = h * 3600 + m * 60 + s;
-    if secs < 60 {
-        return Some(crate::tr!("less than a minute left"));
-    }
-    // rounded up to whole minutes, so 59:59 is "1 h left", not "60 min left"
-    let mins = secs.div_ceil(60);
-    Some(match (mins / 60, mins % 60) {
-        (0, m) => crate::tr!("1 min left" | "{n} min left" % m),
-        (h, 0) => crate::tr!("1 h left" | "{n} h left" % h),
-        (h, m) => crate::tr!("1 h {0} min left" | "{n} h {0} min left" % h, m),
-    })
 }
 
 #[cfg(test)]
@@ -124,18 +81,6 @@ mod tests {
         assert_eq!(room_for_panel(None, 0, 1600, 2.0), 1600 - 32 - 96);
         // a big screen leaves the 600px panel alone (fit_panel only ever shrinks)
         assert!(room_for_panel(Some(1060), 0, 1080, 1.0) > 600);
-    }
-
-    #[test]
-    fn time_left() {
-        assert_eq!(
-            eta_words("00:00:30").as_deref(),
-            Some("less than a minute left")
-        );
-        assert_eq!(eta_words("00:01:20").as_deref(), Some("2 min left"));
-        assert_eq!(eta_words("00:59:59").as_deref(), Some("1 h left"));
-        assert_eq!(eta_words("01:30:00").as_deref(), Some("1 h 30 min left"));
-        assert_eq!(eta_words("--:--:--"), None);
     }
 
     // issue #3: the panel closed and the process ended while "View online" was still looking up
@@ -170,66 +115,37 @@ mod tests {
     }
 }
 
+thread_local! {
+    /// The pause just asked for, and when: shown at once, and not taken back by a read begun before it
+    static ASKED: std::cell::Cell<Option<(i32, std::time::Instant)>> = const { std::cell::Cell::new(None) };
+}
+
+fn settled_pause(read: i32) -> i32 {
+    match ASKED.get() {
+        Some((asked, at)) if read != asked && at.elapsed() < Duration::from_secs(5) => asked,
+        _ => {
+            ASKED.set(None);
+            read
+        }
+    }
+}
+
 /// Fills the panel from fresh data, keeping the lists' scroll position and selection.
 fn apply(ui: &PopupPanel, data: Data) {
     STATE.with(|st| {
         let mut st = st.borrow_mut();
         let Some(st) = st.as_mut() else { return };
-        let many = data.infos.len() > 1;
         ui.set_photos_here(data.photos);
 
-        // accounts
-        let accounts: Vec<PanelAccount> = data
-            .infos
-            .iter()
-            .zip(&data.statuses)
-            .map(|(i, s)| PanelAccount {
-                name: ss(&i.name),
-                status: ss(s.text(&data.settings.prefs(&i.confdir))),
-                tone: crate::ui::tone(s),
-                personal: i.kind == "personal",
-            })
-            .collect();
+        let accounts = panel::accounts(&data);
+        ui.set_spaces(accounts.iter().any(|a| !a.space.is_empty()));
         update_model(&st.account_model, accounts);
-
-        // the summary under the title
-        let problems = data
-            .statuses
-            .iter()
-            .filter(|s| crate::ui::tone(s) == 2)
-            .count();
-        let transfers_now: usize = data.files.iter().map(|f| f.1.len()).sum();
-        let syncing = data
-            .statuses
-            .iter()
-            .any(|s| matches!(s.phase, Phase::Syncing | Phase::Resyncing));
-        let (summary, tone) = if data.infos.is_empty() {
-            (crate::tr!("No accounts yet").to_string(), 3)
-        } else if problems == 1 && !many {
-            (accounts_status(&data, 0), 2)
-        } else if problems > 0 {
-            (
-                crate::tr!("1 account needs attention" | "{n} accounts need attention" % problems),
-                2,
-            )
-        } else if transfers_now > 0 {
-            (
-                crate::tr!("Syncing 1 large file" | "Syncing {n} large files" % transfers_now),
-                1,
-            )
-        } else if syncing {
-            (crate::tr!("Syncing…").to_string(), 1)
-        } else if data
-            .statuses
-            .iter()
-            .all(|s| matches!(s.phase, Phase::Paused | Phase::Off | Phase::Stopped))
-        {
-            (crate::tr!("Not syncing right now").to_string(), 3)
-        } else {
-            (crate::tr!("Up to date").to_string(), 0)
-        };
+        let (summary, tone) = panel::summary(&data);
         ui.set_summary(ss(summary));
         ui.set_summary_tone(tone);
+        ui.set_sync(panel::sync(&data));
+        ui.set_can_pause(panel::can_pause(&data));
+        ui.set_paused_for(settled_pause(panel::paused_for(&data)));
         // as the tray's "Sync now": signed in, no resync running, and the client there
         ui.set_can_sync(
             CLIENT_OK.load(Ordering::Relaxed)
@@ -250,12 +166,6 @@ fn apply(ui: &PopupPanel, data: Data) {
             })
             .unwrap_or_default();
         ui.set_update(ss(update));
-        ui.set_any_paused(
-            data.infos
-                .iter()
-                .any(|i| data.settings.prefs(&i.confdir).paused()),
-        );
-
         // the account picker for recent files: "All accounts", then each one
         let mut filters = vec![ss(crate::tr!("All accounts"))];
         filters.extend(data.infos.iter().map(|i| ss(&i.name)));
@@ -274,139 +184,13 @@ fn apply(ui: &PopupPanel, data: Data) {
             _ => None,
         };
 
-        // files that didn't sync (every account)
-        let mut blocked: Vec<(Row, PanelFile)> = Vec::new();
-        for (ai, s) in data.statuses.iter().enumerate() {
-            for b in &s.blocked {
-                let mut detail = vec![b.reason.short().to_string()];
-                if many {
-                    detail.push(data.infos[ai].name.clone());
-                }
-                blocked.push((
-                    Row {
-                        account: ai,
-                        path: b.path.clone(),
-                        folder: false,
-                        deleted: false,
-                    },
-                    PanelFile {
-                        name: ss(core::shown_name(&b.path)),
-                        detail: ss(detail.join(" · ")),
-                        kind: core::file_kind(&b.path, false),
-                        percent: -1,
-                        can_open: true,
-                    },
-                ));
-            }
-        }
-        let keep_bl = selected_path(&st.blocked, ui.get_bl_current());
-        st.blocked = blocked.iter().map(|b| b.0.clone()).collect();
-        update_model(
-            &st.blocked_model,
-            blocked.into_iter().map(|b| b.1).collect(),
-        );
-        ui.set_bl_current(reselect(&st.blocked, keep_bl, ui.get_bl_current()));
-
-        // syncing now (every account)
-        let mut transfers: Vec<(Row, PanelFile)> = Vec::new();
-        for (ai, (_, list)) in data.files.iter().enumerate() {
-            for t in list {
-                let mut detail = vec![format!(
-                    "{} · {}%",
-                    if t.up {
-                        crate::tr!("Uploading")
-                    } else {
-                        crate::tr!("Downloading")
-                    },
-                    t.percent
-                )];
-                if let Some(e) = t.eta.as_deref().and_then(eta_words) {
-                    detail.push(e);
-                }
-                if many {
-                    detail.push(data.infos[ai].name.clone());
-                }
-                transfers.push((
-                    Row {
-                        account: ai,
-                        path: t.path.clone(),
-                        folder: false,
-                        deleted: false,
-                    },
-                    PanelFile {
-                        name: ss(core::shown_name(&t.path)),
-                        detail: ss(detail.join(" · ")),
-                        kind: core::file_kind(&t.path, false),
-                        percent: t.percent as i32,
-                        can_open: false,
-                    },
-                ));
-            }
-        }
-        let keep_tr = selected_path(&st.transfers, ui.get_tr_current());
-        st.transfers = transfers.iter().map(|t| t.0.clone()).collect();
-        update_model(
-            &st.transfer_model,
-            transfers.into_iter().map(|t| t.1).collect(),
-        );
-        ui.set_tr_current(reselect(&st.transfers, keep_tr, ui.get_tr_current()));
-
-        // recent files, newest first across the chosen accounts
-        let mut recent: Vec<(&FileActivity, usize)> = data
-            .files
-            .iter()
-            .enumerate()
-            .filter(|(ai, _)| only.is_none_or(|o| o == *ai))
-            .flat_map(|(ai, f)| f.0.iter().map(move |r| (r, ai)))
-            .collect();
-        recent.sort_by_key(|r| std::cmp::Reverse(r.0.when));
-        recent.truncate(RECENT_MAX);
-        let rows: Vec<(Row, PanelFile)> = recent
-            .into_iter()
-            .map(|(r, ai)| {
-                let folder = r.kind == "+";
-                let deleted = r.kind == "✕";
-                let what = match r.kind {
-                    "↑" => crate::tr!("Uploaded"),
-                    "↓" => crate::tr!("Downloaded"),
-                    "✕" => crate::tr!("Deleted"),
-                    _ => crate::tr!("New folder"),
-                };
-                let mut detail = vec![crate::tr!("{} {}", what, core::short_time(r.when))];
-                let dir = folder_of(&r.path);
-                if !dir.is_empty() {
-                    detail.push(crate::tr!("in {}", core::shown_path(dir)));
-                }
-                if many && only.is_none() {
-                    detail.push(data.infos[ai].name.clone());
-                }
-                (
-                    Row {
-                        account: ai,
-                        path: r.path.clone(),
-                        folder,
-                        deleted,
-                    },
-                    PanelFile {
-                        name: ss(core::shown_name(&r.path)),
-                        detail: ss(detail.join(" · ")),
-                        kind: core::file_kind(&r.path, folder),
-                        percent: -1,
-                        can_open: !deleted,
-                    },
-                )
-            })
-            .collect();
+        let rows = panel::files(&data, only, RECENT_MAX);
         let keep = selected_path(&st.recent, ui.get_rec_current());
         st.recent = rows.iter().map(|r| r.0.clone()).collect();
         update_model(&st.recent_model, rows.into_iter().map(|r| r.1).collect());
         ui.set_rec_current(reselect(&st.recent, keep, ui.get_rec_current()));
         st.data = data;
     });
-}
-
-fn accounts_status(data: &Data, i: usize) -> String {
-    data.statuses[i].text(&data.settings.prefs(&data.infos[i].confdir))
 }
 
 fn selected_path(rows: &[Row], current: i32) -> Option<(usize, String)> {
@@ -1116,27 +900,13 @@ pub fn run(at: Option<(i32, i32)>) {
     }
 
     let account_model = Rc::new(VecModel::<PanelAccount>::default());
-    let blocked_model = Rc::new(VecModel::<PanelFile>::default());
-    ui.set_blocked(ModelRc::from(blocked_model.clone()));
-    let transfer_model = Rc::new(VecModel::<PanelFile>::default());
     let recent_model = Rc::new(VecModel::<PanelFile>::default());
     ui.set_accounts(ModelRc::from(account_model.clone()));
-    ui.set_transfers(ModelRc::from(transfer_model.clone()));
     ui.set_recent(ModelRc::from(recent_model.clone()));
     STATE.with(|st| {
         *st.borrow_mut() = Some(State {
-            data: Data {
-                infos: Vec::new(),
-                statuses: Vec::new(),
-                settings: AppSettings::default(),
-                files: Vec::new(),
-                photos: false,
-            },
-            transfers: Vec::new(),
+            data: Data::default(),
             recent: Vec::new(),
-            blocked: Vec::new(),
-            blocked_model,
-            transfer_model,
             recent_model,
             account_model,
         })
@@ -1213,6 +983,11 @@ pub fn run(at: Option<(i32, i32)>) {
             if infos.is_empty() {
                 return;
             }
+            if let Some(ui) = weak.upgrade() {
+                let asked = panel::pause_code(secs as i64);
+                ASKED.set(Some((asked, std::time::Instant::now())));
+                ui.set_paused_for(asked);
+            }
             let weak = weak.clone();
             keep_pending(std::thread::spawn(move || {
                 let mut errors = Vec::new();
@@ -1225,6 +1000,7 @@ pub fn run(at: Option<(i32, i32)>) {
                     return;
                 }
                 let _ = slint::invoke_from_event_loop(move || {
+                    ASKED.set(None);
                     if let Some(ui) = weak.upgrade() {
                         ui.set_summary(ss(crate::tr!(
                             "Couldn't update every pause setting: {}",
@@ -1260,21 +1036,22 @@ pub fn run(at: Option<(i32, i32)>) {
             launch(move || view_online(info, page));
         }
     });
-    let act = |transfer: bool, i: i32, reveal: bool| {
+    let act = |i: i32, reveal: bool| {
         let found = with_state(|s| {
-            let rows = if transfer { &s.transfers } else { &s.recent };
-            let row = rows.get(usize::try_from(i).ok()?)?.clone();
+            let row = s.recent.get(usize::try_from(i).ok()?)?.clone();
             let info = s.data.infos.get(row.account)?.clone();
             Some((row, info))
         })
         .flatten();
         if let Some((row, info)) = found {
-            // a file still on its way isn't complete yet: show where it's going
-            launch(move || bring_forward(open_row(&row, &info, reveal || transfer)));
+            // a file still on its way isn't complete yet, and one that didn't sync may be the one being edited
+            // elsewhere: show where it is
+            let reveal = reveal || row.partial;
+            launch(move || bring_forward(open_row(&row, &info, reveal)));
         }
     };
-    ui.on_open_file(move |t, i| act(t, i, false));
-    ui.on_reveal_file(move |t, i| act(t, i, true));
+    ui.on_open_file(move |i| act(i, false));
+    ui.on_reveal_file(move |i| act(i, true));
     ui.on_open_photos(|i| {
         let found = with_state(|s| {
             let row = s.recent.get(usize::try_from(i).ok()?)?;
@@ -1290,16 +1067,19 @@ pub fn run(at: Option<(i32, i32)>) {
             launch(move || crate::photos::open(found.as_deref()));
         }
     });
-    // a file that didn't sync: shown in its folder (it may be the one being edited elsewhere)
-    ui.on_reveal_blocked(|i| {
-        let found = with_state(|s| {
-            let row = s.blocked.get(usize::try_from(i).ok()?)?.clone();
-            let info = s.data.infos.get(row.account)?.clone();
-            Some((row, info))
+    // a new run tries every file that's still to do again
+    ui.on_retry_file(|i| {
+        let info = with_state(|s| {
+            let row = s.recent.get(usize::try_from(i).ok()?)?;
+            s.data.infos.get(row.account).cloned()
         })
         .flatten();
-        if let Some((row, info)) = found {
-            launch(move || bring_forward(open_row(&row, &info, true)));
+        if let Some(info) = info.filter(|i| i.signed_in) {
+            keep_pending(std::thread::spawn(move || {
+                if let Err(e) = core::sync_now(&info) {
+                    crate::share::notify_problem(&format!("OneDrive: {}", info.name), &e);
+                }
+            }));
         }
     });
     {
@@ -1320,6 +1100,7 @@ pub fn run(at: Option<(i32, i32)>) {
     std::thread::spawn(move || {
         let client_ok = matches!(core::check_client(), core::ClientCheck::Ok { .. });
         let data = read_data();
+        let infos = data.infos.clone();
         if slint::invoke_from_event_loop(move || {
             READING.store(false, Ordering::Relaxed);
             CLIENT_OK.store(client_ok, Ordering::Relaxed);
@@ -1331,6 +1112,8 @@ pub fn run(at: Option<(i32, i32)>) {
         {
             READING.store(false, Ordering::Relaxed);
         }
+        // the storage bars: the last figures first, new ones in place of old at the next refresh
+        keep_pending(std::thread::spawn(move || panel::refresh_spaces(&infos)));
     });
     let refresh = slint::Timer::default();
     {
@@ -1559,3 +1342,10 @@ pub fn run(at: Option<(i32, i32)>) {
 pub const CLOSED_LINE: &str = "drivedeck-panel-closed";
 /// Set by the tray when it starts the panel: print CLOSED_LINE on closing.
 pub const NOTIFY_CLOSED_ENV: &str = "DRIVEDECK_PANEL_NOTIFY_CLOSED";
+
+/// Made-up accounts and files in one of four states, for pictures: 0 all synced, 1 syncing, 2 paused, 3 some
+/// files failed.
+#[cfg(feature = "test-driver")]
+pub fn demo(ui: &PopupPanel, state: i32) {
+    apply(ui, crate::panel::made_up(state));
+}

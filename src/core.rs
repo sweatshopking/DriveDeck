@@ -490,6 +490,9 @@ pub struct AccountPrefs {
     /// Unix time until which syncing is paused from the tray.
     #[serde(skip_serializing_if = "is_zero")]
     pub pause_until: i64,
+    /// How long that pause was asked to be, as in `pause`: seconds, or -1 until tomorrow.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub pause_secs: i64,
     /// The tray stopped it for a metered network or battery saver, so it starts it again after.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub device_held: bool,
@@ -2365,6 +2368,8 @@ pub fn ensure_unit(acc: &AccountInfo) -> std::io::Result<String> {
 pub enum LogEvent {
     Syncing,
     Complete,
+    /// The run finished, but some files didn't make it
+    Partial,
     Error(String),
     /// The client couldn't reach Microsoft (no network yet after a resume, Wi-Fi gone, DNS down). It tries again on
     /// its own; not an error worth an alarm (issue #5). The text is the reason, or empty to keep the one before.
@@ -2467,16 +2472,6 @@ pub fn track_blocked(list: &mut Vec<Blocked>, ev: &LogEvent) {
 }
 
 impl BlockReason {
-    /// A few words on why, for a list
-    pub fn short(self) -> &'static str {
-        match self {
-            BlockReason::Locked => "Didn't upload: open for editing elsewhere",
-            BlockReason::ReadOnly => "Didn't upload: shared with you read-only",
-            BlockReason::NoDownload => "Not downloaded: view-only",
-            BlockReason::NotNow => "Didn't upload: OneDrive turned it away for now",
-        }
-    }
-
     /// Changes the user made that aren't online. A view-only file is the sharer's choice, not
     /// something to keep flagging.
     pub fn needs_attention(self) -> bool {
@@ -2782,6 +2777,9 @@ pub fn parse_log(msg: &str) -> Option<LogEvent> {
     if msg.starts_with("Sync with Microsoft OneDrive is complete") {
         return Some(LogEvent::Complete);
     }
+    if msg.starts_with("Sync with Microsoft OneDrive has completed, however") {
+        return Some(LogEvent::Partial);
+    }
     // the client's ways of saying so; its "--resync needed" debug lines and "cannot be used
     // with --resync" errors are not this
     if msg.contains("--resync")
@@ -2876,7 +2874,12 @@ pub fn parse_log(msg: &str) -> Option<LogEvent> {
             if needs_done && !msg.ends_with("done") {
                 return None;
             }
-            let path = rest.split(" ... ").next().unwrap_or(rest).trim();
+            // (a path can hold " ... " itself: "done" comes after the last one)
+            let path = match rest.rsplit_once(" ... ") {
+                Some((path, _)) if needs_done => path,
+                _ => rest.split(" ... ").next().unwrap_or(rest),
+            };
+            let path = path.trim();
             // newer clients print paths relative to the sync folder as "./a/b"
             let path = path.strip_prefix("./").unwrap_or(path).to_string();
             return Some(LogEvent::File { kind, path });
@@ -2951,7 +2954,7 @@ pub fn icon_theme_path() -> Option<PathBuf> {
 /// Falls back to a plain tail on systems whose journalctl lacks --grep.
 pub fn journal_status_lines(unit: &str) -> Vec<String> {
     // (the network lines too: "can't reach Microsoft" and "reached it again", issue #5)
-    let pattern = "Reading configuration file: |Starting a sync|Sync with Microsoft OneDrive is complete|ERROR|Error Message:|Unable to |--resync|--reauth|requires authentication|re-authenticate|re-authorise|invalid_grant|Cannot connect to the Microsoft OneDrive Service|not reachable at this time|Successfully reached the Microsoft OneDrive Service|signal.s. from WebSocket handler";
+    let pattern = "Reading configuration file: |Starting a sync|Sync with Microsoft OneDrive is complete|Sync with Microsoft OneDrive has completed|ERROR|Error Message:|Unable to |--resync|--reauth|requires authentication|re-authenticate|re-authorise|invalid_grant|Cannot connect to the Microsoft OneDrive Service|not reachable at this time|Successfully reached the Microsoft OneDrive Service|signal.s. from WebSocket handler";
     let out = Command::new("journalctl")
         .args([
             "--user",
@@ -3161,6 +3164,24 @@ fn journal_grep(unit: &str, pattern: &str, extra: &[&str]) -> Option<Vec<String>
     )
 }
 
+/// Whether the newest run left out only files it gave a harmless reason for (see syncrun::LeftOut).
+pub fn only_told_files_left(unit: &str) -> bool {
+    let pattern = "Starting a sync with Microsoft OneDrive|\\.\\.\\. failed|Skipping uploading |Unable to (upload|download) this |File disappeared locally before ";
+    let lines = journal_grep(unit, pattern, &["-n", "200", "--reverse"]).unwrap_or_default();
+    let mut left = crate::syncrun::LeftOut::default();
+    let mut whole = false;
+    for line in oldest_first(lines) {
+        if let Some((when, msg)) = split_journal_line(&line)
+            && let Some(n) = crate::syncrun::parse(when.timestamp(), msg)
+        {
+            whole |= n == crate::syncrun::Note::Start;
+            left.note(&n);
+        }
+    }
+    // (a longer run than that could have had another one before)
+    whole && left.only_told()
+}
+
 /// Escapes text for journalctl's --grep (PCRE2), so a file name matches literally.
 fn regex_escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
@@ -3171,6 +3192,36 @@ fn regex_escape(s: &str) -> String {
         out.push(ch);
     }
     out
+}
+
+/// Where to start following a unit's log: its last 400 lines, or the whole of the run under way when that is
+/// longer, so that its files can be counted from the first.
+pub fn follow_from(unit: &str) -> Vec<String> {
+    let tail = vec!["-n".to_string(), "400".into()];
+    let start = journal_grep(
+        unit,
+        "Starting a sync with Microsoft OneDrive|Reading configuration file: ",
+        &["-n", "1", "--reverse"],
+    );
+    let Some(since) = start
+        .as_deref()
+        .and_then(|l| split_journal_line(l.first()?))
+        .map(|(when, _)| format!("@{}", when.timestamp()))
+    else {
+        return tail;
+    };
+    // (well under 400, as more lines can come before the following starts)
+    let long = Command::new("journalctl")
+        .args(["--user", "-u", unit, "-o", "cat", "--no-pager", "-q"])
+        .args(["-n", "300", "--since", &since])
+        .stderr(Stdio::null())
+        .output()
+        .is_ok_and(|o| o.stdout.iter().filter(|b| **b == b'\n').count() >= 300);
+    if long {
+        vec!["--no-tail".into(), "--since".into(), since]
+    } else {
+        tail
+    }
 }
 
 pub fn journal_tail(unit: &str, lines: usize) -> Vec<String> {
@@ -3729,6 +3780,7 @@ pub fn pause(info: &AccountInfo, secs: i64) -> Result<i64, String> {
     AppSettings::update(|s| {
         let p = s.prefs_mut(&info.confdir);
         p.pause_until = until;
+        p.pause_secs = secs;
         p.drive_held &= !drive_back;
         p.override_until = 0;
         allowed = p.sync_allowed();
