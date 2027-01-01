@@ -2190,26 +2190,26 @@ msgstr "不到一分钟"
 
 msgid "1 min left"
 msgid_plural "{n} min left"
-msgstr[0] "还剩 1 分钟"
+msgstr[0] "还剩 {n} 分钟"
 
 msgid "1 h left"
 msgid_plural "{n} h left"
-msgstr[0] "还剩 1 小时"
+msgstr[0] "还剩 {n} 小时"
 
 msgid "1 h {0} min left"
 msgid_plural "{n} h {0} min left"
-msgstr[0] "还剩 1 小时 {0} 分钟"
+msgstr[0] "还剩 {n} 小时 {0} 分钟"
 
 msgid "No accounts yet"
 msgstr "尚无帐户"
 
 msgid "1 account needs attention"
 msgid_plural "{n} accounts need attention"
-msgstr[0] "有 1 个帐户需要处理"
+msgstr[0] "有 {n} 个帐户需要处理"
 
 msgid "Syncing 1 large file"
 msgid_plural "Syncing {n} large files"
-msgstr[0] "正在同步 1 个大文件"
+msgstr[0] "正在同步 {n} 个大文件"
 
 msgid "Not syncing right now"
 msgstr "当前未同步"
@@ -2845,7 +2845,7 @@ msgstr "正在检查你的 {} 文件夹…"
 
 msgid "1 file"
 msgid_plural "{n} files"
-msgstr[0] "1 个文件"
+msgstr[0] "{n} 个文件"
 
 msgid "Your {} folder ({}) moves into OneDrive, at {}, and everything in it uploads: {}, {}. Your apps keep finding it in the same place."
 msgstr "你的 {} 文件夹（{}）将移到 OneDrive 的 {}，其中的所有内容都会上传：{}、{}。你的应用仍会在原位置找到它。"
@@ -2885,7 +2885,7 @@ msgstr "{} 现在已备份到 OneDrive。"
 
 msgid "1 name was already taken in OneDrive, so it was saved with \"(from …)\" added."
 msgid_plural "{n} names were already taken in OneDrive, so they were saved with \"(from …)\" added."
-msgstr[0] "OneDrive 中已有一个同名项目，因此保存时添加了“（来自 …）”。"
+msgstr[0] "OneDrive 中已有 {n} 个同名项目，因此保存时添加了“（来自 …）”。"
 
 msgid "Your original folder is kept at {}: delete it yourself once you've checked your files in OneDrive."
 msgstr "原文件夹保留在 {}：确认 OneDrive 中的文件无误后，请自行删除它。"

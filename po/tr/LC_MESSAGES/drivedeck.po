@@ -2895,7 +2895,7 @@ msgstr "{} artık OneDrive'a yedekleniyor."
 msgid "1 name was already taken in OneDrive, so it was saved with \"(from …)\" added."
 msgid_plural "{n} names were already taken in OneDrive, so they were saved with \"(from …)\" added."
 msgstr[0] "OneDrive'da bu ad zaten kullanılıyordu; dosya adına \"(… kaynağından)\" eklenerek kaydedildi."
-msgstr[1] "OneDrive'da bu adlar zaten kullanılıyordu; dosya adlarına \"(… kaynağından)\" eklenerek kaydedildi."
+msgstr[1] "OneDrive'da {n} ad zaten kullanılıyordu; dosya adlarına \"(… kaynağından)\" eklenerek kaydedildi."
 
 msgid "Your original folder is kept at {}: delete it yourself once you've checked your files in OneDrive."
 msgstr "Özgün klasörünüz {} konumunda tutuluyor: OneDrive'daki dosyalarınızı denetledikten sonra kendiniz silin."

@@ -1803,7 +1803,7 @@ msgstr "« {} » n'a pas été envoyé : OneDrive l'a refusé pour le moment. Vo
 
 msgid "…and 1 more file."
 msgid_plural "…and {n} more files."
-msgstr[0] "…et 1 fichier supplémentaire."
+msgstr[0] "…et {n} fichier supplémentaire."
 msgstr[1] "…et {n} fichiers supplémentaires."
 
 msgid ""
@@ -1839,7 +1839,7 @@ msgstr "Synchronisation…"
 
 msgid "1 file not synced"
 msgid_plural "{n} files not synced"
-msgstr[0] "1 fichier non synchronisé"
+msgstr[0] "{n} fichier non synchronisé"
 msgstr[1] "{n} fichiers non synchronisés"
 
 msgid "Up to date ({})"
@@ -2192,17 +2192,17 @@ msgstr "moins d'une minute restante"
 
 msgid "1 min left"
 msgid_plural "{n} min left"
-msgstr[0] "1 min restante"
+msgstr[0] "{n} min restante"
 msgstr[1] "{n} min restantes"
 
 msgid "1 h left"
 msgid_plural "{n} h left"
-msgstr[0] "1 h restante"
+msgstr[0] "{n} h restante"
 msgstr[1] "{n} h restantes"
 
 msgid "1 h {0} min left"
 msgid_plural "{n} h {0} min left"
-msgstr[0] "1 h {0} min restante"
+msgstr[0] "{n} h {0} min restante"
 msgstr[1] "{n} h {0} min restantes"
 
 msgid "No accounts yet"
@@ -2210,12 +2210,12 @@ msgstr "Aucun compte pour le moment"
 
 msgid "1 account needs attention"
 msgid_plural "{n} accounts need attention"
-msgstr[0] "1 compte nécessite votre attention"
+msgstr[0] "{n} compte nécessite votre attention"
 msgstr[1] "{n} comptes nécessitent votre attention"
 
 msgid "Syncing 1 large file"
 msgid_plural "Syncing {n} large files"
-msgstr[0] "Synchronisation de 1 fichier volumineux"
+msgstr[0] "Synchronisation de {n} fichier volumineux"
 msgstr[1] "Synchronisation de {n} fichiers volumineux"
 
 msgid "Not syncing right now"
@@ -2325,7 +2325,7 @@ msgstr "uniquement sur cet ordinateur"
 
 msgid "1 folder on this computer isn't in OneDrive yet (marked \"only on this computer\"). Tick it to upload it, then press \"Apply changes…\"."
 msgid_plural "{n} folders on this computer aren't in OneDrive yet (marked \"only on this computer\"). Tick the ones to upload, then press \"Apply changes…\"."
-msgstr[0] "1 dossier de cet ordinateur n’est pas encore dans OneDrive (indiqué « uniquement sur cet ordinateur »). Cochez-le pour l’envoyer, puis appuyez sur « Appliquer les changements… »."
+msgstr[0] "{n} dossier de cet ordinateur n’est pas encore dans OneDrive (indiqué « uniquement sur cet ordinateur »). Cochez-le pour l’envoyer, puis appuyez sur « Appliquer les changements… »."
 msgstr[1] "{n} dossiers de cet ordinateur ne sont pas encore dans OneDrive (indiqués « uniquement sur cet ordinateur »). Cochez ceux à envoyer, puis appuyez sur « Appliquer les changements… »."
 
 msgid "{} — {}"
@@ -2450,7 +2450,7 @@ msgstr "Le moteur de synchronisation est actif, mais n’avance plus ; les modif
 
 msgid "1 folder on this computer isn't in OneDrive yet. With \"Sync everything\" on it uploads at the next sync."
 msgid_plural "{n} folders on this computer aren't in OneDrive yet. With \"Sync everything\" on they upload at the next sync."
-msgstr[0] "1 dossier de cet ordinateur n’est pas encore dans OneDrive. Avec « Tout synchroniser » activé, il sera envoyé à la prochaine synchronisation."
+msgstr[0] "{n} dossier de cet ordinateur n’est pas encore dans OneDrive. Avec « Tout synchroniser » activé, il sera envoyé à la prochaine synchronisation."
 msgstr[1] "{n} dossiers de cet ordinateur ne sont pas encore dans OneDrive. Avec « Tout synchroniser » activé, ils seront envoyés à la prochaine synchronisation."
 
 msgid "Everything in this account"
@@ -2866,7 +2866,7 @@ msgstr "Examen de votre dossier {}…"
 
 msgid "1 file"
 msgid_plural "{n} files"
-msgstr[0] "1 fichier"
+msgstr[0] "{n} fichier"
 msgstr[1] "{n} fichiers"
 
 msgid "Your {} folder ({}) moves into OneDrive, at {}, and everything in it uploads: {}, {}. Your apps keep finding it in the same place."
@@ -2907,7 +2907,7 @@ msgstr "{} est maintenant sauvegardé dans OneDrive."
 
 msgid "1 name was already taken in OneDrive, so it was saved with \"(from …)\" added."
 msgid_plural "{n} names were already taken in OneDrive, so they were saved with \"(from …)\" added."
-msgstr[0] "1 nom était déjà utilisé dans OneDrive ; « (de …) » a donc été ajouté."
+msgstr[0] "{n} nom était déjà utilisé dans OneDrive ; « (de …) » a donc été ajouté."
 msgstr[1] "{n} noms étaient déjà utilisés dans OneDrive ; « (de …) » a donc été ajouté."
 
 msgid "Your original folder is kept at {}: delete it yourself once you've checked your files in OneDrive."

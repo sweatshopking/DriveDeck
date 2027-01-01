@@ -1803,7 +1803,7 @@ msgstr "Не удалось отправить «{}»: OneDrive временно
 
 msgid "…and 1 more file."
 msgid_plural "…and {n} more files."
-msgstr[0] "…и ещё 1 файл."
+msgstr[0] "…и ещё {n} файл."
 msgstr[1] "…и ещё {n} файла."
 msgstr[2] "…и ещё {n} файлов."
 
@@ -1840,7 +1840,7 @@ msgstr "Синхронизация…"
 
 msgid "1 file not synced"
 msgid_plural "{n} files not synced"
-msgstr[0] "Не синхронизирован 1 файл"
+msgstr[0] "Не синхронизирован {n} файл"
 msgstr[1] "Не синхронизированы: {n} файла"
 msgstr[2] "Не синхронизировано {n} файлов"
 
@@ -2194,19 +2194,19 @@ msgstr "меньше минуты осталось"
 
 msgid "1 min left"
 msgid_plural "{n} min left"
-msgstr[0] "осталась 1 минута"
+msgstr[0] "осталась {n} минута"
 msgstr[1] "осталось {n} минуты"
 msgstr[2] "осталось {n} минут"
 
 msgid "1 h left"
 msgid_plural "{n} h left"
-msgstr[0] "остался 1 час"
+msgstr[0] "остался {n} час"
 msgstr[1] "осталось {n} часа"
 msgstr[2] "осталось {n} часов"
 
 msgid "1 h {0} min left"
 msgid_plural "{n} h {0} min left"
-msgstr[0] "остался 1 ч {0} мин"
+msgstr[0] "остался {n} ч {0} мин"
 msgstr[1] "осталось {n} ч {0} мин"
 msgstr[2] "осталось {n} ч {0} мин"
 
@@ -2215,13 +2215,13 @@ msgstr "Учётных записей пока нет"
 
 msgid "1 account needs attention"
 msgid_plural "{n} accounts need attention"
-msgstr[0] "Требует внимания 1 учётная запись"
+msgstr[0] "Требует внимания {n} учётная запись"
 msgstr[1] "Требуют внимания {n} учётные записи"
 msgstr[2] "Требуют внимания {n} учётных записей"
 
 msgid "Syncing 1 large file"
 msgid_plural "Syncing {n} large files"
-msgstr[0] "Синхронизируется 1 большой файл"
+msgstr[0] "Синхронизируется {n} большой файл"
 msgstr[1] "Синхронизируются {n} больших файла"
 msgstr[2] "Синхронизируются {n} больших файлов"
 
@@ -2876,7 +2876,7 @@ msgstr "Проверка папки {}…"
 
 msgid "1 file"
 msgid_plural "{n} files"
-msgstr[0] "1 файл"
+msgstr[0] "{n} файл"
 msgstr[1] "{n} файла"
 msgstr[2] "{n} файлов"
 
@@ -2918,9 +2918,9 @@ msgstr "Теперь для {} создаётся резервная копия 
 
 msgid "1 name was already taken in OneDrive, so it was saved with \"(from …)\" added."
 msgid_plural "{n} names were already taken in OneDrive, so they were saved with \"(from …)\" added."
-msgstr[0] "Это имя уже использовалось в OneDrive, поэтому файл сохранён с добавлением «(из …)»."
-msgstr[1] "Эти имена уже использовались в OneDrive, поэтому файлы сохранены с добавлением «(из …)»."
-msgstr[2] "Эти имена уже использовались в OneDrive, поэтому файлы сохранены с добавлением «(из …)»."
+msgstr[0] "{n} имя уже использовалось в OneDrive, поэтому к нему добавлено «(из …)»."
+msgstr[1] "{n} имени уже использовались в OneDrive, поэтому файлы сохранены с добавлением «(из …)»."
+msgstr[2] "{n} имён уже использовались в OneDrive, поэтому файлы сохранены с добавлением «(из …)»."
 
 msgid "Your original folder is kept at {}: delete it yourself once you've checked your files in OneDrive."
 msgstr "Исходная папка сохранена в {}: удалите её самостоятельно, когда проверите файлы в OneDrive."

@@ -1803,7 +1803,7 @@ msgstr "「{}」はアップロードされませんでした。OneDriveが一�
 
 msgid "…and 1 more file."
 msgid_plural "…and {n} more files."
-msgstr[0] "…ほかに1個のファイル。"
+msgstr[0] "…ほかに{n}個のファイル。"
 
 msgid ""
 "{} were deleted on this computer. Syncing stopped before deleting them online too, in case that was a mistake.\n"
@@ -1836,7 +1836,7 @@ msgstr "同期中…"
 
 msgid "1 file not synced"
 msgid_plural "{n} files not synced"
-msgstr[0] "同期されていないファイルが1個"
+msgstr[0] "同期されていないファイルが{n}個"
 
 msgid "Up to date ({})"
 msgstr "最新の状態（{}）"
@@ -2854,7 +2854,7 @@ msgstr "{}フォルダーを確認中…"
 
 msgid "1 file"
 msgid_plural "{n} files"
-msgstr[0] "1個のファイル"
+msgstr[0] "{n}個のファイル"
 
 msgid "Your {} folder ({}) moves into OneDrive, at {}, and everything in it uploads: {}, {}. Your apps keep finding it in the same place."
 msgstr "あなたの{}フォルダー（{}）をOneDrive内の{}に移動し、中のすべてをアップロードします：{}, {}。アプリからは引き続き同じ場所に見えます。"
@@ -2894,7 +2894,7 @@ msgstr "{}をOneDriveにバックアップしました。"
 
 msgid "1 name was already taken in OneDrive, so it was saved with \"(from …)\" added."
 msgid_plural "{n} names were already taken in OneDrive, so they were saved with \"(from …)\" added."
-msgstr[0] "OneDriveではすでに名前が使われていたため、名前に「(from …)」を付けて保存しました。"
+msgstr[0] "OneDriveではすでに{n}個の名前が使われていたため、名前に「(from …)」を付けて保存しました。"
 
 msgid "Your original folder is kept at {}: delete it yourself once you've checked your files in OneDrive."
 msgstr "元のフォルダーは{}に残っています。OneDriveのファイルを確認してから、自分で削除してください。"

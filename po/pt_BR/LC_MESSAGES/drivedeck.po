@@ -1803,7 +1803,7 @@ msgstr "“{}” não foi enviado: o OneDrive o recusou por enquanto. Suas alter
 
 msgid "…and 1 more file."
 msgid_plural "…and {n} more files."
-msgstr[0] "…e mais 1 arquivo."
+msgstr[0] "…e mais {n} arquivo."
 msgstr[1] "…e mais {n} arquivos."
 
 msgid ""
@@ -1837,7 +1837,7 @@ msgstr "Sincronizando…"
 
 msgid "1 file not synced"
 msgid_plural "{n} files not synced"
-msgstr[0] "1 arquivo não sincronizado"
+msgstr[0] "{n} arquivo não sincronizado"
 msgstr[1] "{n} arquivos não sincronizados"
 
 msgid "Up to date ({})"
@@ -2190,17 +2190,17 @@ msgstr "menos de um minuto restante"
 
 msgid "1 min left"
 msgid_plural "{n} min left"
-msgstr[0] "1 min restante"
+msgstr[0] "{n} min restante"
 msgstr[1] "{n} min restantes"
 
 msgid "1 h left"
 msgid_plural "{n} h left"
-msgstr[0] "1 h restante"
+msgstr[0] "{n} h restante"
 msgstr[1] "{n} h restantes"
 
 msgid "1 h {0} min left"
 msgid_plural "{n} h {0} min left"
-msgstr[0] "1 h {0} min restante"
+msgstr[0] "{n} h {0} min restante"
 msgstr[1] "{n} h {0} min restantes"
 
 msgid "No accounts yet"
@@ -2208,12 +2208,12 @@ msgstr "Ainda não há contas"
 
 msgid "1 account needs attention"
 msgid_plural "{n} accounts need attention"
-msgstr[0] "1 conta precisa de atenção"
+msgstr[0] "{n} conta precisa de atenção"
 msgstr[1] "{n} contas precisam de atenção"
 
 msgid "Syncing 1 large file"
 msgid_plural "Syncing {n} large files"
-msgstr[0] "Sincronizando 1 arquivo grande"
+msgstr[0] "Sincronizando {n} arquivo grande"
 msgstr[1] "Sincronizando {n} arquivos grandes"
 
 msgid "Not syncing right now"
@@ -2864,7 +2864,7 @@ msgstr "Analisando sua pasta {}…"
 
 msgid "1 file"
 msgid_plural "{n} files"
-msgstr[0] "1 arquivo"
+msgstr[0] "{n} arquivo"
 msgstr[1] "{n} arquivos"
 
 msgid "Your {} folder ({}) moves into OneDrive, at {}, and everything in it uploads: {}, {}. Your apps keep finding it in the same place."
@@ -2905,7 +2905,7 @@ msgstr "Agora {} tem backup no OneDrive."
 
 msgid "1 name was already taken in OneDrive, so it was saved with \"(from …)\" added."
 msgid_plural "{n} names were already taken in OneDrive, so they were saved with \"(from …)\" added."
-msgstr[0] "1 nome já estava em uso no OneDrive, então o arquivo foi salvo com “(de …)” acrescentado."
+msgstr[0] "{n} nome já estava em uso no OneDrive, então o arquivo foi salvo com “(de …)” acrescentado."
 msgstr[1] "{n} nomes já estavam em uso no OneDrive, então os arquivos foram salvos com “(de …)” acrescentado."
 
 msgid "Your original folder is kept at {}: delete it yourself once you've checked your files in OneDrive."
