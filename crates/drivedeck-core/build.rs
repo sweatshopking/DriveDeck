@@ -42,6 +42,9 @@ fn main() {
         "pub const AVAILABLE_LANGUAGES: &[&str] = &[{}];\n",
         languages.collect::<Vec<_>>().join(", ")
     );
+    // (newer Clippy: each text takes room on the stack in a build without optimisation, under 1 MB in all. Older ones
+    // don't know this check)
+    generated.push_str("#[allow(unknown_lints, clippy::large_unopt_stack_frames)]\n");
     generated.push_str(
         "pub fn lookup(language: &str, message: &str) -> Option<&'static str> {\n    match language {\n",
     );

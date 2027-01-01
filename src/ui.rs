@@ -8979,7 +8979,7 @@ mod tests {
         t.click_row("/New", false);
         assert!(t.covered("/New"));
         assert!(
-            t.rule_lines().contains(&"/New".to_string()),
+            t.rule_lines().iter().any(|l| l == "/New"),
             "{:?}",
             t.rule_lines()
         );
