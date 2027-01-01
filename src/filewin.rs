@@ -9,7 +9,7 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::core::{self, AccountInfo};
 use crate::graph::{self, Version};
-use crate::service::Online;
+use crate::service::{Online, Spot};
 use crate::ui::{AccessRow, FileWindow, Theme, VersionRow, Words};
 
 const VERSION_CACHE_FILES: usize = 50;
@@ -42,22 +42,65 @@ fn when(rfc3339: &str) -> String {
     }
 }
 
-/// Runs `work` off the UI thread, then `done` with the window.
+/// Runs `work` off the UI thread, then `done` with the window, unless that shows another account by then.
 fn bg<T: Send + 'static>(
     weak: &slint::Weak<FileWindow>,
     work: impl FnOnce() -> T + Send + 'static,
     done: impl FnOnce(&FileWindow, T) + Send + 'static,
 ) {
     let weak = weak.clone();
+    let shown = SHOWN.get();
     std::thread::spawn(move || {
         let r = work();
-        let _ = weak.upgrade_in_event_loop(move |ui| done(&ui, r));
+        let _ = weak.upgrade_in_event_loop(move |ui| {
+            if SHOWN.get() == shown {
+                done(&ui, r);
+            }
+        });
     });
 }
 
 fn say(ui: &FileWindow, tone: i32, text: impl AsRef<str>) {
     ui.set_msg(ss(text));
     ui.set_msg_tone(tone);
+}
+
+thread_local! {
+    /// The file or folder this window is about, found once and then known by its ID: everything here is done to that
+    /// one, even if another has taken its path since.
+    static ITEM: std::cell::RefCell<Option<Spot>> = const { std::cell::RefCell::new(None) };
+    /// Counts the accounts shown one after the other (two services can sync one folder)
+    static SHOWN: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+fn item() -> Option<Spot> {
+    ITEM.with(|i| i.borrow().clone())
+}
+
+/// Keeps the item a window opened with, and gives its list. Says why when there's none, and offers to try again when
+/// the item itself wasn't found: then there's nothing to act on.
+fn opened<T>(ui: &FileWindow, r: Result<(Spot, Result<T, String>), String>) -> Option<(Spot, T)> {
+    let r = r.and_then(|(place, list)| {
+        ITEM.with(|i| *i.borrow_mut() = Some(place.clone()));
+        list.map(|list| (place, list))
+    });
+    r.map_err(|e| {
+        say(ui, 2, e);
+        ui.set_can_retry(item().is_none());
+    })
+    .ok()
+}
+
+/// "Try again" does what opening the window did.
+fn on_retry(ui: &FileWindow, weak: &slint::Weak<FileWindow>, again: impl Fn() + 'static) {
+    let weak = weak.clone();
+    ui.on_try_again(move || {
+        if let Some(ui) = weak.upgrade() {
+            ui.set_can_retry(false);
+            say(&ui, 3, "");
+        }
+        again();
+    });
 }
 
 /// Splits what was typed into email addresses; Err names the first one that isn't.
@@ -101,7 +144,7 @@ fn parse_people(text: &str) -> Result<Vec<String>, String> {
 }
 
 /// Where an opened old version is saved: "Report (23 Oct 2026 1405, 3f2a9c01).docx" in the app's cache.
-fn version_copy_path(file: &Path, v: &Version) -> Result<PathBuf, String> {
+fn version_copy_path(file: &Path, at: &Spot, v: &Version) -> Result<PathBuf, String> {
     let stem = file
         .file_stem()
         .map_or_else(|| "file".into(), |s| s.to_string_lossy().to_string());
@@ -117,13 +160,11 @@ fn version_copy_path(file: &Path, v: &Version) -> Result<PathBuf, String> {
         })
         .unwrap_or_else(|_| "older version".into());
     // two versions saved in the same minute need different names: a short, stable tag of the
-    // version id (FNV-1a) tells them apart without a long id in the window title. (A Nextcloud
-    // names versions by their date alone, so the file's place counts, too)
-    let place = file.as_os_str().as_encoded_bytes().iter().copied();
+    // version id (FNV-1a) tells them apart without a long id in the window title
+    // (and the file's own place from any other of the same name, see `tells_apart`)
     let tag =
         v.id.bytes()
-            .chain([0])
-            .chain(place)
+            .chain(at.tells_apart().bytes())
             .fold(0x811c_9dc5u32, |h, b| {
                 (h ^ u32::from(b)).wrapping_mul(0x0100_0193)
             });
@@ -208,7 +249,7 @@ pub fn run(mode: Mode, path: &Path) {
     let (acc, rel) = match crate::share::locate(path) {
         Ok(found) => found,
         Err(e) => {
-            crate::share::notify("OneDrive", &e);
+            crate::share::notify_problem("OneDrive", &e);
             return;
         }
     };
@@ -226,7 +267,7 @@ pub fn run(mode: Mode, path: &Path) {
         return;
     }
     if mode != Mode::Versions && rel.is_empty() {
-        crate::share::notify(
+        crate::share::notify_problem(
             &crate::tr!("Couldn't share it"),
             &crate::tr!(
                 "That's the whole of \"{}\". Share a file or folder inside it instead.",
@@ -286,6 +327,11 @@ pub fn run(mode: Mode, path: &Path) {
 
 /// The file as that account has it.
 fn show(ui: &FileWindow, mode: Mode, acc: AccountInfo, rel: String, path: PathBuf) {
+    SHOWN.set(SHOWN.get() + 1);
+    ITEM.take();
+    ui.set_ready(false);
+    ui.set_can_retry(false);
+    ui.set_busy(false);
     ui.global::<Words>().set_nextcloud(acc.is_nextcloud());
     ui.set_account(ss(&acc.name));
     ui.set_is_work(acc.kind != "personal");
@@ -341,56 +387,67 @@ fn load_access(weak: &slint::Weak<FileWindow>, acc: &AccountInfo, rel: &str) {
         ui.set_busy(true);
         say(&ui, 3, crate::tr!("Checking who has access…"));
     }
-    let (acc, rel) = (acc.clone(), rel.to_string());
+    let (acc, rel, known) = (acc.clone(), rel.to_string(), item());
     let nextcloud = acc.is_nextcloud();
     bg(
         weak,
-        move || Online::of(&acc)?.access(&rel),
+        move || Online::of(&acc)?.listed(&rel, known, Online::access),
         move |ui, r| {
             ui.set_busy(false);
-            match r {
-                Ok(list) => {
-                    let rows: Vec<AccessRow> = list
-                        .iter()
-                        .map(|a| AccessRow {
-                            who: ss(&a.who),
-                            detail: ss(access_detail(a)),
-                            inherited: a.inherited,
-                        })
-                        .collect();
-                    ui.set_access_rows(ModelRc::new(VecModel::from(rows)));
-                    // an empty list is explained inside the list's box
-                    say(ui, 3, "");
-                    ACCESS.with(|l| *l.borrow_mut() = list);
+            let Some((place, list)) = opened(ui, r) else {
+                // (what was there may be what was just ended)
+                if nextcloud {
+                    ui.set_access_rows(Default::default());
+                    ACCESS.with(|l| l.borrow_mut().clear());
                 }
-                Err(e) => {
-                    // (what was there may be what was just ended)
-                    if nextcloud {
-                        ui.set_access_rows(Default::default());
-                        ACCESS.with(|l| l.borrow_mut().clear());
-                    }
-                    say(ui, 2, e)
-                }
+                return;
+            };
+            let rows: Vec<AccessRow> = list
+                .iter()
+                .map(|a| AccessRow {
+                    who: ss(&a.who),
+                    detail: ss(access_detail(a)),
+                    inherited: a.inherited,
+                })
+                .collect();
+            ui.set_access_rows(ModelRc::new(VecModel::from(rows)));
+            if place.shared() {
+                say(
+                    ui,
+                    3,
+                    crate::tr!(
+                        "Someone shared this with you, so other people who have access may not be listed."
+                    ),
+                );
+            } else {
+                // an empty list is explained inside the list's box
+                say(ui, 3, "");
             }
+            ACCESS.with(|l| *l.borrow_mut() = list);
         },
     );
 }
 
 fn access(ui: &FileWindow, weak: &slint::Weak<FileWindow>, acc: AccountInfo, rel: String) {
     load_access(weak, &acc, &rel);
+    {
+        let (weak, acc, rel) = (weak.clone(), acc.clone(), rel.clone());
+        on_retry(ui, &weak.clone(), move || load_access(&weak, &acc, &rel));
+    }
     let weak = weak.clone();
     ui.on_remove_access(move |i| {
-        let Some(a) = ACCESS.with(|l| l.borrow().get(usize::try_from(i).ok()?).cloned()) else {
+        let a = ACCESS.with(|l| l.borrow().get(usize::try_from(i).ok()?).cloned());
+        let (Some(a), Some(place)) = (a, item()) else {
             return;
         };
         if let Some(ui) = weak.upgrade() {
             ui.set_busy(true);
         }
-        let (acc2, rel2) = (acc.clone(), rel.clone());
+        let acc2 = acc.clone();
         let (weak2, acc3, rel3) = (weak.clone(), acc.clone(), rel.clone());
         bg(
             &weak,
-            move || Online::of(&acc2)?.remove_access(&rel2, &a.id),
+            move || Online::of(&acc2)?.remove_access(&place, &a.id),
             move |ui, r| {
                 ui.set_busy(false);
                 match r {
@@ -412,41 +469,39 @@ fn load_versions(weak: &slint::Weak<FileWindow>, acc: &AccountInfo, rel: &str) {
     if let Some(ui) = weak.upgrade() {
         ui.set_busy(true);
     }
-    let (acc, rel) = (acc.clone(), rel.to_string());
+    let (acc, rel, known) = (acc.clone(), rel.to_string(), item());
     bg(
         weak,
-        move || Online::of(&acc)?.versions(&rel),
+        move || Online::of(&acc)?.listed(&rel, known, Online::versions),
         |ui, r| {
             ui.set_busy(false);
-            match r {
-                Ok(vs) => {
-                    let rows: Vec<VersionRow> = vs
-                        .iter()
-                        .map(|v| {
-                            let mut detail = graph::human_size(v.size);
-                            if !v.by.is_empty() {
-                                detail.push_str(&crate::tr!("  ·  saved by {}", v.by));
-                            }
-                            VersionRow {
-                                when: ss(when(&v.modified)),
-                                detail: ss(detail),
-                            }
-                        })
-                        .collect();
-                    ui.set_versions(ModelRc::new(VecModel::from(rows)));
-                    if vs.len() <= 1 {
-                        say(
-                            ui,
-                            3,
-                            crate::tr!(
-                                "There's only the current version so far. OneDrive keeps older ones as the file changes."
-                            ),
-                        );
+            let Some((_, vs)) = opened(ui, r) else {
+                return;
+            };
+            let rows: Vec<VersionRow> = vs
+                .iter()
+                .map(|v| {
+                    let mut detail = graph::human_size(v.size);
+                    if !v.by.is_empty() {
+                        detail.push_str(&crate::tr!("  ·  saved by {}", v.by));
                     }
-                    VERSIONS.with(|l| *l.borrow_mut() = vs);
-                }
-                Err(e) => say(ui, 2, e),
+                    VersionRow {
+                        when: ss(when(&v.modified)),
+                        detail: ss(detail),
+                    }
+                })
+                .collect();
+            ui.set_versions(ModelRc::new(VecModel::from(rows)));
+            if vs.len() <= 1 {
+                say(
+                    ui,
+                    3,
+                    crate::tr!(
+                        "There's only the current version so far. OneDrive keeps older ones as the file changes."
+                    ),
+                );
             }
+            VERSIONS.with(|l| *l.borrow_mut() = vs);
         },
     );
 }
@@ -465,14 +520,20 @@ fn versions(
     load_versions(weak, &acc, &rel);
     {
         let (weak, acc, rel) = (weak.clone(), acc.clone(), rel.clone());
+        on_retry(ui, &weak.clone(), move || load_versions(&weak, &acc, &rel));
+    }
+    {
+        let (weak, acc) = (weak.clone(), acc.clone());
         ui.on_open_version(move |i| {
-            let Some(v) = version_at(i) else { return };
+            let (Some(v), Some(file)) = (version_at(i), item()) else {
+                return;
+            };
             if i == 0 {
                 // the current version is the file itself
                 core::open_path(&path);
                 return;
             }
-            let dest = match version_copy_path(&path, &v) {
+            let dest = match version_copy_path(&path, &file, &v) {
                 Ok(path) => path,
                 Err(e) => {
                     if let Some(ui) = weak.upgrade() {
@@ -485,7 +546,7 @@ fn versions(
                 ui.set_busy(true);
                 say(&ui, 3, crate::tr!("Downloading that version…"));
             }
-            let (acc, rel) = (acc.clone(), rel.clone());
+            let acc = acc.clone();
             bg(
                 &weak,
                 move || {
@@ -494,7 +555,7 @@ fn versions(
                         let _ =
                             trim_version_cache(d, &dest, VERSION_CACHE_FILES, VERSION_CACHE_BYTES);
                     }
-                    Online::of(&acc)?.download_version(&rel, &v.id, &dest)?;
+                    Online::of(&acc)?.download_version(&file, &v.id, &dest)?;
                     if let Some(d) = dest.parent() {
                         let _ =
                             trim_version_cache(d, &dest, VERSION_CACHE_FILES, VERSION_CACHE_BYTES);
@@ -517,17 +578,19 @@ fn versions(
     {
         let weak = weak.clone();
         ui.on_restore_version(move |i| {
-            let Some(v) = version_at(i) else { return };
+            let (Some(v), Some(file)) = (version_at(i), item()) else {
+                return;
+            };
             if let Some(ui) = weak.upgrade() {
                 ui.set_busy(true);
                 say(&ui, 3, crate::tr!("Restoring…"));
             }
-            let (acc, rel, weak2) = (acc.clone(), rel.clone(), weak.clone());
+            let (acc, weak2) = (acc.clone(), weak.clone());
             let (acc2, rel2) = (acc.clone(), rel.clone());
             bg(
                 &weak,
                 move || {
-                    Online::of(&acc)?.restore_version(&rel, &v.id)
+                    Online::of(&acc)?.restore_version(&file, &v.id)
                 },
                 move |ui, r| {
                     ui.set_busy(false);
@@ -550,10 +613,27 @@ fn versions(
     }
 }
 
+/// Finds what's being shared as the window opens. Until then nothing can be sent.
+fn find_item(weak: &slint::Weak<FileWindow>, acc: &AccountInfo, rel: &str) {
+    let (acc, rel) = (acc.clone(), rel.to_string());
+    bg(
+        weak,
+        move || Ok((Online::of(&acc)?.find(&rel)?, Ok(()))),
+        |ui, r| ui.set_ready(opened(ui, r).is_some()),
+    );
+}
+
 fn share(ui: &FileWindow, weak: &slint::Weak<FileWindow>, acc: AccountInfo, rel: String) {
+    find_item(weak, &acc, &rel);
+    {
+        let (weak, acc) = (weak.clone(), acc.clone());
+        on_retry(ui, &weak.clone(), move || find_item(&weak, &acc, &rel));
+    }
     let weak2 = weak.clone();
     ui.on_send(move || {
-        let Some(ui) = weak2.upgrade() else { return };
+        let (Some(ui), Some(place)) = (weak2.upgrade(), item()) else {
+            return;
+        };
         let (typed, nextcloud) = (ui.get_emails(), acc.is_nextcloud());
         let emails = match nextcloud {
             true => parse_people(&typed),
@@ -566,13 +646,13 @@ fn share(ui: &FileWindow, weak: &slint::Weak<FileWindow>, acc: AccountInfo, rel:
         let (edit, message) = (ui.get_can_edit(), ui.get_message().to_string());
         ui.set_busy(true);
         say(&ui, 3, crate::tr!("Sending…"));
-        let (acc, rel) = (acc.clone(), rel.clone());
+        let acc = acc.clone();
         let count = emails.len();
         bg(
             &weak2,
             move || {
                 let to = Online::of(&acc).map_err(|e| (e, emails.clone()))?;
-                to.invite(&rel, &emails, edit, &message)
+                to.invite(&place, &emails, edit, &message)
             },
             move |ui, r| {
                 ui.set_busy(false);
@@ -628,7 +708,8 @@ mod tests {
             size: 0,
             by: String::new(),
         };
-        let path = version_copy_path(&file, &version).unwrap();
+        let own = Spot::Nextcloud("a".into());
+        let path = version_copy_path(&file, &own, &version).unwrap();
         assert!(path.file_name().unwrap().to_string_lossy().len() <= 255);
         assert!(
             path.file_name()
@@ -636,6 +717,30 @@ mod tests {
                 .to_string_lossy()
                 .ends_with(").txt")
         );
+    }
+
+    #[test]
+    fn copies_of_two_shared_files_with_one_name_are_kept_apart() {
+        let version = Version {
+            id: "1.0".into(),
+            modified: "2026-10-23T00:00:00Z".into(),
+            size: 0,
+            by: String::new(),
+        };
+        let copy = |address: &str, shared| {
+            let at = Spot::Microsoft(graph::Place {
+                address: address.into(),
+                shared,
+            });
+            version_copy_path(Path::new("Report.docx"), &at, &version).unwrap()
+        };
+        assert_ne!(copy("a", true), copy("b", true));
+        assert_ne!(copy("a", true), copy("a", false));
+        assert_eq!(copy("a", true), copy("a", true));
+        // my own files' copies keep the names they have had
+        let name = copy("a", false);
+        let name = name.file_name().unwrap().to_string_lossy();
+        assert!(name.ends_with(", eb421bf2).docx"), "{name}");
     }
 
     #[test]
@@ -712,7 +817,7 @@ mod reader {
             size: 1,
             by: String::new(),
         };
-        let at = |p: &str| version_copy_path(Path::new(p), &v).unwrap();
+        let at = |p: &str| version_copy_path(Path::new(p), &Spot::Nextcloud(p.into()), &v).unwrap();
         assert_ne!(at("/n/a/README.md"), at("/n/b/README.md"));
     }
 }

@@ -929,6 +929,18 @@ msgstr "Het rapport (je kunt hier alles bewerken of verwijderen)"
 msgid "Open GitHub issue"
 msgstr "GitHub-probleem openen"
 
+msgid "Feedback"
+msgstr "Feedback"
+
+msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
+msgstr "Wat vind je goed, en wat mist er nog? Dit opent een bericht op GitHub met wat je hier schrijft, en verder niets. Er wordt niets geplaatst totdat je daar op de knop drukt. Daarna kan iedereen het lezen."
+
+msgid "Open on GitHub"
+msgstr "Openen op GitHub"
+
+msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+msgstr "Dit is te lang om zo te openen. Maak het wat korter en voeg de rest toe op GitHub."
+
 #: ui/app.slint:2845
 msgid "Copy to clipboard"
 msgstr "Naar klembord kopiëren"
@@ -953,6 +965,26 @@ msgstr "Kleuren, lichte of donkere weergave, tekstgrootte en animaties volgen de
 #: ui/app.slint:2875 ui/app.slint:2880
 msgid "Glass effect"
 msgstr "Glaseffect"
+
+#: ui/app.slint:3378
+msgid "Icon in the app menu"
+msgstr "Pictogram in het toepassingenmenu"
+
+#: ui/app.slint:3385
+msgid "Teal"
+msgstr "Blauwgroen"
+
+#: ui/app.slint:3386
+msgid "Coral"
+msgstr "Koraal"
+
+#: ui/app.slint:3387
+msgid "Grey"
+msgstr "Grijs"
+
+#: ui/app.slint:3401
+msgid "Your app menu may take a moment to show the new colour."
+msgstr "Het kan even duren voordat het toepassingenmenu de nieuwe kleur toont."
 
 #: ui/app.slint:2881
 msgid "Automatic"
@@ -2171,6 +2203,12 @@ msgstr "wordt niet geüpload: verborgen mappen worden overgeslagen"
 
 msgid "won't upload: it has a .nosync file"
 msgstr "wordt niet geüpload: bevat een .nosync-bestand"
+
+msgid "shared, but switched off in Options"
+msgstr "gedeeld, maar uitgeschakeld in Opties"
+
+msgid "shared with you"
+msgstr "met jou gedeeld"
 
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "wordt niet geüpload: uitgesloten door \"Symbolische koppelingen niet synchroniseren\" (Opties)"
@@ -3564,6 +3602,29 @@ msgstr "Afbeeldingen"
 msgid "Videos"
 msgstr "Video's"
 
+msgid ""
+"This file is shared with you, but you can't see its version history. Ask its "
+"owner for an older version."
+msgstr ""
+"Dit bestand is met je gedeeld, maar je kunt de versiegeschiedenis niet "
+"bekijken. Vraag de eigenaar om een oudere versie."
+
+msgid ""
+"Someone shared this with you, so other people who have access may not be "
+"listed."
+msgstr ""
+"Iemand heeft dit met je gedeeld, dus andere mensen met toegang staan "
+"mogelijk niet in de lijst."
+
+msgid "This file was replaced or deleted. Close this window and open it again."
+msgstr ""
+"Dit bestand is vervangen of verwijderd. Sluit dit venster en open het "
+"opnieuw."
+
+#: ui/app.slint:5066
+msgid "Try again"
+msgstr "Opnieuw proberen"
+
 #~ msgid "won't upload: it's a link to another place"
 #~ msgstr "wordt niet geüpload: het is een koppeling naar een andere plek"
 
@@ -3739,6 +3800,9 @@ msgstr "De mappenlijst is buiten dit venster gewijzigd, dus er is niets toegepas
 msgid "These still point to the old place: {}. Turn each of them off and on again."
 msgstr "Deze verwijzen nog naar de oude plek: {}. Zet ze elk uit en weer aan."
 
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "De schijf van deze map heeft geen werkende prullenbak, dus bestanden die online worden verwijderd, worden hier ook verwijderd."
+
 msgid "Screenshots"
 msgstr "Schermafbeeldingen"
 
@@ -3828,3 +3892,126 @@ msgstr "Uitzetten vraagt om je wachtwoord en verandert verder niets. Met systemc
 
 msgid "Interface size"
 msgstr "Grootte van de interface"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "Er wordt gewerkt aan Nextcloud-synchronisatie voor DriveDeck zelf. We hopen die binnenkort in 2.0 te brengen."
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "Dit wordt maar één keer getoond."
+
+msgid "4 hours"
+msgstr "4 uur"
+
+msgid "Tomorrow"
+msgstr "Morgen"
+
+msgid "Full"
+msgstr "Vol"
+
+msgid "Failed"
+msgstr "Mislukt"
+
+msgid "{0} file did not sync"
+msgid_plural "{0} files did not sync"
+msgstr[0] "{0} bestand niet gesynchroniseerd"
+msgstr[1] "{0} bestanden niet gesynchroniseerd"
+
+msgid "Your storage is full"
+msgstr "Je opslag is vol"
+
+msgid "This computer has no room left"
+msgstr "Er is geen ruimte meer op deze computer"
+
+msgid "Too large for OneDrive"
+msgstr "Te groot voor OneDrive"
+
+msgid "They can't be read"
+msgstr "Ze kunnen niet worden gelezen"
+
+msgid "Another file there has the same name"
+msgstr "Een ander bestand daar heeft dezelfde naam"
+
+msgid "Open for editing elsewhere"
+msgstr "Elders geopend om te bewerken"
+
+msgid "Shared with you read-only"
+msgstr "Alleen-lezen met je gedeeld"
+
+msgid "OneDrive turned them away for now"
+msgstr "OneDrive heeft ze voorlopig geweigerd"
+
+msgid "Some files didn't sync"
+msgstr "Sommige bestanden zijn niet gesynchroniseerd"
+
+msgid "Not synced, storage full"
+msgstr "Niet gesynchroniseerd, opslag vol"
+
+msgid "Not synced, no room on this computer"
+msgstr "Niet gesynchroniseerd, geen ruimte op deze computer"
+
+msgid "Not synced, too large for OneDrive"
+msgstr "Niet gesynchroniseerd, te groot voor OneDrive"
+
+msgid "Not synced, can't be read"
+msgstr "Niet gesynchroniseerd, niet leesbaar"
+
+msgid "Not synced, same name as another file there"
+msgstr "Niet gesynchroniseerd, zelfde naam als een ander bestand"
+
+msgid "Not synced, open for editing elsewhere"
+msgstr "Niet gesynchroniseerd, elders geopend om te bewerken"
+
+msgid "Not synced, shared with you read-only"
+msgstr "Niet gesynchroniseerd, alleen-lezen met je gedeeld"
+
+msgid "Not synced, OneDrive turned it away for now"
+msgstr "Niet gesynchroniseerd, voorlopig geweigerd door OneDrive"
+
+msgid "Not synced"
+msgstr "Niet gesynchroniseerd"
+
+msgid "{0} of {1} file"
+msgid_plural "{0} of {1} files"
+msgstr[0] "{0} van {1} bestand"
+msgstr[1] "{0} van {1} bestanden"
+
+msgid "{} to go"
+msgstr "nog {}"
+
+msgid "{} failed"
+msgstr "{} mislukt"
+
+msgid "Goes on at {}"
+msgstr "Gaat verder om {}"
+
+msgid "Looking for changes"
+msgstr "Zoeken naar wijzigingen"
+
+msgid "Everything is synced"
+msgstr "Alles is gesynchroniseerd"
+
+msgid "This run"
+msgstr "Deze keer"
+
+msgid "Last run"
+msgstr "Vorige keer"
+
+msgid "Now: {}, {}%"
+msgstr "Nu: {}, {}%"
+
+msgid "Latest: {}"
+msgstr "Laatste: {}"
+
+msgid "Until {}"
+msgstr "Tot {}"
+
+msgid "{} of {}"
+msgstr "{} van {}"
+
+msgid "Not downloaded, view-only"
+msgstr "Niet gedownload, alleen bekijken"
+
+msgid "Waiting"
+msgstr "Wacht"

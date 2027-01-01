@@ -72,7 +72,9 @@ struct Node {
     size: Option<u64>,
     /// On this computer, not in OneDrive yet (ticking it uploads it)
     local_only: bool,
-    /// Why the client wouldn't upload it even when ticked
+    /// Shared by someone else
+    shared: bool,
+    /// Why the client wouldn't sync it even when ticked
     blocked: Option<localfolders::Blocked>,
 }
 
@@ -87,6 +89,7 @@ impl Node {
             loading: false,
             size: e.size,
             local_only: e.local_only,
+            shared: e.shared,
             blocked: e.blocked,
         }
     }
@@ -278,6 +281,12 @@ impl Tree {
             return;
         }
         self.click(path);
+    }
+
+    /// Whether `path` is listed as a shared folder that the client leaves out, or as something inside one.
+    fn in_left_out_share(&self, path: &str) -> bool {
+        let out = Some(localfolders::Blocked::SharedOff);
+        self.rows.iter().any(|n| n.path == path && n.blocked == out)
     }
 
     fn tick(&mut self, path: &str) {
@@ -542,19 +551,34 @@ fn log_state(unit: Option<&str>) -> LogState {
         };
     };
     let (mut phase, mut last, mut err) = (Phase::Unknown, None, None);
+    let mut run_error = false;
+    let mut files_left = None;
     for line in core::journal_status_lines(unit) {
         let Some((when, msg)) = core::split_journal_line(&line) else {
             continue;
         };
         match core::parse_log(msg) {
-            Some(LogEvent::Syncing) => phase = Phase::Syncing,
+            Some(LogEvent::Syncing) => {
+                phase = Phase::Syncing;
+                run_error = false;
+                files_left = None;
+            }
             Some(LogEvent::Complete) => {
                 phase = Phase::UpToDate;
                 last = Some(when);
                 err = None;
             }
+            Some(LogEvent::Partial) => {
+                phase = Phase::Error;
+                if !run_error {
+                    err = Some(crate::tr!("Some files didn't sync"));
+                }
+                files_left = Some(when);
+            }
             Some(LogEvent::Error(e)) => {
                 phase = Phase::Error;
+                run_error = true;
+                files_left = None;
                 err = Some(e);
             }
             Some(LogEvent::Offline(e)) => {
@@ -585,6 +609,10 @@ fn log_state(unit: Option<&str>) -> LogState {
             }
             _ => {}
         }
+    }
+    // as the tray has it: nothing is wrong when they're only open elsewhere, or view-only
+    if phase == Phase::Error && files_left.is_some() && core::only_told_files_left(unit) {
+        (phase, last, err) = (Phase::UpToDate, files_left, None);
     }
     LogState {
         phase,
@@ -828,6 +856,11 @@ fn apply_look(ui: &AppWindow, setting: Option<bool>, look: Look) {
         Some(false) => 2,
     });
     ui.set_app_glass_note(ss(glass_note(setting, look)));
+}
+
+/// The colour of the icon in the app menu, in App settings.
+fn show_icon_colour(ui: &AppWindow, chosen: Option<&str>) {
+    ui.set_app_icon_colour(crate::share::menu_colour(chosen) as i32);
 }
 
 /// What App settings offers for the size of the interface.
@@ -1219,7 +1252,11 @@ fn load_options(ctx: &Shared, acc: &AccountInfo) {
     } else {
         &prefs.schedule.to
     }));
-    ui.set_o_recycle(cfg.get_bool("use_recycle_bin"));
+    let recycle = cfg.get_bool("use_recycle_bin");
+    ui.set_o_recycle(recycle);
+    ui.set_o_recycle_offered(
+        recycle || core::client_knows("use_recycle_bin", core::client_numbers_cached()),
+    );
     ui.set_o_notify(!cfg.get_bool("disable_notifications"));
     ui.set_o_skip_hidden(cfg.get_bool("skip_dotfiles"));
     ui.set_o_skip_files(ss(cfg
@@ -2294,27 +2331,42 @@ fn save_options(ctx: &Shared) {
     resync.retain(|ch| !is_default(ch));
     direction_changes.retain(|ch| !is_default(ch));
 
+    let mut no_trash = None;
     if !plain.is_empty() {
         let mut cfg = ClientConfig::load(&acc.confdir);
         for (k, v) in &plain {
             cfg.set(k, v.as_deref());
         }
+        // just ticked, and no Trash folder typed along: one that works for this folder's drive (the
+        // one kept from before may be for another)
+        let ticked = plain
+            .iter()
+            .any(|(k, v)| k == "use_recycle_bin" && v.is_some());
+        if ticked && !plain.iter().any(|(k, _)| k == "recycle_bin_path") {
+            no_trash = crate::trash::follow(&mut cfg, &acc.sync_dir);
+        }
         if let Err(e) = cfg.save() {
             ui.set_o_msg(ss(crate::tr!("Couldn't save: {}", e)));
             return;
         }
+        if ticked {
+            ui.set_o_recycle(no_trash.is_none());
+            show_trash_folder(&acc, &ui, &cfg);
+        }
     }
+    let say =
+        |said: String| ui.set_o_msg(ss(both(Some(said), no_trash.clone()).unwrap_or_default()));
     if resync.is_empty() && direction_changes.is_empty() {
         if !plain.is_empty() {
             restart_if_running(acc.clone());
         }
-        ui.set_o_msg(ss(crate::tr!(if signin_changed {
+        say(crate::tr!(if signin_changed {
             "Saved. Sign out and in again for the settings marked † to take effect."
         } else if plain.is_empty() {
             "Saved."
         } else {
             "Saved. The sync engine restarts to pick up the changes."
-        })));
+        }));
         refresh(ctx);
         return;
     }
@@ -2323,22 +2375,26 @@ fn save_options(ctx: &Shared) {
             if !plain.is_empty() {
                 restart_if_running(acc.clone());
             }
-            ui.set_o_msg(ss(crate::tr!("Saved, except the settings marked * — they need a full resync, which is turned off for this account.")));
+            say(crate::tr!(
+                "Saved, except the settings marked * — they need a full resync, which is turned off for this account."
+            ));
             return;
         }
         // the direction can still change; the * settings stay as they were
-        ui.set_o_msg(ss(crate::tr!("The settings marked * weren't saved: they need a full resync, which is turned off for this account. Check the preview for the new direction.")));
+        say(crate::tr!(
+            "The settings marked * weren't saved: they need a full resync, which is turned off for this account. Check the preview for the new direction."
+        ));
         resync.clear();
     }
     if resync.is_empty() {
-        let mut note = String::new();
+        let mut note = None;
         if direction_changes
             .iter()
             .any(|(k, v)| k == "cleanup_local_files" && v.is_some())
         {
-            note = crate::tr!(
+            note = Some(crate::tr!(
                 "Files here that aren't online are deleted, including new files you put in this folder from now on."
-            );
+            ));
         }
         start_preview(
             ctx,
@@ -2351,16 +2407,16 @@ fn save_options(ctx: &Shared) {
                 mode: PreviewMode::Check,
                 dry_run: true,
                 checks: None,
-                note,
+                note: both(note, no_trash).unwrap_or_default(),
             },
         );
         return;
     }
     // a full resync's dry run covers a new direction too
     resync.extend(direction_changes);
-    ui.set_o_msg(ss(crate::tr!(
+    say(crate::tr!(
         "Saved. The settings marked * need a full resync — check the preview."
-    )));
+    ));
     start_preview(
         ctx,
         &acc,
@@ -2372,7 +2428,7 @@ fn save_options(ctx: &Shared) {
             mode: PreviewMode::Resync,
             dry_run: true,
             checks: None,
-            note: String::new(),
+            note: no_trash.unwrap_or_default(),
         },
     );
 }
@@ -2454,6 +2510,20 @@ fn big_delete_choose(ctx: &Shared, delete_online: bool) {
     }
 }
 
+/// The Advanced section's "Trash folder" as it is saved now (else the next save would put back what
+/// its row still says).
+fn show_trash_folder(acc: &AccountInfo, ui: &AppWindow, cfg: &ClientConfig) {
+    let specs = adv_specs(acc);
+    let rows = ui.get_o_adv();
+    if let Some(i) = specs.iter().position(|s| s.key == "recycle_bin_path")
+        && rows.row_count() == specs.len()
+        && let Some(mut row) = rows.row_data(i)
+    {
+        row.text = ss(advanced::current(specs[i], cfg));
+        rows.set_row_data(i, row);
+    }
+}
+
 fn restart_if_running(acc: AccountInfo) {
     let Some(unit) = acc.unit else { return };
     // counted from now, so a window closed at once still waits for the check and the restart
@@ -2521,7 +2591,7 @@ fn load_folders(ctx: &Shared, acc: &AccountInfo, force: bool) {
 /// folders that are only on this computer added.
 fn fetch_children(ctx: &Shared, acc: &AccountInfo, path: String, local_only: bool) {
     let (key, acc) = (acc.key(), acc.clone());
-    let (cached, generation) = {
+    let (cached, generation, in_shared) = {
         let mut c = ctx.borrow_mut();
         if c.tree.loaded_for.as_deref() != Some(key.as_str()) {
             return;
@@ -2529,7 +2599,7 @@ fn fetch_children(ctx: &Shared, acc: &AccountInfo, path: String, local_only: boo
         let cached = c.token(&key);
         c.tree.begin_request();
         c.ui().set_f_loading(true);
-        (cached, c.tree.generation)
+        (cached, c.tree.generation, c.tree.in_left_out_share(&path))
     };
     bg(
         {
@@ -2553,7 +2623,10 @@ fn fetch_children(ctx: &Shared, acc: &AccountInfo, path: String, local_only: boo
                     .map(|f| join_path(&path, &f.name))
                     .filter(|p| !named(p))
                     .collect();
-                let all = localfolders::merge(&online, local, rules.nextcloud);
+                let mut all = localfolders::merge(&online, local, rules.nextcloud);
+                if in_shared || localfolders::shared_off(&acc.kind, &acc.confdir) {
+                    localfolders::leave_out_shared(&mut all, in_shared);
+                }
                 Ok::<_, String>((t, all, apart))
             }
         },
@@ -2628,6 +2701,7 @@ fn render_tree(ctx: &Shared) {
             note: ss(match n.blocked {
                 Some(b) => b.text(),
                 None if n.local_only => crate::tr!("only on this computer"),
+                None if n.shared => crate::tr!("shared with you"),
                 None => String::new(),
             }),
         })
@@ -3153,6 +3227,10 @@ pub fn add_folder(
     if settings.leaves_out(path) {
         return Err(NotAdded::ByHand);
     }
+    // (asked before "it syncs already": the sync engine leaves these out of "Sync everything" too)
+    if localfolders::shared_off(&acc.kind, &acc.confdir) && shared_online(acc, path)? {
+        return Err(NotAdded::ByHand);
+    }
     let rules = core::read_sync_list(&acc.confdir).map_err(failed)?;
     // (in a storage that's only connected to the server just what's ticked in it syncs, not what's ticked around it)
     if acc.is_nextcloud() {
@@ -3299,6 +3377,41 @@ fn inside<'a>(
         .map(String::as_str)
 }
 
+/// Whether an online folder is one that somebody shared, or is inside one.
+fn shared_online(acc: &AccountInfo, path: &str) -> Result<bool, NotAdded> {
+    use drivedeck_core::cloud;
+    let token = graph::token(&acc.confdir).map_err(NotAdded::Unknown)?;
+    let drive = cloud::drive(&token, acc.drive_id.as_deref());
+    in_share(path, |above| {
+        let url = format!("{drive}/root:/{above}?$select=id,remoteItem");
+        cloud::json(&token, &url).map_err(|e| (e.status, e.words))
+    })
+    .map_err(NotAdded::Unknown)
+}
+
+/// Looks at each folder on the way down to `path`, from the top: one that somebody shared is a shortcut there, and what's
+/// inside it isn't.
+fn in_share(
+    path: &str,
+    mut look: impl FnMut(&str) -> Result<serde_json::Value, (u16, String)>,
+) -> Result<bool, String> {
+    let mut above = String::new();
+    for part in path.split('/').filter(|p| !p.is_empty()) {
+        if !above.is_empty() {
+            above.push('/');
+        }
+        above.push_str(&drivedeck_core::cloud::part(part));
+        match look(&above) {
+            Ok(item) if graph::is_shared(&item) => return Ok(true),
+            Ok(_) => {}
+            // (not there yet, and so nothing below it)
+            Err((404, _)) => return Ok(false),
+            Err((_, e)) => return Err(e),
+        }
+    }
+    Ok(false)
+}
+
 /// How much an online folder holds and its path as OneDrive writes it, or the reply's number and why not.
 fn online_folder(acc: &AccountInfo, path: &str) -> Result<(u64, Option<String>), (u16, String)> {
     use drivedeck_core::cloud;
@@ -3316,13 +3429,13 @@ fn online_folder(acc: &AccountInfo, path: &str) -> Result<(u64, Option<String>),
         .map(cloud::part)
         .collect();
     let url = format!(
-        "{}/root:/{}?$select=size,folder,name,parentReference",
+        "{}/root:/{}?$select=size,folder,name,parentReference,remoteItem",
         cloud::drive(&token, acc.drive_id.as_deref()),
         parts.join("/")
     );
     let v = cloud::json(&token, &url).map_err(|e| (e.status, e.words))?;
-    match (v.get("folder"), v["size"].as_u64()) {
-        (Some(_), Some(n)) => Ok((n, as_written(path, &v))),
+    match graph::folder_details(&v) {
+        Some((_, Some(n))) => Ok((n, as_written(path, &v))),
         _ => Err((400, "that isn't a folder".into())),
     }
 }
@@ -3404,6 +3517,9 @@ struct PreviewLog {
     moves: u64,
     online_samples: Vec<String>,
     local_samples: Vec<String>,
+    /// Folders that go to the Trash: the client only names the folder (without the Trash it names
+    /// each item in it)
+    trashed_folders: Vec<String>,
     errors: u64,
     first_error: Option<String>,
 }
@@ -3434,11 +3550,19 @@ impl PreviewLog {
         } else if let Some(path) = line
             .strip_prefix("Deleting local file: ")
             .or_else(|| line.strip_prefix("Deleting local directory: "))
+            // with the Trash on
+            .or_else(|| {
+                line.strip_prefix("Moving this local file to the configured 'Recycle Bin': ")
+            })
+            .or_else(|| line.strip_prefix(FOLDER_TO_TRASH))
             // "download only" cleaning up what isn't online
             .or_else(|| line.strip_prefix("Attempting removal of local file: "))
             .or_else(|| line.strip_prefix("Attempting removal of local directory: "))
         {
             self.local_deletions = self.local_deletions.saturating_add(1);
+            if line.starts_with(FOLDER_TO_TRASH) {
+                self.trashed_folders.push(path.to_string());
+            }
             add_preview_sample(&mut self.local_samples, path);
         } else if line.starts_with("Would move: ") {
             self.moves = self.moves.saturating_add(1);
@@ -3449,6 +3573,33 @@ impl PreviewLog {
             }
         }
     }
+}
+
+const FOLDER_TO_TRASH: &str = "Moving this local directory to the configured 'Recycle Bin': ";
+
+/// Counts what's inside the folders that go to the Trash as deleted too. Once the dry run has ended:
+/// a big folder takes a while, and nothing may wait on the log meanwhile.
+fn count_trashed_folders(out: &Mutex<PreviewLog>, sync_dir: &Path, cancelled: &AtomicBool) {
+    fn count(dir: &Path, cancelled: &AtomicBool) -> u64 {
+        let Ok(items) = fs::read_dir(dir) else {
+            return 0;
+        };
+        items
+            .flatten()
+            .take_while(|_| !cancelled.load(Ordering::SeqCst))
+            .map(|e| match e.file_type() {
+                Ok(t) if t.is_dir() => 1 + count(&e.path(), cancelled),
+                _ => 1,
+            })
+            .sum()
+    }
+    let folders = std::mem::take(&mut out.lock().unwrap().trashed_folders);
+    let inside: u64 = folders
+        .iter()
+        .map(|f| count(&sync_dir.join(f), cancelled))
+        .sum();
+    let mut out = out.lock().unwrap();
+    out.local_deletions = out.local_deletions.saturating_add(inside);
 }
 
 fn add_preview_sample(samples: &mut Vec<String>, path: &str) {
@@ -3661,6 +3812,7 @@ fn start_preview_ready(
     let out = Arc::new(Mutex::new(PreviewLog::default()));
     let cancelled = Arc::new(AtomicBool::new(false));
     let confdir = acc.confdir.clone();
+    let sync_dir = acc.sync_dir.clone();
     let held = change.busy.take().map(Ok);
     let busy = match held.unwrap_or_else(|| core::BusyMarker::try_new(&confdir)) {
         Ok(marker) => marker,
@@ -3814,7 +3966,7 @@ fn start_preview_ready(
                 .arg(&confdir)
                 .args(change.mode.client_args())
                 .args(["--dry-run", "--verbose"]);
-            let (mut child, readers) = spawn_preview_capture(cmd, out)
+            let (mut child, readers) = spawn_preview_capture(cmd, out.clone())
                 .map_err(|e| crate::tr!("Couldn't start the sync engine: {}", e))?;
             let child_pid = child.id();
             let raw_fd =
@@ -3859,6 +4011,7 @@ fn start_preview_ready(
                 std::thread::sleep(Duration::from_millis(20));
             };
             finish_reading(readers);
+            count_trashed_folders(&out, &sync_dir, &cancelled);
             Ok(ok)
         },
         move |ctx, r| {
@@ -6156,6 +6309,13 @@ fn follow_folder(acc: &AccountInfo, old: &Path, new: &Path) -> Option<String> {
     })
 }
 
+fn both(a: Option<String>, b: Option<String>) -> Option<String> {
+    match (a, b) {
+        (Some(a), Some(b)) => Some(format!("{a} {b}")),
+        (a, b) => a.or(b),
+    }
+}
+
 fn follow_screenshots(account: &str, old: &Path, new: &Path) -> Result<(), String> {
     let Some(saved) = AppSettings::load().screenshot_save else {
         return Ok(());
@@ -6237,6 +6397,7 @@ fn use_new_location(ctx: &Shared) {
             })?;
             let mut cfg = ClientConfig::load(&acc.confdir);
             cfg.set("sync_dir", Some(&shown.to_string_lossy()));
+            let no_trash = crate::trash::follow(&mut cfg, &shown);
             if core::needs_disable_permission_set(&shown)
                 && core::client_knows("disable_permission_set", core::client_numbers())
             {
@@ -6245,7 +6406,8 @@ fn use_new_location(ctx: &Shared) {
             cfg.save()
                 .map_err(|e| crate::tr!("Couldn't save the new folder in the settings: {}", e))?;
             core::repair_managed_units();
-            Ok((follow_folder(&acc, &acc.sync_dir, &shown), busy))
+            let left = follow_folder(&acc, &acc.sync_dir, &shown);
+            Ok((both(left, no_trash), busy))
         },
         move |ctx, r| {
             let ui = ctx.borrow().ui();
@@ -6260,7 +6422,7 @@ fn use_new_location(ctx: &Shared) {
                     let mut said = crate::tr!(
                         "Your OneDrive folder's new location is saved. The sync engine needs a full resync to carry on there — check the preview."
                     );
-                    if let Some(left) = left {
+                    if let Some(left) = &left {
                         said = format!("{said} {left}");
                     }
                     ui.set_s_msg(ss(said));
@@ -6276,9 +6438,8 @@ fn use_new_location(ctx: &Shared) {
                             mode: PreviewMode::Resync,
                             dry_run: true,
                             checks: None,
-                            note: crate::tr!(
-                                "Your files are already in the new folder, so little or nothing should need to transfer."
-                            ),
+                            // (the preview covers the message above)
+note: both(Some(crate::tr!("Your files are already in the new folder, so little or nothing should need to transfer.")), left).unwrap_or_default(),
                         },
                     );
                 }
@@ -6469,6 +6630,7 @@ fn move_folder_to(ctx: &Shared, acc: &AccountInfo, picked: &Path) {
                 };
                 let mut cfg = ClientConfig::load(&confdir);
                 cfg.set("sync_dir", Some(&dest.to_string_lossy()));
+                let no_trash = crate::trash::follow(&mut cfg, &dest);
                 if core::needs_disable_permission_set(&dest)
                     && core::client_knows("disable_permission_set", core::client_numbers())
                 {
@@ -6492,13 +6654,13 @@ fn move_folder_to(ctx: &Shared, acc: &AccountInfo, picked: &Path) {
                         ),
                     });
                 }
-                Ok(how)
+                Ok((how, no_trash))
             })();
             // the folder may now be on another drive (or no longer on one): the units wait for the
             // right one before anything starts again (it is stopped now, so nothing restarts here)
-            let operation = operation.map(|how| {
+            let operation = operation.map(|(how, no_trash)| {
                 core::repair_managed_units();
-                (how, follow_folder(&account, &old, &dest))
+                (how, both(follow_folder(&account, &old, &dest), no_trash))
             });
             let restarted = if was_active {
                 let u = unit.as_deref().unwrap();
@@ -6548,7 +6710,7 @@ fn move_folder_to(ctx: &Shared, acc: &AccountInfo, picked: &Path) {
                             old_shown
                         ),
                     };
-                    ui.set_s_msg(ss(match left {
+                    ui.set_s_msg(ss(match &left {
                         Some(left) => format!("{said} {left}"),
                         None => said,
                     }));
@@ -6563,9 +6725,8 @@ fn move_folder_to(ctx: &Shared, acc: &AccountInfo, picked: &Path) {
                             mode: PreviewMode::Resync,
                             dry_run: true,
                             checks: None,
-                            note: crate::tr!(
-                                "Your files are already in the new folder, so little or nothing should need to transfer."
-                            ),
+                            // (the preview covers the message above)
+note: both(Some(crate::tr!("Your files are already in the new folder, so little or nothing should need to transfer.")), left).unwrap_or_default(),
                         },
                     );
                 }
@@ -6888,6 +7049,9 @@ fn add_create_ready(ctx: &Shared) {
         if core::client_knows("force_session_upload", client) {
             cfg.set("force_session_upload", Some("true"));
         }
+        // what's deleted online can be got back here, also files that never were online (only
+        // accounts this app sets up)
+        crate::trash::turn_on(&mut cfg, &folder, client);
         if !cloud.is_empty() {
             cfg.set("azure_ad_endpoint", Some(cloud));
             cfg.set("azure_tenant_id", Some(&tenant));
@@ -6991,6 +7155,7 @@ fn prepare_app_page(ctx: &Shared) {
     prepare_screenshot_settings(ctx, &settings);
     ui.set_app_autostart(autostart_file().exists());
     ui.set_app_stop_on_quit(settings.stop_sync_on_quit);
+    show_icon_colour(&ui, settings.menu_colour.as_deref());
     ui.set_app_pause_metered(settings.pause_on_metered.unwrap_or(true));
     ui.set_app_pause_saver(settings.pause_on_power_saver.unwrap_or(true));
     ui.set_app_badges(settings.show_badges.unwrap_or(true));
@@ -7052,6 +7217,7 @@ fn show_news_once(ctx: &Shared) {
             && asked.elapsed() < Duration::from_secs(6);
         if show && quiet && ui.get_current() >= 0 {
             crate::photos::shown();
+            ui.set_news_by_itself(true);
             ui.set_news_visible(true);
         }
     });
@@ -8021,7 +8187,7 @@ pub fn run(account: Option<String>) {
     }
     let recovery_error = recover_interrupted_preview().err();
     if let Some(e) = &recovery_error {
-        crate::share::notify(
+        crate::share::notify_problem(
             "Preview recovery needs attention",
             &format!(
                 "Sync services were not started because preview settings could not be recovered: {e}"
@@ -8039,7 +8205,7 @@ pub fn run(account: Option<String>) {
             // started from a menu, a message on the terminal alone would go unseen
             eprintln!("The window couldn't open: {e}");
             let first = e.to_string().lines().next().unwrap_or_default().to_string();
-            crate::share::notify(
+            crate::share::notify_problem(
                 &crate::tr!("Couldn't open OneDrive settings"),
                 &crate::tr!("The window couldn't open ({}).", first),
             );
@@ -8443,6 +8609,22 @@ pub fn run(account: Option<String>) {
             }
         });
     });
+    on!(on_app_feedback_open, |c| {
+        let ui = c.borrow().ui();
+        if ui.get_app_feedback().trim().is_empty() {
+            return;
+        }
+        let url = crate::doctor::feedback_url(&ui.get_app_feedback());
+        ui.set_app_feedback_message(ss(match &url {
+            Some(_) => String::new(),
+            None => crate::tr!(
+                "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+            ),
+        }));
+        if let Some(url) = url {
+            crate::core::run_detached("xdg-open", &[&url]);
+        }
+    });
     on!(on_app_bug_open, |c| {
         let ui = c.borrow().ui();
         let description = ui.get_app_bug_description().to_string();
@@ -8665,6 +8847,25 @@ pub fn run(account: Option<String>) {
         // copied out first: apply_look locks LOOK itself, and a guard in the call would still hold it
         let look = *LOOK.lock().unwrap();
         apply_look(&ui, glass, look);
+    });
+    on!(on_app_icon_colour_changed, |c, i: i32| {
+        let ui = c.borrow().ui();
+        if ui.get_app_icon_colour() == i {
+            return;
+        }
+        let colour = i as usize;
+        let name = crate::share::MENU_COLOURS[colour].0.to_string();
+        let chosen = (colour > 0).then_some(name);
+        // (the icon first: a colour that couldn't be written isn't remembered as chosen)
+        let done = crate::share::set_menu_colour(colour)
+            .and_then(|()| AppSettings::update(|s| s.menu_colour = chosen));
+        match done {
+            Ok(settings) => {
+                c.borrow_mut().settings = settings;
+                ui.set_app_icon_colour(i);
+            }
+            Err(e) => ui.set_app_msg(ss(crate::tr!("Couldn't save the setting: {}", e))),
+        }
     });
     on!(on_app_size_changed, |c, i: i32| {
         let ui = c.borrow().ui();
@@ -9057,6 +9258,32 @@ mod tests {
     }
 
     #[test]
+    fn a_folder_inside_a_shared_one_counts_as_shared() {
+        // as Microsoft answers: the shortcut has a remoteItem, what's inside it isn't found by its path
+        let look = |p: &str| match p {
+            "Docs" | "Docs/Work" => Ok(serde_json::json!({"id": "1"})),
+            "Team%20A" => Ok(serde_json::json!({"id": "2", "remoteItem": {"id": "9"}})),
+            "Down" => Err((503, "busy".to_string())),
+            _ => Err((404, "not found".to_string())),
+        };
+        assert_eq!(in_share("/Team A", look), Ok(true));
+        assert_eq!(in_share("/Team A/Plans/2027", look), Ok(true));
+        assert_eq!(in_share("/Docs/Work", look), Ok(false));
+        assert_eq!(in_share("/Docs/New/Newer", look), Ok(false));
+        assert_eq!(in_share("/Down/x", look), Err("busy".to_string()));
+    }
+
+    #[test]
+    fn what_is_inside_a_left_out_share_is_left_out() {
+        let mut t = Tree::default();
+        let off = Some(localfolders::Blocked::SharedOff);
+        t.rows.push(local_node("/Team", off));
+        t.rows.push(local_node("/Docs", None));
+        assert!(t.in_left_out_share("/Team"));
+        assert!(!t.in_left_out_share("/Docs") && !t.in_left_out_share("/"));
+    }
+
+    #[test]
     fn whats_here_already_is_counted_once() {
         let all = ["/P/A", "/P/A/B", "/P/AB", "/Q", "/P"].map(String::from);
         let all = std::collections::BTreeSet::from(all);
@@ -9116,6 +9343,7 @@ mod tests {
             loading: false,
             size,
             local_only: false,
+            shared: false,
             blocked: None,
         };
         let gb = 1 << 30;
@@ -9179,6 +9407,7 @@ mod tests {
                     has_children: true,
                     size: None,
                     local_only: false,
+                    shared: false,
                     blocked: None,
                 })
                 .collect()
@@ -9204,6 +9433,7 @@ mod tests {
             has_children: false,
             size: None,
             local_only: true,
+            shared: false,
             blocked,
         }
     }
@@ -9224,7 +9454,7 @@ mod tests {
         t.click_row("/New", false);
         assert!(t.covered("/New"));
         assert!(
-            t.rule_lines().contains(&"/New".to_string()),
+            t.rule_lines().iter().any(|l| l == "/New"),
             "{:?}",
             t.rule_lines()
         );
@@ -9953,6 +10183,43 @@ mod tests {
     }
 
     #[test]
+    fn dry_run_counts_what_goes_to_the_trash() {
+        // (as 2.5.12 says it: each twice, and a folder without what's in it)
+        let out = "Trying to move this local directory to the configured 'Recycle Bin': Old\nMoving this local directory to the configured 'Recycle Bin': Old\nTrying to move this local file to the configured 'Recycle Bin': notes.txt\nMoving this local file to the configured 'Recycle Bin': notes.txt\n";
+        let s = summarize(out, true, false);
+        assert!(
+            s.text.contains("delete 2 item(s) on this computer"),
+            "{}",
+            s.text
+        );
+        assert!(s.warn.contains("  notes.txt"), "{}", s.warn);
+    }
+
+    #[test]
+    fn dry_run_counts_everything_in_a_folder_that_goes_to_the_trash() {
+        let d = std::env::temp_dir().join(format!("dd-inside-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(d.join("Old/sub")).unwrap();
+        fs::create_dir_all(d.join("Kept")).unwrap();
+        for f in ["Old/a.txt", "Old/sub/b.txt", "Kept/c.txt", "Kept/d.txt"] {
+            fs::write(d.join(f), "x").unwrap();
+        }
+        std::os::unix::fs::symlink(d.join("Kept"), d.join("Old/link")).unwrap();
+        let mut cmd = Command::new("printf");
+        cmd.arg("Trying to move this local directory to the configured 'Recycle Bin': Old\\nMoving this local directory to the configured 'Recycle Bin': Old\\n");
+        let out = Arc::new(Mutex::new(PreviewLog::default()));
+        let (mut child, readers) = spawn_preview_capture(cmd, out.clone()).unwrap();
+        child.wait().unwrap();
+        for r in readers {
+            r.join().unwrap();
+        }
+        count_trashed_folders(&out, &d, &AtomicBool::new(false));
+        // the folder, a.txt, sub, sub/b.txt, and the link itself
+        assert_eq!(out.lock().unwrap().local_deletions, 5);
+        fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
     fn dry_run_counts_download_only_cleanup() {
         let out = "Attempting removal of local file: ./Notes/mine.txt\nAttempting removal of local directory: ./Scratch\nDeleting local file: Old/notes.txt ... done\n";
         let s = summarize(out, true, false);
@@ -10001,6 +10268,7 @@ mod reader7 {
             has_children: false,
             size: None,
             local_only: false,
+            shared: false,
             blocked: None,
         }
     }

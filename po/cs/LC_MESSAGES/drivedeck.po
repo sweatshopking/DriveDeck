@@ -985,6 +985,18 @@ msgstr "Hlášení (cokoli tu můžete upravit nebo smazat)"
 msgid "Open GitHub issue"
 msgstr "Otevřít hlášení na GitHubu"
 
+msgid "Feedback"
+msgstr "Zpětná vazba"
+
+msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
+msgstr "Co se vám líbí a co chybí? Otevře se příspěvek na GitHubu s tím, co sem napíšete, a s ničím jiným. Dokud tam nestisknete tlačítko, nic se nezveřejní. Potom si ho může přečíst kdokoli."
+
+msgid "Open on GitHub"
+msgstr "Otevřít na GitHubu"
+
+msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+msgstr "Na otevření tímto způsobem je to příliš dlouhé. Trochu to zkraťte a zbytek doplňte na GitHubu."
+
 #: ui/app.slint:3012
 msgid "Copy to clipboard"
 msgstr "Kopírovat do schránky"
@@ -1010,6 +1022,26 @@ msgstr "Barvy, světlý či tmavý režim, velikost textu a animace přebírá z
 #: ui/app.slint:3042 ui/app.slint:3047
 msgid "Glass effect"
 msgstr "Skleněný efekt"
+
+#: ui/app.slint:3378
+msgid "Icon in the app menu"
+msgstr "Ikona v nabídce aplikací"
+
+#: ui/app.slint:3385
+msgid "Teal"
+msgstr "Modrozelená"
+
+#: ui/app.slint:3386
+msgid "Coral"
+msgstr "Korálová"
+
+#: ui/app.slint:3387
+msgid "Grey"
+msgstr "Šedá"
+
+#: ui/app.slint:3401
+msgid "Your app menu may take a moment to show the new colour."
+msgstr "Může chvíli trvat, než nabídka aplikací ukáže novou barvu."
 
 #: ui/app.slint:3048
 msgid "Automatic"
@@ -2104,6 +2136,12 @@ msgstr "nenahraje se: skryté složky se přeskakují"
 msgid "won't upload: it has a .nosync file"
 msgstr "nenahraje se: obsahuje soubor .nosync"
 
+msgid "shared, but switched off in Options"
+msgstr "sdíleno, ale vypnuto v Možnostech"
+
+msgid "shared with you"
+msgstr "sdíleno s vámi"
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "nenahraje se: vynechána volbou „Nesynchronizovat symbolické odkazy“ (Možnosti)"
 
@@ -2938,6 +2976,9 @@ msgstr "Snímky obrazovky"
 msgid "These still point to the old place: {}. Turn each of them off and on again."
 msgstr "Tyto položky stále odkazují na staré místo: {}. Každou z nich vypněte a znovu zapněte."
 
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "Na disku této složky není funkční koš, takže soubory smazané online se smažou i tady."
+
 msgid "Checking the folder at its new location…"
 msgstr "Kontroluje se složka v novém umístění…"
 
@@ -3705,3 +3746,150 @@ msgstr "Vypnutí si vyžádá vaše heslo a nic dalšího nezmění. Znovu zapno
 
 msgid "Interface size"
 msgstr "Velikost rozhraní"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "Pracujeme na synchronizaci Nextcloudu přímo v DriveDecku. Doufáme, že ji zanedlouho přineseme ve verzi 2.0."
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "Toto se zobrazí jen jednou."
+
+msgid ""
+"This file is shared with you, but you can't see its version history. Ask its "
+"owner for an older version."
+msgstr ""
+"Tento soubor s vámi někdo sdílí, ale jeho historii verzí nemůžete zobrazit. "
+"O starší verzi požádejte vlastníka."
+
+msgid ""
+"Someone shared this with you, so other people who have access may not be "
+"listed."
+msgstr ""
+"Tuto položku s vámi někdo sdílí, takže další lidé s přístupem tu nemusí být "
+"uvedeni."
+
+msgid "This file was replaced or deleted. Close this window and open it again."
+msgstr ""
+"Tento soubor byl nahrazen nebo smazán. Zavřete toto okno a otevřete ho znovu."
+
+#: ui/app.slint:5066
+msgid "Try again"
+msgstr "Zkusit znovu"
+
+msgid "4 hours"
+msgstr "4 hodiny"
+
+msgid "Tomorrow"
+msgstr "Zítra"
+
+msgid "Full"
+msgstr "Plné"
+
+msgid "Failed"
+msgstr "Neúspěšné"
+
+msgid "{0} file did not sync"
+msgid_plural "{0} files did not sync"
+msgstr[0] "{0} soubor se nesynchronizoval"
+msgstr[1] "{0} soubory se nesynchronizovaly"
+msgstr[2] "{0} souborů se nesynchronizovalo"
+
+msgid "Your storage is full"
+msgstr "Vaše úložiště je plné"
+
+msgid "This computer has no room left"
+msgstr "V tomto počítači už není místo"
+
+msgid "Too large for OneDrive"
+msgstr "Příliš velké pro OneDrive"
+
+msgid "They can't be read"
+msgstr "Nelze je přečíst"
+
+msgid "Another file there has the same name"
+msgstr "Jiný soubor tam má stejný název"
+
+msgid "Open for editing elsewhere"
+msgstr "Otevřeno k úpravám jinde"
+
+msgid "Shared with you read-only"
+msgstr "Sdíleno s vámi jen pro čtení"
+
+msgid "OneDrive turned them away for now"
+msgstr "OneDrive je zatím odmítl"
+
+msgid "Some files didn't sync"
+msgstr "Některé soubory se nesynchronizovaly"
+
+msgid "Not synced, storage full"
+msgstr "Nesynchronizováno, úložiště je plné"
+
+msgid "Not synced, no room on this computer"
+msgstr "Nesynchronizováno, v tomto počítači není místo"
+
+msgid "Not synced, too large for OneDrive"
+msgstr "Nesynchronizováno, příliš velké pro OneDrive"
+
+msgid "Not synced, can't be read"
+msgstr "Nesynchronizováno, nelze přečíst"
+
+msgid "Not synced, same name as another file there"
+msgstr "Nesynchronizováno, stejný název jako jiný soubor"
+
+msgid "Not synced, open for editing elsewhere"
+msgstr "Nesynchronizováno, otevřeno k úpravám jinde"
+
+msgid "Not synced, shared with you read-only"
+msgstr "Nesynchronizováno, sdíleno s vámi jen pro čtení"
+
+msgid "Not synced, OneDrive turned it away for now"
+msgstr "Nesynchronizováno, OneDrive to zatím odmítl"
+
+msgid "Not synced"
+msgstr "Nesynchronizováno"
+
+msgid "{0} of {1} file"
+msgid_plural "{0} of {1} files"
+msgstr[0] "{0} z {1} souboru"
+msgstr[1] "{0} z {1} souborů"
+msgstr[2] "{0} z {1} souborů"
+
+msgid "{} to go"
+msgstr "zbývá {}"
+
+msgid "{} failed"
+msgstr "{} neúspěšných"
+
+msgid "Goes on at {}"
+msgstr "Pokračuje v {}"
+
+msgid "Looking for changes"
+msgstr "Hledají se změny"
+
+msgid "Everything is synced"
+msgstr "Vše je synchronizováno"
+
+msgid "This run"
+msgstr "Tato synchronizace"
+
+msgid "Last run"
+msgstr "Minulá synchronizace"
+
+msgid "Now: {}, {}%"
+msgstr "Teď: {}, {} %"
+
+msgid "Latest: {}"
+msgstr "Naposledy: {}"
+
+msgid "Until {}"
+msgstr "Do {}"
+
+msgid "{} of {}"
+msgstr "{} z {}"
+
+msgid "Not downloaded, view-only"
+msgstr "Nestaženo, jen k zobrazení"
+
+msgid "Waiting"
+msgstr "Čeká"

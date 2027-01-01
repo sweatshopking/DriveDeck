@@ -2,14 +2,24 @@
 
 ### OneDrive on Linux that just works, in your language.
 
-**The easiest install. The lightest app. And the first OneDrive app for Linux that speaks 15 languages.**
+**The easiest install. The lightest app. And the first OneDrive app for Linux that speaks 16 languages.**
 
 [**⬇ Download the latest version**](https://github.com/sweatshopking/DriveDeck/releases/latest)
 · one file, double-click, done · `.deb` · `.rpm` · AppImage · x86-64 and ARM
 
+Free, always. If you'd like to say thanks, you can [buy me a coffee](https://buymeacoffee.com/sweatshopking).
+
 **Entirely unofficial, and not endorsed by Microsoft at all.**
 
 ![Status page](docs/screenshots/status-light.png)
+
+## New: DriveDeck Photos
+
+All the photos and videos in your cloud and on your computer in one timeline, to look through, search, and edit. It's a free
+app of its own, and optional: DriveDeck can install it for you, in its App settings.
+[**See what it does**](https://github.com/sweatshopking/DriveDeck-Photos)
+
+[![All your photos by month in DriveDeck Photos](https://raw.githubusercontent.com/sweatshopking/DriveDeck-Photos/main/docs/screenshots/months.jpg)](https://github.com/sweatshopking/DriveDeck-Photos)
 
 ## OneDrive shouldn't need English, a terminal or a config file
 
@@ -31,9 +41,9 @@ language from your system by itself. Nothing to download, nothing to switch on.
 - **Built in, nothing extra to install.** Translations travel inside the `.deb`, `.rpm` and AppImage.
   They work the moment you open the app, offline, on every distribution.
 - **Even the menu entry is translated**, so the app is called something you can read in your launcher.
-- **We looked: as far as we can find, no other OneDrive GUI for Linux comes close.** The few that
+- **I looked: as far as I can find, no other OneDrive GUI for Linux comes close.** The few that
   translate anything cover one or two languages; most are English-only. If you know of one that does
-  more, tell us and we'll fix this sentence.
+  more, tell me and I'll fix this sentence.
 - **Honest about quality.** The translations were drafted by machine and checked by script (every
   placeholder and plural form is tested), not yet by a native speaker for every language. If a phrase
   reads oddly in your language, a fix is one small text-file edit, and corrections are very welcome.
@@ -95,6 +105,11 @@ sync client, syncing issues should go to the original app, which is linked above
   </tr>
 </table>
 
+## New in 1.8.1
+
+- **Folders shared with you.** A folder someone shared, added to *My files*, is now in the Folders list like
+  any other, to tick or open ([#12](https://github.com/sweatshopking/DriveDeck/issues/12)).
+
 ## New in 1.8.0
 
 - **Drives that come and go.** Unplug the drive with your OneDrive folder and plug it back in, and syncing
@@ -108,9 +123,10 @@ sync client, syncing issues should go to the original app, which is linked above
 - **Updates say what went wrong,** in *Details*, ready to copy into a bug report. They also finish when you
   close the window halfway.
 - **"Waiting for the network" ends sooner:** as soon as OneDrive answers again.
-- **Four more languages:** Polish, Czech, Ukrainian, and Swedish. That makes 15 besides English.
+- **Four more languages:** Polish, Czech, Ukrainian, and Swedish. That makes 16, with English.
 - **Ready for DriveDeck Photos,** a new app to see, find, and edit the photos and videos in your cloud. It's
-  optional: once it's out, DriveDeck shows you what it does and can install it for you.
+  optional: DriveDeck shows you what it does, once, and can install it for you.
+- **Next:** Nextcloud syncing for DriveDeck itself is being built. I hope to bring it in 2.0, before too long.
 - **For scripts:** `--add-folder` adds one more online folder to what syncs to this computer.
 
 ## New in 1.7.7

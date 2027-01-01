@@ -929,6 +929,18 @@ msgstr "报告（你可以在这里编辑或删除任何内容）"
 msgid "Open GitHub issue"
 msgstr "打开 GitHub 问题"
 
+msgid "Feedback"
+msgstr "反馈"
+
+msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
+msgstr "你喜欢什么？还缺少什么？这会在 GitHub 上打开一篇帖子，其中只有你在这里写的内容。在那里按下按钮之前，不会发布任何内容。之后任何人都可以阅读。"
+
+msgid "Open on GitHub"
+msgstr "在 GitHub 上打开"
+
+msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+msgstr "内容太长，无法这样打开。请稍微缩短，其余部分在 GitHub 上补充。"
+
 #: ui/app.slint:2845
 msgid "Copy to clipboard"
 msgstr "复制到剪贴板"
@@ -953,6 +965,26 @@ msgstr "颜色、浅色或深色模式、文字大小和动画会遵循桌面设
 #: ui/app.slint:2875 ui/app.slint:2880
 msgid "Glass effect"
 msgstr "玻璃效果"
+
+#: ui/app.slint:3378
+msgid "Icon in the app menu"
+msgstr "应用程序菜单中的图标"
+
+#: ui/app.slint:3385
+msgid "Teal"
+msgstr "青绿色"
+
+#: ui/app.slint:3386
+msgid "Coral"
+msgstr "珊瑚色"
+
+#: ui/app.slint:3387
+msgid "Grey"
+msgstr "灰色"
+
+#: ui/app.slint:3401
+msgid "Your app menu may take a moment to show the new colour."
+msgstr "应用程序菜单可能需要片刻才能显示新颜色。"
 
 #: ui/app.slint:2881
 msgid "Automatic"
@@ -2170,6 +2202,12 @@ msgstr "不会上传：隐藏文件夹会被跳过"
 msgid "won't upload: it has a .nosync file"
 msgstr "不会上传：其中有 .nosync 文件"
 
+msgid "shared, but switched off in Options"
+msgstr "共享文件夹，已在选项中关闭"
+
+msgid "shared with you"
+msgstr "与你共享"
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "不会上传：已被“不同步符号链接”排除（选项）"
 
@@ -2190,26 +2228,26 @@ msgstr "不到一分钟"
 
 msgid "1 min left"
 msgid_plural "{n} min left"
-msgstr[0] "还剩 1 分钟"
+msgstr[0] "还剩 {n} 分钟"
 
 msgid "1 h left"
 msgid_plural "{n} h left"
-msgstr[0] "还剩 1 小时"
+msgstr[0] "还剩 {n} 小时"
 
 msgid "1 h {0} min left"
 msgid_plural "{n} h {0} min left"
-msgstr[0] "还剩 1 小时 {0} 分钟"
+msgstr[0] "还剩 {n} 小时 {0} 分钟"
 
 msgid "No accounts yet"
 msgstr "尚无帐户"
 
 msgid "1 account needs attention"
 msgid_plural "{n} accounts need attention"
-msgstr[0] "有 1 个帐户需要处理"
+msgstr[0] "有 {n} 个帐户需要处理"
 
 msgid "Syncing 1 large file"
 msgid_plural "Syncing {n} large files"
-msgstr[0] "正在同步 1 个大文件"
+msgstr[0] "正在同步 {n} 个大文件"
 
 msgid "Not syncing right now"
 msgstr "当前未同步"
@@ -2845,7 +2883,7 @@ msgstr "正在检查你的 {} 文件夹…"
 
 msgid "1 file"
 msgid_plural "{n} files"
-msgstr[0] "1 个文件"
+msgstr[0] "{n} 个文件"
 
 msgid "Your {} folder ({}) moves into OneDrive, at {}, and everything in it uploads: {}, {}. Your apps keep finding it in the same place."
 msgstr "你的 {} 文件夹（{}）将移到 OneDrive 的 {}，其中的所有内容都会上传：{}、{}。你的应用仍会在原位置找到它。"
@@ -2885,7 +2923,7 @@ msgstr "{} 现在已备份到 OneDrive。"
 
 msgid "1 name was already taken in OneDrive, so it was saved with \"(from …)\" added."
 msgid_plural "{n} names were already taken in OneDrive, so they were saved with \"(from …)\" added."
-msgstr[0] "OneDrive 中已有一个同名项目，因此保存时添加了“（来自 …）”。"
+msgstr[0] "OneDrive 中已有 {n} 个同名项目，因此保存时添加了“（来自 …）”。"
 
 msgid "Your original folder is kept at {}: delete it yourself once you've checked your files in OneDrive."
 msgstr "原文件夹保留在 {}：确认 OneDrive 中的文件无误后，请自行删除它。"
@@ -3541,6 +3579,25 @@ msgstr "图片"
 msgid "Videos"
 msgstr "视频"
 
+msgid ""
+"This file is shared with you, but you can't see its version history. Ask its "
+"owner for an older version."
+msgstr ""
+"此文件是别人与你共享的，但你无法查看其版本历史记录。如需旧版本，请联系文件所"
+"有者。"
+
+msgid ""
+"Someone shared this with you, so other people who have access may not be "
+"listed."
+msgstr "这是别人与你共享的内容，因此其他有权访问的人可能不会全部列出。"
+
+msgid "This file was replaced or deleted. Close this window and open it again."
+msgstr "此文件已被替换或删除。请关闭此窗口，然后重新打开。"
+
+#: ui/app.slint:5066
+msgid "Try again"
+msgstr "重试"
+
 #~ msgid "won't upload: it's a link to another place"
 #~ msgstr "不会上传：这是指向其他位置的链接"
 
@@ -3716,6 +3773,9 @@ msgstr "文件夹列表已在此窗口之外被更改，因此未应用任何内
 msgid "These still point to the old place: {}. Turn each of them off and on again."
 msgstr "以下项目仍指向旧位置：{}。请将它们逐一关闭后再打开。"
 
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "此文件夹所在的驱动器没有可用的回收站，因此在线删除的文件在这里也会被删除。"
+
 msgid "Screenshots"
 msgstr "屏幕截图"
 
@@ -3805,3 +3865,124 @@ msgstr "关闭时需要输入你的密码，不会更改其他内容。可以用
 
 msgid "Interface size"
 msgstr "界面大小"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "DriveDeck 自身的 Nextcloud 同步功能正在开发中。我们希望不久后能在 2.0 版本中推出。"
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "此内容只显示一次。"
+
+msgid "4 hours"
+msgstr "4 小时"
+
+msgid "Tomorrow"
+msgstr "明天"
+
+msgid "Full"
+msgstr "已满"
+
+msgid "Failed"
+msgstr "失败"
+
+msgid "{0} file did not sync"
+msgid_plural "{0} files did not sync"
+msgstr[0] "{0} 个文件未同步"
+
+msgid "Your storage is full"
+msgstr "你的存储空间已满"
+
+msgid "This computer has no room left"
+msgstr "这台电脑没有剩余空间"
+
+msgid "Too large for OneDrive"
+msgstr "超出 OneDrive 的大小限制"
+
+msgid "They can't be read"
+msgstr "无法读取这些文件"
+
+msgid "Another file there has the same name"
+msgstr "那里已有同名文件"
+
+msgid "Open for editing elsewhere"
+msgstr "正在别处编辑"
+
+msgid "Shared with you read-only"
+msgstr "以只读方式与你共享"
+
+msgid "OneDrive turned them away for now"
+msgstr "OneDrive 暂时拒绝了这些文件"
+
+msgid "Some files didn't sync"
+msgstr "部分文件未同步"
+
+msgid "Not synced, storage full"
+msgstr "未同步，存储空间已满"
+
+msgid "Not synced, no room on this computer"
+msgstr "未同步，这台电脑空间不足"
+
+msgid "Not synced, too large for OneDrive"
+msgstr "未同步，超出 OneDrive 的大小限制"
+
+msgid "Not synced, can't be read"
+msgstr "未同步，无法读取"
+
+msgid "Not synced, same name as another file there"
+msgstr "未同步，与另一个文件同名"
+
+msgid "Not synced, open for editing elsewhere"
+msgstr "未同步，正在别处编辑"
+
+msgid "Not synced, shared with you read-only"
+msgstr "未同步，以只读方式与你共享"
+
+msgid "Not synced, OneDrive turned it away for now"
+msgstr "未同步，OneDrive 暂时拒绝"
+
+msgid "Not synced"
+msgstr "未同步"
+
+msgid "{0} of {1} file"
+msgid_plural "{0} of {1} files"
+msgstr[0] "{0} / {1} 个文件"
+
+msgid "{} to go"
+msgstr "还剩 {}"
+
+msgid "{} failed"
+msgstr "{} 个失败"
+
+msgid "Goes on at {}"
+msgstr "{} 继续"
+
+msgid "Looking for changes"
+msgstr "正在查找更改"
+
+msgid "Everything is synced"
+msgstr "全部已同步"
+
+msgid "This run"
+msgstr "本次"
+
+msgid "Last run"
+msgstr "上次"
+
+msgid "Now: {}, {}%"
+msgstr "当前：{}，{}%"
+
+msgid "Latest: {}"
+msgstr "最近：{}"
+
+msgid "Until {}"
+msgstr "至 {}"
+
+msgid "{} of {}"
+msgstr "{} / {}"
+
+msgid "Not downloaded, view-only"
+msgstr "未下载，仅供查看"
+
+msgid "Waiting"
+msgstr "等待中"

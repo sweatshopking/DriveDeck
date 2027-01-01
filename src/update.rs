@@ -302,7 +302,7 @@ pub fn wait_until_installed() {
 }
 
 fn tell(outcome: &Outcome) {
-    use crate::share::notify;
+    use crate::share::{notify, notify_problem};
     match outcome {
         Outcome::Updated(v) => notify(
             &crate::tr!("DriveDeck updated"),
@@ -313,7 +313,7 @@ fn tell(outcome: &Outcome) {
         ),
         Outcome::Failed(failure) => {
             open_page();
-            notify(
+            notify_problem(
                 &crate::tr!("Couldn't update DriveDeck"),
                 &crate::tr!(
                     "{} The download page is open in your browser instead.",

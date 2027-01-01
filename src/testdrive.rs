@@ -110,6 +110,8 @@ impl Driven for FileWindow {
             "msg" => self.get_msg().to_string(),
             "mode" => self.get_mode().to_string(),
             "busy" => self.get_busy().to_string(),
+            "ready" => self.get_ready().to_string(),
+            "can_retry" => self.get_can_retry().to_string(),
             _ => return None,
         })
     }
@@ -125,11 +127,13 @@ impl Driven for FileWindow {
         true
     }
     fn call(&self, name: &str, n: Option<i32>) -> bool {
-        match name {
-            "send" => self.invoke_send(),
-            "restore" => self.invoke_restore_version(n.unwrap_or(1)),
-            "remove" => self.invoke_remove_access(n.unwrap_or(0)),
-            "pick_account" => self.invoke_pick_account(n.unwrap_or(0)),
+        match (name, n) {
+            ("send", _) => self.invoke_send(),
+            ("try_again", _) => self.invoke_try_again(),
+            ("open_version", Some(i)) => self.invoke_open_version(i),
+            ("restore" | "restore_version", Some(i)) => self.invoke_restore_version(i),
+            ("remove" | "remove_access", Some(i)) => self.invoke_remove_access(i),
+            ("pick_account", i) => self.invoke_pick_account(i.unwrap_or(0)),
             _ => return false,
         }
         true
@@ -178,7 +182,15 @@ impl Driven for PopupPanel {
         use slint::Model;
         let files = |m: slint::ModelRc<PanelFile>| {
             m.iter()
-                .map(|f| format!("[{}|{}|kind {}|{}%]", f.name, f.detail, f.kind, f.percent))
+                .map(|f| {
+                    format!(
+                        "[{}|{}|kind {}{}]",
+                        f.name,
+                        f.detail,
+                        f.kind,
+                        if f.missed { "|missed" } else { "" }
+                    )
+                })
                 .collect::<Vec<_>>()
                 .join(" ")
         };
@@ -188,11 +200,14 @@ impl Driven for PopupPanel {
             "accounts" => self
                 .get_accounts()
                 .iter()
-                .map(|a: PanelAccount| format!("[{}|{}|tone {}]", a.name, a.status, a.tone))
+                .map(|a: PanelAccount| {
+                    format!(
+                        "[{}|{}|tone {}|{}|{}]",
+                        a.name, a.status, a.tone, a.when, a.space
+                    )
+                })
                 .collect::<Vec<_>>()
                 .join(" "),
-            "transfers" => files(self.get_transfers()),
-            "blocked" => files(self.get_blocked()),
             "recent" => files(self.get_recent()),
             "recent_count" => self.get_recent().row_count().to_string(),
             "filters" => self
@@ -202,11 +217,17 @@ impl Driven for PopupPanel {
                 .collect::<Vec<_>>()
                 .join("|"),
             "filter" => self.get_filter().to_string(),
-            "any_paused" => self.get_any_paused().to_string(),
+            "paused_for" => self.get_paused_for().to_string(),
+            "sync" => {
+                let s = self.get_sync();
+                format!(
+                    "{}{}{} | {} | {} | {} {} {} {}",
+                    s.before, s.done, s.after, s.right, s.note, s.run, s.up, s.down, s.failed
+                )
+            }
             "update" => self.get_update().to_string(),
             "can_sync" => self.get_can_sync().to_string(),
             "rec_current" => self.get_rec_current().to_string(),
-            "tr_current" => self.get_tr_current().to_string(),
             "acc_current" => self.get_acc_current().to_string(),
             _ => return None,
         })
@@ -227,14 +248,8 @@ impl Driven for PopupPanel {
                 let many: Vec<PanelAccount> = (0..i).map(|_| first.clone()).collect();
                 self.set_accounts(ModelRc::new(VecModel::from(many)));
             }
-            "blocked_n" => {
-                use slint::{Model, ModelRc, VecModel};
-                let Some(first) = self.get_blocked().row_data(0) else {
-                    return false;
-                };
-                let many: Vec<PanelFile> = (0..i).map(|_| first.clone()).collect();
-                self.set_blocked(ModelRc::new(VecModel::from(many)));
-            }
+            // one of the made-up states (popup::demo)
+            "state" => crate::popup::demo(self, i),
             _ => return false,
         }
         true
@@ -245,12 +260,11 @@ impl Driven for PopupPanel {
             "sync_now" => self.invoke_sync_now(),
             "settings" => self.invoke_settings(n),
             "pause" => self.invoke_pause(n),
-            "open_recent" => self.invoke_open_file(false, n),
+            "open_recent" => self.invoke_open_file(n),
             "open_photos" => self.invoke_open_photos(n),
-            "reveal_recent" => self.invoke_reveal_file(false, n),
-            "open_transfer" => self.invoke_open_file(true, n),
+            "reveal_recent" => self.invoke_reveal_file(n),
+            "retry_recent" => self.invoke_retry_file(n),
             "open_folder" => self.invoke_open_folder(n),
-            "reveal_blocked" => self.invoke_reveal_blocked(n),
             "filter_changed" => self.invoke_filter_changed(),
             "close_panel" => self.invoke_close_panel(),
             _ => return false,
@@ -259,93 +273,8 @@ impl Driven for PopupPanel {
     }
     /// Made-up accounts and files for README screenshots.
     fn demo(&self) {
-        use slint::{ModelRc, VecModel};
-        let acc = |name: &str, status: &str, tone| PanelAccount {
-            name: name.into(),
-            status: status.into(),
-            tone,
-            personal: name == "Personal",
-            nextcloud: false,
-        };
-        self.set_accounts(ModelRc::new(VecModel::from(vec![
-            acc("Personal", "Up to date (09:41)", 0),
-            acc("Contoso", "Syncing…", 1),
-            acc("Marketing team", "Up to date (09:38)", 0),
-        ])));
-        self.set_summary("Syncing 2 large files".into());
-        self.set_summary_tone(1);
-        let file = |name: &str, detail: &str, kind, percent| PanelFile {
-            name: name.into(),
-            detail: detail.into(),
-            kind,
-            percent,
-            can_open: percent < 0,
-        };
-        self.set_transfers(ModelRc::new(VecModel::from(vec![
-            file(
-                "Lisbon trip.mp4",
-                "Uploading · 62% · 2 min left · Personal",
-                7,
-                62,
-            ),
-            file(
-                "Q3 forecast.xlsx",
-                "Downloading · 35% · less than a minute left · Contoso",
-                3,
-                35,
-            ),
-        ])));
-        self.set_recent(ModelRc::new(VecModel::from(vec![
-            file(
-                "Budget 2027.ods",
-                "Uploaded 09:41 · in Documents/Finances · Personal",
-                3,
-                -1,
-            ),
-            file(
-                "IMG_2041.jpg",
-                "Downloaded 09:40 · in Pictures/Camera Roll · Personal",
-                6,
-                -1,
-            ),
-            file(
-                "Launch plan.docx",
-                "Uploaded 09:38 · in Campaigns/Spring · Marketing team",
-                2,
-                -1,
-            ),
-            file(
-                "Brand guide.pdf",
-                "Downloaded 09:31 · in Brand · Marketing team",
-                5,
-                -1,
-            ),
-            file(
-                "Pitch deck.pptx",
-                "Uploaded 09:12 · in Sales · Contoso",
-                4,
-                -1,
-            ),
-            file(
-                "notes.md",
-                "Uploaded 08:55 · in Projects/garden-planner · Personal",
-                11,
-                -1,
-            ),
-            file(
-                "Essay - final.odt",
-                "Uploaded Oct 17, 22:03 · in Documents/School · Personal",
-                2,
-                -1,
-            ),
-        ])));
-        self.set_filters(ModelRc::new(VecModel::from(vec![
-            "All accounts".into(),
-            "Personal".into(),
-            "Contoso".into(),
-            "Marketing team".into(),
-        ])));
-        self.set_filter(0);
+        crate::popup::demo(self, 1);
+        println!("STEP demo");
     }
 }
 
@@ -463,6 +392,7 @@ fn get_str(ui: &AppWindow, k: &str) -> Option<String> {
             "r_visible" => ui.get_r_visible().to_string(),
             "tab" => ui.get_tab().to_string(),
             "app_size" => ui.get_app_size().to_string(),
+            "app_icon_colour" => ui.get_app_icon_colour().to_string(),
             "u_visible" => ui.get_u_visible().to_string(),
             "client_can_install" => ui.get_client_can_install().to_string(),
             "client_update" => ui.get_client_update().to_string(),
@@ -555,6 +485,7 @@ fn set(ui: &AppWindow, k: &str, v: &str) -> bool {
         "add_name" => ui.set_add_name(s),
         "photos_wanted" => ui.set_photos_wanted(b),
         "news_visible" => ui.set_news_visible(b),
+        "photos_here" => ui.set_photos_here(b),
         "photos_offer" => ui.set_photos_offer(b),
         "add_folder" => ui.set_add_folder(s),
         "add_query" => ui.set_add_query(s),
@@ -575,6 +506,7 @@ fn set(ui: &AppWindow, k: &str, v: &str) -> bool {
         "app_krunner_supported" => ui.set_app_krunner_supported(b),
         "app_gnome_search" => ui.set_app_gnome_search(b),
         "app_gnome_search_supported" => ui.set_app_gnome_search_supported(b),
+        "app_feedback" => ui.set_app_feedback(s),
         "app_bug_visible" => ui.set_app_bug_visible(b),
         "app_bug_description" => ui.set_app_bug_description(s),
         "app_bug_report" => ui.set_app_bug_report(s),
@@ -639,6 +571,7 @@ fn call(ui: &AppWindow, name: &str, n: Option<i32>) -> bool {
         "set_background" => ui.invoke_set_background(n != 0),
         "app_glass_changed" => ui.invoke_app_glass_changed(),
         "app_size_changed" => ui.invoke_app_size_changed(n),
+        "app_icon_colour_changed" => ui.invoke_app_icon_colour_changed(n),
         "sign_in" => ui.invoke_sign_in(),
         "sign_out" => ui.invoke_sign_out(),
         "remove_account" => ui.invoke_remove_account(),
@@ -934,6 +867,10 @@ fn fill_demo(ui: &AppWindow) {
             blocked: true,
             note: crate::localfolders::Blocked::SkipDir.text().into(),
             ..folder("Scratch", 0, false, false, false, false)
+        },
+        FolderRow {
+            note: crate::tr!("shared with you").into(),
+            ..folder("Team photos", 0, false, true, false, false)
         },
         folder("Videos", 0, false, true, false, false),
     ])));

@@ -2,7 +2,9 @@
 //! same words for both.
 
 use crate::core::{AccountInfo, Nextcloud};
-use drivedeck_core::graph::{self, Access, Folder, Hit, LinkScope, Quota, Token, Version, WebPage};
+use drivedeck_core::graph::{
+    self, Access, Folder, Hit, LinkScope, Place, Quota, Token, Version, WebPage,
+};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -16,6 +18,38 @@ pub enum Online {
     Nextcloud(Nextcloud),
 }
 use Online::{Microsoft, Nextcloud as Cloud};
+
+/// The one file or folder that something is done to.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Spot {
+    /// By its ID, so that nothing is done to another one that took its path since
+    Microsoft(Place),
+    /// By its path in the account's folder
+    Nextcloud(String),
+}
+
+impl Spot {
+    /// Somebody else's, and only they know all of who has access.
+    pub fn shared(&self) -> bool {
+        matches!(self, Spot::Microsoft(p) if p.shared)
+    }
+
+    /// Tells a file's old versions from those of another one with the same name: a OneDrive numbers them "1.0", "2.0",
+    /// and so on in every file (that's known of the shared ones only, so that the copies of all others keep the names
+    /// they have had), and a Nextcloud names them by their date alone.
+    pub fn tells_apart(&self) -> &str {
+        match self {
+            Spot::Microsoft(p) if p.shared => &p.address,
+            Spot::Microsoft(_) => "",
+            Spot::Nextcloud(rel) => rel,
+        }
+    }
+}
+
+/// (It can't happen: a spot is only used with the account that it's from.)
+fn elsewhere() -> String {
+    crate::tr!("This file was replaced or deleted. Close this window and open it again.")
+}
 
 type Got<T> = Result<T, String>;
 
@@ -115,67 +149,93 @@ impl Online {
         }
     }
 
-    pub fn access(&self, rel: &str) -> Got<Vec<Access>> {
+    pub fn find(&self, rel: &str) -> Got<Spot> {
         match self {
-            Microsoft { token, drive, .. } => graph::access(token, drive.as_deref(), rel),
-            Cloud(a) => a.access(rel).map_err(words),
+            Microsoft { token, drive, .. } => {
+                graph::find(token, drive.as_deref(), rel).map(Spot::Microsoft)
+            }
+            Cloud(_) => Ok(Spot::Nextcloud(rel.into())),
         }
     }
 
-    pub fn remove_access(&self, rel: &str, id: &str) -> Got<()> {
-        match self {
-            Microsoft { token, drive, .. } => {
-                graph::remove_access(token, drive.as_deref(), rel, id)
-            }
-            Cloud(a) => a.unshare(id).map_err(words),
+    /// Lists something of what's already known, or of what's at `rel` when nothing is yet. Once found, it stays known
+    /// even if the list can't be read.
+    pub fn listed<T>(
+        &self,
+        rel: &str,
+        known: Option<Spot>,
+        list: impl Fn(&Self, &Spot) -> Got<T>,
+    ) -> Got<(Spot, Got<T>)> {
+        let spot = match known {
+            Some(spot) => spot,
+            None => self.find(rel)?,
+        };
+        let list = list(self, &spot);
+        Ok((spot, list))
+    }
+
+    pub fn access(&self, of: &Spot) -> Got<Vec<Access>> {
+        match (self, of) {
+            (Microsoft { token, .. }, Spot::Microsoft(p)) => graph::access(token, p),
+            (Cloud(a), Spot::Nextcloud(rel)) => a.access(rel).map_err(words),
+            _ => Err(elsewhere()),
+        }
+    }
+
+    pub fn remove_access(&self, of: &Spot, id: &str) -> Got<()> {
+        match (self, of) {
+            (Microsoft { token, .. }, Spot::Microsoft(p)) => graph::remove_access(token, p, id),
+            (Cloud(a), Spot::Nextcloud(_)) => a.unshare(id).map_err(words),
+            _ => Err(elsewhere()),
         }
     }
 
     /// What went wrong, and who it isn't shared with yet.
     pub fn invite(
         &self,
-        rel: &str,
+        to: &Spot,
         people: &[String],
         edit: bool,
         message: &str,
     ) -> Result<(), (String, Vec<String>)> {
-        match self {
-            Microsoft { token, drive, .. } => {
-                graph::invite(token, drive.as_deref(), rel, people, edit, message)
-                    .map_err(|e| (e, people.to_vec()))
+        match (self, to) {
+            (Microsoft { token, .. }, Spot::Microsoft(p)) => {
+                graph::invite(token, p, people, edit, message).map_err(|e| (e, people.to_vec()))
             }
-            Cloud(a) => each(people, |p| {
+            (Cloud(a), Spot::Nextcloud(rel)) => each(people, |p| {
                 a.share_with(rel, p, edit, message).map_err(words)
             }),
+            _ => Err((elsewhere(), people.to_vec())),
         }
     }
 
     /// The newest first; the first is the file as it is now.
-    pub fn versions(&self, rel: &str) -> Got<Vec<Version>> {
-        match self {
-            Microsoft { token, drive, .. } => graph::versions(token, drive.as_deref(), rel),
-            Cloud(a) => a.versions(rel).map_err(words),
+    pub fn versions(&self, of: &Spot) -> Got<Vec<Version>> {
+        match (self, of) {
+            (Microsoft { token, .. }, Spot::Microsoft(p)) => graph::versions(token, p),
+            (Cloud(a), Spot::Nextcloud(rel)) => a.versions(rel).map_err(words),
+            _ => Err(elsewhere()),
         }
     }
 
-    pub fn download_version(&self, rel: &str, id: &str, dest: &Path) -> Got<()> {
-        match self {
-            Microsoft { token, drive, .. } => {
-                graph::download_version(token, drive.as_deref(), rel, id, dest)
+    pub fn download_version(&self, of: &Spot, id: &str, dest: &Path) -> Got<()> {
+        match (self, of) {
+            (Microsoft { token, .. }, Spot::Microsoft(p)) => {
+                graph::download_version(token, p, id, dest)
             }
-            Cloud(a) => a.save_version(rel, id, dest).map_err(words),
+            (Cloud(a), Spot::Nextcloud(rel)) => a.save_version(rel, id, dest).map_err(words),
+            _ => Err(elsewhere()),
         }
     }
 
-    pub fn restore_version(&self, rel: &str, id: &str) -> Got<()> {
-        match self {
-            Microsoft { token, drive, .. } => {
-                graph::restore_version(token, drive.as_deref(), rel, id)
-            }
-            Cloud(a) => a
+    pub fn restore_version(&self, of: &Spot, id: &str) -> Got<()> {
+        match (self, of) {
+            (Microsoft { token, .. }, Spot::Microsoft(p)) => graph::restore_version(token, p, id),
+            (Cloud(a), Spot::Nextcloud(rel)) => a
                 .one(rel)
                 .and_then(|e| a.restore_version(&e, id))
                 .map_err(words),
+            _ => Err(elsewhere()),
         }
     }
 }

@@ -21,7 +21,7 @@ Actions=officeOnline;
 X-KDE-Submenu=OneDrive
 X-KDE-Submenu[de]=OneDrive
 X-KDE-Priority=TopLevel
-Icon=drivedeck
+Icon=drivedeck-symbolic
 
 [Desktop Action officeOnline]
 Name=Edit in Office on the web

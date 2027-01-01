@@ -756,6 +756,19 @@ pub fn bug_issue_url(description: &str, report: &str) -> BugIssue {
     }
 }
 
+/// The page on GitHub where what was written in the Feedback section can be posted: the text and nothing else. None when
+/// it's too long for an address (or nothing was written).
+pub fn feedback_url(text: &str) -> Option<String> {
+    let text = text.trim();
+    let title: String = text.lines().next()?.trim().chars().take(68).collect();
+    let url = format!(
+        "https://github.com/sweatshopking/DriveDeck/discussions/new?category=general&title={}&body={}",
+        percent_encode(&title),
+        percent_encode(text)
+    );
+    (url.len() <= 6000).then_some(url)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1100,6 +1113,18 @@ mod tests {
         assert!(body.contains("== Install\nbuilt from source"));
         assert!(body.contains("== Kernel\n6.1.2"));
         assert!(body.contains("== OneDrive client\n2.5.0"));
+    }
+
+    #[test]
+    fn feedback_holds_what_was_written_and_nothing_else() {
+        assert_eq!(
+            feedback_url("  Love it & more\nA dark tray icon?\n").unwrap(),
+            "https://github.com/sweatshopking/DriveDeck/discussions/new?category=general&title=Love%20it%20%26%20more&body=Love%20it%20%26%20more%0AA%20dark%20tray%20icon%3F"
+        );
+        assert_eq!(feedback_url(" \n "), None);
+        // never cut short without a word
+        assert!(feedback_url(&"ж".repeat(900)).is_some());
+        assert_eq!(feedback_url(&"ж".repeat(1100)), None);
     }
 
     #[test]

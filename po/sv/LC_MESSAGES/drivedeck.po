@@ -985,6 +985,18 @@ msgstr "Rapporten (du kan ändra eller ta bort vad som helst här)"
 msgid "Open GitHub issue"
 msgstr "Öppna GitHub-ärende"
 
+msgid "Feedback"
+msgstr "Feedback"
+
+msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
+msgstr "Vad gillar du, och vad saknas? Det här öppnar ett inlägg på GitHub med det du skriver här, och inget annat. Inget publiceras förrän du trycker på knappen där. Sedan kan vem som helst läsa det."
+
+msgid "Open on GitHub"
+msgstr "Öppna på GitHub"
+
+msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+msgstr "Det är för långt för att öppnas så här. Korta ned det lite och lägg till resten på GitHub."
+
 #: ui/app.slint:3012
 msgid "Copy to clipboard"
 msgstr "Kopiera till urklipp"
@@ -1010,6 +1022,26 @@ msgstr "Färger, ljust eller mörkt läge, textstorlek och animeringar följer s
 #: ui/app.slint:3042 ui/app.slint:3047
 msgid "Glass effect"
 msgstr "Glaseffekt"
+
+#: ui/app.slint:3378
+msgid "Icon in the app menu"
+msgstr "Ikon i programmenyn"
+
+#: ui/app.slint:3385
+msgid "Teal"
+msgstr "Blågrön"
+
+#: ui/app.slint:3386
+msgid "Coral"
+msgstr "Korall"
+
+#: ui/app.slint:3387
+msgid "Grey"
+msgstr "Grå"
+
+#: ui/app.slint:3401
+msgid "Your app menu may take a moment to show the new colour."
+msgstr "Det kan dröja en stund innan programmenyn visar den nya färgen."
 
 #: ui/app.slint:3048
 msgid "Automatic"
@@ -2102,6 +2134,12 @@ msgstr "laddas inte upp: dolda mappar hoppas över"
 msgid "won't upload: it has a .nosync file"
 msgstr "laddas inte upp: den har en .nosync-fil"
 
+msgid "shared, but switched off in Options"
+msgstr "delad, men avstängd i Alternativ"
+
+msgid "shared with you"
+msgstr "delad med dig"
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "laddas inte upp: utelämnad av ”Synka inte symboliska länkar” (Alternativ)"
 
@@ -2926,6 +2964,9 @@ msgstr "Skärmbilder"
 msgid "These still point to the old place: {}. Turn each of them off and on again."
 msgstr "De här pekar fortfarande på den gamla platsen: {}. Stäng av var och en och slå på den igen."
 
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "Mappens enhet har ingen papperskorg som fungerar, så filer som tas bort online tas bort här också."
+
 msgid "Checking the folder at its new location…"
 msgstr "Kontrollerar mappen på dess nya plats…"
 
@@ -3693,3 +3734,148 @@ msgstr "När du stänger av det behövs ditt lösenord, och inget annat ändras.
 
 msgid "Interface size"
 msgstr "Gränssnittets storlek"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "Vi arbetar på Nextcloud-synkronisering för själva DriveDeck. Vi hoppas kunna ha med den i 2.0 inom kort."
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "Det här visas bara en gång."
+
+msgid ""
+"This file is shared with you, but you can't see its version history. Ask its "
+"owner for an older version."
+msgstr ""
+"Filen har delats med dig, men du kan inte se dess versionshistorik. Be "
+"ägaren om en äldre version."
+
+msgid ""
+"Someone shared this with you, so other people who have access may not be "
+"listed."
+msgstr ""
+"Någon har delat det här med dig, så andra personer som har åtkomst kanske "
+"inte visas i listan."
+
+msgid "This file was replaced or deleted. Close this window and open it again."
+msgstr ""
+"Filen har ersatts eller tagits bort. Stäng fönstret och öppna det igen."
+
+#: ui/app.slint:5066
+msgid "Try again"
+msgstr "Försök igen"
+
+msgid "4 hours"
+msgstr "4 timmar"
+
+msgid "Tomorrow"
+msgstr "I morgon"
+
+msgid "Full"
+msgstr "Fullt"
+
+msgid "Failed"
+msgstr "Misslyckade"
+
+msgid "{0} file did not sync"
+msgid_plural "{0} files did not sync"
+msgstr[0] "{0} fil synkades inte"
+msgstr[1] "{0} filer synkades inte"
+
+msgid "Your storage is full"
+msgstr "Ditt lagringsutrymme är fullt"
+
+msgid "This computer has no room left"
+msgstr "Det finns inget utrymme kvar på datorn"
+
+msgid "Too large for OneDrive"
+msgstr "För stort för OneDrive"
+
+msgid "They can't be read"
+msgstr "De går inte att läsa"
+
+msgid "Another file there has the same name"
+msgstr "En annan fil där har samma namn"
+
+msgid "Open for editing elsewhere"
+msgstr "Öppen för redigering någon annanstans"
+
+msgid "Shared with you read-only"
+msgstr "Delad med dig som skrivskyddad"
+
+msgid "OneDrive turned them away for now"
+msgstr "OneDrive tog inte emot dem just nu"
+
+msgid "Some files didn't sync"
+msgstr "Vissa filer synkades inte"
+
+msgid "Not synced, storage full"
+msgstr "Inte synkad, lagringen är full"
+
+msgid "Not synced, no room on this computer"
+msgstr "Inte synkad, inget utrymme på datorn"
+
+msgid "Not synced, too large for OneDrive"
+msgstr "Inte synkad, för stor för OneDrive"
+
+msgid "Not synced, can't be read"
+msgstr "Inte synkad, går inte att läsa"
+
+msgid "Not synced, same name as another file there"
+msgstr "Inte synkad, samma namn som en annan fil"
+
+msgid "Not synced, open for editing elsewhere"
+msgstr "Inte synkad, öppen för redigering någon annanstans"
+
+msgid "Not synced, shared with you read-only"
+msgstr "Inte synkad, delad med dig som skrivskyddad"
+
+msgid "Not synced, OneDrive turned it away for now"
+msgstr "Inte synkad, OneDrive tog inte emot den just nu"
+
+msgid "Not synced"
+msgstr "Inte synkad"
+
+msgid "{0} of {1} file"
+msgid_plural "{0} of {1} files"
+msgstr[0] "{0} av {1} fil"
+msgstr[1] "{0} av {1} filer"
+
+msgid "{} to go"
+msgstr "{} kvar"
+
+msgid "{} failed"
+msgstr "{} misslyckades"
+
+msgid "Goes on at {}"
+msgstr "Fortsätter {}"
+
+msgid "Looking for changes"
+msgstr "Letar efter ändringar"
+
+msgid "Everything is synced"
+msgstr "Allt är synkat"
+
+msgid "This run"
+msgstr "Den här gången"
+
+msgid "Last run"
+msgstr "Förra gången"
+
+msgid "Now: {}, {}%"
+msgstr "Nu: {}, {} %"
+
+msgid "Latest: {}"
+msgstr "Senaste: {}"
+
+msgid "Until {}"
+msgstr "Till {}"
+
+msgid "{} of {}"
+msgstr "{} av {}"
+
+msgid "Not downloaded, view-only"
+msgstr "Inte hämtad, endast visning"
+
+msgid "Waiting"
+msgstr "Väntar"

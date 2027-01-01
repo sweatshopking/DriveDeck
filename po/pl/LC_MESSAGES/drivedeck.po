@@ -985,6 +985,18 @@ msgstr "Raport (możesz tu edytować lub usunąć dowolny fragment)"
 msgid "Open GitHub issue"
 msgstr "Otwórz zgłoszenie w GitHub"
 
+msgid "Feedback"
+msgstr "Opinia"
+
+msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
+msgstr "Co Ci się podoba, a czego brakuje? Otworzy się wpis na GitHubie z tym, co tu napiszesz, i niczym więcej. Nic nie zostanie opublikowane, dopóki nie naciśniesz tam przycisku. Potem każdy może go przeczytać."
+
+msgid "Open on GitHub"
+msgstr "Otwórz na GitHubie"
+
+msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+msgstr "To za długie, aby otworzyć w ten sposób. Skróć trochę tekst, a resztę dodaj na GitHubie."
+
 #: ui/app.slint:3012
 msgid "Copy to clipboard"
 msgstr "Kopiuj do schowka"
@@ -1010,6 +1022,26 @@ msgstr "Kolory, jasny lub ciemny motyw, rozmiar tekstu i animacje są zgodne z u
 #: ui/app.slint:3042 ui/app.slint:3047
 msgid "Glass effect"
 msgstr "Efekt szkła"
+
+#: ui/app.slint:3378
+msgid "Icon in the app menu"
+msgstr "Ikona w menu aplikacji"
+
+#: ui/app.slint:3385
+msgid "Teal"
+msgstr "Morski"
+
+#: ui/app.slint:3386
+msgid "Coral"
+msgstr "Koralowy"
+
+#: ui/app.slint:3387
+msgid "Grey"
+msgstr "Szary"
+
+#: ui/app.slint:3401
+msgid "Your app menu may take a moment to show the new colour."
+msgstr "Może minąć chwila, zanim menu aplikacji pokaże nowy kolor."
 
 #: ui/app.slint:3048
 msgid "Automatic"
@@ -2104,6 +2136,12 @@ msgstr "nie zostanie wysłany: ukryte foldery są pomijane"
 msgid "won't upload: it has a .nosync file"
 msgstr "nie zostanie wysłany: zawiera plik .nosync"
 
+msgid "shared, but switched off in Options"
+msgstr "udostępniony, ale wyłączony w Opcjach"
+
+msgid "shared with you"
+msgstr "udostępniony Ci"
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "nie zostanie wysłany: pomijany przez „Nie synchronizuj dowiązań symbolicznych” (Opcje)"
 
@@ -2938,6 +2976,9 @@ msgstr "Zrzuty ekranu"
 msgid "These still point to the old place: {}. Turn each of them off and on again."
 msgstr "Te elementy nadal wskazują stare miejsce: {}. Wyłącz i ponownie włącz każdy z nich."
 
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "Na dysku tego folderu nie ma działającego kosza, więc pliki usunięte online są usuwane także tutaj."
+
 msgid "Checking the folder at its new location…"
 msgstr "Sprawdzanie folderu w nowym miejscu…"
 
@@ -3705,3 +3746,151 @@ msgstr "Wyłączenie wymaga podania hasła i nic więcej nie zmienia. Można to 
 
 msgid "Interface size"
 msgstr "Rozmiar interfejsu"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "Pracujemy nad synchronizacją z Nextcloud w samym DriveDeck. Mamy nadzieję, że niedługo pojawi się w wersji 2.0."
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "To okno pojawia się tylko raz."
+
+msgid ""
+"This file is shared with you, but you can't see its version history. Ask its "
+"owner for an older version."
+msgstr ""
+"Ten plik został Ci udostępniony, ale nie możesz zobaczyć jego historii "
+"wersji. Poproś właściciela o starszą wersję."
+
+msgid ""
+"Someone shared this with you, so other people who have access may not be "
+"listed."
+msgstr ""
+"Ktoś Ci to udostępnił, więc inne osoby z dostępem mogą nie być widoczne na "
+"liście."
+
+msgid "This file was replaced or deleted. Close this window and open it again."
+msgstr ""
+"Ten plik został zastąpiony lub usunięty. Zamknij to okno i otwórz je "
+"ponownie."
+
+#: ui/app.slint:5066
+msgid "Try again"
+msgstr "Spróbuj ponownie"
+
+msgid "4 hours"
+msgstr "4 godziny"
+
+msgid "Tomorrow"
+msgstr "Jutro"
+
+msgid "Full"
+msgstr "Pełne"
+
+msgid "Failed"
+msgstr "Nieudane"
+
+msgid "{0} file did not sync"
+msgid_plural "{0} files did not sync"
+msgstr[0] "{0} plik nie został zsynchronizowany"
+msgstr[1] "{0} pliki nie zostały zsynchronizowane"
+msgstr[2] "{0} plików nie zostało zsynchronizowanych"
+
+msgid "Your storage is full"
+msgstr "Twoje miejsce jest pełne"
+
+msgid "This computer has no room left"
+msgstr "Na tym komputerze nie ma już miejsca"
+
+msgid "Too large for OneDrive"
+msgstr "Za duże dla OneDrive"
+
+msgid "They can't be read"
+msgstr "Nie można ich odczytać"
+
+msgid "Another file there has the same name"
+msgstr "Inny plik ma tam tę samą nazwę"
+
+msgid "Open for editing elsewhere"
+msgstr "Otwarte do edycji gdzie indziej"
+
+msgid "Shared with you read-only"
+msgstr "Udostępnione Ci tylko do odczytu"
+
+msgid "OneDrive turned them away for now"
+msgstr "OneDrive na razie je odrzucił"
+
+msgid "Some files didn't sync"
+msgstr "Niektóre pliki nie zostały zsynchronizowane"
+
+msgid "Not synced, storage full"
+msgstr "Niezsynchronizowane, brak miejsca"
+
+msgid "Not synced, no room on this computer"
+msgstr "Niezsynchronizowane, brak miejsca na tym komputerze"
+
+msgid "Not synced, too large for OneDrive"
+msgstr "Niezsynchronizowane, za duże dla OneDrive"
+
+msgid "Not synced, can't be read"
+msgstr "Niezsynchronizowane, nie można odczytać"
+
+msgid "Not synced, same name as another file there"
+msgstr "Niezsynchronizowane, ta sama nazwa co inny plik"
+
+msgid "Not synced, open for editing elsewhere"
+msgstr "Niezsynchronizowane, otwarte do edycji gdzie indziej"
+
+msgid "Not synced, shared with you read-only"
+msgstr "Niezsynchronizowane, udostępnione Ci tylko do odczytu"
+
+msgid "Not synced, OneDrive turned it away for now"
+msgstr "Niezsynchronizowane, na razie odrzucone przez OneDrive"
+
+msgid "Not synced"
+msgstr "Niezsynchronizowane"
+
+msgid "{0} of {1} file"
+msgid_plural "{0} of {1} files"
+msgstr[0] "{0} z {1} pliku"
+msgstr[1] "{0} z {1} plików"
+msgstr[2] "{0} z {1} plików"
+
+msgid "{} to go"
+msgstr "pozostało {}"
+
+msgid "{} failed"
+msgstr "nieudane: {}"
+
+msgid "Goes on at {}"
+msgstr "Wznowienie o {}"
+
+msgid "Looking for changes"
+msgstr "Szukanie zmian"
+
+msgid "Everything is synced"
+msgstr "Wszystko jest zsynchronizowane"
+
+msgid "This run"
+msgstr "Tym razem"
+
+msgid "Last run"
+msgstr "Ostatnio"
+
+msgid "Now: {}, {}%"
+msgstr "Teraz: {}, {}%"
+
+msgid "Latest: {}"
+msgstr "Ostatni: {}"
+
+msgid "Until {}"
+msgstr "Do {}"
+
+msgid "{} of {}"
+msgstr "{} z {}"
+
+msgid "Not downloaded, view-only"
+msgstr "Nie pobrano, tylko do wyświetlania"
+
+msgid "Waiting"
+msgstr "Oczekuje"

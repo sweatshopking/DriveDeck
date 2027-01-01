@@ -148,12 +148,16 @@ impl Account {
         let what = format!(
             r#"<?xml version="1.0"?><d:propfind {SPACES}><d:prop><d:resourcetype/><oc:size/><nc:contained-folder-count/><nc:is-encrypted/><nc:mount-type/></d:prop></d:propfind>"#
         );
-        let (mut out, mut first) = (Vec::new(), true);
+        let (mut out, mut first, mut inside_one) = (Vec::new(), true, false);
         self.list_at("PROPFIND", &self.at(path), "1", &what, &mut |(href, s)| {
-            if std::mem::take(&mut first) || !s.contains_key("resourcetype/collection") {
+            let text = |k: &str| s.get(k).map_or("", |t| t.trim());
+            if std::mem::take(&mut first) {
+                inside_one = kind_of(text("mount-type")) == Kind::Shared;
                 return;
             }
-            let text = |k: &str| s.get(k).map_or("", |t| t.trim());
+            if !s.contains_key("resourcetype/collection") {
+                return;
+            }
             if matches!(text("is-encrypted"), "1" | "true") {
                 return;
             }
@@ -170,6 +174,8 @@ impl Account {
                     has_children: inside.map_or(true, |n| n > 0),
                     size: text("size").parse().ok(),
                     apart: kind == Kind::External,
+                    // (all that's in a shared one says so, too)
+                    shared: kind == Kind::Shared && !inside_one,
                 },
                 kind,
             ));

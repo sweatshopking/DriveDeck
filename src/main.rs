@@ -26,6 +26,7 @@ mod i18n;
 // tr! is drivedeck-core's (shared with DriveDeck Photos); crate::tr! keeps working
 use drivedeck_core::tr;
 mod localfolders;
+mod panel;
 mod photos;
 mod popup;
 mod rename;
@@ -33,8 +34,11 @@ mod runner;
 mod scale;
 mod service;
 mod share;
+mod syncrun;
+mod syncstatus;
 #[cfg(feature = "test-driver")]
 mod testdrive;
+mod trash;
 mod tray;
 mod ui;
 mod uninstall;
@@ -337,6 +341,7 @@ fn run_status(json: bool, files: usize) -> i32 {
             &snapshot.statuses,
             &snapshot.settings,
             activity.as_deref(),
+            syncstatus::ask().as_ref(),
         ) {
             Ok(output) => println!("{output}"),
             Err(e) => {
@@ -366,12 +371,13 @@ fn activity_word(kind: &str) -> &'static str {
 
 /// `--status --json`. The first seven fields are the original set; the rest were added for
 /// status bars and desktop shells (Glaze) and only ever grow. `files` (when given, per account as
-/// in `infos`) adds "transfers" and "recent".
+/// in `infos`) adds "transfers" and "recent". `progress` is the running tray's count.
 fn status_json(
     infos: &[core::AccountInfo],
     statuses: &[core::Status],
     settings: &core::AppSettings,
     files: Option<&[(Vec<core::FileActivity>, Vec<core::Transfer>)]>,
+    progress: Option<&syncstatus::Report>,
 ) -> Result<String, serde_json::Error> {
     let accounts: Vec<_> = infos
         .iter()
@@ -399,6 +405,10 @@ fn status_json(
                     .flatten()
                     .map(|t| t.to_rfc3339()),
             });
+            // files done, in all, and left: only while files move and the tray can count them
+            if let Some(run) = progress.and_then(|r| r.run_of(&info.key())) {
+                v["run"] = serde_json::json!(run);
+            }
             if let Some((recent, transfers)) = files.and_then(|f| f.get(n)) {
                 v["transfers"] = transfers
                     .iter()
@@ -714,6 +724,7 @@ mod tests {
                 &[current, signed_out],
                 &settings,
                 None,
+                None,
             )
             .unwrap(),
         )
@@ -788,6 +799,7 @@ mod tests {
                 &[status(core::Phase::Syncing)],
                 &core::AppSettings::default(),
                 Some(&files),
+                None,
             )
             .unwrap(),
         )
@@ -799,6 +811,44 @@ mod tests {
         assert_eq!(a["recent"][0]["action"], "uploaded");
         assert_eq!(a["recent"][1]["action"], "created");
         assert_eq!(a["recent"][1]["path"], "Pictures/2026");
+    }
+
+    #[test]
+    fn status_json_says_how_far_a_run_is_only_when_known() {
+        let mut work = account("Work");
+        work.confdir = "/tmp/drivedeck-test-work".into();
+        let infos = [account("Personal"), work];
+        let sts = [status(core::Phase::Syncing), status(core::Phase::UpToDate)];
+        let read = |r: Option<&syncstatus::Report>| -> serde_json::Value {
+            let settings = core::AppSettings::default();
+            serde_json::from_str(&status_json(&infos, &sts, &settings, None, r).unwrap()).unwrap()
+        };
+        // the tray's order needn't be ours
+        let report = syncstatus::Report {
+            keys: vec![infos[1].key(), infos[0].key()],
+            whole: syncrun::Whole {
+                runs: vec![
+                    None,
+                    Some(syncrun::Progress {
+                        done: 12,
+                        total: 20,
+                        left: 7,
+                    }),
+                ],
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let v = read(Some(&report));
+        assert_eq!(
+            v[0]["run"],
+            serde_json::json!({"done": 12, "total": 20, "left": 7})
+        );
+        assert!(v[1].get("run").is_none());
+        // no tray, or one that doesn't know
+        assert!(read(None)[0].get("run").is_none());
+        let empty = syncstatus::Report::default();
+        assert!(read(Some(&empty))[0].get("run").is_none());
     }
 
     #[test]
@@ -876,7 +926,7 @@ mod reader6 {
             big_delete: None,
             unit: Default::default(),
         };
-        let out = status_json(&[info], &[status], &Default::default(), None).unwrap();
+        let out = status_json(&[info], &[status], &Default::default(), None, None).unwrap();
         println!("{out}");
         assert!(!out.contains("Microsoft"), "{out}");
     }

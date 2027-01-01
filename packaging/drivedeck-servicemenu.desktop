@@ -21,7 +21,7 @@ Actions=sharePeople;manageAccess;copyLink;copyEditLink;versions;viewOnline;
 X-KDE-Submenu=OneDrive
 X-KDE-Submenu[de]=OneDrive
 X-KDE-Priority=TopLevel
-Icon=drivedeck
+Icon=drivedeck-symbolic
 
 [Desktop Action sharePeople]
 Name=Share with people…

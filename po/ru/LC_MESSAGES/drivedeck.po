@@ -929,6 +929,18 @@ msgstr "Отчёт (здесь можно изменить или удалить
 msgid "Open GitHub issue"
 msgstr "Открыть задачу GitHub"
 
+msgid "Feedback"
+msgstr "Отзыв"
+
+msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
+msgstr "Что вам нравится, а чего не хватает? Откроется сообщение на GitHub с тем, что вы напишете здесь, и больше ни с чем. Ничего не публикуется, пока вы не нажмёте кнопку там. После этого его сможет прочитать любой."
+
+msgid "Open on GitHub"
+msgstr "Открыть на GitHub"
+
+msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+msgstr "Текст слишком длинный, чтобы открыть его так. Немного сократите его, а остальное добавьте на GitHub."
+
 #: ui/app.slint:2845
 msgid "Copy to clipboard"
 msgstr "Копировать в буфер обмена"
@@ -953,6 +965,26 @@ msgstr "Цвета, светлая или тёмная тема, размер т
 #: ui/app.slint:2875 ui/app.slint:2880
 msgid "Glass effect"
 msgstr "Эффект прозрачности"
+
+#: ui/app.slint:3378
+msgid "Icon in the app menu"
+msgstr "Значок в меню приложений"
+
+#: ui/app.slint:3385
+msgid "Teal"
+msgstr "Бирюзовый"
+
+#: ui/app.slint:3386
+msgid "Coral"
+msgstr "Коралловый"
+
+#: ui/app.slint:3387
+msgid "Grey"
+msgstr "Серый"
+
+#: ui/app.slint:3401
+msgid "Your app menu may take a moment to show the new colour."
+msgstr "Новый цвет может появиться в меню приложений не сразу."
 
 #: ui/app.slint:2881
 msgid "Automatic"
@@ -1803,7 +1835,7 @@ msgstr "Не удалось отправить «{}»: OneDrive временно
 
 msgid "…and 1 more file."
 msgid_plural "…and {n} more files."
-msgstr[0] "…и ещё 1 файл."
+msgstr[0] "…и ещё {n} файл."
 msgstr[1] "…и ещё {n} файла."
 msgstr[2] "…и ещё {n} файлов."
 
@@ -1840,7 +1872,7 @@ msgstr "Синхронизация…"
 
 msgid "1 file not synced"
 msgid_plural "{n} files not synced"
-msgstr[0] "Не синхронизирован 1 файл"
+msgstr[0] "Не синхронизирован {n} файл"
 msgstr[1] "Не синхронизированы: {n} файла"
 msgstr[2] "Не синхронизировано {n} файлов"
 
@@ -2174,6 +2206,12 @@ msgstr "не будет загружена: скрытые папки пропу
 msgid "won't upload: it has a .nosync file"
 msgstr "не будет загружена: в ней есть файл .nosync"
 
+msgid "shared, but switched off in Options"
+msgstr "общая, но отключена в Параметрах"
+
+msgid "shared with you"
+msgstr "вам открыт доступ"
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "не будет загружена: исключена параметром «Не синхронизировать символические ссылки» (Параметры)"
 
@@ -2194,19 +2232,19 @@ msgstr "меньше минуты осталось"
 
 msgid "1 min left"
 msgid_plural "{n} min left"
-msgstr[0] "осталась 1 минута"
+msgstr[0] "осталась {n} минута"
 msgstr[1] "осталось {n} минуты"
 msgstr[2] "осталось {n} минут"
 
 msgid "1 h left"
 msgid_plural "{n} h left"
-msgstr[0] "остался 1 час"
+msgstr[0] "остался {n} час"
 msgstr[1] "осталось {n} часа"
 msgstr[2] "осталось {n} часов"
 
 msgid "1 h {0} min left"
 msgid_plural "{n} h {0} min left"
-msgstr[0] "остался 1 ч {0} мин"
+msgstr[0] "остался {n} ч {0} мин"
 msgstr[1] "осталось {n} ч {0} мин"
 msgstr[2] "осталось {n} ч {0} мин"
 
@@ -2215,13 +2253,13 @@ msgstr "Учётных записей пока нет"
 
 msgid "1 account needs attention"
 msgid_plural "{n} accounts need attention"
-msgstr[0] "Требует внимания 1 учётная запись"
+msgstr[0] "Требует внимания {n} учётная запись"
 msgstr[1] "Требуют внимания {n} учётные записи"
 msgstr[2] "Требуют внимания {n} учётных записей"
 
 msgid "Syncing 1 large file"
 msgid_plural "Syncing {n} large files"
-msgstr[0] "Синхронизируется 1 большой файл"
+msgstr[0] "Синхронизируется {n} большой файл"
 msgstr[1] "Синхронизируются {n} больших файла"
 msgstr[2] "Синхронизируются {n} больших файлов"
 
@@ -2876,7 +2914,7 @@ msgstr "Проверка папки {}…"
 
 msgid "1 file"
 msgid_plural "{n} files"
-msgstr[0] "1 файл"
+msgstr[0] "{n} файл"
 msgstr[1] "{n} файла"
 msgstr[2] "{n} файлов"
 
@@ -2918,9 +2956,9 @@ msgstr "Теперь для {} создаётся резервная копия 
 
 msgid "1 name was already taken in OneDrive, so it was saved with \"(from …)\" added."
 msgid_plural "{n} names were already taken in OneDrive, so they were saved with \"(from …)\" added."
-msgstr[0] "Это имя уже использовалось в OneDrive, поэтому файл сохранён с добавлением «(из …)»."
-msgstr[1] "Эти имена уже использовались в OneDrive, поэтому файлы сохранены с добавлением «(из …)»."
-msgstr[2] "Эти имена уже использовались в OneDrive, поэтому файлы сохранены с добавлением «(из …)»."
+msgstr[0] "{n} имя уже использовалось в OneDrive, поэтому к нему добавлено «(из …)»."
+msgstr[1] "{n} имени уже использовались в OneDrive, поэтому файлы сохранены с добавлением «(из …)»."
+msgstr[2] "{n} имён уже использовались в OneDrive, поэтому файлы сохранены с добавлением «(из …)»."
 
 msgid "Your original folder is kept at {}: delete it yourself once you've checked your files in OneDrive."
 msgstr "Исходная папка сохранена в {}: удалите её самостоятельно, когда проверите файлы в OneDrive."
@@ -3576,6 +3614,28 @@ msgstr "Изображения"
 msgid "Videos"
 msgstr "Видео"
 
+msgid ""
+"This file is shared with you, but you can't see its version history. Ask its "
+"owner for an older version."
+msgstr ""
+"Вам предоставили доступ к этому файлу, но его история версий вам недоступна. "
+"Попросите более раннюю версию у владельца."
+
+msgid ""
+"Someone shared this with you, so other people who have access may not be "
+"listed."
+msgstr ""
+"Доступ к этому вам предоставил другой человек, поэтому в списке могут быть "
+"не все, у кого есть доступ."
+
+msgid "This file was replaced or deleted. Close this window and open it again."
+msgstr ""
+"Этот файл был заменён или удалён. Закройте это окно и откройте его снова."
+
+#: ui/app.slint:5066
+msgid "Try again"
+msgstr "Повторить"
+
 #~ msgid "won't upload: it's a link to another place"
 #~ msgstr "не будет загружена: это ссылка на другое место"
 
@@ -3751,6 +3811,9 @@ msgstr "Список папок изменился вне этого окна, �
 msgid "These still point to the old place: {}. Turn each of them off and on again."
 msgstr "Эти элементы всё ещё указывают на старое место: {}. Выключите и снова включите каждый из них."
 
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "На диске этой папки нет рабочей корзины, поэтому файлы, удалённые в сети, удаляются и здесь."
+
 msgid "Screenshots"
 msgstr "Снимки экрана"
 
@@ -3840,3 +3903,128 @@ msgstr "При отключении потребуется ваш пароль, 
 
 msgid "Interface size"
 msgstr "Размер интерфейса"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "Мы работаем над синхронизацией с Nextcloud в самом DriveDeck. Надеемся, что она вскоре появится в версии 2.0."
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "Это окно показывается только один раз."
+
+msgid "4 hours"
+msgstr "4 часа"
+
+msgid "Tomorrow"
+msgstr "Завтра"
+
+msgid "Full"
+msgstr "Заполнено"
+
+msgid "Failed"
+msgstr "С ошибкой"
+
+msgid "{0} file did not sync"
+msgid_plural "{0} files did not sync"
+msgstr[0] "{0} файл не синхронизирован"
+msgstr[1] "{0} файла не синхронизировано"
+msgstr[2] "{0} файлов не синхронизировано"
+
+msgid "Your storage is full"
+msgstr "Ваше хранилище заполнено"
+
+msgid "This computer has no room left"
+msgstr "На этом компьютере не осталось места"
+
+msgid "Too large for OneDrive"
+msgstr "Слишком большой размер для OneDrive"
+
+msgid "They can't be read"
+msgstr "Их не удаётся прочитать"
+
+msgid "Another file there has the same name"
+msgstr "Там есть другой файл с таким же именем"
+
+msgid "Open for editing elsewhere"
+msgstr "Открыто для изменения в другом месте"
+
+msgid "Shared with you read-only"
+msgstr "Доступно вам только для чтения"
+
+msgid "OneDrive turned them away for now"
+msgstr "OneDrive пока их не принял"
+
+msgid "Some files didn't sync"
+msgstr "Некоторые файлы не синхронизированы"
+
+msgid "Not synced, storage full"
+msgstr "Не синхронизировано, хранилище заполнено"
+
+msgid "Not synced, no room on this computer"
+msgstr "Не синхронизировано, нет места на этом компьютере"
+
+msgid "Not synced, too large for OneDrive"
+msgstr "Не синхронизировано, слишком большой размер для OneDrive"
+
+msgid "Not synced, can't be read"
+msgstr "Не синхронизировано, не удаётся прочитать"
+
+msgid "Not synced, same name as another file there"
+msgstr "Не синхронизировано, такое же имя у другого файла"
+
+msgid "Not synced, open for editing elsewhere"
+msgstr "Не синхронизировано, открыто для изменения в другом месте"
+
+msgid "Not synced, shared with you read-only"
+msgstr "Не синхронизировано, доступно вам только для чтения"
+
+msgid "Not synced, OneDrive turned it away for now"
+msgstr "Не синхронизировано, OneDrive пока не принял"
+
+msgid "Not synced"
+msgstr "Не синхронизировано"
+
+msgid "{0} of {1} file"
+msgid_plural "{0} of {1} files"
+msgstr[0] "{0} из {1} файла"
+msgstr[1] "{0} из {1} файлов"
+msgstr[2] "{0} из {1} файлов"
+
+msgid "{} to go"
+msgstr "осталось {}"
+
+msgid "{} failed"
+msgstr "с ошибкой: {}"
+
+msgid "Goes on at {}"
+msgstr "Продолжится в {}"
+
+msgid "Looking for changes"
+msgstr "Поиск изменений"
+
+msgid "Everything is synced"
+msgstr "Всё синхронизировано"
+
+msgid "This run"
+msgstr "В этот раз"
+
+msgid "Last run"
+msgstr "В прошлый раз"
+
+msgid "Now: {}, {}%"
+msgstr "Сейчас: {}, {} %"
+
+msgid "Latest: {}"
+msgstr "Последний: {}"
+
+msgid "Until {}"
+msgstr "До {}"
+
+msgid "{} of {}"
+msgstr "{} из {}"
+
+msgid "Not downloaded, view-only"
+msgstr "Не скачано, только просмотр"
+
+msgid "Waiting"
+msgstr "Ожидает"

@@ -15,6 +15,11 @@ pub fn notify(summary: &str, body: &str) {
     crate::dbus::notify(core::APP_NAME, core::APP_ID, summary, body);
 }
 
+/// Sends a desktop notification about something that went wrong, with the red cloud.
+pub fn notify_problem(summary: &str, body: &str) {
+    crate::dbus::notify(core::APP_NAME, "drivedeck-error", summary, body);
+}
+
 /// Puts text on the clipboard: KDE's Klipper first, then the usual command-line tools.
 pub fn copy_to_clipboard(text: &str) -> bool {
     let klipper = crate::dbus::klipper_set(text);
@@ -144,7 +149,7 @@ pub fn share_link(path: &Path, edit: bool) {
                 &crate::tr!("{} {} \"{}\".\n{}", who, can, name, link),
             );
         }
-        Err(e) => notify(
+        Err(e) => notify_problem(
             &crate::tr!("Couldn't create a link"),
             &crate::tr!("{}: {}", name, e),
         ),
@@ -181,7 +186,7 @@ pub fn view_online(path: &Path) {
     let result = locate(path).and_then(|(acc, rel)| Online::of(&acc)?.item_page(&rel));
     match result {
         Ok(url) => crate::webwindow::open(&url),
-        Err(e) => notify(&crate::tr!("Couldn't open it online"), &e),
+        Err(e) => notify_problem(&crate::tr!("Couldn't open it online"), &e),
     }
 }
 
@@ -199,66 +204,147 @@ fn menu_body(template: &str) -> String {
     template.replace("Exec=drivedeck", &format!("Exec={}", core::desktop_exec()))
 }
 
-/// The tray's status pictures. Plasma looks a tray icon's name up in the icon theme before the
-/// folder the app points it to, and without a match falls back to the plain app icon (no badge);
-/// packages install these system-wide, an AppImage keeps a copy in the user's icons.
-const STATUS_ICONS: [(&str, &str); 4] = [
+/// The tray's status pictures, and the cloud for the file managers' menus. Plasma looks a tray icon's
+/// name up in the icon theme before the folder the app points it to, and without a match falls back
+/// to the plain app icon (no mark); packages install these system-wide, an AppImage keeps a copy in
+/// the user's icons. Desktops give the ones called -symbolic the colour of the text around them; where
+/// one doesn't, they are a grey that shows on light and dark.
+const STATUS_ICONS: [(&str, &str); 5] = [
     (
-        "drivedeck-ok.svg",
-        include_str!("../assets/icons/hicolor/scalable/status/drivedeck-ok.svg"),
+        "status/drivedeck-ok-symbolic.svg",
+        include_str!("../assets/icons/hicolor/scalable/status/drivedeck-ok-symbolic.svg"),
     ),
     (
-        "drivedeck-sync.svg",
-        include_str!("../assets/icons/hicolor/scalable/status/drivedeck-sync.svg"),
+        "status/drivedeck-sync-symbolic.svg",
+        include_str!("../assets/icons/hicolor/scalable/status/drivedeck-sync-symbolic.svg"),
     ),
     (
-        "drivedeck-error.svg",
+        "status/drivedeck-error.svg",
         include_str!("../assets/icons/hicolor/scalable/status/drivedeck-error.svg"),
     ),
     (
-        "drivedeck-off.svg",
-        include_str!("../assets/icons/hicolor/scalable/status/drivedeck-off.svg"),
+        "status/drivedeck-off-symbolic.svg",
+        include_str!("../assets/icons/hicolor/scalable/status/drivedeck-off-symbolic.svg"),
+    ),
+    (
+        "apps/drivedeck-symbolic.svg",
+        include_str!("../assets/drivedeck-symbolic.svg"),
     ),
 ];
+/// What the tray's pictures were called up to 1.8.1.
+const OLD_STATUS_ICONS: [&str; 3] = [
+    "status/drivedeck-ok.svg",
+    "status/drivedeck-sync.svg",
+    "status/drivedeck-off.svg",
+];
 const APP_ICON: &str = include_str!("../assets/drivedeck.svg");
+
+/// The colours of the icon in the app menu: the name in the settings file, and the colour. The first is
+/// what the icon comes in.
+pub const MENU_COLOURS: [(&str, &str); 3] = [
+    ("teal", "#12a594"),
+    ("coral", "#e8604c"),
+    ("grey", "#7d8590"),
+];
+
+/// Where in MENU_COLOURS the chosen colour is (the first for none, or one this version doesn't know).
+pub fn menu_colour(chosen: Option<&str>) -> usize {
+    MENU_COLOURS
+        .iter()
+        .position(|(name, _)| Some(*name) == chosen)
+        .unwrap_or(0)
+}
+
+fn app_icon(colour: usize) -> String {
+    APP_ICON.replace(MENU_COLOURS[0].1, MENU_COLOURS[colour].1)
+}
+
+fn user_icons() -> PathBuf {
+    core::data_home().join("icons/hicolor/scalable")
+}
+
+fn menu_icon_file() -> PathBuf {
+    user_icons().join(format!("apps/{}.svg", core::APP_ID))
+}
 
 /// The status icons an AppImage keeps in the user's icons (for uninstall; the menu icon is
 /// removed with the menu entry).
 pub fn user_icon_files() -> Vec<PathBuf> {
-    let status = core::data_home().join("icons/hicolor/scalable/status");
+    let icons = user_icons();
     STATUS_ICONS
         .iter()
-        .map(|(name, _)| status.join(name))
+        .map(|(name, _)| *name)
+        .chain(OLD_STATUS_ICONS)
+        .map(|name| icons.join(name))
         .collect()
 }
 
-/// For an AppImage: writes the tray's status icons, and updates the menu icon if the user added
-/// one, so both match this version. Only writes what's missing or different.
+/// Brings the icons in the user's folder up to date with this version. An AppImage keeps the tray's there
+/// (a package only freshens copies that an AppImage left, as they'd go before its own). The menu's gets the
+/// chosen colour; a package leaves one alone that it didn't put there. Only writes what's missing or different.
 pub fn refresh_user_icons() {
-    if std::env::var_os("APPIMAGE").is_none() {
-        return;
-    }
-    let icons = core::data_home().join("icons/hicolor/scalable");
-    let app = icons.join("apps").join(format!("{}.svg", core::APP_ID));
-    let mut files: Vec<(PathBuf, &str)> = STATUS_ICONS
+    let appimage = std::env::var_os("APPIMAGE").is_some();
+    let icons = user_icons();
+    let mut files: Vec<(PathBuf, String)> = STATUS_ICONS
         .iter()
-        .map(|(name, body)| (icons.join("status").join(name), *body))
+        .map(|(name, body)| (icons.join(name), body.to_string()))
+        .filter(|(path, _)| appimage || path.exists())
         .collect();
-    if app.exists() {
-        files.push((app, APP_ICON));
+    if appimage {
+        for old in OLD_STATUS_ICONS {
+            let _ = fs::remove_file(icons.join(old));
+        }
     }
+    let menu = menu_icon_file();
+    let chosen = AppSettings::load().menu_colour;
+    if menu.exists() && (appimage || chosen.is_some()) {
+        files.push((menu, app_icon(menu_colour(chosen.as_deref()))));
+    }
+    let mut changed = false;
     for (path, body) in files {
-        if fs::read_to_string(&path).ok().as_deref() == Some(body) {
+        if fs::read_to_string(&path).is_ok_and(|old| old == body) {
             continue;
         }
-        let r = path
-            .parent()
-            .map_or(Ok(()), fs::create_dir_all)
-            .and_then(|()| core::atomic_write(&path, body.as_bytes()));
-        if let Err(e) = r {
-            eprintln!("couldn't write {}: {e}", path.display());
+        match write_icon(&path, &body) {
+            Ok(()) => changed = true,
+            Err(e) => eprintln!("couldn't write {}: {e}", path.display()),
         }
     }
+    if changed {
+        icons_changed();
+    }
+}
+
+/// Gives the icon in the app menu another colour. Icons in the user's folder go before the ones a package
+/// installs, so that is where a coloured one goes, without a password; the colour it comes in needs none.
+pub fn set_menu_colour(colour: usize) -> std::io::Result<()> {
+    let file = menu_icon_file();
+    if colour == 0 && std::env::var_os("APPIMAGE").is_none() {
+        match fs::remove_file(&file) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+            _ => {}
+        }
+    } else {
+        write_icon(&file, &app_icon(colour))?;
+    }
+    icons_changed();
+    Ok(())
+}
+
+fn write_icon(path: &Path, body: &str) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir)?;
+    }
+    core::atomic_write(path, body.as_bytes())
+}
+
+/// Desktops look at the time of an icon theme's folder to see whether its icons changed.
+fn icons_changed() {
+    let theme = core::data_home().join("icons/hicolor");
+    if let Ok(dir) = fs::File::open(&theme) {
+        let _ = dir.set_modified(std::time::SystemTime::now());
+    }
+    crate::dbus::icons_changed();
 }
 
 /// Brings a user's own copy of the Dolphin actions (added from an AppImage) up to date with this
@@ -290,12 +376,9 @@ pub fn refresh_service_menu() {
 /// For AppImages: a menu entry, icon and Dolphin actions for the current user.
 pub fn install_menu_entry() -> std::io::Result<()> {
     let data = core::data_home();
-    let icon_dir = data.join("icons/hicolor/scalable/apps");
-    fs::create_dir_all(&icon_dir)?;
-    core::atomic_write(
-        &icon_dir.join(format!("{}.svg", core::APP_ID)),
-        APP_ICON.as_bytes(),
-    )?;
+    let chosen = AppSettings::load().menu_colour;
+    write_icon(&menu_icon_file(), &app_icon(menu_colour(chosen.as_deref())))?;
+    icons_changed();
     let apps = data.join("applications");
     fs::create_dir_all(&apps)?;
     let desktop = include_str!("../packaging/drivedeck.desktop")
@@ -364,6 +447,35 @@ mod tests {
         assert!(menu.contains("Name=Edit in Office on the web"));
         assert!(menu.contains("Exec=drivedeck --office-online %f"));
         assert!(menu.contains("X-KDE-Submenu=OneDrive"));
+    }
+
+    #[test]
+    fn the_menu_icon_comes_in_each_colour_on_offer() {
+        let window = include_str!("../ui/app.slint");
+        for (i, (name, colour)) in MENU_COLOURS.iter().enumerate() {
+            assert_eq!(menu_colour(Some(name)), i);
+            assert_eq!(app_icon(i).matches(colour).count(), 1);
+            assert!(window.contains(&format!("colour: {colour} }}")), "{name}");
+        }
+        assert_eq!(app_icon(0), APP_ICON);
+        assert_eq!(menu_colour(None), 0);
+        assert_eq!(menu_colour(Some("a later version's")), 0);
+    }
+
+    #[test]
+    fn every_tray_state_has_its_picture() {
+        use crate::core::Phase;
+        for phase in [
+            Phase::UpToDate,
+            Phase::Syncing,
+            Phase::Paused,
+            Phase::Offline,
+            Phase::Error,
+            Phase::SignedOut,
+        ] {
+            let file = format!("status/{}.svg", phase.icon());
+            assert!(STATUS_ICONS.iter().any(|(n, _)| *n == file), "{file}");
+        }
     }
 
     #[test]

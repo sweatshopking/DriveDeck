@@ -929,6 +929,18 @@ msgstr "O relatório (você pode editar ou apagar qualquer coisa aqui)"
 msgid "Open GitHub issue"
 msgstr "Abrir problema no GitHub"
 
+msgid "Feedback"
+msgstr "Sua opinião"
+
+msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
+msgstr "Do que você gosta e o que está faltando? Isto abre uma publicação no GitHub com o que você escrever aqui, e nada mais. Nada é publicado até você pressionar o botão lá. Depois disso, qualquer pessoa pode ler."
+
+msgid "Open on GitHub"
+msgstr "Abrir no GitHub"
+
+msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+msgstr "Está longo demais para abrir desta forma. Encurte um pouco e acrescente o resto no GitHub."
+
 #: ui/app.slint:2845
 msgid "Copy to clipboard"
 msgstr "Copiar para a área de transferência"
@@ -953,6 +965,26 @@ msgstr "As cores, o modo claro ou escuro, o tamanho do texto e as animações se
 #: ui/app.slint:2875 ui/app.slint:2880
 msgid "Glass effect"
 msgstr "Efeito de vidro"
+
+#: ui/app.slint:3378
+msgid "Icon in the app menu"
+msgstr "Ícone no menu de aplicativos"
+
+#: ui/app.slint:3385
+msgid "Teal"
+msgstr "Verde-azulado"
+
+#: ui/app.slint:3386
+msgid "Coral"
+msgstr "Coral"
+
+#: ui/app.slint:3387
+msgid "Grey"
+msgstr "Cinza"
+
+#: ui/app.slint:3401
+msgid "Your app menu may take a moment to show the new colour."
+msgstr "O menu de aplicativos pode levar um momento para mostrar a nova cor."
 
 #: ui/app.slint:2881
 msgid "Automatic"
@@ -1803,7 +1835,7 @@ msgstr "“{}” não foi enviado: o OneDrive o recusou por enquanto. Suas alter
 
 msgid "…and 1 more file."
 msgid_plural "…and {n} more files."
-msgstr[0] "…e mais 1 arquivo."
+msgstr[0] "…e mais {n} arquivo."
 msgstr[1] "…e mais {n} arquivos."
 
 msgid ""
@@ -1837,7 +1869,7 @@ msgstr "Sincronizando…"
 
 msgid "1 file not synced"
 msgid_plural "{n} files not synced"
-msgstr[0] "1 arquivo não sincronizado"
+msgstr[0] "{n} arquivo não sincronizado"
 msgstr[1] "{n} arquivos não sincronizados"
 
 msgid "Up to date ({})"
@@ -2170,6 +2202,12 @@ msgstr "não será enviada: pastas ocultas são ignoradas"
 msgid "won't upload: it has a .nosync file"
 msgstr "não será enviada: contém um arquivo .nosync"
 
+msgid "shared, but switched off in Options"
+msgstr "compartilhada, mas desativada nas Opções"
+
+msgid "shared with you"
+msgstr "compartilhada com você"
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "não será enviada: excluída por “Não sincronizar links simbólicos” (Opções)"
 
@@ -2190,17 +2228,17 @@ msgstr "menos de um minuto restante"
 
 msgid "1 min left"
 msgid_plural "{n} min left"
-msgstr[0] "1 min restante"
+msgstr[0] "{n} min restante"
 msgstr[1] "{n} min restantes"
 
 msgid "1 h left"
 msgid_plural "{n} h left"
-msgstr[0] "1 h restante"
+msgstr[0] "{n} h restante"
 msgstr[1] "{n} h restantes"
 
 msgid "1 h {0} min left"
 msgid_plural "{n} h {0} min left"
-msgstr[0] "1 h {0} min restante"
+msgstr[0] "{n} h {0} min restante"
 msgstr[1] "{n} h {0} min restantes"
 
 msgid "No accounts yet"
@@ -2208,12 +2246,12 @@ msgstr "Ainda não há contas"
 
 msgid "1 account needs attention"
 msgid_plural "{n} accounts need attention"
-msgstr[0] "1 conta precisa de atenção"
+msgstr[0] "{n} conta precisa de atenção"
 msgstr[1] "{n} contas precisam de atenção"
 
 msgid "Syncing 1 large file"
 msgid_plural "Syncing {n} large files"
-msgstr[0] "Sincronizando 1 arquivo grande"
+msgstr[0] "Sincronizando {n} arquivo grande"
 msgstr[1] "Sincronizando {n} arquivos grandes"
 
 msgid "Not syncing right now"
@@ -2864,7 +2902,7 @@ msgstr "Analisando sua pasta {}…"
 
 msgid "1 file"
 msgid_plural "{n} files"
-msgstr[0] "1 arquivo"
+msgstr[0] "{n} arquivo"
 msgstr[1] "{n} arquivos"
 
 msgid "Your {} folder ({}) moves into OneDrive, at {}, and everything in it uploads: {}, {}. Your apps keep finding it in the same place."
@@ -2905,7 +2943,7 @@ msgstr "Agora {} tem backup no OneDrive."
 
 msgid "1 name was already taken in OneDrive, so it was saved with \"(from …)\" added."
 msgid_plural "{n} names were already taken in OneDrive, so they were saved with \"(from …)\" added."
-msgstr[0] "1 nome já estava em uso no OneDrive, então o arquivo foi salvo com “(de …)” acrescentado."
+msgstr[0] "{n} nome já estava em uso no OneDrive, então o arquivo foi salvo com “(de …)” acrescentado."
 msgstr[1] "{n} nomes já estavam em uso no OneDrive, então os arquivos foram salvos com “(de …)” acrescentado."
 
 msgid "Your original folder is kept at {}: delete it yourself once you've checked your files in OneDrive."
@@ -3562,6 +3600,29 @@ msgstr "Imagens"
 msgid "Videos"
 msgstr "Vídeos"
 
+msgid ""
+"This file is shared with you, but you can't see its version history. Ask its "
+"owner for an older version."
+msgstr ""
+"Este arquivo foi compartilhado com você, mas você não pode ver o histórico "
+"de versões. Peça uma versão anterior ao proprietário."
+
+msgid ""
+"Someone shared this with you, so other people who have access may not be "
+"listed."
+msgstr ""
+"Alguém compartilhou isto com você, então outras pessoas com acesso podem não "
+"aparecer na lista."
+
+msgid "This file was replaced or deleted. Close this window and open it again."
+msgstr ""
+"Este arquivo foi substituído ou excluído. Feche esta janela e abra-a "
+"novamente."
+
+#: ui/app.slint:5066
+msgid "Try again"
+msgstr "Tentar novamente"
+
 #~ msgid "won't upload: it's a link to another place"
 #~ msgstr "não será enviada: é um link para outro lugar"
 
@@ -3737,6 +3798,9 @@ msgstr "A lista de pastas foi alterada fora desta janela, então nada foi aplica
 msgid "These still point to the old place: {}. Turn each of them off and on again."
 msgstr "Estes ainda apontam para o local antigo: {}. Desative e ative cada um de novo."
 
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "A unidade desta pasta não tem uma lixeira que funcione, então os arquivos excluídos online também são excluídos aqui."
+
 msgid "Screenshots"
 msgstr "Capturas de tela"
 
@@ -3826,3 +3890,126 @@ msgstr "Desativar pede sua senha e não muda mais nada. Dá para ativar de novo 
 
 msgid "Interface size"
 msgstr "Tamanho da interface"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "A sincronização com o Nextcloud no próprio DriveDeck está sendo desenvolvida. Esperamos trazê-la na versão 2.0, em breve."
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "Isto é mostrado só uma vez."
+
+msgid "4 hours"
+msgstr "4 horas"
+
+msgid "Tomorrow"
+msgstr "Amanhã"
+
+msgid "Full"
+msgstr "Cheio"
+
+msgid "Failed"
+msgstr "Com falha"
+
+msgid "{0} file did not sync"
+msgid_plural "{0} files did not sync"
+msgstr[0] "{0} arquivo não sincronizado"
+msgstr[1] "{0} arquivos não sincronizados"
+
+msgid "Your storage is full"
+msgstr "Seu armazenamento está cheio"
+
+msgid "This computer has no room left"
+msgstr "Não há mais espaço neste computador"
+
+msgid "Too large for OneDrive"
+msgstr "Grande demais para o OneDrive"
+
+msgid "They can't be read"
+msgstr "Não é possível lê-los"
+
+msgid "Another file there has the same name"
+msgstr "Outro arquivo lá tem o mesmo nome"
+
+msgid "Open for editing elsewhere"
+msgstr "Aberto para edição em outro lugar"
+
+msgid "Shared with you read-only"
+msgstr "Compartilhado com você somente para leitura"
+
+msgid "OneDrive turned them away for now"
+msgstr "O OneDrive os recusou por enquanto"
+
+msgid "Some files didn't sync"
+msgstr "Alguns arquivos não foram sincronizados"
+
+msgid "Not synced, storage full"
+msgstr "Não sincronizado, armazenamento cheio"
+
+msgid "Not synced, no room on this computer"
+msgstr "Não sincronizado, sem espaço neste computador"
+
+msgid "Not synced, too large for OneDrive"
+msgstr "Não sincronizado, grande demais para o OneDrive"
+
+msgid "Not synced, can't be read"
+msgstr "Não sincronizado, não pode ser lido"
+
+msgid "Not synced, same name as another file there"
+msgstr "Não sincronizado, mesmo nome de outro arquivo"
+
+msgid "Not synced, open for editing elsewhere"
+msgstr "Não sincronizado, aberto para edição em outro lugar"
+
+msgid "Not synced, shared with you read-only"
+msgstr "Não sincronizado, compartilhado com você somente para leitura"
+
+msgid "Not synced, OneDrive turned it away for now"
+msgstr "Não sincronizado, recusado pelo OneDrive por enquanto"
+
+msgid "Not synced"
+msgstr "Não sincronizado"
+
+msgid "{0} of {1} file"
+msgid_plural "{0} of {1} files"
+msgstr[0] "{0} de {1} arquivo"
+msgstr[1] "{0} de {1} arquivos"
+
+msgid "{} to go"
+msgstr "faltam {}"
+
+msgid "{} failed"
+msgstr "{} com falha"
+
+msgid "Goes on at {}"
+msgstr "Continua às {}"
+
+msgid "Looking for changes"
+msgstr "Procurando alterações"
+
+msgid "Everything is synced"
+msgstr "Tudo está sincronizado"
+
+msgid "This run"
+msgstr "Desta vez"
+
+msgid "Last run"
+msgstr "Última vez"
+
+msgid "Now: {}, {}%"
+msgstr "Agora: {}, {}%"
+
+msgid "Latest: {}"
+msgstr "Último: {}"
+
+msgid "Until {}"
+msgstr "Até {}"
+
+msgid "{} of {}"
+msgstr "{} de {}"
+
+msgid "Not downloaded, view-only"
+msgstr "Não baixado, somente visualização"
+
+msgid "Waiting"
+msgstr "Aguardando"

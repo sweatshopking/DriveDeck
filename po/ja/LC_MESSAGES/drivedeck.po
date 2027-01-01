@@ -929,6 +929,18 @@ msgstr "レポート（ここでは何でも編集または削除できます）
 msgid "Open GitHub issue"
 msgstr "GitHub の課題を開く"
 
+msgid "Feedback"
+msgstr "フィードバック"
+
+msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
+msgstr "気に入っている点や、足りない点を教えてください。ここに書いた内容だけを入れた投稿が GitHub で開きます。GitHub でボタンを押すまでは何も公開されません。公開後は誰でも読めます。"
+
+msgid "Open on GitHub"
+msgstr "GitHub で開く"
+
+msgid "That's too long to open this way. Shorten it a little, and add the rest on GitHub."
+msgstr "長すぎるため、この方法では開けません。少し短くして、残りは GitHub で追加してください。"
+
 #: ui/app.slint:2845
 msgid "Copy to clipboard"
 msgstr "クリップボードにコピー"
@@ -953,6 +965,26 @@ msgstr "色、ライト／ダークモード、文字サイズ、アニメーシ
 #: ui/app.slint:2875 ui/app.slint:2880
 msgid "Glass effect"
 msgstr "ガラス効果"
+
+#: ui/app.slint:3378
+msgid "Icon in the app menu"
+msgstr "アプリケーションメニューのアイコン"
+
+#: ui/app.slint:3385
+msgid "Teal"
+msgstr "青緑"
+
+#: ui/app.slint:3386
+msgid "Coral"
+msgstr "コーラル"
+
+#: ui/app.slint:3387
+msgid "Grey"
+msgstr "グレー"
+
+#: ui/app.slint:3401
+msgid "Your app menu may take a moment to show the new colour."
+msgstr "アプリケーションメニューに新しい色が表示されるまで、少し時間がかかることがあります。"
 
 #: ui/app.slint:2881
 msgid "Automatic"
@@ -1803,7 +1835,7 @@ msgstr "「{}」はアップロードされませんでした。OneDriveが一�
 
 msgid "…and 1 more file."
 msgid_plural "…and {n} more files."
-msgstr[0] "…ほかに1個のファイル。"
+msgstr[0] "…ほかに{n}個のファイル。"
 
 msgid ""
 "{} were deleted on this computer. Syncing stopped before deleting them online too, in case that was a mistake.\n"
@@ -1836,7 +1868,7 @@ msgstr "同期中…"
 
 msgid "1 file not synced"
 msgid_plural "{n} files not synced"
-msgstr[0] "同期されていないファイルが1個"
+msgstr[0] "同期されていないファイルが{n}個"
 
 msgid "Up to date ({})"
 msgstr "最新の状態（{}）"
@@ -2167,6 +2199,12 @@ msgstr "アップロードされません: 隠しフォルダーはスキップ�
 
 msgid "won't upload: it has a .nosync file"
 msgstr "アップロードされません: .nosync ファイルがあります"
+
+msgid "shared, but switched off in Options"
+msgstr "共有フォルダー、オプションでオフになっています"
+
+msgid "shared with you"
+msgstr "共有されたフォルダー"
 
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "アップロードされません: 「シンボリックリンクを同期しない」で除外されています (オプション)"
@@ -2854,7 +2892,7 @@ msgstr "{}フォルダーを確認中…"
 
 msgid "1 file"
 msgid_plural "{n} files"
-msgstr[0] "1個のファイル"
+msgstr[0] "{n}個のファイル"
 
 msgid "Your {} folder ({}) moves into OneDrive, at {}, and everything in it uploads: {}, {}. Your apps keep finding it in the same place."
 msgstr "あなたの{}フォルダー（{}）をOneDrive内の{}に移動し、中のすべてをアップロードします：{}, {}。アプリからは引き続き同じ場所に見えます。"
@@ -2894,7 +2932,7 @@ msgstr "{}をOneDriveにバックアップしました。"
 
 msgid "1 name was already taken in OneDrive, so it was saved with \"(from …)\" added."
 msgid_plural "{n} names were already taken in OneDrive, so they were saved with \"(from …)\" added."
-msgstr[0] "OneDriveではすでに名前が使われていたため、名前に「(from …)」を付けて保存しました。"
+msgstr[0] "OneDriveではすでに{n}個の名前が使われていたため、名前に「(from …)」を付けて保存しました。"
 
 msgid "Your original folder is kept at {}: delete it yourself once you've checked your files in OneDrive."
 msgstr "元のフォルダーは{}に残っています。OneDriveのファイルを確認してから、自分で削除してください。"
@@ -3550,6 +3588,29 @@ msgstr "ピクチャ"
 msgid "Videos"
 msgstr "ビデオ"
 
+msgid ""
+"This file is shared with you, but you can't see its version history. Ask its "
+"owner for an older version."
+msgstr ""
+"このファイルは共有されたものですが、バージョン履歴は表示できません。以前の版"
+"が必要な場合は、所有者に依頼してください。"
+
+msgid ""
+"Someone shared this with you, so other people who have access may not be "
+"listed."
+msgstr ""
+"ほかの人から共有された項目のため、アクセスできるほかのユーザーが表示されない"
+"場合があります。"
+
+msgid "This file was replaced or deleted. Close this window and open it again."
+msgstr ""
+"このファイルは置き換えられたか、削除されました。このウィンドウを閉じて、もう"
+"一度開いてください。"
+
+#: ui/app.slint:5066
+msgid "Try again"
+msgstr "再試行"
+
 #~ msgid "won't upload: it's a link to another place"
 #~ msgstr "アップロードされません: 別の場所へのリンクです"
 
@@ -3725,6 +3786,9 @@ msgstr "フォルダーの一覧がこのウィンドウの外で変更された
 msgid "These still point to the old place: {}. Turn each of them off and on again."
 msgstr "次のものはまだ以前の場所を指しています: {}。それぞれオフにしてから、もう一度オンにしてください。"
 
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "このフォルダーのドライブには使えるごみ箱がないため、オンラインで削除されたファイルはここでも削除されます。"
+
 msgid "Screenshots"
 msgstr "スクリーンショット"
 
@@ -3814,3 +3878,124 @@ msgstr "オフにするときはパスワードが必要です。ほかには何
 
 msgid "Interface size"
 msgstr "インターフェースのサイズ"
+
+#: ui/app.slint
+msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
+msgstr "DriveDeck 本体での Nextcloud の同期を開発中です。近いうちにバージョン 2.0 でお届けしたいと考えています。"
+
+#: ui/app.slint
+msgid "This is shown only once."
+msgstr "この案内は一度だけ表示されます。"
+
+msgid "4 hours"
+msgstr "4時間"
+
+msgid "Tomorrow"
+msgstr "明日"
+
+msgid "Full"
+msgstr "満杯"
+
+msgid "Failed"
+msgstr "失敗"
+
+msgid "{0} file did not sync"
+msgid_plural "{0} files did not sync"
+msgstr[0] "{0}個のファイルが同期されませんでした"
+
+msgid "Your storage is full"
+msgstr "ストレージがいっぱいです"
+
+msgid "This computer has no room left"
+msgstr "このコンピューターに空き容量がありません"
+
+msgid "Too large for OneDrive"
+msgstr "OneDriveには大きすぎます"
+
+msgid "They can't be read"
+msgstr "読み取れません"
+
+msgid "Another file there has the same name"
+msgstr "同じ名前のファイルがすでにあります"
+
+msgid "Open for editing elsewhere"
+msgstr "別の場所で編集中です"
+
+msgid "Shared with you read-only"
+msgstr "読み取り専用で共有されています"
+
+msgid "OneDrive turned them away for now"
+msgstr "OneDriveが今は受け付けませんでした"
+
+msgid "Some files didn't sync"
+msgstr "一部のファイルが同期されませんでした"
+
+msgid "Not synced, storage full"
+msgstr "未同期、ストレージがいっぱい"
+
+msgid "Not synced, no room on this computer"
+msgstr "未同期、このコンピューターに空き容量なし"
+
+msgid "Not synced, too large for OneDrive"
+msgstr "未同期、OneDriveには大きすぎます"
+
+msgid "Not synced, can't be read"
+msgstr "未同期、読み取れません"
+
+msgid "Not synced, same name as another file there"
+msgstr "未同期、同じ名前のファイルあり"
+
+msgid "Not synced, open for editing elsewhere"
+msgstr "未同期、別の場所で編集中"
+
+msgid "Not synced, shared with you read-only"
+msgstr "未同期、読み取り専用で共有"
+
+msgid "Not synced, OneDrive turned it away for now"
+msgstr "未同期、OneDriveが今は受け付けませんでした"
+
+msgid "Not synced"
+msgstr "未同期"
+
+msgid "{0} of {1} file"
+msgid_plural "{0} of {1} files"
+msgstr[0] "{0} / {1}個のファイル"
+
+msgid "{} to go"
+msgstr "残り{}"
+
+msgid "{} failed"
+msgstr "{}件失敗"
+
+msgid "Goes on at {}"
+msgstr "{}に再開"
+
+msgid "Looking for changes"
+msgstr "変更を確認中"
+
+msgid "Everything is synced"
+msgstr "すべて同期済み"
+
+msgid "This run"
+msgstr "今回"
+
+msgid "Last run"
+msgstr "前回"
+
+msgid "Now: {}, {}%"
+msgstr "現在: {}、{}%"
+
+msgid "Latest: {}"
+msgstr "最新: {}"
+
+msgid "Until {}"
+msgstr "{}まで"
+
+msgid "{} of {}"
+msgstr "{} / {}"
+
+msgid "Not downloaded, view-only"
+msgstr "ダウンロードされていません、表示のみ"
+
+msgid "Waiting"
+msgstr "待機中"
