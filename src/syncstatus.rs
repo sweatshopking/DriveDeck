@@ -285,8 +285,15 @@ pub fn serve() {
     });
 }
 
-/// The tray's report, asked by the panel; None when no tray answers.
+/// The tray's report, for the panel and --status; None when no tray answers within a second (a stuck one must not
+/// hold them up).
 pub fn ask() -> Option<Report> {
-    let text: String = crate::dbus::ask_session(BUS_NAME, OBJECT_PATH, INTERFACE, "Details")?;
+    let (tell, told) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let text: Option<String> =
+            crate::dbus::ask_session(BUS_NAME, OBJECT_PATH, INTERFACE, "Details");
+        let _ = tell.send(text);
+    });
+    let text = told.recv_timeout(Duration::from_secs(1)).ok()??;
     serde_json::from_str(&text).ok()
 }
