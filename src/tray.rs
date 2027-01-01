@@ -42,6 +42,10 @@ struct Acc {
     told_big_delete: bool,
     /// Large files being uploaded or downloaded right now (file manager badges)
     moving: HashSet<String>,
+    /// The run under way logged an error of its own
+    run_error: bool,
+    /// Its phase is Error only because files were left out at the end of a run: shown, not announced again and again
+    files_only: bool,
     /// The client has said nothing for far too long while running (see core::stall_limit)
     stalled_since: Option<DateTime<Local>>,
     /// We restarted the service once for being stuck; until a sync completes after this, a
@@ -68,6 +72,8 @@ impl Acc {
             told_blocked_when: HashMap::new(),
             told_big_delete: false,
             moving: HashSet::new(),
+            run_error: false,
+            files_only: false,
             stalled_since: None,
             stall_restart: None,
             fresh_watch_limit: false,
@@ -1010,7 +1016,10 @@ fn apply_one(a: &mut Acc, when: DateTime<Local>, ev: LogEvent) {
         _ => {}
     }
     match ev {
-        LogEvent::Syncing => a.log_phase = Phase::Syncing,
+        LogEvent::Syncing => {
+            a.log_phase = Phase::Syncing;
+            a.run_error = false;
+        }
         LogEvent::Complete => {
             a.told_big_delete = false;
             a.log_phase = Phase::UpToDate;
@@ -1021,11 +1030,15 @@ fn apply_one(a: &mut Acc, when: DateTime<Local>, ev: LogEvent) {
         LogEvent::Partial => {
             a.told_big_delete = false;
             a.log_phase = Phase::Error;
-            a.last_error
-                .get_or_insert_with(|| crate::tr!("Some files didn't sync"));
+            a.files_only = !a.run_error;
+            if a.files_only {
+                a.last_error = Some(crate::tr!("Some files didn't sync"));
+            }
         }
         LogEvent::Error(e) => {
             a.log_phase = Phase::Error;
+            a.run_error = true;
+            a.files_only = false;
             a.last_error = Some(e);
         }
         // can't reach Microsoft: waiting, not an error (no red icon, no "Syncing hit an error"; issue #5)
@@ -1129,6 +1142,7 @@ fn follow(handle: ksni::blocking::Handle<Tray>, unit: String, control: Arc<Follo
         let mut batch = Vec::new();
         let mut moving = HashSet::new();
         let mut notes = Vec::new();
+        let mut left_out = crate::syncrun::LeftOut::default();
         crate::syncstatus::restart(&unit);
         // Lines are read as bytes: a file name that isn't valid UTF-8 must not end the follow.
         // While more lines are already waiting (a busy sync), events are collected and applied
@@ -1146,11 +1160,15 @@ fn follow(handle: ksni::blocking::Handle<Tray>, unit: String, control: Arc<Follo
             let line = String::from_utf8_lossy(&raw);
             if let Some((when, msg)) = core::split_journal_line(line.trim_end()) {
                 if let Some(n) = crate::syncrun::parse(when.timestamp(), msg) {
+                    left_out.note(&n);
                     notes.push((when.timestamp(), n));
                 }
-                if let Some(ev) = core::parse_log(msg)
+                if let Some(mut ev) = core::parse_log(msg)
                     && track_follower_event(&mut moving, &ev)
                 {
+                    if ev == LogEvent::Partial && left_out.only_told() {
+                        ev = LogEvent::Complete;
+                    }
                     batch.push((when, ev));
                 }
             }
@@ -1822,7 +1840,11 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                         (
                             a.info.key(),
                             a.info.name.clone(),
-                            a.status().phase,
+                            match a.status().phase {
+                                // (every run would say it again)
+                                Phase::Error if a.files_only => Phase::UpToDate,
+                                phase => phase,
+                            },
                             a.info.unit.clone(),
                             a.unit.retrying,
                         )

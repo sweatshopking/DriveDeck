@@ -4145,7 +4145,8 @@ export struct PanelFile {
     detail: string,
     kind: int, // core::file_kind
     can-open: bool, // still there to open (not deleted)
-    missed: bool, // it didn't sync: "Try again"
+    missed: bool, // it didn't sync
+    can-retry: bool, // "Try again", while nothing is moving
 }
 
 // Arrow keys, Home/End and Enter for a list whose rows are all `row-height` tall; keeps the
@@ -4501,7 +4502,7 @@ component FileList inherits Rectangle {
                             root.open-photos(i);
                         }
                     }
-                    if row.missed: MenuItem {
+                    if row.can-retry: MenuItem {
                         title: @tr("Try again");
                         activated => {
                             root.retry(i);
@@ -4549,7 +4550,7 @@ component FileList inherits Rectangle {
                         color: row.missed ? Theme.problem : Panel.sub;
                     }
                 }
-                if row.missed: TouchArea {
+                if row.can-retry: TouchArea {
                     width: again.preferred-width;
                     mouse-cursor: pointer;
                     accessible-role: button;

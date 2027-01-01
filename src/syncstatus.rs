@@ -100,7 +100,7 @@ pub fn report(
         .iter()
         .zip(&parts)
         .map(|(a, p)| match a.phase {
-            Phase::Error if p.live && p.tally.busy() => Phase::Syncing,
+            Phase::Error if p.live && p.tally.busy(now) => Phase::Syncing,
             p => p,
         })
         .collect();
@@ -150,6 +150,8 @@ struct Shared {
     /// per service unit
     tallies: Option<HashMap<String, Tally>>,
     dirty: bool,
+    /// Files were moving at the last report: it changes with the time alone
+    busy: bool,
 }
 
 static SHARED: Mutex<Shared> = Mutex::new(Shared {
@@ -157,6 +159,7 @@ static SHARED: Mutex<Shared> = Mutex::new(Shared {
     client_problem: false,
     tallies: None,
     dirty: false,
+    busy: false,
 });
 static WAKE: Condvar = Condvar::new();
 
@@ -180,6 +183,13 @@ fn latest(s: &Shared) -> Report {
 
 /// The tray's accounts as they are now (called on every change, and every few seconds).
 pub fn publish(accounts: Vec<Account>, client_problem: bool) {
+    {
+        // nothing new, which is nearly always: nobody has to wake up for it
+        let s = SHARED.lock().unwrap_or_else(|e| e.into_inner());
+        if !s.busy && s.accounts == accounts && s.client_problem == client_problem {
+            return;
+        }
+    }
     with(|s| {
         let units: HashSet<&String> = accounts.iter().filter_map(|a| a.unit.as_ref()).collect();
         if let Some(t) = &mut s.tallies {
@@ -251,7 +261,9 @@ pub fn serve() {
                     s = WAKE.wait(s).unwrap_or_else(|e| e.into_inner());
                 }
                 s.dirty = false;
-                latest(&s)
+                let now = latest(&s);
+                s.busy = now.whole.busy;
+                now
             };
             let values = shown(&now);
             if told.as_ref() != Some(&values) {

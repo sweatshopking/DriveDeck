@@ -200,6 +200,36 @@ pub fn parse(at: i64, msg: &str) -> Option<Note> {
     })
 }
 
+/// Whether a run that ended with files left out left out only those the log named one by one with a reason that isn't a
+/// fault of the sync (open elsewhere, shared read-only or view-only): the account is fine then, and says so about each.
+#[derive(Default)]
+pub struct LeftOut {
+    told: HashSet<String>,
+    others: bool,
+}
+
+impl LeftOut {
+    pub fn note(&mut self, n: &Note) {
+        match n {
+            Note::ClientStart | Note::Start => *self = Self::default(),
+            Note::Skipped(path)
+            | Note::Failed {
+                path,
+                why: Why::Locked | Why::ReadOnly | Why::NotNow,
+            } => {
+                self.told.insert(path.clone());
+            }
+            // (each of those is followed by a plain "failed!")
+            Note::Failed { path, .. } => self.others |= !self.told.contains(path),
+            _ => {}
+        }
+    }
+
+    pub fn only_told(&self) -> bool {
+        !self.told.is_empty() && !self.others
+    }
+}
+
 /// The newest failed files kept by name, to show; the rest are only counted.
 const MAX_NAMED: usize = 20;
 /// Runs kept to add up with other accounts'.
@@ -246,6 +276,12 @@ impl Run {
     /// Files still to come: the announced ones, or the ones on their way when that is more.
     fn left(&self) -> u64 {
         self.waiting.max(self.moving.len() as u64)
+    }
+
+    /// A file noticed while watching that turns out to be online already is never mentioned again: once the log has
+    /// gone quiet, nothing is waited for. (Within a run, its end says so.)
+    fn went_quiet(&self, now: i64) -> bool {
+        self.watching && self.moving.is_empty() && now - self.last > WATCH_GAP
     }
 
     fn finished(&self) -> u64 {
@@ -296,6 +332,9 @@ impl Run {
         let id = id(&path);
         if self.settled.insert(id) {
             self.tick(at, &path);
+        } else if !self.bad.contains(&id) {
+            // it was just said to be left alone (view-only): "failed!" follows, and nothing is wrong
+            return;
         }
         if self.bad.insert(id) {
             self.failed += 1;
@@ -408,11 +447,7 @@ impl Tally {
         if self.run.as_ref().is_some_and(|r| r.cut) {
             self.close();
         }
-        if self
-            .run
-            .as_ref()
-            .is_some_and(|r| r.watching && r.left() == 0 && at - r.last > WATCH_GAP)
-        {
+        if self.run.as_ref().is_some_and(|r| r.went_quiet(at)) {
             self.close();
         }
         if self.run.is_none() {
@@ -426,7 +461,20 @@ impl Tally {
         Some(run)
     }
 
+    /// A file an earlier run couldn't sync has its turn again: what comes of it now is what counts.
+    fn forget(&mut self, path: &str) {
+        for p in self.past.iter_mut().filter(|p| !p.named.is_empty()) {
+            let before = p.named.len();
+            p.named.retain(|(n, _)| n != path);
+            p.failed -= (before - p.named.len()) as u64;
+        }
+        self.past.retain(|p| p.up + p.down + p.failed > 0);
+    }
+
     pub fn note(&mut self, at: i64, note: Note) {
+        if let Note::Done { path, .. } | Note::Failed { path, .. } = &note {
+            self.forget(path);
+        }
         match note {
             Note::ClientStart => {
                 self.close();
@@ -441,12 +489,21 @@ impl Tally {
                 if let Some(r) = &mut self.run {
                     r.last = r.last.max(at);
                 }
+                // a whole run looked at everything: what failed before and still does is in its own count
+                for p in &mut self.past {
+                    p.failed = 0;
+                    p.named.clear();
+                }
+                self.past.retain(|p| p.up + p.down > 0);
                 self.close();
                 self.whole = true;
             }
             // what was left stays known until it goes on
             Note::Cut => {
                 if let Some(r) = &mut self.run {
+                    if r.went_quiet(at) {
+                        r.waiting = 0;
+                    }
                     r.cut = true;
                 }
             }
@@ -490,12 +547,24 @@ impl Tally {
     }
 
     /// Files are still to come, and the run wasn't cut short.
-    pub fn busy(&self) -> bool {
-        self.under_way().is_some()
+    pub fn busy(&self, now: i64) -> bool {
+        self.under_way(now).is_some()
     }
 
-    fn under_way(&self) -> Option<&Run> {
-        self.run.as_ref().filter(|r| !r.cut && r.left() > 0)
+    fn under_way(&self, now: i64) -> Option<&Run> {
+        self.unfinished(now).filter(|r| !r.cut)
+    }
+
+    /// Its client said it was stopped, and hasn't started again.
+    fn cut(&self) -> bool {
+        self.run.as_ref().is_some_and(|r| r.cut)
+    }
+
+    /// The run with files still to come, stopped or not.
+    fn unfinished(&self, now: i64) -> Option<&Run> {
+        self.run
+            .as_ref()
+            .filter(|r| r.left() > 0 && (r.cut || !r.went_quiet(now)))
     }
 }
 
@@ -508,6 +577,7 @@ pub struct Part<'a> {
 
 /// The whole sync: every account's part that ran at the same time.
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
 pub struct Whole {
     /// Files are moving now
     pub busy: bool,
@@ -516,6 +586,8 @@ pub struct Whole {
     pub up: u64,
     pub down: u64,
     pub failed: u64,
+    /// The same for each part
+    pub failed_by: Vec<u64>,
     /// Files still to come; with `busy` unset, what a stopped sync left
     pub left: u64,
     /// Seconds left, when that can be told fairly
@@ -538,22 +610,22 @@ impl Whole {
 
     pub fn of(parts: &[Part], now: i64) -> Whole {
         let mut w = Whole::default();
-        // what is running now, or else what was stopped partway, or else the latest run that moved something
+        // what is running now, or else (with every account stopped) what was stopped partway, or else the latest run
+        // that moved something
         let busy: Vec<(usize, &Run)> = parts
             .iter()
             .enumerate()
             .filter(|(_, p)| p.live)
-            .filter_map(|(i, p)| Some((i, p.tally.under_way()?)))
+            .filter_map(|(i, p)| Some((i, p.tally.under_way(now)?)))
             .collect();
         w.busy = !busy.is_empty();
-        let open: Vec<(usize, &Run)> = if w.busy {
+        let open: Vec<(usize, &Run)> = if w.busy || parts.iter().any(|p| p.live && !p.tally.cut()) {
             busy
         } else {
             parts
                 .iter()
                 .enumerate()
-                .filter_map(|(i, p)| Some((i, p.tally.run.as_ref()?)))
-                .filter(|(_, r)| r.left() > 0)
+                .filter_map(|(i, p)| Some((i, p.tally.unfinished(now)?)))
                 .collect()
         };
         // finished runs, and open ones with nothing more to come
@@ -598,8 +670,10 @@ impl Whole {
             taken.extend(joins);
         }
 
+        w.failed_by = vec![0; parts.len()];
         let mut secs = Some(0);
         for (i, r) in &open {
+            w.failed_by[*i] += r.failed;
             w.up += r.up;
             w.down += r.down;
             w.failed += r.failed;
@@ -619,6 +693,7 @@ impl Whole {
         }
         taken.sort_by_key(|(_, r)| std::cmp::Reverse(r.ended));
         for (i, r) in taken {
+            w.failed_by[i] += r.failed;
             w.up += r.up;
             w.down += r.down;
             w.failed += r.failed;
@@ -817,6 +892,161 @@ mod tests {
     }
 
     #[test]
+    fn a_file_already_online_is_not_waited_for_all_day() {
+        // while watching, the client announces new files but says nothing of one it finds online already
+        let mut l = vec![
+            (0, START),
+            (1, END),
+            (10, "New items to upload to Microsoft OneDrive: 3"),
+            (11, "Uploading new file: a ... done"),
+        ];
+        assert_eq!(counts(&one(&read(&l), 12)), (1, 3, 0, true));
+        assert_eq!(counts(&one(&read(&l), 71)), (1, 3, 0, true));
+        assert_eq!(counts(&one(&read(&l), 72)), (1, 1, 0, false));
+        // nor by a service stopped long after
+        let stopped = |l: &[(i64, &str)], now| {
+            let t = read(l);
+            counts(&Whole::of(
+                &[Part {
+                    tally: &t,
+                    live: false,
+                }],
+                now,
+            ))
+        };
+        assert_eq!(stopped(&l, 15), (1, 3, 0, false));
+        assert_eq!(stopped(&l, 500), (1, 1, 0, false));
+        l.push((
+            500,
+            "Sync with Microsoft OneDrive was interrupted (SIGTERM) before completion",
+        ));
+        assert_eq!(stopped(&l, 501), (1, 1, 0, false));
+        // later changes are a run of their own
+        l.pop();
+        l.push((600, "New items to upload to Microsoft OneDrive: 2"));
+        assert_eq!(counts(&one(&read(&l), 601)), (0, 2, 0, true));
+        // within a run, a large batch can be quiet for longer: its end is what counts
+        let l = [
+            (0, START),
+            (1, "New items to upload to Microsoft OneDrive: 3"),
+        ];
+        assert!(one(&read(&l), 900).busy);
+    }
+
+    #[test]
+    fn what_failed_before_is_over_when_it_is() {
+        let failed = [
+            (0, START),
+            (1, "New items to upload to Microsoft OneDrive: 2"),
+            (2, "Uploading new file: big ... failed!"),
+            (3, "Uploading new file: a ... done"),
+            (4, PARTIAL),
+        ];
+        let after = |more: &[(i64, &str)], now| {
+            let w = one(&read(&[&failed[..], more].concat()), now);
+            (counts(&w), w.missed.len())
+        };
+        assert_eq!(after(&[], 5), ((1, 2, 1, false), 1));
+        // still there while the next run looks
+        assert_eq!(after(&[(300, START)], 301), ((1, 2, 1, false), 1));
+        // gone once a whole run found nothing wrong
+        assert_eq!(
+            after(&[(300, START), (301, END)], 302),
+            ((1, 1, 0, false), 0)
+        );
+        // or once the file went through by itself
+        assert_eq!(
+            after(&[(200, "Uploading modified file: big ... done")], 201),
+            ((1, 1, 0, false), 0)
+        );
+    }
+
+    #[test]
+    fn a_file_that_fails_in_every_run_is_one_file() {
+        let a = read(&[
+            (0, START),
+            (1, "Number of items to download from Microsoft OneDrive: 9"),
+            (2000, "Downloading file: x ... done"),
+        ]);
+        let mut l = Vec::new();
+        for n in 0..10 {
+            let at = 10 + n * 300;
+            l.push((at, START));
+            l.push((at + 1, "New items to upload to Microsoft OneDrive: 1"));
+            l.push((
+                at + 2,
+                "Skipping uploading this new file as it exceeds the maximum size allowed by Microsoft OneDrive: big",
+            ));
+            l.push((at + 3, PARTIAL));
+        }
+        let b = read(&l);
+        let parts = [&a, &b].map(|tally| Part { tally, live: true });
+        let w = Whole::of(&parts, 2900);
+        assert_eq!(counts(&w), (1, 10, 1, true));
+        assert_eq!((w.missed.len(), w.failed_by), (1, vec![0, 1]));
+    }
+
+    #[test]
+    fn what_a_paused_account_left_is_not_added_to_the_others() {
+        let a = read(&[
+            (0, START),
+            (1, "Number of items to download from Microsoft OneDrive: 50"),
+            (2, "Downloading file: x ... done"),
+        ]);
+        let mut l = Vec::new();
+        for n in 1..=10 {
+            l.push((n * 300, START));
+            l.push((n * 300 + 1, "New items to upload to Microsoft OneDrive: 1"));
+            l.push((n * 300 + 2, "Uploading new file: y ... done"));
+            l.push((n * 300 + 3, END));
+        }
+        let b = read(&l);
+        let parts = [
+            Part {
+                tally: &a,
+                live: false,
+            },
+            Part {
+                tally: &b,
+                live: true,
+            },
+        ];
+        assert_eq!(counts(&Whole::of(&parts, 3100)), (1, 1, 0, false));
+    }
+
+    #[test]
+    fn a_view_only_file_has_not_failed() {
+        let lines = [
+            (0, START),
+            (1, "Number of items to download from Microsoft OneDrive: 2"),
+            (
+                2,
+                "Unable to download this file as this was shared as read-only without download permission: x.pdf",
+            ),
+            (2, "Downloading file: x.pdf ... failed!"),
+            (3, "Downloading file: y ... done"),
+            (4, PARTIAL),
+        ];
+        assert_eq!(counts(&one(&read(&lines), 5)), (1, 1, 0, false));
+        // and the account is fine, unless something else failed too
+        let only = |lines: &[(i64, &str)]| {
+            let mut o = LeftOut::default();
+            for n in lines.iter().filter_map(|(at, l)| parse(*at, l)) {
+                o.note(&n);
+            }
+            o.only_told()
+        };
+        assert!(only(&lines));
+        let mut more = lines.to_vec();
+        more.insert(4, (3, "Downloading file: z ... failed!"));
+        assert!(!only(&more));
+        assert!(!only(&[(0, START), (1, PARTIAL)]));
+        // the run after that starts clean
+        more.extend([(9, START), lines[2], lines[3]]);
+        assert!(only(&more));
+    }
+
+    #[test]
     fn what_a_stopped_sync_left_is_kept() {
         let mut l = vec![
             (0, START),
@@ -947,8 +1177,8 @@ mod tests {
         let w = both(true);
         assert_eq!(counts(&w), (3, 12, 0, true));
         assert_eq!((w.up, w.down), (2, 1));
-        // the first one paused: what it has left is shown, and nothing counts as moving
-        assert_eq!(counts(&both(false)), (3, 12, 0, false));
+        // the first one paused: the other has nothing more to do, and what was moved still adds up
+        assert_eq!(counts(&both(false)), (3, 3, 0, false));
     }
 
     #[test]

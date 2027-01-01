@@ -2874,7 +2874,12 @@ pub fn parse_log(msg: &str) -> Option<LogEvent> {
             if needs_done && !msg.ends_with("done") {
                 return None;
             }
-            let path = rest.split(" ... ").next().unwrap_or(rest).trim();
+            // (a path can hold " ... " itself: "done" comes after the last one)
+            let path = match rest.rsplit_once(" ... ") {
+                Some((path, _)) if needs_done => path,
+                _ => rest.split(" ... ").next().unwrap_or(rest),
+            };
+            let path = path.trim();
             // newer clients print paths relative to the sync folder as "./a/b"
             let path = path.strip_prefix("./").unwrap_or(path).to_string();
             return Some(LogEvent::File { kind, path });

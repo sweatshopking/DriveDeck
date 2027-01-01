@@ -144,25 +144,13 @@ pub fn pause_code(secs: i64) -> i32 {
     }
 }
 
-/// The pause the switch shows: -1 none (or not for every account), 1 an hour, 2 four hours, 3 until tomorrow,
-/// 0 one whose length isn't known.
+/// The pause the switch shows: -1 none, 1 an hour, 2 four hours, 3 until tomorrow,
+/// 0 one whose length isn't known, or not the same for all. One paused account is enough: the switch is then the way
+/// to go on, as "Resume syncing" in the tray's menu is.
 pub fn paused_for(d: &Data) -> i32 {
     let (can, is) = (pausable(d), paused(d));
-    let mut off = can
-        .iter()
-        .zip(&is)
-        .enumerate()
-        .filter(|(_, (c, _))| **c)
-        .map(|(i, (_, p))| (i, *p))
-        .peekable();
-    if off.peek().is_none() {
-        return -1;
-    }
     let mut length = None;
-    for (i, p) in off {
-        if !p {
-            return -1;
-        }
+    for i in (0..can.len()).filter(|i| can[*i] && is[*i]) {
         let this = match d.settings.prefs(&d.infos[i].confdir).pause_secs {
             // (one from before its length was kept)
             0 => 0,
@@ -174,7 +162,7 @@ pub fn paused_for(d: &Data) -> i32 {
             _ => Some(0),
         };
     }
-    length.unwrap_or(0)
+    length.unwrap_or(-1)
 }
 
 /// Runs that only ended with files left out: the log's own "some files didn't sync", and nothing worse.
@@ -224,12 +212,7 @@ pub fn summary(d: &Data) -> (String, i32) {
     {
         return (crate::tr!("Syncing"), 1);
     }
-    if phases.iter().all(|p| {
-        matches!(
-            p,
-            Phase::Paused | Phase::Off | Phase::Stopped | Phase::Offline | Phase::NoDrive
-        )
-    }) {
+    if phases.iter().all(|p| NOT_SYNCING.contains(p)) {
         // in the words they all share, if they do
         let first = text(0);
         return match (1..d.infos.len()).all(|i| text(i) == first) {
@@ -348,7 +331,12 @@ pub fn sync(d: &Data) -> PanelSync {
         let at = last_complete(d).map(core::short_time).unwrap_or_default();
         match (tone, r.state) {
             (2, _) => line(problem_words(d).unwrap_or(words), String::new(), true),
-            (1, _) => line(crate::tr!("Looking for changes"), String::new(), false),
+            (1, _) => match first(d, &[Phase::Resyncing]) {
+                Some(words) => line(words, String::new(), false),
+                None => line(crate::tr!("Looking for changes"), String::new(), false),
+            },
+            // (not everything, while an account isn't syncing)
+            (0, _) if let Some(words) = first(d, &NOT_SYNCING) => line(words, String::new(), false),
             (0, _) => line(crate::tr!("Everything is synced"), at, false),
             (_, State::Paused) if r.paused_until > 0 => line(
                 crate::tr!("Goes on at {}", clock(r.paused_until).unwrap_or_default()),
@@ -373,19 +361,38 @@ pub fn sync(d: &Data) -> PanelSync {
     card
 }
 
+const NOT_SYNCING: [Phase; 5] = [
+    Phase::Paused,
+    Phase::Off,
+    Phase::Stopped,
+    Phase::Offline,
+    Phase::NoDrive,
+];
+
 /// The first account with a problem, and what it is.
 fn problem_words(d: &Data) -> Option<String> {
     let i = d.statuses.iter().position(|s| crate::ui::tone(s) == 2)?;
     let s = &d.statuses[i];
-    let what = match (&s.last_error, s.phase) {
-        (Some(e), Phase::Error) => core::shown_path(e),
-        _ => s.text(&d.settings.prefs(&d.infos[i].confdir)),
-    };
-    Some(if d.infos.len() > 1 {
+    Some(match (&s.last_error, s.phase) {
+        (Some(e), Phase::Error) => named(d, i, core::shown_path(e)),
+        _ => named(d, i, s.text(&d.settings.prefs(&d.infos[i].confdir))),
+    })
+}
+
+/// The first account in one of these phases, in its own words.
+fn first(d: &Data, phases: &[Phase]) -> Option<String> {
+    let i = d.statuses.iter().position(|s| phases.contains(&s.phase))?;
+    let what = d.statuses[i].text(&d.settings.prefs(&d.infos[i].confdir));
+    Some(named(d, i, what))
+}
+
+/// With more than one account, whose it is.
+fn named(d: &Data, i: usize, what: String) -> String {
+    if d.infos.len() > 1 {
         crate::tr!("{}: {}", d.infos[i].name, what)
     } else {
         what
-    })
+    }
 }
 
 /// The large file it's on, or else the last one through (small ones only show once they're done).
@@ -404,14 +411,12 @@ fn now_words(d: &Data, w: &Whole) -> String {
 
 /// How many of the whole sync's failed files are this account's.
 fn missed_of(d: &Data, i: usize, w: &Whole) -> u64 {
-    let Some(r) = &d.report else { return 0 };
     let key = d.infos[i].key();
-    let mine = |p: &usize| r.keys.get(*p) == Some(&key);
-    if w.missed.iter().all(|(p, ..)| mine(p)) {
-        w.failed
-    } else {
-        w.missed.iter().filter(|(p, ..)| mine(p)).count() as u64
-    }
+    let part = d
+        .report
+        .as_ref()
+        .and_then(|r| r.keys.iter().position(|k| *k == key));
+    part.and_then(|p| w.failed_by.get(p).copied()).unwrap_or(0)
 }
 
 pub fn accounts(d: &Data) -> Vec<PanelAccount> {
@@ -496,6 +501,8 @@ pub fn files(d: &Data, only: Option<usize>, max: usize) -> Vec<(Row, PanelFile)>
             kind: core::file_kind(&row.path, row.folder),
             can_open: !row.deleted,
             missed,
+            // (it starts the client afresh, which would cut off what's under way)
+            can_retry: missed && d.statuses[row.account].phase != Phase::Syncing,
         };
         out.push((row, file));
     };
@@ -742,6 +749,7 @@ pub fn made_up(state: i32) -> Data {
                 up,
                 down,
                 failed,
+                failed_by: vec![failed, 0],
                 left,
                 secs: (state == 1).then_some(200),
                 now: (left > 0).then(|| {
@@ -931,6 +939,26 @@ mod tests {
     }
 
     #[test]
+    fn not_everything_is_synced_while_an_account_waits() {
+        let mut d = made_up(0);
+        d.statuses[1].phase = Phase::Stopped;
+        let c = sync(&d);
+        assert!(c.before.starts_with("Studio: "), "{}", c.before);
+        assert!(!c.bad);
+    }
+
+    #[test]
+    fn trying_again_waits_for_the_run_to_end() {
+        let d = made_up(3);
+        assert!(files(&d, None, 9).iter().any(|(_, f)| f.can_retry));
+        let mut d = made_up(3);
+        for s in &mut d.statuses {
+            s.phase = Phase::Syncing;
+        }
+        assert!(files(&d, None, 9).iter().all(|(_, f)| !f.can_retry));
+    }
+
+    #[test]
     fn the_switch_shows_the_pause() {
         let with = |secs: [i64; 2], paused: [bool; 2]| {
             let mut d = made_up(0);
@@ -953,8 +981,9 @@ mod tests {
         // from an older version, or not the same for both
         assert_eq!(with([0; 2], both), 0);
         assert_eq!(with([3600, -1], both), 0);
-        // one of two paused: syncing isn't off
-        assert_eq!(with([3600; 2], [true, false]), -1);
+        // one of two paused: the switch lets it go on; none paused
+        assert_eq!(with([3600; 2], [true, false]), 1);
+        assert_eq!(with([3600; 2], [false, false]), -1);
         assert_eq!(pause_code(0), -1);
     }
 

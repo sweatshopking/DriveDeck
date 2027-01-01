@@ -540,12 +540,16 @@ fn log_state(unit: Option<&str>) -> LogState {
         };
     };
     let (mut phase, mut last, mut err) = (Phase::Unknown, None, None);
+    let mut run_error = false;
     for line in core::journal_status_lines(unit) {
         let Some((when, msg)) = core::split_journal_line(&line) else {
             continue;
         };
         match core::parse_log(msg) {
-            Some(LogEvent::Syncing) => phase = Phase::Syncing,
+            Some(LogEvent::Syncing) => {
+                phase = Phase::Syncing;
+                run_error = false;
+            }
             Some(LogEvent::Complete) => {
                 phase = Phase::UpToDate;
                 last = Some(when);
@@ -553,10 +557,13 @@ fn log_state(unit: Option<&str>) -> LogState {
             }
             Some(LogEvent::Partial) => {
                 phase = Phase::Error;
-                err.get_or_insert_with(|| crate::tr!("Some files didn't sync"));
+                if !run_error {
+                    err = Some(crate::tr!("Some files didn't sync"));
+                }
             }
             Some(LogEvent::Error(e)) => {
                 phase = Phase::Error;
+                run_error = true;
                 err = Some(e);
             }
             Some(LogEvent::Offline(e)) => {
