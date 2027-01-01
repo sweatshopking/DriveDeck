@@ -3731,3 +3731,25 @@ msgstr "Ми працюємо над синхронізацією з Nextcloud �
 #: ui/app.slint
 msgid "This is shown only once."
 msgstr "Це вікно показується лише один раз."
+
+msgid ""
+"This file is shared with you, but you can't see its version history. Ask its "
+"owner for an older version."
+msgstr ""
+"Вам надали доступ до цього файла, але його історія версій вам недоступна. "
+"Попросіть старішу версію у власника."
+
+msgid ""
+"Someone shared this with you, so other people who have access may not be "
+"listed."
+msgstr ""
+"Доступ до цього вам надала інша людина, тому у списку можуть бути не всі, "
+"хто має доступ."
+
+msgid "This file was replaced or deleted. Close this window and open it again."
+msgstr ""
+"Цей файл замінено або видалено. Закрийте це вікно й відкрийте його знову."
+
+#: ui/app.slint:5066
+msgid "Try again"
+msgstr "Спробувати ще раз"

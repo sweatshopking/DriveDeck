@@ -3582,6 +3582,29 @@ msgstr "Afbeeldingen"
 msgid "Videos"
 msgstr "Video's"
 
+msgid ""
+"This file is shared with you, but you can't see its version history. Ask its "
+"owner for an older version."
+msgstr ""
+"Dit bestand is met je gedeeld, maar je kunt de versiegeschiedenis niet "
+"bekijken. Vraag de eigenaar om een oudere versie."
+
+msgid ""
+"Someone shared this with you, so other people who have access may not be "
+"listed."
+msgstr ""
+"Iemand heeft dit met je gedeeld, dus andere mensen met toegang staan "
+"mogelijk niet in de lijst."
+
+msgid "This file was replaced or deleted. Close this window and open it again."
+msgstr ""
+"Dit bestand is vervangen of verwijderd. Sluit dit venster en open het "
+"opnieuw."
+
+#: ui/app.slint:5066
+msgid "Try again"
+msgstr "Opnieuw proberen"
+
 #~ msgid "won't upload: it's a link to another place"
 #~ msgstr "wordt niet geüpload: het is een koppeling naar een andere plek"
 

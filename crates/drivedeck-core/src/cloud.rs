@@ -545,14 +545,14 @@ pub fn save(tok: &Token, url: &str, dest: &Path, far: &mut dyn FnMut(u64) -> boo
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::io::{BufRead, BufReader};
     use std::net::TcpListener;
 
     /// A server that answers with what `how` says to each request (its first line and how many came
     /// before it): the answer, and whether it hangs up afterwards or just goes quiet.
-    fn server(how: impl Fn(&str, usize) -> (String, bool) + Send + 'static) -> Token {
+    pub(crate) fn server(how: impl Fn(&str, usize) -> (String, bool) + Send + 'static) -> Token {
         let l = TcpListener::bind("127.0.0.1:0").unwrap();
         let graph = format!("http://{}/v1.0", l.local_addr().unwrap());
         std::thread::spawn(move || {
@@ -586,7 +586,7 @@ mod tests {
         }
     }
 
-    fn answer(status: &str, body: &str) -> String {
+    pub(crate) fn answer(status: &str, body: &str) -> String {
         let n = body.len();
         format!("HTTP/1.1 {status}\r\nContent-Length: {n}\r\nConnection: close\r\n\r\n{body}")
     }

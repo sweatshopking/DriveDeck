@@ -8,7 +8,7 @@ use std::time::Duration;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::core::{self, AccountInfo};
-use crate::graph::{self, Version};
+use crate::graph::{self, Place, Version};
 use crate::ui::{AccessRow, FileWindow, Theme, VersionRow};
 
 const VERSION_CACHE_FILES: usize = 50;
@@ -59,6 +59,42 @@ fn say(ui: &FileWindow, tone: i32, text: impl AsRef<str>) {
     ui.set_msg_tone(tone);
 }
 
+thread_local! {
+    /// The file or folder this window is about, found once and then known by its ID: everything here is done to that
+    /// one, even if another has taken its path since.
+    static ITEM: std::cell::RefCell<Option<Place>> = const { std::cell::RefCell::new(None) };
+}
+
+fn item() -> Option<Place> {
+    ITEM.with(|i| i.borrow().clone())
+}
+
+/// Keeps the item a window opened with, and gives its list. Says why when there's none, and offers to try again when
+/// the item itself wasn't found: then there's nothing to act on.
+fn opened<T>(ui: &FileWindow, r: Result<(Place, Result<T, String>), String>) -> Option<(Place, T)> {
+    let r = r.and_then(|(place, list)| {
+        ITEM.with(|i| *i.borrow_mut() = Some(place.clone()));
+        list.map(|list| (place, list))
+    });
+    r.map_err(|e| {
+        say(ui, 2, e);
+        ui.set_can_retry(item().is_none());
+    })
+    .ok()
+}
+
+/// "Try again" does what opening the window did.
+fn on_retry(ui: &FileWindow, weak: &slint::Weak<FileWindow>, again: impl Fn() + 'static) {
+    let weak = weak.clone();
+    ui.on_try_again(move || {
+        if let Some(ui) = weak.upgrade() {
+            ui.set_can_retry(false);
+            say(&ui, 3, "");
+        }
+        again();
+    });
+}
+
 /// Splits what was typed into email addresses; Err names the first one that isn't.
 fn parse_emails(text: &str) -> Result<Vec<String>, String> {
     let mut out = Vec::new();
@@ -86,7 +122,7 @@ fn parse_emails(text: &str) -> Result<Vec<String>, String> {
 }
 
 /// Where an opened old version is saved: "Report (23 Oct 2026 1405, 3f2a9c01).docx" in the app's cache.
-fn version_copy_path(file: &Path, v: &Version) -> Result<PathBuf, String> {
+fn version_copy_path(file: &Path, at: &Place, v: &Version) -> Result<PathBuf, String> {
     let stem = file
         .file_stem()
         .map_or_else(|| "file".into(), |s| s.to_string_lossy().to_string());
@@ -103,9 +139,14 @@ fn version_copy_path(file: &Path, v: &Version) -> Result<PathBuf, String> {
         .unwrap_or_else(|_| "older version".into());
     // two versions saved in the same minute need different names: a short, stable tag of the
     // version id (FNV-1a) tells them apart without a long id in the window title
-    let tag = v.id.bytes().fold(0x811c_9dc5u32, |h, b| {
-        (h ^ u32::from(b)).wrapping_mul(0x0100_0193)
-    });
+    // (and a shared file's from any other of the same name: versions are "1.0", "2.0" and so on in every file)
+    let whose = if at.shared { at.address.as_str() } else { "" };
+    let tag =
+        v.id.bytes()
+            .chain(whose.bytes())
+            .fold(0x811c_9dc5u32, |h, b| {
+                (h ^ u32::from(b)).wrapping_mul(0x0100_0193)
+            });
     let suffix = format!(" ({stamp}, {tag:08x})");
     let fixed_len = suffix.len() + ext.len();
     if fixed_len >= 255 {
@@ -298,53 +339,65 @@ fn load_access(weak: &slint::Weak<FileWindow>, acc: &AccountInfo, rel: &str) {
         ui.set_busy(true);
         say(&ui, 3, crate::tr!("Checking who has access…"));
     }
-    let (acc, rel) = (acc.clone(), rel.to_string());
+    let (acc, rel, known) = (acc.clone(), rel.to_string(), item());
     bg(
         weak,
         move || {
-            graph::token(&acc.confdir)
-                .and_then(|t| graph::access(&t, acc.drive_id.as_deref(), &rel))
+            let t = graph::token(&acc.confdir)?;
+            graph::listed(&t, acc.drive_id.as_deref(), &rel, known, graph::access)
         },
         |ui, r| {
             ui.set_busy(false);
-            match r {
-                Ok(list) => {
-                    let rows: Vec<AccessRow> = list
-                        .iter()
-                        .map(|a| AccessRow {
-                            who: ss(&a.who),
-                            detail: ss(access_detail(a)),
-                            inherited: a.inherited,
-                        })
-                        .collect();
-                    ui.set_access_rows(ModelRc::new(VecModel::from(rows)));
-                    // an empty list is explained inside the list's box
-                    say(ui, 3, "");
-                    ACCESS.with(|l| *l.borrow_mut() = list);
-                }
-                Err(e) => say(ui, 2, e),
+            let Some((place, list)) = opened(ui, r) else {
+                return;
+            };
+            let rows: Vec<AccessRow> = list
+                .iter()
+                .map(|a| AccessRow {
+                    who: ss(&a.who),
+                    detail: ss(access_detail(a)),
+                    inherited: a.inherited,
+                })
+                .collect();
+            ui.set_access_rows(ModelRc::new(VecModel::from(rows)));
+            if place.shared {
+                say(
+                    ui,
+                    3,
+                    crate::tr!(
+                        "Someone shared this with you, so other people who have access may not be listed."
+                    ),
+                );
+            } else {
+                // an empty list is explained inside the list's box
+                say(ui, 3, "");
             }
+            ACCESS.with(|l| *l.borrow_mut() = list);
         },
     );
 }
 
 fn access(ui: &FileWindow, weak: &slint::Weak<FileWindow>, acc: AccountInfo, rel: String) {
     load_access(weak, &acc, &rel);
+    {
+        let (weak, acc, rel) = (weak.clone(), acc.clone(), rel.clone());
+        on_retry(ui, &weak.clone(), move || load_access(&weak, &acc, &rel));
+    }
     let weak = weak.clone();
     ui.on_remove_access(move |i| {
-        let Some(a) = ACCESS.with(|l| l.borrow().get(usize::try_from(i).ok()?).cloned()) else {
+        let a = ACCESS.with(|l| l.borrow().get(usize::try_from(i).ok()?).cloned());
+        let (Some(a), Some(place)) = (a, item()) else {
             return;
         };
         if let Some(ui) = weak.upgrade() {
             ui.set_busy(true);
         }
-        let (acc2, rel2) = (acc.clone(), rel.clone());
+        let acc2 = acc.clone();
         let (weak2, acc3, rel3) = (weak.clone(), acc.clone(), rel.clone());
         bg(
             &weak,
             move || {
-                graph::token(&acc2.confdir)
-                    .and_then(|t| graph::remove_access(&t, acc2.drive_id.as_deref(), &rel2, &a.id))
+                graph::token(&acc2.confdir).and_then(|t| graph::remove_access(&t, &place, &a.id))
             },
             move |ui, r| {
                 ui.set_busy(false);
@@ -367,44 +420,42 @@ fn load_versions(weak: &slint::Weak<FileWindow>, acc: &AccountInfo, rel: &str) {
     if let Some(ui) = weak.upgrade() {
         ui.set_busy(true);
     }
-    let (acc, rel) = (acc.clone(), rel.to_string());
+    let (acc, rel, known) = (acc.clone(), rel.to_string(), item());
     bg(
         weak,
         move || {
-            graph::token(&acc.confdir)
-                .and_then(|t| graph::versions(&t, acc.drive_id.as_deref(), &rel))
+            let t = graph::token(&acc.confdir)?;
+            graph::listed(&t, acc.drive_id.as_deref(), &rel, known, graph::versions)
         },
         |ui, r| {
             ui.set_busy(false);
-            match r {
-                Ok(vs) => {
-                    let rows: Vec<VersionRow> = vs
-                        .iter()
-                        .map(|v| {
-                            let mut detail = graph::human_size(v.size);
-                            if !v.by.is_empty() {
-                                detail.push_str(&crate::tr!("  ·  saved by {}", v.by));
-                            }
-                            VersionRow {
-                                when: ss(when(&v.modified)),
-                                detail: ss(detail),
-                            }
-                        })
-                        .collect();
-                    ui.set_versions(ModelRc::new(VecModel::from(rows)));
-                    if vs.len() <= 1 {
-                        say(
-                            ui,
-                            3,
-                            crate::tr!(
-                                "There's only the current version so far. OneDrive keeps older ones as the file changes."
-                            ),
-                        );
+            let Some((_, vs)) = opened(ui, r) else {
+                return;
+            };
+            let rows: Vec<VersionRow> = vs
+                .iter()
+                .map(|v| {
+                    let mut detail = graph::human_size(v.size);
+                    if !v.by.is_empty() {
+                        detail.push_str(&crate::tr!("  ·  saved by {}", v.by));
                     }
-                    VERSIONS.with(|l| *l.borrow_mut() = vs);
-                }
-                Err(e) => say(ui, 2, e),
+                    VersionRow {
+                        when: ss(when(&v.modified)),
+                        detail: ss(detail),
+                    }
+                })
+                .collect();
+            ui.set_versions(ModelRc::new(VecModel::from(rows)));
+            if vs.len() <= 1 {
+                say(
+                    ui,
+                    3,
+                    crate::tr!(
+                        "There's only the current version so far. OneDrive keeps older ones as the file changes."
+                    ),
+                );
             }
+            VERSIONS.with(|l| *l.borrow_mut() = vs);
         },
     );
 }
@@ -423,14 +474,20 @@ fn versions(
     load_versions(weak, &acc, &rel);
     {
         let (weak, acc, rel) = (weak.clone(), acc.clone(), rel.clone());
+        on_retry(ui, &weak.clone(), move || load_versions(&weak, &acc, &rel));
+    }
+    {
+        let (weak, acc) = (weak.clone(), acc.clone());
         ui.on_open_version(move |i| {
-            let Some(v) = version_at(i) else { return };
+            let (Some(v), Some(file)) = (version_at(i), item()) else {
+                return;
+            };
             if i == 0 {
                 // the current version is the file itself
                 core::open_path(&path);
                 return;
             }
-            let dest = match version_copy_path(&path, &v) {
+            let dest = match version_copy_path(&path, &file, &v) {
                 Ok(path) => path,
                 Err(e) => {
                     if let Some(ui) = weak.upgrade() {
@@ -443,7 +500,7 @@ fn versions(
                 ui.set_busy(true);
                 say(&ui, 3, crate::tr!("Downloading that version…"));
             }
-            let (acc, rel) = (acc.clone(), rel.clone());
+            let acc = acc.clone();
             bg(
                 &weak,
                 move || {
@@ -453,7 +510,7 @@ fn versions(
                             trim_version_cache(d, &dest, VERSION_CACHE_FILES, VERSION_CACHE_BYTES);
                     }
                     let t = graph::token(&acc.confdir)?;
-                    graph::download_version(&t, acc.drive_id.as_deref(), &rel, &v.id, &dest)?;
+                    graph::download_version(&t, &file, &v.id, &dest)?;
                     if let Some(d) = dest.parent() {
                         let _ =
                             trim_version_cache(d, &dest, VERSION_CACHE_FILES, VERSION_CACHE_BYTES);
@@ -476,18 +533,20 @@ fn versions(
     {
         let weak = weak.clone();
         ui.on_restore_version(move |i| {
-            let Some(v) = version_at(i) else { return };
+            let (Some(v), Some(file)) = (version_at(i), item()) else {
+                return;
+            };
             if let Some(ui) = weak.upgrade() {
                 ui.set_busy(true);
                 say(&ui, 3, crate::tr!("Restoring…"));
             }
-            let (acc, rel, weak2) = (acc.clone(), rel.clone(), weak.clone());
+            let (acc, weak2) = (acc.clone(), weak.clone());
             let (acc2, rel2) = (acc.clone(), rel.clone());
             bg(
                 &weak,
                 move || {
                     let t = graph::token(&acc.confdir)?;
-                    graph::restore_version(&t, acc.drive_id.as_deref(), &rel, &v.id)
+                    graph::restore_version(&t, &file, &v.id)
                 },
                 move |ui, r| {
                     ui.set_busy(false);
@@ -510,10 +569,30 @@ fn versions(
     }
 }
 
+/// Finds what's being shared as the window opens. Until then nothing can be sent.
+fn find_item(weak: &slint::Weak<FileWindow>, acc: &AccountInfo, rel: &str) {
+    let (acc, rel) = (acc.clone(), rel.to_string());
+    bg(
+        weak,
+        move || {
+            let t = graph::token(&acc.confdir)?;
+            Ok((graph::find(&t, acc.drive_id.as_deref(), &rel)?, Ok(())))
+        },
+        |ui, r| ui.set_ready(opened(ui, r).is_some()),
+    );
+}
+
 fn share(ui: &FileWindow, weak: &slint::Weak<FileWindow>, acc: AccountInfo, rel: String) {
+    find_item(weak, &acc, &rel);
+    {
+        let (weak, acc) = (weak.clone(), acc.clone());
+        on_retry(ui, &weak.clone(), move || find_item(&weak, &acc, &rel));
+    }
     let weak2 = weak.clone();
     ui.on_send(move || {
-        let Some(ui) = weak2.upgrade() else { return };
+        let (Some(ui), Some(place)) = (weak2.upgrade(), item()) else {
+            return;
+        };
         let emails = match parse_emails(&ui.get_emails()) {
             Ok(e) => e,
             Err(e) => return say(&ui, 2, e),
@@ -521,13 +600,13 @@ fn share(ui: &FileWindow, weak: &slint::Weak<FileWindow>, acc: AccountInfo, rel:
         let (edit, message) = (ui.get_can_edit(), ui.get_message().to_string());
         ui.set_busy(true);
         say(&ui, 3, crate::tr!("Sending…"));
-        let (acc, rel) = (acc.clone(), rel.clone());
+        let acc = acc.clone();
         let count = emails.len();
         bg(
             &weak2,
             move || {
                 let t = graph::token(&acc.confdir)?;
-                graph::invite(&t, acc.drive_id.as_deref(), &rel, &emails, edit, &message)
+                graph::invite(&t, &place, &emails, edit, &message)
             },
             move |ui, r| {
                 ui.set_busy(false);
@@ -577,7 +656,11 @@ mod tests {
             size: 0,
             by: String::new(),
         };
-        let path = version_copy_path(&file, &version).unwrap();
+        let own = Place {
+            address: "a".into(),
+            shared: false,
+        };
+        let path = version_copy_path(&file, &own, &version).unwrap();
         assert!(path.file_name().unwrap().to_string_lossy().len() <= 255);
         assert!(
             path.file_name()
@@ -585,6 +668,30 @@ mod tests {
                 .to_string_lossy()
                 .ends_with(").txt")
         );
+    }
+
+    #[test]
+    fn copies_of_two_shared_files_with_one_name_are_kept_apart() {
+        let version = Version {
+            id: "1.0".into(),
+            modified: "2026-10-23T00:00:00Z".into(),
+            size: 0,
+            by: String::new(),
+        };
+        let copy = |address: &str, shared| {
+            let at = Place {
+                address: address.into(),
+                shared,
+            };
+            version_copy_path(Path::new("Report.docx"), &at, &version).unwrap()
+        };
+        assert_ne!(copy("a", true), copy("b", true));
+        assert_ne!(copy("a", true), copy("a", false));
+        assert_eq!(copy("a", true), copy("a", true));
+        // my own files' copies keep the names they have had
+        let name = copy("a", false);
+        let name = name.file_name().unwrap().to_string_lossy();
+        assert!(name.ends_with(", eb421bf2).docx"), "{name}");
     }
 
     #[test]

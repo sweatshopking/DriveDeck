@@ -3731,3 +3731,25 @@ msgstr "Pracujeme na synchronizaci Nextcloudu přímo v DriveDecku. Doufáme, ž
 #: ui/app.slint
 msgid "This is shown only once."
 msgstr "Toto se zobrazí jen jednou."
+
+msgid ""
+"This file is shared with you, but you can't see its version history. Ask its "
+"owner for an older version."
+msgstr ""
+"Tento soubor s vámi někdo sdílí, ale jeho historii verzí nemůžete zobrazit. "
+"O starší verzi požádejte vlastníka."
+
+msgid ""
+"Someone shared this with you, so other people who have access may not be "
+"listed."
+msgstr ""
+"Tuto položku s vámi někdo sdílí, takže další lidé s přístupem tu nemusí být "
+"uvedeni."
+
+msgid "This file was replaced or deleted. Close this window and open it again."
+msgstr ""
+"Tento soubor byl nahrazen nebo smazán. Zavřete toto okno a otevřete ho znovu."
+
+#: ui/app.slint:5066
+msgid "Try again"
+msgstr "Zkusit znovu"

@@ -3568,6 +3568,29 @@ msgstr "ピクチャ"
 msgid "Videos"
 msgstr "ビデオ"
 
+msgid ""
+"This file is shared with you, but you can't see its version history. Ask its "
+"owner for an older version."
+msgstr ""
+"このファイルは共有されたものですが、バージョン履歴は表示できません。以前の版"
+"が必要な場合は、所有者に依頼してください。"
+
+msgid ""
+"Someone shared this with you, so other people who have access may not be "
+"listed."
+msgstr ""
+"ほかの人から共有された項目のため、アクセスできるほかのユーザーが表示されない"
+"場合があります。"
+
+msgid "This file was replaced or deleted. Close this window and open it again."
+msgstr ""
+"このファイルは置き換えられたか、削除されました。このウィンドウを閉じて、もう"
+"一度開いてください。"
+
+#: ui/app.slint:5066
+msgid "Try again"
+msgstr "再試行"
+
 #~ msgid "won't upload: it's a link to another place"
 #~ msgstr "アップロードされません: 別の場所へのリンクです"
 

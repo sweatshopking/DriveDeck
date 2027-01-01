@@ -4794,6 +4794,8 @@ export component FileWindow inherits Window {
     in property <bool> busy;
     in property <string> msg;
     in property <int> msg-tone; // 0 ok, 2 problem, 3 plain
+    in property <bool> can-retry; // it couldn't be found online, so there's nothing to act on
+    callback try-again();
     // version history
     in property <[VersionRow]> versions;
     in-out property <int> confirm: -1; // the version being restored, asking first
@@ -4801,6 +4803,7 @@ export component FileWindow inherits Window {
     callback restore-version(int);
     // sharing
     in property <bool> is-work; // only people in the organization (or as the admin allows)
+    in property <bool> ready; // it's known what an invitation would be for
     in-out property <string> emails;
     in-out property <bool> can-edit;
     in-out property <string> message;
@@ -5085,7 +5088,7 @@ export component FileWindow inherits Window {
         // ---- status and buttons
         HorizontalLayout {
             spacing: 10px;
-            if root.busy: Spinner {
+            if root.busy || (root.mode == 1 && !root.ready && !root.can-retry): Spinner {
                 indeterminate: true;
                 width: 20px;
                 height: 20px;
@@ -5097,10 +5100,16 @@ export component FileWindow inherits Window {
                 vertical-alignment: center;
                 color: root.msg-tone == 0 ? Theme.ok : root.msg-tone == 2 ? Theme.problem : Theme.subtle-text;
             }
-            if root.mode == 1: Button {
+            if root.can-retry: Button {
+                text: @tr("Try again");
+                clicked => {
+                    root.try-again();
+                }
+            }
+            if root.mode == 1 && !root.can-retry: Button {
                 text: @tr("Send invitation");
                 primary: true;
-                enabled: !root.busy && root.emails != "";
+                enabled: root.ready && !root.busy && root.emails != "";
                 clicked => {
                     root.send();
                 }
