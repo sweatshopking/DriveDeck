@@ -4616,6 +4616,8 @@ export component PopupPanel inherits Window {
     min-height: pinned ? fit-height : 300px;
     // set on a change, not bound: the lists' heights feed the window's size
     property <bool> short;
+    // hardly any room: the accounts and the count of this run go as well
+    property <bool> tight;
     // what the full layout needs (as the layout below, with every account up to three and two files): more than
     // the window has, and the short layout is used even at full height
     property <length> full-need: 2 * 15px + hdr.preferred-height + 12px
@@ -4626,9 +4628,11 @@ export component PopupPanel inherits Window {
         + Panel.sub-h + 3px + 92px + 12px + btns.preferred-height;
     changed height => {
         self.short = self.height < max(560px, self.full-need);
+        self.tight = self.height < 450px;
     }
     changed full-need => {
         self.short = self.height < max(560px, self.full-need);
+        self.tight = self.height < 450px;
     }
     // rounded corners only where the window can be see-through (a compositor; always on Wayland)
     in property <bool> rounded;
@@ -4641,6 +4645,7 @@ export component PopupPanel inherits Window {
     }
     init => {
         self.short = self.height < max(560px, self.full-need);
+        self.tight = self.height < 450px;
         Palette.color-scheme = self.dark ? ColorScheme.dark : ColorScheme.light;
         Theme.dark = self.dark;
     }
@@ -4881,7 +4886,7 @@ export component PopupPanel inherits Window {
                 }
 
                 // ---- accounts
-                if root.accounts.length > 0: PanelCard {
+                if root.accounts.length > 0 && !root.tight: PanelCard {
                     height: root.accounts-h;
                     border-width: acc-keys.has-focus ? 2px : 1px;
                     border-color: acc-keys.has-focus ? Theme.accent : Panel.line;
@@ -4973,7 +4978,7 @@ export component PopupPanel inherits Window {
                 }
 
                 // ---- this run, or the last one
-                if root.sync.run != "": HorizontalLayout {
+                if root.sync.run != "" && !root.tight: HorizontalLayout {
                     spacing: 14px;
                     PanelSub {
                         text: root.sync.run;
