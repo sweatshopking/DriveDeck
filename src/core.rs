@@ -2478,6 +2478,7 @@ const CLIENT_FILES: &[&str] = &[
     "sync.sqlite3.damaged",
     "history.sqlite3",
     "sync.lock",
+    "client-push",
     "went-back.jsonl",
 ];
 

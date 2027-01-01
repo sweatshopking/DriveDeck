@@ -1270,6 +1270,12 @@ fn load_options(ctx: &Shared, acc: &AccountInfo) {
     } else {
         0
     });
+    ui.set_o_push(match drivedeck_sync::push::Is::of(&acc.confdir) {
+        Some(drivedeck_sync::push::Is::Here) => 1,
+        Some(drivedeck_sync::push::Is::Missing) => 2,
+        Some(drivedeck_sync::push::Is::Silent) => 3,
+        None => 0,
+    });
     ui.set_o_cleanup(cfg.get_bool("cleanup_local_files"));
     ui.set_o_keep_online(cfg.get_bool("no_remote_delete"));
     ui.set_o_skip_dirs(ss(cfg.get_joined("skip_dir").unwrap_or_default()));

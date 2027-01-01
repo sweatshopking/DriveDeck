@@ -1,1332 +1,1348 @@
 #
 msgid ""
 msgstr ""
-"POT-Creation-Date: 2027-01-01 14:07+0000\n"
+"POT-Creation-Date: 2027-01-01 14:48+0000\n"
 "Language: de\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:550
+#: ui/app.slint:579
 msgid "This app needs one more free program, the OneDrive Client for Linux (version 2.5 or newer). It does the actual syncing in the background; this app is the window and tray icon for it."
 msgstr "Diese App benötigt ein weiteres kostenloses Programm: den OneDrive Client for Linux (Version 2.5 oder neuer). Er synchronisiert im Hintergrund; diese App stellt das Fenster und das Symbol im Infobereich bereit."
 
-#: ui/app.slint:561
+#: ui/app.slint:590
 msgid "Updating…"
 msgstr "Wird aktualisiert…"
 
-#: ui/app.slint:561 ui/app.slint:917 ui/app.slint:3376
+#: ui/app.slint:590 ui/app.slint:946 ui/app.slint:3423
 msgid "Installing…"
 msgstr "Wird installiert…"
 
-#: ui/app.slint:561
+#: ui/app.slint:590
 msgid "Update it for me"
 msgstr "Für mich aktualisieren"
 
-#: ui/app.slint:561
+#: ui/app.slint:590
 msgid "Install it for me"
 msgstr "Für mich installieren"
 
-#: ui/app.slint:569
+#: ui/app.slint:598
 msgid "Open installation instructions"
 msgstr "Installationsanleitung öffnen"
 
-#: ui/app.slint:575
+#: ui/app.slint:604
 msgid "Check again"
 msgstr "Erneut prüfen"
 
-#: ui/app.slint:582 ui/app.slint:905
+#: ui/app.slint:611 ui/app.slint:934
 msgid "Not now"
 msgstr "Nicht jetzt"
 
-#: ui/app.slint:597
+#: ui/app.slint:626
 msgid "Installed it another way (for example with Homebrew)?"
 msgstr "Auf andere Weise installiert (zum Beispiel mit Homebrew)?"
 
-#: ui/app.slint:602 ui/app.slint:3416 ui/app.slint:3646
+#: ui/app.slint:631 ui/app.slint:3463 ui/app.slint:3693
 msgid "Checking…"
 msgstr "Wird geprüft…"
 
-#: ui/app.slint:602
+#: ui/app.slint:631
 msgid "Choose it…"
 msgstr "Auswählen…"
 
-#: ui/app.slint:630
+#: ui/app.slint:659
 msgid "Some changes on this computer aren't being noticed"
 msgstr "Einige Änderungen auf diesem Computer werden nicht erkannt"
 
-#: ui/app.slint:643
+#: ui/app.slint:672
 msgid "Raising it…"
 msgstr "Wird erhöht…"
 
-#: ui/app.slint:643
+#: ui/app.slint:672
 msgid "Raise the limit"
 msgstr "Grenzwert erhöhen"
 
-#: ui/app.slint:675
+#: ui/app.slint:704
 msgid "Syncing is also set up outside this app"
 msgstr "Die Synchronisierung ist auch außerhalb dieser App eingerichtet"
 
-#: ui/app.slint:688
+#: ui/app.slint:717
 msgid "Turning it off…"
 msgstr "Wird ausgeschaltet…"
 
-#: ui/app.slint:688
+#: ui/app.slint:717
 msgid "Turn it off"
 msgstr "Ausschalten"
 
-#: ui/app.slint:695
+#: ui/app.slint:724
 msgid "Leave it as it is"
 msgstr "So lassen"
 
-#: ui/app.slint:781
+#: ui/app.slint:810
 msgid "Every photo and video in one place"
 msgstr "Alle Fotos und Videos an einem Ort"
 
-#: ui/app.slint:781
+#: ui/app.slint:810
 msgid "The photos and videos in your OneDrive and Nextcloud, by day, month, or year."
 msgstr "Die Fotos und Videos in deinem OneDrive und deiner Nextcloud, nach Tag, Monat oder Jahr."
 
-#: ui/app.slint:782
+#: ui/app.slint:811
 msgid "Found by place, date, or name"
 msgstr "Finden nach Ort, Datum oder Name"
 
-#: ui/app.slint:782
+#: ui/app.slint:811
 msgid "Type a town, a month, a camera, or a tag. If you turn it on, also what's in the picture, like a dog on a beach."
 msgstr "Gib einen Ort, einen Monat, eine Kamera oder ein Stichwort ein. Wenn du es einschaltest, auch, was auf dem Bild ist, etwa ein Hund am Strand."
 
-#: ui/app.slint:783
+#: ui/app.slint:812
 msgid "On the map where they were taken"
 msgstr "Auf der Karte, wo sie entstanden sind"
 
-#: ui/app.slint:783
+#: ui/app.slint:812
 msgid "All your photos on a map that's drawn on this computer."
 msgstr "Alle deine Fotos auf einer Karte, die auf diesem Computer gezeichnet wird."
 
-#: ui/app.slint:784
+#: ui/app.slint:813
 msgid "Edited without losing the original"
 msgstr "Bearbeiten, ohne das Original zu verlieren"
 
-#: ui/app.slint:784
+#: ui/app.slint:813
 msgid "Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."
 msgstr "Licht, Zuschneiden und Zeichnen. Dinge entfernen oder einen anderen Himmel einsetzen. Das Original bleibt immer erhalten."
 
-#: ui/app.slint:829
+#: ui/app.slint:858
 msgid "New: DriveDeck Photos"
 msgstr "Neu: DriveDeck Photos"
 
-#: ui/app.slint:836 ui/app.slint:905 ui/app.slint:3808 ui/app.slint:3995
-#: ui/app.slint:5824 ui/app.slint:6058
+#: ui/app.slint:865 ui/app.slint:934 ui/app.slint:3855 ui/app.slint:4042
+#: ui/app.slint:5871 ui/app.slint:6105
 msgid "Close"
 msgstr "Schließen"
 
-#: ui/app.slint:911
+#: ui/app.slint:940
 msgid "Next"
 msgstr "Weiter"
 
-#: ui/app.slint:917 ui/app.slint:3370 ui/app.slint:5336
+#: ui/app.slint:946 ui/app.slint:3417 ui/app.slint:5383
 msgid "Open Photos"
 msgstr "Fotos öffnen"
 
-#: ui/app.slint:917 ui/app.slint:3376
+#: ui/app.slint:946 ui/app.slint:3423
 msgid "Install"
 msgstr "Installieren"
 
-#: ui/app.slint:930
+#: ui/app.slint:959
 msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
 msgstr "An der Nextcloud-Synchronisierung für DriveDeck selbst wird gearbeitet. Wir hoffen, sie bald mit 2.0 zu bringen."
 
-#: ui/app.slint:930
+#: ui/app.slint:959
 msgid "This is shown only once."
 msgstr "Das wird nur einmal angezeigt."
 
-#: ui/app.slint:976
+#: ui/app.slint:1005
 msgid "Sign in to Tailscale"
 msgstr "Bei Tailscale anmelden"
 
-#: ui/app.slint:984
+#: ui/app.slint:1013
 msgid "Sign out of Tailscale"
 msgstr "Von Tailscale abmelden"
 
-#: ui/app.slint:996
+#: ui/app.slint:1025
 msgid "DriveDeck for OneDrive"
 msgstr "DriveDeck für OneDrive"
 
-#: ui/app.slint:1340
+#: ui/app.slint:1371
 msgid "Nextcloud accounts stop syncing until DriveDeck is installed again. Their sign-in and settings are kept."
 msgstr "Nextcloud-Konten werden nicht mehr synchronisiert, bis DriveDeck wieder installiert ist. Ihre Anmeldung und Einstellungen bleiben erhalten."
 
-#: ui/app.slint:1343
+#: ui/app.slint:1374
 msgid "Your Nextcloud accounts stop syncing, are signed out, and are removed from this computer."
 msgstr "Deine Nextcloud-Konten werden nicht mehr synchronisiert, abgemeldet und von diesem Computer entfernt."
 
-#: ui/app.slint:1399
+#: ui/app.slint:1430
 msgid "Photos"
 msgstr "Fotos"
 
-#: ui/app.slint:1410 ui/app.slint:5151
+#: ui/app.slint:1441 ui/app.slint:5198
 msgid "Accounts"
 msgstr "Konten"
 
-#: ui/app.slint:1485 ui/app.slint:3117
+#: ui/app.slint:1516 ui/app.slint:3164
 msgid "Add account"
 msgstr "Konto hinzufügen"
 
-#: ui/app.slint:1497 ui/app.slint:3145
+#: ui/app.slint:1528 ui/app.slint:3192
 msgid "App settings"
 msgstr "App-Einstellungen"
 
-#: ui/app.slint:1536
+#: ui/app.slint:1567
 msgid "OK"
 msgstr "OK"
 
-#: ui/app.slint:1662
+#: ui/app.slint:1693
 msgid "Status"
 msgstr "Status"
 
-#: ui/app.slint:1662
+#: ui/app.slint:1693
 msgid "Folders"
 msgstr "Ordner"
 
-#: ui/app.slint:1662
+#: ui/app.slint:1693
 msgid "Options"
 msgstr "Optionen"
 
-#: ui/app.slint:1662
+#: ui/app.slint:1693
 msgid "Activity"
 msgstr "Aktivität"
 
-#: ui/app.slint:1692
+#: ui/app.slint:1723
 msgid "This account isn't signed in"
 msgstr "Bei diesem Konto ist keine Anmeldung erfolgt"
 
-#: ui/app.slint:1695
+#: ui/app.slint:1726
 msgid "Sign in on your server's own page. Your browser will open so you can log in, then you'll come back here automatically."
 msgstr "Melde dich auf der Seite deines Servers an. Dein Browser wird geöffnet. Danach kehrst du automatisch hierher zurück."
 
-#: ui/app.slint:1695
+#: ui/app.slint:1726
 msgid "Sign in with your Microsoft account. Your browser will open so you can log in, then you'll come back here automatically."
 msgstr "Melde dich mit deinem Microsoft-Konto an. Dein Browser wird geöffnet. Danach kehrst du automatisch hierher zurück."
 
-#: ui/app.slint:1700
+#: ui/app.slint:1731
 msgid "Sign in…"
 msgstr "Anmelden…"
 
-#: ui/app.slint:1717 ui/app.slint:3027
+#: ui/app.slint:1748 ui/app.slint:3074
 msgid "Name"
 msgstr "Name"
 
-#: ui/app.slint:1722 ui/app.slint:3032
+#: ui/app.slint:1753 ui/app.slint:3079
 msgid "Account name"
 msgstr "Kontoname"
 
-#: ui/app.slint:1729
+#: ui/app.slint:1760
 msgid "Rename"
 msgstr "Umbenennen"
 
-#: ui/app.slint:1738
+#: ui/app.slint:1769
 msgid "Type"
 msgstr "Typ"
 
-#: ui/app.slint:1750
+#: ui/app.slint:1781
 msgid "Folder"
 msgstr "Ordner"
 
-#: ui/app.slint:1761 ui/app.slint:4750 ui/app.slint:5636
+#: ui/app.slint:1792 ui/app.slint:4797 ui/app.slint:5683
 msgid "Open"
 msgstr "Öffnen"
 
-#: ui/app.slint:1767 ui/app.slint:4756
+#: ui/app.slint:1798 ui/app.slint:4803
 msgid "Open in Photos"
 msgstr "In Fotos öffnen"
 
-#: ui/app.slint:1773
+#: ui/app.slint:1804
 msgid "Move…"
 msgstr "Verschieben…"
 
-#: ui/app.slint:1780
+#: ui/app.slint:1811
 msgid "Online ▾"
 msgstr "Online ▾"
 
-#: ui/app.slint:1790 ui/app.slint:5397
+#: ui/app.slint:1821 ui/app.slint:5444
 msgid "OneDrive website"
 msgstr "OneDrive-Website"
 
-#: ui/app.slint:1796 ui/app.slint:5403 ui/app.slint:5424
+#: ui/app.slint:1827 ui/app.slint:5450 ui/app.slint:5471
 msgid "Recycle bin"
 msgstr "Papierkorb"
 
-#: ui/app.slint:1802
+#: ui/app.slint:1833
 msgid "Back in time…"
 msgstr "In der Zeit zurück…"
 
-#: ui/app.slint:1808 ui/app.slint:5409 ui/app.slint:5433
+#: ui/app.slint:1839 ui/app.slint:5456 ui/app.slint:5480
 msgid "Restore your OneDrive"
 msgstr "OneDrive wiederherstellen"
 
-#: ui/app.slint:1819
+#: ui/app.slint:1850
 msgid "Last sync"
 msgstr "Letzte Synchronisierung"
 
-#: ui/app.slint:1832
+#: ui/app.slint:1863
 msgid "Storage"
 msgstr "Speicher"
 
-#: ui/app.slint:1871
+#: ui/app.slint:1902
 msgid "Use the new location…"
 msgstr "Neuen Speicherort verwenden…"
 
-#: ui/app.slint:1879
+#: ui/app.slint:1910
 msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
 msgstr "Es wird nichts verschoben oder kopiert. OneDrive muss dort alle deine Dateien erneut prüfen, was bei vielen Dateien dauern kann. Du siehst vorher, was es tun würde."
 
-#: ui/app.slint:1885
+#: ui/app.slint:1916
 msgid "Delete them here too…"
 msgstr "Auch hier löschen…"
 
-#: ui/app.slint:1885
+#: ui/app.slint:1916
 msgid "Delete them online too…"
 msgstr "Auch online löschen…"
 
-#: ui/app.slint:1892
+#: ui/app.slint:1923
 msgid "Put them back online…"
 msgstr "Wieder online ablegen…"
 
-#: ui/app.slint:1892
+#: ui/app.slint:1923
 msgid "Download them again…"
 msgstr "Erneut herunterladen…"
 
-#: ui/app.slint:1900
+#: ui/app.slint:1931
 msgid "Putting them back needs a full resync, which is turned off for this account in Options."
 msgstr "Um sie zurückzuholen, ist ein vollständiger Neuabgleich nötig. Dieser ist für dieses Konto unter Optionen ausgeschaltet."
 
-#: ui/app.slint:1900
+#: ui/app.slint:1931
 msgid "Downloading them again needs a full resync, which is turned off for this account in Options."
 msgstr "Zum erneuten Herunterladen ist ein vollständiger Neuabgleich nötig. Dieser ist für dieses Konto unter Optionen ausgeschaltet."
 
-#: ui/app.slint:1914 ui/app.slint:1921
+#: ui/app.slint:1945 ui/app.slint:1952
 msgid "Background sync"
 msgstr "Hintergrundsynchronisierung"
 
-#: ui/app.slint:1917
+#: ui/app.slint:1948
 msgid "Keeps this folder in sync all the time, including after you restart."
 msgstr "Hält diesen Ordner ständig synchron, auch nach einem Neustart."
 
-#: ui/app.slint:1933 ui/app.slint:5016
+#: ui/app.slint:1964 ui/app.slint:5063
 msgid "Sync now"
 msgstr "Jetzt synchronisieren"
 
-#: ui/app.slint:1940
+#: ui/app.slint:1971
 msgid "Sign out"
 msgstr "Abmelden"
 
-#: ui/app.slint:1957
+#: ui/app.slint:1988
 msgid "Files changed in two places"
 msgstr "Dateien wurden an zwei Orten geändert"
 
-#: ui/app.slint:1968
+#: ui/app.slint:1999
 msgid "These files were changed here and online before they could sync, so both versions were kept. Compare them, then choose which to keep."
 msgstr "Diese Dateien wurden hier und online geändert, bevor sie synchronisiert werden konnten. Beide Versionen wurden behalten. Vergleiche sie und wähle aus, welche bleiben soll."
 
-#: ui/app.slint:2015
+#: ui/app.slint:2046
 msgid "Compare"
 msgstr "Vergleichen"
 
-#: ui/app.slint:2021
+#: ui/app.slint:2052
 msgid "Keep… ▾"
 msgstr "Behalten… ▾"
 
-#: ui/app.slint:2034
+#: ui/app.slint:2065
 msgid "Keep this computer's version"
 msgstr "Version auf diesem Computer behalten"
 
-#: ui/app.slint:2040
+#: ui/app.slint:2071
 msgid "Keep the OneDrive version"
 msgstr "OneDrive-Version behalten"
 
-#: ui/app.slint:2046
+#: ui/app.slint:2077
 msgid "Keep both"
 msgstr "Beide behalten"
 
-#: ui/app.slint:2063
+#: ui/app.slint:2094
 msgid "Back up this computer's folders"
 msgstr "Ordner dieses Computers sichern"
 
-#: ui/app.slint:2066
+#: ui/app.slint:2097
 msgid "Keep your important folders in OneDrive, so they're backed up and on your other devices. They stay where your apps expect them."
 msgstr "Sichere wichtige Ordner in OneDrive, damit sie auch auf deinen anderen Geräten verfügbar sind. Die Ordner bleiben an ihrem gewohnten Ort."
 
-#: ui/app.slint:2102
+#: ui/app.slint:2133
 msgid "✓ Backed up"
 msgstr "✓ Gesichert"
 
-#: ui/app.slint:2117
+#: ui/app.slint:2148
 msgid "Back up…"
 msgstr "Sichern…"
 
-#: ui/app.slint:2124
+#: ui/app.slint:2155
 msgid "Stop…"
 msgstr "Beenden…"
 
-#: ui/app.slint:2135
+#: ui/app.slint:2166
 msgid "Also list the other folders in my home folder"
 msgstr "Auch die anderen Ordner in meinem persönlichen Ordner anzeigen"
 
-#: ui/app.slint:2143
+#: ui/app.slint:2174
 msgid "Choose a folder…"
 msgstr "Ordner auswählen…"
 
-#: ui/app.slint:2157
+#: ui/app.slint:2188
 msgid "Remove account from this computer…"
 msgstr "Konto von diesem Computer entfernen…"
 
-#: ui/app.slint:2181
+#: ui/app.slint:2212
 msgid "Sync everything"
 msgstr "Alles synchronisieren"
 
-#: ui/app.slint:2188
+#: ui/app.slint:2219
 msgid "Every folder in this account is kept on this computer. Untick to choose specific folders."
 msgstr "Alle Ordner dieses Kontos bleiben auf diesem Computer. Entferne das Häkchen, um einzelne Ordner auszuwählen."
 
-#: ui/app.slint:2188
+#: ui/app.slint:2219
 msgid "Only the ticked folders (and everything inside them) are kept on this computer."
 msgstr "Nur die markierten Ordner und deren Inhalte bleiben auf diesem Computer."
 
-#: ui/app.slint:2191
+#: ui/app.slint:2222
 msgid "Storages that your server only connects to, like a network drive, stay out until you tick them."
 msgstr "Speicher, die dein Server nur einbindet, etwa ein Netzlaufwerk, bleiben außen vor, bis du sie ankreuzt."
 
-#: ui/app.slint:2194
+#: ui/app.slint:2225
 msgid "Also sync files that sit at the top level (outside any folder)"
 msgstr "Auch Dateien direkt im Hauptordner synchronisieren"
 
-#: ui/app.slint:2212
+#: ui/app.slint:2243
 msgid "Loading subfolders for "
 msgstr "Unterordner werden geladen für "
 
-#: ui/app.slint:2212
+#: ui/app.slint:2243
 msgid "Collapse "
 msgstr "Zuklappen "
 
-#: ui/app.slint:2212
+#: ui/app.slint:2243
 msgid "Expand "
 msgstr "Aufklappen "
 
 #. row.inherited: some folders inside are ticked differently from this one
-#: ui/app.slint:2245
+#: ui/app.slint:2276
 msgid "{} (partly)"
 msgstr "{} (teilweise)"
 
-#: ui/app.slint:2305
+#: ui/app.slint:2336
 msgid "Reload"
 msgstr "Neu laden"
 
-#: ui/app.slint:2311
+#: ui/app.slint:2342
 msgid "Apply changes…"
 msgstr "Änderungen übernehmen…"
 
-#: ui/app.slint:2346
+#: ui/app.slint:2377
 msgid "When to sync"
 msgstr "Wann synchronisieren"
 
-#: ui/app.slint:2351
+#: ui/app.slint:2382
 msgid "Full check every"
 msgstr "Vollständige Prüfung alle"
 
-#: ui/app.slint:2356
+#: ui/app.slint:2387
 msgid "How often to check for changes"
 msgstr "Wie oft nach Änderungen gesucht wird"
 
-#: ui/app.slint:2357
+#: ui/app.slint:2388
 msgid "5 minutes"
 msgstr "5 Minuten"
 
-#: ui/app.slint:2357
+#: ui/app.slint:2388
 msgid "10 minutes"
 msgstr "10 Minuten"
 
-#: ui/app.slint:2357
+#: ui/app.slint:2388
 msgid "15 minutes"
 msgstr "15 Minuten"
 
-#: ui/app.slint:2357
+#: ui/app.slint:2388
 msgid "30 minutes"
 msgstr "30 Minuten"
 
-#: ui/app.slint:2357 ui/app.slint:5050
+#: ui/app.slint:2388 ui/app.slint:5097
 msgid "1 hour"
 msgstr "1 Stunde"
 
-#: ui/app.slint:2357
+#: ui/app.slint:2388
 msgid "2 hours"
 msgstr "2 Stunden"
 
-#: ui/app.slint:2365
+#: ui/app.slint:2396
+msgid "Changes on this computer are sent right away, and changes online arrive right away, too."
+msgstr "Änderungen auf diesem Computer werden sofort gesendet, und Änderungen online kommen sofort an."
+
+#: ui/app.slint:2396
 msgid "Changes on this computer are sent right away, and changes online arrive within a minute."
 msgstr "Änderungen auf diesem Computer werden sofort gesendet, und Änderungen online kommen innerhalb einer Minute an."
 
-#: ui/app.slint:2365
+#: ui/app.slint:2396
 msgid "Changes on this computer are sent right away, and personal accounts also get online changes instantly. This sets how often a full check runs as well."
 msgstr "Änderungen auf diesem Computer werden sofort übertragen. Bei privaten Konten werden auch Online-Änderungen sofort übernommen. Hier stellst du außerdem ein, wie oft eine vollständige Prüfung läuft."
 
-#: ui/app.slint:2370
+#: ui/app.slint:2401
+msgid "Changes online would arrive right away if your server had Client Push. Whoever looks after the server can set it up."
+msgstr "Änderungen online kämen sofort an, wenn dein Server Client Push hätte. Wer sich um den Server kümmert, kann es einrichten."
+
+#: ui/app.slint:2406
+msgid "How to set it up"
+msgstr "So wird es eingerichtet"
+
+#: ui/app.slint:2412
+msgid "Your server has Client Push, but it isn't answering right now, so changes online arrive within a minute."
+msgstr "Dein Server hat Client Push, aber es antwortet gerade nicht. Änderungen online kommen innerhalb einer Minute an."
+
+#: ui/app.slint:2417
 msgid "Only sync between"
 msgstr "Nur synchronisieren zwischen"
 
-#: ui/app.slint:2374
+#: ui/app.slint:2421
 msgid "Schedule start time"
 msgstr "Startzeit des Zeitplans"
 
-#: ui/app.slint:2381
+#: ui/app.slint:2428
 msgid "and"
 msgstr "und"
 
-#: ui/app.slint:2385
+#: ui/app.slint:2432
 msgid "Schedule end time"
 msgstr "Endzeit des Zeitplans"
 
-#: ui/app.slint:2396
+#: ui/app.slint:2443
 msgid "Use 24-hour times. The window can cross midnight (for example 23:00 to 07:00 for overnight only). \"Sync now\" still works outside it for an hour. Needs the tray icon running."
 msgstr "Verwende die 24-Stunden-Uhr. Der Zeitraum kann über Mitternacht gehen (zum Beispiel 23:00 bis 07:00). „Jetzt synchronisieren“ funktioniert außerhalb des Zeitraums eine Stunde lang. Das Symbol im Infobereich muss laufen."
 
-#: ui/app.slint:2401
+#: ui/app.slint:2448
 msgid "Speed limit"
 msgstr "Geschwindigkeitsbegrenzung"
 
-#: ui/app.slint:2406
+#: ui/app.slint:2453
 msgid "Sync speed limit"
 msgstr "Synchronisierungsgeschwindigkeit begrenzen"
 
-#: ui/app.slint:2407
+#: ui/app.slint:2454
 msgid "No limit"
 msgstr "Kein Limit"
 
-#: ui/app.slint:2407
+#: ui/app.slint:2454
 msgid "1 MB/s"
 msgstr "1 MB/s"
 
-#: ui/app.slint:2407
+#: ui/app.slint:2454
 msgid "2 MB/s"
 msgstr "2 MB/s"
 
-#: ui/app.slint:2407
+#: ui/app.slint:2454
 msgid "5 MB/s"
 msgstr "5 MB/s"
 
-#: ui/app.slint:2407
+#: ui/app.slint:2454
 msgid "10 MB/s"
 msgstr "10 MB/s"
 
-#: ui/app.slint:2407
+#: ui/app.slint:2454
 msgid "25 MB/s"
 msgstr "25 MB/s"
 
-#: ui/app.slint:2407
+#: ui/app.slint:2454
 msgid "50 MB/s"
 msgstr "50 MB/s"
 
-#: ui/app.slint:2415
+#: ui/app.slint:2462
 msgid "For all files together."
 msgstr "Für alle Dateien zusammen."
 
-#: ui/app.slint:2415
+#: ui/app.slint:2462
 msgid "Applies to each file being transferred."
 msgstr "Gilt für jede übertragene Datei."
 
-#: ui/app.slint:2418
+#: ui/app.slint:2465
 msgid "Connect over IPv4 only"
 msgstr "Nur über IPv4 verbinden"
 
-#: ui/app.slint:2422
+#: ui/app.slint:2469
 msgid "Can fix syncing that's slow to start or keeps timing out on some networks."
 msgstr "Kann helfen, wenn die Synchronisierung langsam startet oder in manchen Netzwerken wiederholt abbricht."
 
-#: ui/app.slint:2432
+#: ui/app.slint:2479
 msgid "Direction"
 msgstr "Richtung"
 
-#: ui/app.slint:2435
+#: ui/app.slint:2482
 msgid "Sync direction"
 msgstr "Synchronisierungsrichtung"
 
-#: ui/app.slint:2436
+#: ui/app.slint:2483
 msgid "Both ways (normal)"
 msgstr "Beide Richtungen (normal)"
 
-#: ui/app.slint:2436
+#: ui/app.slint:2483
 msgid "Download only"
 msgstr "Nur herunterladen"
 
-#: ui/app.slint:2436
+#: ui/app.slint:2483
 msgid "Upload only"
 msgstr "Nur hochladen"
 
-#: ui/app.slint:2447
+#: ui/app.slint:2494
 msgid "Keeps this computer a copy of what's online. Changes you make here aren't sent to OneDrive."
 msgstr "Behält auf diesem Computer eine Kopie der Online-Dateien. Änderungen hier werden nicht an OneDrive gesendet."
 
-#: ui/app.slint:2447
+#: ui/app.slint:2494
 msgid "Sends what you change here to OneDrive, but doesn't download changes made online. Good for backing up this computer."
 msgstr "Sendet Änderungen hier an OneDrive, lädt aber keine Online-Änderungen herunter. Gut zum Sichern dieses Computers."
 
-#: ui/app.slint:2447
+#: ui/app.slint:2494
 msgid "Changes made here go to OneDrive, and changes made online come here."
 msgstr "Änderungen hier werden an OneDrive gesendet und Online-Änderungen hierher übertragen."
 
-#: ui/app.slint:2450
+#: ui/app.slint:2497
 msgid "Also delete files here that aren't online"
 msgstr "Auch Dateien hier löschen, die nicht online sind"
 
-#: ui/app.slint:2454
+#: ui/app.slint:2501
 msgid "This deletes files you put in this folder yourself, since they aren't online. You'll see exactly what would be deleted before anything happens."
 msgstr "Dadurch werden Dateien gelöscht, die du selbst in diesen Ordner gelegt hast und die nicht online sind. Vorher siehst du genau, was gelöscht würde."
 
-#: ui/app.slint:2460
+#: ui/app.slint:2507
 msgid "Keep files online when I delete them here"
 msgstr "Dateien online behalten, wenn ich sie hier lösche"
 
-#: ui/app.slint:2464
+#: ui/app.slint:2511
 msgid "Changing the direction is checked first with a dry run, so you can see what would happen."
 msgstr "Vor einer Richtungsänderung zeigt eine Vorschau, was passieren würde."
 
-#: ui/app.slint:2474
+#: ui/app.slint:2521
 msgid "Files"
 msgstr "Dateien"
 
-#: ui/app.slint:2477
+#: ui/app.slint:2524
 msgid "Files deleted online go to this computer's Trash. Symbolic links aren't synced."
 msgstr "Online gelöschte Dateien kommen in den Papierkorb dieses Computers. Symbolische Links werden nicht synchronisiert."
 
-#: ui/app.slint:2480
+#: ui/app.slint:2527
 msgid "When a file is deleted online, move it to this computer's Trash instead of deleting it"
 msgstr "Online gelöschte Dateien in den Papierkorb dieses Computers verschieben"
 
-#: ui/app.slint:2484
+#: ui/app.slint:2531
 msgid "Show desktop notifications for synced files"
 msgstr "Benachrichtigungen für synchronisierte Dateien anzeigen"
 
-#: ui/app.slint:2488
+#: ui/app.slint:2535
 msgid "Don't sync hidden files and folders (names starting with a dot) *"
 msgstr "Versteckte Dateien und Ordner nicht synchronisieren (Namen mit Punkt am Anfang) *"
 
-#: ui/app.slint:2494
+#: ui/app.slint:2541
 msgid "Never sync files named *"
 msgstr "Dateien mit diesen Namen nie synchronisieren *"
 
-#: ui/app.slint:2498
+#: ui/app.slint:2545
 msgid "File name patterns to skip"
 msgstr "Dateinamenmuster auslassen"
 
-#: ui/app.slint:2504
+#: ui/app.slint:2551
 msgid "Separate patterns with | — for example  *.tmp|~*|Thumbs.db"
 msgstr "Muster mit | trennen — zum Beispiel  *.tmp|~*|Thumbs.db"
 
-#: ui/app.slint:2509
+#: ui/app.slint:2556
 msgid "Never sync folders named *"
 msgstr "Ordner mit diesen Namen nie synchronisieren *"
 
-#: ui/app.slint:2513
+#: ui/app.slint:2560
 msgid "Folder names or paths to skip"
 msgstr "Ordnernamen oder Pfade auslassen"
 
-#: ui/app.slint:2518
+#: ui/app.slint:2565
 msgid "Add developer folders…"
 msgstr "Entwicklerordner hinzufügen…"
 
-#: ui/app.slint:2525
+#: ui/app.slint:2572
 msgid "A name skips every folder called that; a path like Projects/Old skips that folder."
 msgstr "Ein Name lässt jeden Ordner mit diesem Namen aus. Ein Pfad wie Projects/Old lässt genau diesen Ordner aus."
 
-#: ui/app.slint:2528
+#: ui/app.slint:2575
 msgid "Don't sync symbolic links *"
 msgstr "Symbolische Verknüpfungen nicht synchronisieren *"
 
-#: ui/app.slint:2532
+#: ui/app.slint:2579
 msgid "Skip any folder that holds a file named .nosync *"
 msgstr "Ordner mit einer Datei namens .nosync auslassen *"
 
-#: ui/app.slint:2536
+#: ui/app.slint:2583
 msgid "Sync shared folders I've added to My files *"
 msgstr "Freigegebene Ordner synchronisieren, die ich zu „Meine Dateien“ hinzugefügt habe *"
 
-#: ui/app.slint:2547
+#: ui/app.slint:2594
 msgid "Safety"
 msgstr "Sicherheit"
 
-#: ui/app.slint:2550
+#: ui/app.slint:2597
 msgid "Allow full resyncs for this account"
 msgstr "Vollständige Neuabgleiche für dieses Konto erlauben"
 
-#: ui/app.slint:2554
+#: ui/app.slint:2601
 msgid "Changing which folders sync, or the settings marked *, makes the sync engine rebuild its view of everything (a full resync). You always get a preview of what would be downloaded, uploaded or deleted before anything happens. Turn this off to lock those settings."
 msgstr "Wenn du die synchronisierten Ordner oder mit * markierte Einstellungen änderst, baut das Synchronisierungsprogramm seine Ansicht aller Dateien neu auf (vollständiger Neuabgleich). Vorher siehst du immer, was heruntergeladen, hochgeladen oder gelöscht würde. Schalte dies aus, um diese Einstellungen zu sperren."
 
-#: ui/app.slint:2559
+#: ui/app.slint:2606
 msgid "Stop and ask when more than"
 msgstr "Anhalten und nachfragen, wenn mehr als"
 
-#: ui/app.slint:2563
+#: ui/app.slint:2610
 msgid "Number of deleted items that stops syncing"
 msgstr "Anzahl gelöschter Elemente, bei der angehalten wird"
 
-#: ui/app.slint:2570
+#: ui/app.slint:2617
 msgid "items are deleted at once"
 msgstr "Elemente auf einmal gelöscht werden"
 
-#: ui/app.slint:2578
+#: ui/app.slint:2625
 msgid "Protects against deleting a lot online by accident, for example when a folder is moved out of OneDrive or a drive goes missing. Items inside deleted folders count too. The client's default is 1000."
 msgstr "Schützt vor versehentlichem Löschen vieler Elemente online, etwa wenn ein Ordner aus OneDrive verschoben wird oder ein Laufwerk fehlt. Elemente in gelöschten Ordnern zählen mit. Der Standardwert des Clients ist 1000."
 
-#: ui/app.slint:2593
+#: ui/app.slint:2640
 msgid "Advanced"
 msgstr "Erweitert"
 
-#: ui/app.slint:2596
+#: ui/app.slint:2643
 msgid "Fine-tune the sync engine. Most people never need these."
 msgstr "Passe das Synchronisierungsprogramm genauer an. Die meisten brauchen diese Einstellungen nicht."
 
-#: ui/app.slint:2600
+#: ui/app.slint:2647
 msgid "Shown"
 msgstr "Angezeigt"
 
-#: ui/app.slint:2600
+#: ui/app.slint:2647
 msgid "Hidden"
 msgstr "Ausgeblendet"
 
-#: ui/app.slint:2601
+#: ui/app.slint:2648
 msgid "Show advanced settings"
 msgstr "Erweiterte Einstellungen anzeigen"
 
-#: ui/app.slint:2611
+#: ui/app.slint:2658
 msgid "Search advanced settings"
 msgstr "Erweiterte Einstellungen durchsuchen"
 
-#: ui/app.slint:2612
+#: ui/app.slint:2659
 msgid "Search settings (threads, timeout, log…)"
 msgstr "Einstellungen durchsuchen (Threads, Zeitlimit, Protokoll…)"
 
-#: ui/app.slint:2679
+#: ui/app.slint:2726
 msgid "⚠ Can lose data"
 msgstr "⚠ Kann Daten verlieren"
 
-#: ui/app.slint:2683
+#: ui/app.slint:2730
 msgid "Full resync"
 msgstr "Vollständiger Neuabgleich"
 
-#: ui/app.slint:2687
+#: ui/app.slint:2734
 msgid "Sign in again"
 msgstr "Erneut anmelden"
 
-#: ui/app.slint:2696
+#: ui/app.slint:2743
 msgid "Reset "
 msgstr "Zurücksetzen: "
 
-#: ui/app.slint:2696
+#: ui/app.slint:2743
 msgid " to the default"
 msgstr " auf den Standardwert"
 
-#: ui/app.slint:2701
+#: ui/app.slint:2748
 msgid "↺ Reset to default"
 msgstr "↺ Auf Standard zurücksetzen"
 
-#: ui/app.slint:2760
+#: ui/app.slint:2807
 msgid "No setting matches \""
 msgstr "Keine passende Einstellung für „"
 
-#: ui/app.slint:2767
+#: ui/app.slint:2814
 msgid "Show all settings in use"
 msgstr "Alle verwendeten Einstellungen anzeigen"
 
-#: ui/app.slint:2773
+#: ui/app.slint:2820
 msgid "Open log folder"
 msgstr "Protokollordner öffnen"
 
-#: ui/app.slint:2793
+#: ui/app.slint:2840
 msgid "Save"
 msgstr "Speichern"
 
-#: ui/app.slint:2810
+#: ui/app.slint:2857
 msgid "When"
 msgstr "Wann"
 
-#: ui/app.slint:2810
+#: ui/app.slint:2857
 msgid "What"
 msgstr "Was"
 
-#: ui/app.slint:2810
+#: ui/app.slint:2857
 msgid "File"
 msgstr "Datei"
 
-#: ui/app.slint:2817
+#: ui/app.slint:2864
 msgid "Recent uploads, downloads and deletions from the sync log."
 msgstr "Letzte Uploads, Downloads und Löschungen aus dem Synchronisierungsprotokoll."
 
-#: ui/app.slint:2822 ui/app.slint:4768
+#: ui/app.slint:2869 ui/app.slint:4815
 msgid "Show in folder"
 msgstr "Im Ordner anzeigen"
 
-#: ui/app.slint:2829
+#: ui/app.slint:2876
 msgid "Refresh"
 msgstr "Aktualisieren"
 
-#: ui/app.slint:2846
+#: ui/app.slint:2893
 msgid "Welcome! Let's add your files"
 msgstr "Willkommen! Fügen wir deine Dateien hinzu"
 
-#: ui/app.slint:2846
+#: ui/app.slint:2893
 msgid "Add an account"
 msgstr "Ein Konto hinzufügen"
 
-#: ui/app.slint:2851
+#: ui/app.slint:2898
 msgid "What would you like to sync?"
 msgstr "Was möchtest du synchronisieren?"
 
-#: ui/app.slint:2855 ui/app.slint:4859 ui/app.slint:4988
+#: ui/app.slint:2902 ui/app.slint:4906 ui/app.slint:5035
 msgid "OneDrive"
 msgstr "OneDrive"
 
-#: ui/app.slint:2856
+#: ui/app.slint:2903
 msgid "A personal Microsoft account (Outlook, Hotmail, Live) or a work or school account."
 msgstr "Ein persönliches Microsoft-Konto (Outlook, Hotmail, Live) oder ein Geschäfts- oder Schulkonto."
 
-#: ui/app.slint:2863
+#: ui/app.slint:2910
 msgid "SharePoint library"
 msgstr "SharePoint-Bibliothek"
 
-#: ui/app.slint:2864
+#: ui/app.slint:2911
 msgid "A document library from a SharePoint or Teams site. You'll need a work or school account added first."
 msgstr "Eine Dokumentbibliothek auf einer SharePoint- oder Teams-Website. Dafür muss zuerst ein Geschäfts- oder Schulkonto hinzugefügt werden."
 
-#: ui/app.slint:2871
+#: ui/app.slint:2918
 msgid "Nextcloud"
 msgstr "Nextcloud"
 
-#: ui/app.slint:2872
+#: ui/app.slint:2919
 msgid "Your own server, or one of a company, a school, or a provider."
 msgstr "Dein eigener Server oder einer von einer Firma, einer Schule oder einem Anbieter."
 
-#: ui/app.slint:2886
+#: ui/app.slint:2933
 msgid "Your server"
 msgstr "Dein Server"
 
-#: ui/app.slint:2891 ui/app.slint:2896 ui/app.slint:5543 ui/app.slint:5547
+#: ui/app.slint:2938 ui/app.slint:2943 ui/app.slint:5590 ui/app.slint:5594
 msgid "Account"
 msgstr "Konto"
 
-#: ui/app.slint:2904
+#: ui/app.slint:2951
 msgid "Address"
 msgstr "Adresse"
 
-#: ui/app.slint:2909
+#: ui/app.slint:2956
 msgid "Address of the server"
 msgstr "Adresse des Servers"
 
-#: ui/app.slint:2918
+#: ui/app.slint:2965
 msgid "The address you open your files at in a browser. You sign in on the server's own page."
 msgstr "Die Adresse, unter der du deine Dateien im Browser öffnest. Du meldest dich auf der Seite des Servers an."
 
-#: ui/app.slint:2927
+#: ui/app.slint:2974
 msgid "1. Find the library"
 msgstr "1. Bibliothek suchen"
 
-#: ui/app.slint:2932
+#: ui/app.slint:2979
 msgid "Using account"
 msgstr "Verwendetes Konto"
 
-#: ui/app.slint:2937
+#: ui/app.slint:2984
 msgid "Work or school account for this library"
 msgstr "Geschäfts- oder Schulkonto für diese Bibliothek"
 
-#: ui/app.slint:2947
+#: ui/app.slint:2994
 msgid "Site"
 msgstr "Website"
 
-#: ui/app.slint:2952
+#: ui/app.slint:2999
 msgid "SharePoint site address or name"
 msgstr "Adresse oder Name der SharePoint-Website"
 
-#: ui/app.slint:2955
+#: ui/app.slint:3002
 msgid "Paste the site's address, or type part of its name"
 msgstr "Adresse der Website einfügen oder einen Teil ihres Namens eingeben"
 
-#: ui/app.slint:2961
+#: ui/app.slint:3008
 msgid "Find"
 msgstr "Suchen"
 
-#: ui/app.slint:2969
+#: ui/app.slint:3016
 msgid "Copy the address from your browser while viewing the SharePoint site or library. Leave it empty to list the sites you belong to — only sites this account can already open appear."
 msgstr "Kopiere die Adresse aus dem Browser, während du die SharePoint-Website oder -Bibliothek ansiehst. Lass das Feld leer, um deine Websites aufzulisten. Angezeigt werden nur Websites, auf die dieses Konto bereits zugreifen kann."
 
-#: ui/app.slint:3022
+#: ui/app.slint:3069
 msgid "2. Where to keep it"
 msgstr "2. Speicherort auswählen"
 
-#: ui/app.slint:3022
+#: ui/app.slint:3069
 msgid "Name and folder"
 msgstr "Name und Ordner"
 
-#: ui/app.slint:3034
+#: ui/app.slint:3081
 msgid "e.g. Personal, Work"
 msgstr "z. B. Privat, Arbeit"
 
-#: ui/app.slint:3040
+#: ui/app.slint:3087
 msgid "Local folder"
 msgstr "Lokaler Ordner"
 
-#: ui/app.slint:3045
+#: ui/app.slint:3092
 msgid "Local folder for synced files"
 msgstr "Lokaler Ordner für synchronisierte Dateien"
 
-#: ui/app.slint:3049
+#: ui/app.slint:3096
 msgid "Browse…"
 msgstr "Durchsuchen…"
 
-#: ui/app.slint:3056
+#: ui/app.slint:3103
 msgid "Best to pick an empty or new folder. Anything already in it will be uploaded."
 msgstr "Wähle am besten einen leeren oder neuen Ordner. Vorhandene Dateien darin werden hochgeladen."
 
-#: ui/app.slint:3061 ui/app.slint:3066
+#: ui/app.slint:3108 ui/app.slint:3113
 msgid "Microsoft cloud"
 msgstr "Microsoft-Cloud"
 
-#: ui/app.slint:3067
+#: ui/app.slint:3114
 msgid "Worldwide (normal)"
 msgstr "Weltweit (normal)"
 
-#: ui/app.slint:3067
+#: ui/app.slint:3114
 msgid "US Government (GCC High)"
 msgstr "US-Regierung (GCC High)"
 
-#: ui/app.slint:3067
+#: ui/app.slint:3114
 msgid "US Government (DoD)"
 msgstr "US-Regierung (DoD)"
 
-#: ui/app.slint:3067
+#: ui/app.slint:3114
 msgid "Germany"
 msgstr "Deutschland"
 
-#: ui/app.slint:3067
+#: ui/app.slint:3114
 msgid "China (21Vianet)"
 msgstr "China (21Vianet)"
 
-#: ui/app.slint:3077
+#: ui/app.slint:3124
 msgid "Tenant"
 msgstr "Mandant"
 
-#: ui/app.slint:3082
+#: ui/app.slint:3129
 msgid "Organization tenant"
 msgstr "Mandant der Organisation"
 
-#: ui/app.slint:3088
+#: ui/app.slint:3135
 msgid "Only for government and national cloud accounts. Your IT team can tell you the tenant."
 msgstr "Nur für Behörden- und nationale Cloud-Konten. Deine IT-Abteilung kann dir den Mandanten nennen."
 
-#: ui/app.slint:3098
+#: ui/app.slint:3145
 msgid "Also install DriveDeck Photos"
 msgstr "DriveDeck Photos ebenfalls installieren"
 
-#: ui/app.slint:3103
+#: ui/app.slint:3150
 msgid "A free app for the photos and videos in your OneDrive: look through them, search and edit them, all on this computer. You can also add it later in App settings."
 msgstr "Eine kostenlose App für die Fotos und Videos in deinem OneDrive: ansehen, durchsuchen und bearbeiten, alles auf diesem Computer. Du kannst sie auch später in den App-Einstellungen hinzufügen."
 
-#: ui/app.slint:3111
+#: ui/app.slint:3158
 msgid "Back"
 msgstr "Zurück"
 
-#: ui/app.slint:3117
+#: ui/app.slint:3164
 msgid "Sync it with both"
 msgstr "Mit beiden synchronisieren"
 
-#: ui/app.slint:3117
+#: ui/app.slint:3164
 msgid "Add library"
 msgstr "Bibliothek hinzufügen"
 
-#: ui/app.slint:3117
+#: ui/app.slint:3164
 msgid "Continue and sign in…"
 msgstr "Weiter und anmelden…"
 
-#: ui/app.slint:3152
+#: ui/app.slint:3199
 msgid "Show the tray icon when I log in"
 msgstr "Symbol im Infobereich beim Anmelden anzeigen"
 
-#: ui/app.slint:3159
+#: ui/app.slint:3206
 msgid "Syncing itself keeps running in the background either way. The tray icon shows status and runs sync schedules."
 msgstr "Die Synchronisierung läuft unabhängig davon im Hintergrund weiter. Das Symbol im Infobereich zeigt den Status und steuert Zeitpläne."
 
-#: ui/app.slint:3162
+#: ui/app.slint:3209
 msgid "Stop syncing when I quit the tray icon"
 msgstr "Synchronisierung beenden, wenn ich das Symbol schließe"
 
-#: ui/app.slint:3169
+#: ui/app.slint:3216
 msgid "\"Quit\" in the tray icon's menu then stops syncing too. It starts again the next time the app opens or you log in."
 msgstr "Mit „Beenden“ im Menü des Symbols wird auch die Synchronisierung angehalten. Sie startet wieder, wenn du die App öffnest oder dich anmeldest."
 
-#: ui/app.slint:3172
+#: ui/app.slint:3219
 msgid "Pause syncing on a metered network"
 msgstr "Bei einer getakteten Verbindung pausieren"
 
-#: ui/app.slint:3179
+#: ui/app.slint:3226
 msgid "Saves your data allowance on a phone hotspot or a connection you've marked as metered in your network settings."
 msgstr "Spart Datenvolumen bei einem Handy-Hotspot oder einer Verbindung, die du in den Netzwerkeinstellungen als getaktet markiert hast."
 
-#: ui/app.slint:3182
+#: ui/app.slint:3229
 msgid "Pause syncing while power saver is on"
 msgstr "Bei aktivem Energiesparmodus pausieren"
 
-#: ui/app.slint:3189
+#: ui/app.slint:3236
 msgid "Syncing carries on by itself afterwards. \"Sync now\" still syncs for an hour if you need it to."
 msgstr "Danach wird automatisch weiter synchronisiert. „Jetzt synchronisieren“ funktioniert bei Bedarf trotzdem eine Stunde lang."
 
-#: ui/app.slint:3192
+#: ui/app.slint:3239
 msgid "Save screenshots to OneDrive"
 msgstr "Bildschirmfotos in OneDrive speichern"
 
-#: ui/app.slint:3201
+#: ui/app.slint:3248
 msgid "Save screenshots in"
 msgstr "Bildschirmfotos speichern in"
 
-#: ui/app.slint:3206
+#: ui/app.slint:3253
 msgid "OneDrive account for screenshots"
 msgstr "OneDrive-Konto für Bildschirmfotos"
 
-#: ui/app.slint:3215
+#: ui/app.slint:3262
 msgid "Show sync badges on files in Dolphin, Nemo and Caja"
 msgstr "Synchronisierungszeichen in Dolphin, Nemo und Caja anzeigen"
 
-#: ui/app.slint:3222
+#: ui/app.slint:3269
 msgid "A small tick, arrows or warning sign on the files in your OneDrive folders. File manager windows that are already open show them once they're reopened."
 msgstr "Ein Häkchen, Pfeile oder ein Warnzeichen an Dateien in deinen OneDrive-Ordnern. Bereits geöffnete Dateimanager zeigen sie nach dem erneuten Öffnen."
 
-#: ui/app.slint:3227
+#: ui/app.slint:3274
 msgid "Adding…"
 msgstr "Wird hinzugefügt…"
 
-#: ui/app.slint:3227
+#: ui/app.slint:3274
 msgid "Add badges to Dolphin…"
 msgstr "Zeichen zu Dolphin hinzufügen…"
 
-#: ui/app.slint:3235
+#: ui/app.slint:3282
 msgid "Dolphin needs a small plugin installed for everyone on this computer, so it asks for your password once."
 msgstr "Für Dolphin muss ein kleines Plugin für alle auf diesem Computer installiert werden. Dafür wird einmal dein Passwort benötigt."
 
-#: ui/app.slint:3241
+#: ui/app.slint:3288
 msgid "Search OneDrive from KRunner (Alt+Space)"
 msgstr "OneDrive in KRunner durchsuchen (Alt+Space)"
 
-#: ui/app.slint:3248
+#: ui/app.slint:3295
 msgid "Finds files by name or content, including ones that aren't on this computer. While this is on, what you type in KRunner (three letters or more) is sent to Microsoft to look for matches."
 msgstr "Findet Dateien nach Namen oder Inhalt, auch wenn sie nicht auf diesem Computer liegen. Wenn diese Option aktiv ist, wird deine Eingabe in KRunner (mindestens drei Buchstaben) an Microsoft gesendet, um passende Dateien zu finden."
 
-#: ui/app.slint:3251
+#: ui/app.slint:3298
 msgid "Search OneDrive from the GNOME overview"
 msgstr "OneDrive in der GNOME-Übersicht durchsuchen"
 
-#: ui/app.slint:3258
+#: ui/app.slint:3305
 msgid "Typing in the overview searches your OneDrive. What you type is sent to Microsoft."
 msgstr "Wenn du in der Übersicht tippst, wird dein OneDrive durchsucht. Deine Eingabe wird an Microsoft gesendet."
 
-#: ui/app.slint:3261
+#: ui/app.slint:3308
 msgid "Tell me when a new version is out"
 msgstr "Mich über neue Versionen informieren"
 
-#: ui/app.slint:3268
+#: ui/app.slint:3315
 msgid "Looks at this app's page on GitHub once a day. Nothing is downloaded or installed until you press Update now."
 msgstr "Sieht einmal am Tag auf der GitHub-Seite dieser App nach. Es wird nichts heruntergeladen oder installiert, bis du auf „Jetzt aktualisieren“ drückst."
 
-#: ui/app.slint:3274 ui/app.slint:5082
+#: ui/app.slint:3321 ui/app.slint:5129
 msgid "Version "
 msgstr "Version "
 
-#: ui/app.slint:3274
+#: ui/app.slint:3321
 msgid " is out."
 msgstr " ist verfügbar."
 
-#: ui/app.slint:3279 ui/app.slint:5088
+#: ui/app.slint:3326 ui/app.slint:5135
 msgid "Update now"
 msgstr "Jetzt aktualisieren"
 
-#: ui/app.slint:3295
+#: ui/app.slint:3342
 msgid "Details"
 msgstr "Fehlerdetails"
 
-#: ui/app.slint:3321
+#: ui/app.slint:3368
 msgid "Copy details"
 msgstr "Details kopieren"
 
-#: ui/app.slint:3331
+#: ui/app.slint:3378
 msgid "You can also download the new version from the releases page."
 msgstr "Du kannst die neue Version auch von der Veröffentlichungsseite herunterladen."
 
-#: ui/app.slint:3334
+#: ui/app.slint:3381
 msgid "Open releases page"
 msgstr "Release-Seite öffnen"
 
-#: ui/app.slint:3345
+#: ui/app.slint:3392
 msgid "Add to my applications menu"
 msgstr "Zum Anwendungsmenü hinzufügen"
 
-#: ui/app.slint:3364
+#: ui/app.slint:3411
 msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit."
 msgstr "Alle Fotos und Videos in deinem OneDrive an einem Ort: zum Ansehen, Durchsuchen und Bearbeiten."
 
-#: ui/app.slint:3384
+#: ui/app.slint:3431
 msgid "See what it does"
 msgstr "Ansehen, was sie kann"
 
-#: ui/app.slint:3391 ui/app.slint:4208
+#: ui/app.slint:3438 ui/app.slint:4255
 msgid "Remove"
 msgstr "Entfernen"
 
-#: ui/app.slint:3407
+#: ui/app.slint:3454
 msgid "Something not right?"
 msgstr "Stimmt etwas nicht?"
 
-#: ui/app.slint:3410
+#: ui/app.slint:3457
 msgid "Checks the sync engine, the tray icon and every account in one go. The report is for a bug report: it leaves out your file names, email address, user and computer names and sign-in details, and opens so you can read it before sharing."
 msgstr "Prüft das Synchronisierungsprogramm, das Symbol im Infobereich und alle Konten. Der Fehlerbericht enthält keine Dateinamen, E-Mail-Adresse, Benutzer- oder Computernamen oder Anmeldedaten. Er wird geöffnet, damit du ihn vor dem Teilen lesen kannst."
 
-#: ui/app.slint:3416
+#: ui/app.slint:3463
 msgid "Check for problems"
 msgstr "Auf Probleme prüfen"
 
-#: ui/app.slint:3423
+#: ui/app.slint:3470
 msgid "Make a problem report"
 msgstr "Fehlerbericht erstellen"
 
-#: ui/app.slint:3430
+#: ui/app.slint:3477
 msgid "Report a bug…"
 msgstr "Fehler melden…"
 
-#: ui/app.slint:3445
+#: ui/app.slint:3492
 msgid "Keep my file dates"
 msgstr "Meine Dateidaten beibehalten"
 
-#: ui/app.slint:3459
+#: ui/app.slint:3506
 msgid "Report a bug"
 msgstr "Fehler melden"
 
-#: ui/app.slint:3462
+#: ui/app.slint:3509
 msgid "This is what will be put in the bug report. Nothing has been sent. Read it, take out anything you don't want to share, then choose how to send it."
 msgstr "Das wird in den Fehlerbericht aufgenommen. Es wurde nichts gesendet. Lies ihn durch, entferne alles, was du nicht teilen möchtest, und wähle dann, wie du ihn senden willst."
 
-#: ui/app.slint:3465
+#: ui/app.slint:3512
 msgid "What were you doing, and what went wrong?"
 msgstr "Was hast du getan, und was ist schiefgegangen?"
 
-#: ui/app.slint:3475
+#: ui/app.slint:3522
 msgid "The report (you can edit or delete anything here)"
 msgstr "Der Bericht (du kannst hier alles bearbeiten oder löschen)"
 
-#: ui/app.slint:3491
+#: ui/app.slint:3538
 msgid "Open GitHub issue"
 msgstr "GitHub-Problem öffnen"
 
-#: ui/app.slint:3496
+#: ui/app.slint:3543
 msgid "Copy to clipboard"
 msgstr "In die Zwischenablage kopieren"
 
-#: ui/app.slint:3501
+#: ui/app.slint:3548
 msgid "Save as a file"
 msgstr "Als Datei speichern"
 
-#: ui/app.slint:3506 ui/app.slint:3808 ui/app.slint:3870 ui/app.slint:3970
-#: ui/app.slint:4104 ui/app.slint:4202 ui/app.slint:4254 ui/app.slint:5859
-#: ui/app.slint:6093
+#: ui/app.slint:3553 ui/app.slint:3855 ui/app.slint:3917 ui/app.slint:4017
+#: ui/app.slint:4151 ui/app.slint:4249 ui/app.slint:4301 ui/app.slint:5906
+#: ui/app.slint:6140
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: ui/app.slint:3518 ui/app.slint:3524
+#: ui/app.slint:3565 ui/app.slint:3571
 msgid "Feedback"
 msgstr "Feedback"
 
-#: ui/app.slint:3521
+#: ui/app.slint:3568
 msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
 msgstr "Was gefällt dir, und was fehlt? Das öffnet einen Beitrag auf GitHub mit dem, was du hier schreibst, und sonst nichts. Veröffentlicht wird erst, wenn du dort auf die Schaltfläche drückst. Danach kann ihn jeder lesen."
 
-#: ui/app.slint:3535
+#: ui/app.slint:3582
 msgid "Open on GitHub"
 msgstr "Auf GitHub öffnen"
 
-#: ui/app.slint:3547
+#: ui/app.slint:3594
 msgid "Appearance"
 msgstr "Darstellung"
 
-#: ui/app.slint:3550
+#: ui/app.slint:3597
 msgid "Colours, light or dark mode, text size and animations follow your desktop's settings."
 msgstr "Farben, heller oder dunkler Modus, Textgröße und Animationen richten sich nach den Einstellungen deines Desktops."
 
-#: ui/app.slint:3555 ui/app.slint:3560
+#: ui/app.slint:3602 ui/app.slint:3607
 msgid "Interface size"
 msgstr "Größe der Oberfläche"
 
-#: ui/app.slint:3574 ui/app.slint:3579
+#: ui/app.slint:3621 ui/app.slint:3626
 msgid "Glass effect"
 msgstr "Glaseffekt"
 
-#: ui/app.slint:3580
+#: ui/app.slint:3627
 msgid "Automatic"
 msgstr "Automatisch"
 
-#: ui/app.slint:3580
+#: ui/app.slint:3627
 msgid "On"
 msgstr "Ein"
 
-#: ui/app.slint:3580
+#: ui/app.slint:3627
 msgid "Off"
 msgstr "Aus"
 
-#: ui/app.slint:3596
+#: ui/app.slint:3643
 msgid "Icon in the app menu"
 msgstr "Symbol im Anwendungsmenü"
 
-#: ui/app.slint:3603
+#: ui/app.slint:3650
 msgid "Teal"
 msgstr "Blaugrün"
 
-#: ui/app.slint:3604
+#: ui/app.slint:3651
 msgid "Coral"
 msgstr "Koralle"
 
-#: ui/app.slint:3605
+#: ui/app.slint:3652
 msgid "Grey"
 msgstr "Grau"
 
-#: ui/app.slint:3619
+#: ui/app.slint:3666
 msgid "Your app menu may take a moment to show the new colour."
 msgstr "Es kann einen Moment dauern, bis das Anwendungsmenü die neue Farbe zeigt."
 
-#: ui/app.slint:3628
+#: ui/app.slint:3675
 msgid "About"
 msgstr "Info"
 
-#: ui/app.slint:3631
+#: ui/app.slint:3678
 msgid "DriveDeck for OneDrive "
 msgstr "DriveDeck für OneDrive "
 
-#: ui/app.slint:3635
+#: ui/app.slint:3682
 msgid "The easiest, most complete way to use OneDrive on Linux."
 msgstr "Der einfachste und umfassendste Weg, OneDrive unter Linux zu nutzen."
 
-#: ui/app.slint:3646
+#: ui/app.slint:3693
 msgid "Choose the client…"
 msgstr "Client auswählen…"
 
-#: ui/app.slint:3653
+#: ui/app.slint:3700
 msgid "Find it automatically"
 msgstr "Automatisch finden"
 
-#: ui/app.slint:3661
+#: ui/app.slint:3708
 msgid "For a client this app didn't find by itself, for example one installed with Homebrew. Sync services this app set up are switched to the one you choose; the client's own settings aren't changed."
 msgstr "Für einen Client, den diese App nicht selbst gefunden hat, zum Beispiel einen mit Homebrew installierten. Von dieser App eingerichtete Synchronisierungsdienste werden auf den gewählten umgestellt; die eigenen Einstellungen des Clients bleiben unverändert."
 
-#: ui/app.slint:3667
-msgid "Free software under the GNU GPL v3. Syncing is done by the OneDrive Client for Linux by abraunegg (GPL v3). Not made by or affiliated with Microsoft. OneDrive is a trademark of Microsoft."
-msgstr "Freie Software unter der GNU GPL v3. Die Synchronisierung übernimmt der OneDrive Client for Linux von abraunegg (GPL v3). Nicht von Microsoft entwickelt und nicht mit Microsoft verbunden. OneDrive ist eine Marke von Microsoft."
+#: ui/app.slint:3714
+msgid "Free software under the GNU GPL v3. OneDrive is synced by the OneDrive Client for Linux by abraunegg (GPL v3), and Nextcloud by DriveDeck itself. Not made by or affiliated with Microsoft or Nextcloud. OneDrive is a trademark of Microsoft, and Nextcloud of Nextcloud GmbH."
+msgstr "Freie Software unter der GNU GPL v3. OneDrive synchronisiert der OneDrive Client for Linux von abraunegg (GPL v3), Nextcloud DriveDeck selbst. Nicht von Microsoft oder Nextcloud entwickelt und nicht mit ihnen verbunden. OneDrive ist eine Marke von Microsoft, Nextcloud eine der Nextcloud GmbH."
 
-#: ui/app.slint:3673
+#: ui/app.slint:3720
 msgid "Project page"
 msgstr "Projektseite"
 
-#: ui/app.slint:3679
+#: ui/app.slint:3726
 msgid "Sync engine (abraunegg/onedrive)"
 msgstr "Synchronisierungsprogramm (abraunegg/onedrive)"
 
-#: ui/app.slint:3692 ui/app.slint:3931 ui/app.slint:3977
+#: ui/app.slint:3739 ui/app.slint:3978 ui/app.slint:4024
 msgid "Uninstall"
 msgstr "Deinstallieren"
 
-#: ui/app.slint:3695
+#: ui/app.slint:3742
 msgid "Remove this app, and choose whether to keep your OneDrive setup for the command-line client or remove that too. Your synced files always stay on this computer."
 msgstr "Entferne diese App und wähle, ob deine OneDrive-Einrichtung für die Befehlszeile bleiben oder ebenfalls entfernt werden soll. Deine synchronisierten Dateien bleiben immer auf diesem Computer."
 
-#: ui/app.slint:3700
+#: ui/app.slint:3747
 msgid "Uninstall…"
 msgstr "Deinstallieren…"
 
-#: ui/app.slint:3756
+#: ui/app.slint:3803
 msgid "The sign-in page as a code for your phone's camera"
 msgstr "Die Anmeldeseite als Code für die Kamera deines Handys"
 
-#: ui/app.slint:3763
+#: ui/app.slint:3810
 msgid "Or use your phone"
 msgstr "Oder nimm dein Handy"
 
-#: ui/app.slint:3766
+#: ui/app.slint:3813
 msgid "Scan this with a phone that's on your Tailscale, and log in there. This window notices when you're done."
 msgstr "Scanne das mit einem Handy, das in deinem Tailscale ist, und melde dich dort an. Dieses Fenster merkt, wenn du fertig bist."
 
-#: ui/app.slint:3771
+#: ui/app.slint:3818
 msgid "Address from the blank sign-in page"
 msgstr "Adresse von der leeren Anmeldeseite"
 
-#: ui/app.slint:3782
+#: ui/app.slint:3829
 msgid "Copy link"
 msgstr "Link kopieren"
 
-#: ui/app.slint:3788
+#: ui/app.slint:3835
 msgid "Open sign-in page again"
 msgstr "Anmeldeseite erneut öffnen"
 
-#: ui/app.slint:3794
+#: ui/app.slint:3841
 msgid "Connect anyway"
 msgstr "Trotzdem verbinden"
 
-#: ui/app.slint:3801
+#: ui/app.slint:3848
 msgid "Finish sign-in"
 msgstr "Anmeldung abschließen"
 
-#: ui/app.slint:3862
+#: ui/app.slint:3909
 msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
 msgstr "Abbrechen ist gerade nicht möglich: Deine Dateien werden in Sicherheit kopiert und die Synchronisierung startet. Dies schließt sich von selbst, wenn das erledigt ist."
 
-#: ui/app.slint:3877
+#: ui/app.slint:3924
 msgid "Apply"
 msgstr "Übernehmen"
 
-#: ui/app.slint:3937
+#: ui/app.slint:3984
 msgid "What should happen to your OneDrive and Nextcloud setup (sign-ins, chosen folders and options)? Your synced files stay on this computer either way."
 msgstr "Was soll mit deiner OneDrive- und Nextcloud-Einrichtung geschehen (Anmeldungen, ausgewählte Ordner und Optionen)? Deine synchronisierten Dateien bleiben in jedem Fall auf diesem Computer."
 
-#: ui/app.slint:3937
+#: ui/app.slint:3984
 msgid "What should happen to your OneDrive setup (sign-ins, chosen folders and options)? Your synced files stay on this computer either way."
 msgstr "Was soll mit deiner OneDrive-Einrichtung (Anmeldungen, ausgewählten Ordnern und Optionen) geschehen? Deine synchronisierten Dateien bleiben in jedem Fall auf diesem Computer."
 
-#: ui/app.slint:3941
+#: ui/app.slint:3988
 msgid "Keep my setup"
 msgstr "Meine Einrichtung behalten"
 
-#: ui/app.slint:3941
+#: ui/app.slint:3988
 msgid "Keep my OneDrive setup"
 msgstr "Meine OneDrive-Einrichtung behalten"
 
-#: ui/app.slint:3942
+#: ui/app.slint:3989
 msgid "Only this app is removed. Your accounts keep syncing in the background with the OneDrive Client for Linux, which you can keep using from the command line."
 msgstr "Nur diese App wird entfernt. Deine Konten synchronisieren weiter im Hintergrund mit dem OneDrive Client for Linux. Du kannst ihn weiterhin über die Befehlszeile nutzen."
 
-#: ui/app.slint:3950
+#: ui/app.slint:3997
 msgid "Remove everything"
 msgstr "Alles entfernen"
 
-#: ui/app.slint:3951
+#: ui/app.slint:3998
 msgid "Also stop all background syncing, sign out, and delete every OneDrive sync configuration on this computer, including ones made with the command-line client."
 msgstr "Außerdem alle Synchronisierungen im Hintergrund stoppen, abmelden und sämtliche OneDrive-Synchronisierungseinstellungen auf diesem Computer löschen, auch die des Befehlszeilenclients."
 
-#: ui/app.slint:4022
+#: ui/app.slint:4069
 msgid "Move your OneDrive folder"
 msgstr "OneDrive-Ordner verschieben"
 
-#: ui/app.slint:4026
+#: ui/app.slint:4073
 msgid "This moves the folder that holds this account's files, now "
 msgstr "Dies verschiebt den Ordner mit den Dateien dieses Kontos, derzeit "
 
-#: ui/app.slint:4026
+#: ui/app.slint:4073
 msgid ", to a new place — for example another hard drive with more space. Your files stay in OneDrive the whole time, and nothing is downloaded again."
 msgstr ", an einen neuen Ort — zum Beispiel auf eine größere Festplatte. Deine Dateien bleiben dabei in OneDrive; nichts wird erneut heruntergeladen."
 
-#: ui/app.slint:4030
+#: ui/app.slint:4077
 msgid "What happens after you choose the new place:"
 msgstr "Das passiert, nachdem du den neuen Speicherort ausgewählt hast:"
 
-#: ui/app.slint:4035
+#: ui/app.slint:4082
 msgid ""
 "1. Syncing for this account pauses.\n"
 "2. The files go to the new place. On the same drive they're simply moved, which is instant. To another drive they're copied, which can take a while for a big folder.\n"
@@ -1336,359 +1352,359 @@ msgstr ""
 "2. Die Dateien werden verschoben. Auf demselben Laufwerk geht das sofort. Auf ein anderes Laufwerk werden sie kopiert; das kann bei großen Ordnern dauern.\n"
 "3. Eine Prüfung vergleicht alles mit dem Online-Stand, ohne etwas zu ändern. Wähle „Übernehmen“, damit die Synchronisierung am neuen Ort fortgesetzt wird."
 
-#: ui/app.slint:4039
+#: ui/app.slint:4086
 msgid "Moving to another drive leaves your old folder exactly as it was: nothing is ever deleted for you, so no files can be lost if the copy goes wrong. Once you've checked your files are in the new place, delete the old folder yourself to free up the space. Until then, it isn't synced any more and changes made in it won't reach OneDrive."
 msgstr "Beim Verschieben auf ein anderes Laufwerk bleibt der alte Ordner unverändert. Es wird nichts gelöscht, damit bei einem Fehler beim Kopieren keine Dateien verloren gehen. Sobald du die Dateien am neuen Ort geprüft hast, kannst du den alten Ordner selbst löschen. Bis dahin wird er nicht mehr synchronisiert und Änderungen darin erreichen OneDrive nicht."
 
-#: ui/app.slint:4044
+#: ui/app.slint:4091
 msgid "Pick an empty folder to use it as the new OneDrive folder. Pick a folder that already has things in it (like the top of a drive) and a folder named like the current one is made inside it. Make sure the new drive has enough free space and is always connected (mounted automatically)."
 msgstr "Wähle einen leeren Ordner als neuen OneDrive-Ordner. Wählst du einen Ordner mit Inhalt (etwa das Hauptverzeichnis eines Laufwerks), wird darin ein Ordner mit dem bisherigen Namen angelegt. Das neue Laufwerk muss genug freien Speicher haben und immer verbunden sein."
 
-#: ui/app.slint:4056
+#: ui/app.slint:4103
 msgid "Choose new location…"
 msgstr "Neuen Speicherort auswählen…"
 
-#: ui/app.slint:4138
+#: ui/app.slint:4185
 msgid "All settings in use"
 msgstr "Alle verwendeten Einstellungen"
 
-#: ui/app.slint:4142
+#: ui/app.slint:4189
 msgid "What the sync engine reads from this account's config file, including the defaults for anything not set."
 msgstr "Was das Synchronisierungsprogramm aus der Konfigurationsdatei dieses Kontos liest, einschließlich der Standardwerte für nicht gesetzte Optionen."
 
-#: ui/app.slint:4187
+#: ui/app.slint:4234
 msgid "Remove account"
 msgstr "Konto entfernen"
 
-#: ui/app.slint:4195
+#: ui/app.slint:4242
 msgid "Also sign out and delete this account's sync settings"
 msgstr "Auch abmelden und Synchronisierungseinstellungen dieses Kontos löschen"
 
-#: ui/app.slint:4245
+#: ui/app.slint:4292
 msgid "I'll install it myself"
 msgstr "Ich installiere es selbst"
 
-#: ui/app.slint:4286
+#: ui/app.slint:4333
 msgid "Skip developer folders"
 msgstr "Entwicklerordner auslassen"
 
-#: ui/app.slint:4290
+#: ui/app.slint:4337
 msgid ".git"
 msgstr ".git"
 
-#: ui/app.slint:4294
+#: ui/app.slint:4341
 msgid "node_modules"
 msgstr "node_modules"
 
-#: ui/app.slint:4298
+#: ui/app.slint:4345
 msgid "target"
 msgstr "target"
 
-#: ui/app.slint:4302
+#: ui/app.slint:4349
 msgid "__pycache__"
 msgstr "__pycache__"
 
-#: ui/app.slint:4306
+#: ui/app.slint:4353
 msgid ".venv"
 msgstr ".venv"
 
-#: ui/app.slint:4310
+#: ui/app.slint:4357
 msgid "venv"
 msgstr "venv"
 
-#: ui/app.slint:4314
+#: ui/app.slint:4361
 msgid ".gradle"
 msgstr ".gradle"
 
-#: ui/app.slint:4318
+#: ui/app.slint:4365
 msgid ".idea"
 msgstr ".idea"
 
-#: ui/app.slint:4322
+#: ui/app.slint:4369
 msgid ".cache"
 msgstr ".cache"
 
-#: ui/app.slint:4326
+#: ui/app.slint:4373
 msgid "build"
 msgstr "build"
 
-#: ui/app.slint:4330
+#: ui/app.slint:4377
 msgid "dist"
 msgstr "dist"
 
-#: ui/app.slint:4334
+#: ui/app.slint:4381
 msgid "build and dist are common folder names too, so select them only if you mean to skip them."
 msgstr "build und dist sind ebenfalls häufige Ordnernamen. Wähle sie nur aus, wenn du sie wirklich auslassen möchtest."
 
-#: ui/app.slint:4346
+#: ui/app.slint:4393
 msgid "Add"
 msgstr "Hinzufügen"
 
-#: ui/app.slint:4762 ui/app.slint:4821 ui/app.slint:5810
+#: ui/app.slint:4809 ui/app.slint:4868 ui/app.slint:5857
 msgid "Try again"
 msgstr "Erneut versuchen"
 
-#: ui/app.slint:4838
+#: ui/app.slint:4885
 msgid "Show "
 msgstr "Anzeigen: "
 
-#: ui/app.slint:4838
+#: ui/app.slint:4885
 msgid " in its folder"
 msgstr " im Ordner"
 
-#: ui/app.slint:5027
+#: ui/app.slint:5074
 msgid "Settings and accounts"
 msgstr "Einstellungen und Konten"
 
-#: ui/app.slint:5039
+#: ui/app.slint:5086
 msgid "Syncing"
 msgstr "Synchronisierung"
 
-#: ui/app.slint:5057
+#: ui/app.slint:5104
 msgid "4 hours"
 msgstr "4 Stunden"
 
-#: ui/app.slint:5064
+#: ui/app.slint:5111
 msgid "Tomorrow"
 msgstr "Morgen"
 
-#: ui/app.slint:5082
+#: ui/app.slint:5129
 msgid " of this app is out."
 msgstr " dieser App ist verfügbar."
 
-#: ui/app.slint:5213
+#: ui/app.slint:5260
 msgid "Full"
 msgstr "Voll"
 
-#: ui/app.slint:5247
+#: ui/app.slint:5294
 msgid "Uploaded"
 msgstr "Hochgeladen"
 
-#: ui/app.slint:5252
+#: ui/app.slint:5299
 msgid "Downloaded"
 msgstr "Heruntergeladen"
 
-#: ui/app.slint:5258
+#: ui/app.slint:5305
 msgid "Failed"
 msgstr "Fehlgeschlagen"
 
-#: ui/app.slint:5268
+#: ui/app.slint:5315
 msgid "Recent files"
 msgstr "Zuletzt verwendete Dateien"
 
-#: ui/app.slint:5276
+#: ui/app.slint:5323
 msgid "Show recent files for account"
 msgstr "Zuletzt verwendete Dateien für dieses Konto anzeigen"
 
-#: ui/app.slint:5310
+#: ui/app.slint:5357
 msgid "Nothing has synced recently."
 msgstr "In letzter Zeit wurde nichts synchronisiert."
 
-#: ui/app.slint:5342
+#: ui/app.slint:5389
 msgid "Open folder"
 msgstr "Ordner öffnen"
 
-#: ui/app.slint:5356
+#: ui/app.slint:5403
 msgid "View online"
 msgstr "Online ansehen"
 
-#: ui/app.slint:5415
+#: ui/app.slint:5462
 msgid "Open the website"
 msgstr "Website öffnen"
 
-#: ui/app.slint:5463
+#: ui/app.slint:5510
 msgid "Version history — "
 msgstr "Versionsverlauf — "
 
-#: ui/app.slint:5463
+#: ui/app.slint:5510
 msgid "Who has access — "
 msgstr "Wer hat Zugriff — "
 
-#: ui/app.slint:5463
+#: ui/app.slint:5510
 msgid "Share — "
 msgstr "Freigeben — "
 
-#: ui/app.slint:5528
+#: ui/app.slint:5575
 msgid "Version history"
 msgstr "Versionsverlauf"
 
-#: ui/app.slint:5528
+#: ui/app.slint:5575
 msgid "Who has access"
 msgstr "Wer hat Zugriff"
 
-#: ui/app.slint:5528 ui/app.slint:5666
+#: ui/app.slint:5575 ui/app.slint:5713
 msgid "Share with people"
 msgstr "Für Personen freigeben"
 
-#: ui/app.slint:5570
+#: ui/app.slint:5617
 msgid "Getting the saved versions…"
 msgstr "Gespeicherte Versionen werden geladen…"
 
-#: ui/app.slint:5619
+#: ui/app.slint:5666
 msgid "Current"
 msgstr "Aktuell"
 
-#: ui/app.slint:5643 ui/app.slint:5865
+#: ui/app.slint:5690 ui/app.slint:5912
 msgid "Restore"
 msgstr "Wiederherstellen"
 
-#: ui/app.slint:5657
+#: ui/app.slint:5704
 msgid "\"Open\" saves a copy of that version and opens it, without changing anything. \"Restore\" makes it the current version everywhere; the version it replaces is kept here too, so nothing is lost."
 msgstr "„Öffnen“ speichert eine Kopie dieser Version und öffnet sie, ohne etwas zu ändern. „Wiederherstellen“ macht sie überall zur aktuellen Version. Die ersetzte Version bleibt ebenfalls erhalten."
 
-#: ui/app.slint:5666
+#: ui/app.slint:5713
 msgid "Invite people by email"
 msgstr "Personen per E-Mail einladen"
 
-#: ui/app.slint:5670
+#: ui/app.slint:5717
 msgid "People to share with"
 msgstr "Personen, für die freigegeben wird"
 
-#: ui/app.slint:5670
+#: ui/app.slint:5717
 msgid "Email addresses to invite"
 msgstr "Einzuladende E-Mail-Adressen"
 
-#: ui/app.slint:5672
+#: ui/app.slint:5719
 msgid "anna, name@example.com"
 msgstr "anna, name@example.com"
 
-#: ui/app.slint:5672
+#: ui/app.slint:5719
 msgid "name@example.com, another@example.com"
 msgstr "name@example.com, another@example.com"
 
-#: ui/app.slint:5677
+#: ui/app.slint:5724
 msgid "Names or email addresses of people on your server, separated by commas. Anyone else gets an email with a link, if your server sends email."
 msgstr "Namen oder E-Mail-Adressen von Personen auf deinem Server, durch Kommas getrennt. Alle anderen bekommen eine E-Mail mit einem Link, falls dein Server E-Mails verschickt."
 
-#: ui/app.slint:5677
+#: ui/app.slint:5724
 msgid "Separate addresses with commas. Each person gets an email and signs in to open it. People outside your organization can only be added if your IT team allows it."
 msgstr "Trenne Adressen mit Kommas. Jede Person erhält eine E-Mail und muss sich zum Öffnen anmelden. Personen außerhalb deiner Organisation können nur eingeladen werden, wenn deine IT-Abteilung dies erlaubt."
 
-#: ui/app.slint:5677
+#: ui/app.slint:5724
 msgid "Separate addresses with commas. Each person gets an email and signs in with a Microsoft account to open it."
 msgstr "Trenne Adressen mit Kommas. Jede Person erhält eine E-Mail und muss sich zum Öffnen mit einem Microsoft-Konto anmelden."
 
-#: ui/app.slint:5685 ui/app.slint:5695
+#: ui/app.slint:5732 ui/app.slint:5742
 msgid "Can edit"
 msgstr "Kann bearbeiten"
 
-#: ui/app.slint:5689
+#: ui/app.slint:5736
 msgid "They can change it (and add or delete files in a folder)."
 msgstr "Die Person kann Änderungen vornehmen und in einem Ordner Dateien hinzufügen oder löschen."
 
-#: ui/app.slint:5689
+#: ui/app.slint:5736
 msgid "They can view and download it, but not change it."
 msgstr "Die Person kann die Inhalte ansehen und herunterladen, aber nicht ändern."
 
-#: ui/app.slint:5699
+#: ui/app.slint:5746
 msgid "Message (optional)"
 msgstr "Nachricht (optional)"
 
-#: ui/app.slint:5703
+#: ui/app.slint:5750
 msgid "Invitation message"
 msgstr "Einladungsnachricht"
 
-#: ui/app.slint:5724
+#: ui/app.slint:5771
 msgid "It isn't shared: only you can open it."
 msgstr "Nicht freigegeben: Nur du kannst die Datei öffnen."
 
-#: ui/app.slint:5764
+#: ui/app.slint:5811
 msgid "Keep"
 msgstr "Behalten"
 
-#: ui/app.slint:5770
+#: ui/app.slint:5817
 msgid "Stop it"
 msgstr "Beenden"
 
-#: ui/app.slint:5770
+#: ui/app.slint:5817
 msgid "Stop sharing"
 msgstr "Freigabe beenden"
 
-#: ui/app.slint:5773
+#: ui/app.slint:5820
 msgid "Stop sharing with "
 msgstr "Freigabe beenden für "
 
-#: ui/app.slint:5791
+#: ui/app.slint:5838
 msgid "Stopping a link makes it stop working for everyone who has it. Stopping a person's access takes the file away from their \"Shared\" list. Access that comes from a folder above can only be changed on that folder."
 msgstr "Wenn du einen Link beendest, funktioniert er für niemanden mehr. Wird der Zugriff einer Person beendet, verschwindet die Datei aus ihrer Liste „Freigegeben“. Zugriff über einen übergeordneten Ordner kann nur dort geändert werden."
 
-#: ui/app.slint:5816
+#: ui/app.slint:5863
 msgid "Send invitation"
 msgstr "Einladung senden"
 
-#: ui/app.slint:5848
+#: ui/app.slint:5895
 msgid "Restore this version?"
 msgstr "Diese Version wiederherstellen?"
 
-#: ui/app.slint:5852
+#: ui/app.slint:5899
 msgid "The version from "
 msgstr "Die Version vom "
 
-#: ui/app.slint:5852
+#: ui/app.slint:5899
 msgid " becomes the current one, online and on this computer. The current version is kept in the history, so you can switch back."
 msgstr " wird online und auf diesem Computer zur aktuellen Version. Die bisherige Version bleibt im Verlauf, damit du zurückwechseln kannst."
 
-#: ui/app.slint:5887 ui/app.slint:5930
+#: ui/app.slint:5934 ui/app.slint:5977
 msgid "Back in time"
 msgstr "In der Zeit zurück"
 
-#: ui/app.slint:5941
+#: ui/app.slint:5988
 msgid "Takes your files back to how they were at a time you pick. Nothing is lost: the versions of today are kept, and files that are newer move into a folder of their own. What others share with you stays as it is."
 msgstr "Bringt deine Dateien auf den Stand eines Zeitpunkts, den du wählst. Nichts geht verloren: Die heutigen Versionen bleiben erhalten, und neuere Dateien kommen in einen eigenen Ordner. Was andere für dich freigeben, bleibt, wie es ist."
 
-#: ui/app.slint:5950 ui/app.slint:5955
+#: ui/app.slint:5997 ui/app.slint:6002
 msgid "Go back to"
 msgstr "Zurück zu"
 
-#: ui/app.slint:5956
+#: ui/app.slint:6003
 msgid "An hour ago"
 msgstr "Vor einer Stunde"
 
-#: ui/app.slint:5956
+#: ui/app.slint:6003
 msgid "Yesterday"
 msgstr "Gestern"
 
-#: ui/app.slint:5956
+#: ui/app.slint:6003
 msgid "3 days ago"
 msgstr "Vor 3 Tagen"
 
-#: ui/app.slint:5956
+#: ui/app.slint:6003
 msgid "A week ago"
 msgstr "Vor einer Woche"
 
-#: ui/app.slint:5956
+#: ui/app.slint:6003
 msgid "A month ago"
 msgstr "Vor einem Monat"
 
-#: ui/app.slint:5965
+#: ui/app.slint:6012
 msgid "Date and time"
 msgstr "Datum und Uhrzeit"
 
-#: ui/app.slint:5979 ui/app.slint:5984
+#: ui/app.slint:6026 ui/app.slint:6031
 msgid "Only this folder"
 msgstr "Nur dieser Ordner"
 
-#: ui/app.slint:5986
+#: ui/app.slint:6033
 msgid "Empty: everything"
 msgstr "Leer: alles"
 
-#: ui/app.slint:6038
+#: ui/app.slint:6085
 msgid "Stop"
 msgstr "Anhalten"
 
-#: ui/app.slint:6044
+#: ui/app.slint:6091
 msgid "Show what changes"
 msgstr "Zeigen, was sich ändert"
 
-#: ui/app.slint:6051
+#: ui/app.slint:6098
 msgid "Go back…"
 msgstr "Zurückgehen…"
 
-#: ui/app.slint:6082
+#: ui/app.slint:6129
 msgid "Go back in time?"
 msgstr "In der Zeit zurückgehen?"
 
-#: ui/app.slint:6099
+#: ui/app.slint:6146
 msgid "Go back"
 msgstr "Zurückgehen"
 

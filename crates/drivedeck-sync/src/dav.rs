@@ -432,6 +432,51 @@ impl Dav {
         }
     }
 
+    /// What the server says it can do.
+    fn capabilities(&self) -> Got<serde_json::Value> {
+        let url = format!("{}/ocs/v2.php/cloud/capabilities?format=json", self.base);
+        let mut r = self.simple("GET", &url, &[])?;
+        r.body_mut()
+            .with_config()
+            .limit(16 << 20)
+            .read_json()
+            .map_err(offline)
+    }
+
+    /// Where the server's Client Push is, if it has that and it tells of files.
+    pub fn push(&self) -> Got<Option<String>> {
+        let v = self.capabilities()?;
+        let all = &v["ocs"]["data"]["capabilities"];
+        if !all.is_object() {
+            return Err(No::Offline(
+                "the answer isn't from a Nextcloud server".into(),
+            ));
+        }
+        let p = &all["notify_push"];
+        let files = p["type"]
+            .as_array()
+            .is_some_and(|t| t.iter().any(|t| t == "files"));
+        let at = p["endpoints"]["websocket"].as_str();
+        Ok(at.filter(|_| files).map(String::from))
+    }
+
+    /// A word that lets one connection to Client Push in, instead of the password.
+    pub fn push_pass(&self) -> Got<String> {
+        let url = format!("{}/index.php/apps/notify_push/pre_auth", self.base);
+        let mut r = self.simple("POST", &url, &[("Content-Length", "0")])?;
+        let word = r
+            .body_mut()
+            .with_config()
+            .limit(4096)
+            .read_to_string()
+            .map_err(offline)?;
+        let fine = !word.is_empty() && word.bytes().all(|b| b.is_ascii_alphanumeric());
+        match fine {
+            true => Ok(word),
+            false => Err(No::NotFound),
+        }
+    }
+
     fn simple(&self, method: &str, url: &str, headers: &[(&str, &str)]) -> Got<Response<Body>> {
         let ask = || self.send(method, url, headers, SendBody::none());
         match method {
@@ -740,14 +785,7 @@ impl Server for Dav {
             fingerprint: top.fingerprint,
             ..About::default()
         };
-        let url = format!("{}/ocs/v2.php/cloud/capabilities?format=json", self.base);
-        let mut r = self.simple("GET", &url, &[])?;
-        let v: serde_json::Value = r
-            .body_mut()
-            .with_config()
-            .limit(16 << 20)
-            .read_json()
-            .map_err(offline)?;
+        let v = self.capabilities()?;
         let f = &v["ocs"]["data"]["capabilities"]["files"];
         if !f.is_object() {
             return Err(No::Offline(
@@ -948,11 +986,15 @@ impl Dav {
 
     pub fn of(a: &drivedeck_core::nextcloud::Account) -> Self {
         let (agent, key) = a.connection();
+        Dav::at(agent, &a.server, key, &a.user)
+    }
+
+    pub(crate) fn at(agent: Agent, base: &str, key: String, user: &str) -> Self {
         Dav {
-            agent: agent.clone(),
-            base: a.server.clone(),
+            agent,
+            base: base.into(),
             key,
-            user: a.user.clone(),
+            user: user.into(),
             speed: Speed::default(),
             piece: PIECE,
             small: AtomicBool::new(false),
@@ -963,7 +1005,7 @@ impl Dav {
     }
 }
 
-fn base64(b: &[u8]) -> String {
+pub(crate) fn base64(b: &[u8]) -> String {
     const ABC: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::new();
     for c in b.chunks(3) {

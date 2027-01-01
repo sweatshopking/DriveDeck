@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex};
 /// the folder every second or so. How often is the server asked in half a minute?
 #[test]
 fn come_back_later_while_somebody_writes() {
+    let _one = ONE.lock();
     let dir = crate::local::tests::folder("later");
     let root = dir.join("files");
     std::fs::create_dir(&root).unwrap();
@@ -48,11 +49,93 @@ fn come_back_later_while_somebody_writes() {
         ..Args::default()
     };
     let cfg = ClientConfig::load(&a.confdir);
-    let _ = stay(&a, &cfg, &mut e, &root, &|| false, &mut 0);
+    let _ = stay(&a, &cfg, &mut e, &root, &|| false, &mut 0, &Push::default());
     drop(e);
     let _ = std::fs::remove_dir_all(dir);
+    STOP.store(false, Ordering::Relaxed);
     let n = n.load(Ordering::Relaxed);
     assert!(n <= 2, "asked {n} times in half a minute");
+}
+
+/// (what stops one of these stops the other, too)
+static ONE: Mutex<()> = Mutex::new(());
+
+/// The server says that something changed: it's looked at soon. It says so fifty times a second, as when somebody uploads a
+/// whole album: then it's looked at now and then. It says so, but it also wants to be left alone: that's what it gets.
+#[test]
+fn what_the_server_says_by_itself() {
+    let _one = ONE.lock();
+    let dir = crate::local::tests::folder("push");
+    let root = dir.join("files");
+    std::fs::create_dir(&root).unwrap();
+    let n = Arc::new(AtomicUsize::new(0));
+    let busy = Arc::new(AtomicBool::new(false));
+    let (n2, busy2) = (n.clone(), busy.clone());
+    let (base, _f) = serve(Box::new(move |before, _, _| {
+        n2.fetch_add(before as usize, Ordering::Relaxed);
+        let busy = busy2.load(Ordering::Relaxed);
+        busy.then_some(Bad::Says(503, Some(900)))
+    }));
+    let agent = ureq::Agent::config_builder()
+        .http_status_as_error(false)
+        .max_redirects(0)
+        .allow_non_standard_methods(true)
+        .build()
+        .into();
+    let d = Dav::new(agent, &base, "a", "b", "a");
+    let store = Store::open(&dir.join("store")).unwrap();
+    let hear = |_: Event| ();
+    let mut e = Engine::new(Disk::new(&root), &d, store, Scope::default(), &STOP, &hear);
+    let a = Args {
+        confdir: dir.join("conf"),
+        monitor: true,
+        ..Args::default()
+    };
+    let cfg = ClientConfig::load(&a.confdir);
+    let push = Push::default();
+    let asked = || n.swap(0, Ordering::Relaxed);
+    let secs = |s: u64| std::thread::sleep(Duration::from_secs(s));
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            // (whether all is well or not)
+            struct End;
+            impl Drop for End {
+                fn drop(&mut self) {
+                    STOP.store(true, Ordering::Relaxed);
+                }
+            }
+            let _end = End;
+            secs(5);
+            assert!(asked() > 0);
+            secs(3);
+            assert_eq!(asked(), 0, "nobody said anything");
+            push.tell();
+            secs(3);
+            let one = asked();
+            assert!((1..=3).contains(&one), "{one} questions for one look");
+            for _ in 0..500 {
+                push.tell();
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            let all = asked();
+            assert!(
+                (3 * one..=7 * one).contains(&all),
+                "{all} questions, and {one} in a look"
+            );
+            busy.store(true, Ordering::Relaxed);
+            secs(4);
+            asked();
+            for _ in 0..50 {
+                push.tell();
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            assert_eq!(asked(), 0, "it wants to be left alone");
+        });
+        let _ = stay(&a, &cfg, &mut e, &root, &|| false, &mut 0, &push);
+    });
+    STOP.store(false, Ordering::Relaxed);
+    drop(e);
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 /// (alone: it takes minutes, and stops all that runs here)
@@ -70,7 +153,7 @@ fn fuzz_as_it_runs() {
             ..Args::default()
         };
         let cfg = ClientConfig::load(&a.confdir);
-        let _ = stay(&a, &cfg, e, root, &|| false, &mut 0);
+        let _ = stay(&a, &cfg, e, root, &|| false, &mut 0, &Push::default());
     };
     let bad: Vec<String> = std::thread::scope(|s| {
         let all: Vec<_> = (from..from + many)

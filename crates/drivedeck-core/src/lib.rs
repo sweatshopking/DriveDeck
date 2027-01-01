@@ -6,6 +6,7 @@ pub mod cloud;
 pub mod core;
 pub mod graph;
 pub mod i18n;
+pub mod live;
 pub mod nextcloud;
 pub mod package;
 pub mod rules;

@@ -141,6 +141,35 @@ component Hint inherits Text {
     color: Theme.subtle-text;
 }
 
+// A page on the web, as quiet as the hint it belongs to
+component HintLink inherits Hint {
+    callback clicked;
+    wrap: no-wrap;
+    font-size: 12px;
+    color: link.has-hover || focus.has-focus ? Palette.foreground : Theme.subtle-text;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    focus := FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.Return || e.text == " " {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    link := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    Rectangle {
+        y: root.height - 1px;
+        height: 1px;
+        background: root.color;
+    }
+}
+
 component ToneDot inherits Rectangle {
     in property <int> tone;
     width: 10px;
@@ -1141,6 +1170,8 @@ export component AppWindow inherits Window {
     in-out property <bool> o-allow-resync;
     // 0 both ways, 1 download only, 2 upload only
     in-out property <int> o-direction;
+    // Nextcloud's Client Push: 1 there, 2 the server doesn't have it, 3 no answer (0: not known)
+    in property <int> o-push;
     in-out property <bool> o-cleanup;
     in-out property <bool> o-keep-online;
     in-out property <string> o-skip-dirs;
@@ -2362,7 +2393,23 @@ export component AppWindow inherits Window {
                                             }
                                         }
                                         Hint {
-                                            text: Words.nextcloud ? @tr("Changes on this computer are sent right away, and changes online arrive within a minute.") : @tr("Changes on this computer are sent right away, and personal accounts also get online changes instantly. This sets how often a full check runs as well.");
+                                            text: Words.nextcloud && root.o-push == 1 ? @tr("Changes on this computer are sent right away, and changes online arrive right away, too.") : Words.nextcloud ? @tr("Changes on this computer are sent right away, and changes online arrive within a minute.") : @tr("Changes on this computer are sent right away, and personal accounts also get online changes instantly. This sets how often a full check runs as well.");
+                                        }
+                                        if Words.nextcloud && root.o-push == 2: VerticalLayout {
+                                            spacing: 2px;
+                                            Hint {
+                                                text: @tr("Changes online would arrive right away if your server had Client Push. Whoever looks after the server can set it up.");
+                                            }
+                                            HorizontalLayout {
+                                                alignment: start;
+                                                HintLink {
+                                                    text: @tr("How to set it up");
+                                                    clicked => { root.open-url("https://github.com/nextcloud/notify_push"); }
+                                                }
+                                            }
+                                        }
+                                        if Words.nextcloud && root.o-push == 3: Hint {
+                                            text: @tr("Your server has Client Push, but it isn't answering right now, so changes online arrive within a minute.");
                                         }
                                         HorizontalLayout {
                                             spacing: 8px;
@@ -3664,7 +3711,7 @@ export component AppWindow inherits Window {
                                 text: root.app-client-msg;
                             }
                             Hint {
-                                text: @tr("Free software under the GNU GPL v3. Syncing is done by the OneDrive Client for Linux by abraunegg (GPL v3). Not made by or affiliated with Microsoft. OneDrive is a trademark of Microsoft.");
+                                text: @tr("Free software under the GNU GPL v3. OneDrive is synced by the OneDrive Client for Linux by abraunegg (GPL v3), and Nextcloud by DriveDeck itself. Not made by or affiliated with Microsoft or Nextcloud. OneDrive is a trademark of Microsoft, and Nextcloud of Nextcloud GmbH.");
                             }
                             HorizontalLayout {
                                 alignment: start;

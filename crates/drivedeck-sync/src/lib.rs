@@ -11,6 +11,7 @@ pub mod lines;
 pub mod local;
 pub mod names;
 pub mod plan;
+pub mod push;
 pub mod run;
 pub mod scope;
 pub mod server;

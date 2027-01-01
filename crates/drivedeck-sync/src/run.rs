@@ -6,6 +6,7 @@ use crate::engine::{End, Engine, Event, Settings};
 use crate::lines;
 use crate::local::Disk;
 use crate::plan::{Rules, Side};
+use crate::push::Push;
 use crate::scope::Scope;
 use crate::server::No;
 use crate::store::{History, NEWER, Store};
@@ -236,19 +237,23 @@ fn go(a: &Args, cfg: &ClientConfig, replaced: &dyn Fn() -> bool) -> Result<i32, 
         e.fresh = a.resync && a.dry;
         notice(a, &mut e, &root);
         let out = match a.monitor {
-            true => stay(a, cfg, &mut e, &root, replaced, &mut waited),
+            true => {
+                let who = who.clone();
+                let push = Push::start(move || Dav::of(&who), &a.confdir);
+                stay(a, cfg, &mut e, &root, replaced, &mut waited, &push)
+            }
             false => once(a, &mut e),
         };
         match out {
             Out::Code(c) => return Ok(c),
             Out::Anew => {}
-            Out::SignIn if waited == 0 => drop(rest(None, 5)),
+            Out::SignIn if waited == 0 => drop(rest(None, None, 5)),
             Out::SignIn => {
                 say(lines::SIGN_IN);
                 if !a.monitor {
                     return Ok(WAITS);
                 }
-                rest(None, (60 << (waited - 1).min(4)).min(900));
+                rest(None, None, (60 << (waited - 1).min(4)).min(900));
             }
         }
         if STOP.load(Ordering::Relaxed) {
@@ -259,13 +264,16 @@ fn go(a: &Args, cfg: &ClientConfig, replaced: &dyn Fn() -> bool) -> Result<i32, 
 }
 
 /// Waits, but not when it's told to stop.
-fn rest(watch: Option<&Watch>, secs: u64) -> crate::watch::News {
+fn rest(watch: Option<&Watch>, push: Option<&Push>, secs: u64) -> crate::watch::News {
     let until = Instant::now() + Duration::from_secs(secs);
     let begin = (Instant::now(), std::time::SystemTime::now());
     loop {
         // (the computer slept meanwhile, which the first of the two doesn't count: there may be news)
         let real = begin.1.elapsed().unwrap_or_default();
         if real > begin.0.elapsed() + Duration::from_secs(10) {
+            return Default::default();
+        }
+        if push.is_some_and(Push::is_there_news) {
             return Default::default();
         }
         let left = until.saturating_duration_since(Instant::now());
@@ -331,7 +339,7 @@ fn once(a: &Args, e: &mut Engine) -> Out {
         match e.pass(a.force && !e.has_deleted(), a.dry) {
             // (only just written files, or something changed meanwhile)
             Ok(End::Done(true)) if n < 5 || e.more => {
-                rest(None, if e.more { 0 } else { 3 });
+                rest(None, None, if e.more { 0 } else { 3 });
             }
             Ok(End::Done(_)) => {
                 e.tell_waiting();
@@ -348,7 +356,7 @@ fn once(a: &Args, e: &mut Engine) -> Out {
             Err(No::SignIn) => return Out::SignIn,
             Err(No::Changed | No::NotFound) if n < 5 => {}
             // (it worked a moment ago)
-            Err(No::Offline(_)) if (1..5).contains(&n) => drop(rest(None, 3)),
+            Err(No::Offline(_)) if (1..5).contains(&n) => drop(rest(None, None, 3)),
             Err(no) => {
                 say(&trouble(&no));
                 return Out::Code(FAILED);
@@ -365,6 +373,7 @@ fn stay(
     root: &Path,
     replaced: &dyn Fn() -> bool,
     waited: &mut u32,
+    push: &Push,
 ) -> Out {
     // (the app knows from these lines that all is well: they come at least this often)
     let often = Duration::from_secs(
@@ -416,7 +425,12 @@ fn stay(
         if e.disk.other_kind() || leads.is_ok_and(|r| r != root) {
             return Out::Anew;
         }
+        // (what was said before is seen by this look, and what's said from here on may be about something it has passed)
+        push.take();
+        let begin = Instant::now();
         let r = e.pass(a.force, false);
+        // (one look after another, as long as somebody uploads a thousand files there, is no help to anybody)
+        let soonest = Instant::now() + (begin.elapsed() * 2).clamp(Duration::from_secs(2), ask);
         if let Some(w) = &watch
             && w.full()
             && !blind.replace(true)
@@ -491,10 +505,14 @@ fn stay(
             trimmed = Some(Instant::now());
         }
         // changes that came in while syncing, or that come now
-        let until = Instant::now() + Duration::from_secs(wait);
+        let mut until = Instant::now() + Duration::from_secs(wait);
         loop {
             let left = until.saturating_duration_since(Instant::now());
-            let mut news = rest(watch.as_deref(), left.as_secs_f64().ceil() as u64);
+            let mut news = rest(
+                watch.as_deref(),
+                Some(push),
+                left.as_secs_f64().ceil() as u64,
+            );
             let any = |n: &crate::watch::News| n.all || !n.dirs.is_empty();
             let heard = any(&news);
             // until it's quiet for a moment
@@ -508,7 +526,12 @@ fn stay(
             }
             e.heard(news);
             // (a server that's away, or that asked for time, gets it: what's heard of meanwhile is remembered)
-            let on = away > 0 && there && heard && Instant::now() < until;
+            let away = away > 0 && there;
+            let said = push.take();
+            if said && !away {
+                until = until.min(soonest);
+            }
+            let on = (if heard { away } else { said }) && Instant::now() < until;
             if !on || STOP.load(Ordering::Relaxed) {
                 break;
             }

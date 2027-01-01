@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2027-01-01 14:07+0000\n"
+"POT-Creation-Date: 2027-01-01 14:48+0000\n"
 "PO-Revision-Date: 2026-10-30 06:36+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -12,1327 +12,1343 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:550
+#: ui/app.slint:579
 msgid "This app needs one more free program, the OneDrive Client for Linux (version 2.5 or newer). It does the actual syncing in the background; this app is the window and tray icon for it."
 msgstr "Bu uygulamanın bir ücretsiz programa daha ihtiyacı var: OneDrive Client for Linux (2.5 veya yenisi). Eşitleme işini arka planda bu program yapar; bu uygulama onun penceresi ve sistem tepsisi simgesidir."
 
-#: ui/app.slint:561
+#: ui/app.slint:590
 msgid "Updating…"
 msgstr "Güncelleniyor…"
 
-#: ui/app.slint:561 ui/app.slint:917 ui/app.slint:3376
+#: ui/app.slint:590 ui/app.slint:946 ui/app.slint:3423
 msgid "Installing…"
 msgstr "Yükleniyor…"
 
-#: ui/app.slint:561
+#: ui/app.slint:590
 msgid "Update it for me"
 msgstr "Benim için güncelle"
 
-#: ui/app.slint:561
+#: ui/app.slint:590
 msgid "Install it for me"
 msgstr "Benim için yükle"
 
-#: ui/app.slint:569
+#: ui/app.slint:598
 msgid "Open installation instructions"
 msgstr "Kurulum yönergelerini aç"
 
-#: ui/app.slint:575
+#: ui/app.slint:604
 msgid "Check again"
 msgstr "Yeniden denetle"
 
-#: ui/app.slint:582 ui/app.slint:905
+#: ui/app.slint:611 ui/app.slint:934
 msgid "Not now"
 msgstr "Şimdi değil"
 
-#: ui/app.slint:597
+#: ui/app.slint:626
 msgid "Installed it another way (for example with Homebrew)?"
 msgstr "Başka bir yolla mı kurdunuz (örneğin Homebrew ile)?"
 
-#: ui/app.slint:602 ui/app.slint:3416 ui/app.slint:3646
+#: ui/app.slint:631 ui/app.slint:3463 ui/app.slint:3693
 msgid "Checking…"
 msgstr "Denetleniyor…"
 
-#: ui/app.slint:602
+#: ui/app.slint:631
 msgid "Choose it…"
 msgstr "Seç…"
 
-#: ui/app.slint:630
+#: ui/app.slint:659
 msgid "Some changes on this computer aren't being noticed"
 msgstr "Bu bilgisayardaki bazı değişiklikler fark edilmiyor"
 
-#: ui/app.slint:643
+#: ui/app.slint:672
 msgid "Raising it…"
 msgstr "Sınır artırılıyor…"
 
-#: ui/app.slint:643
+#: ui/app.slint:672
 msgid "Raise the limit"
 msgstr "Sınırı artır"
 
-#: ui/app.slint:675
+#: ui/app.slint:704
 msgid "Syncing is also set up outside this app"
 msgstr "Eşitleme bu uygulamanın dışında da ayarlanmış"
 
-#: ui/app.slint:688
+#: ui/app.slint:717
 msgid "Turning it off…"
 msgstr "Kapatılıyor…"
 
-#: ui/app.slint:688
+#: ui/app.slint:717
 msgid "Turn it off"
 msgstr "Kapat"
 
-#: ui/app.slint:695
+#: ui/app.slint:724
 msgid "Leave it as it is"
 msgstr "Olduğu gibi bırak"
 
-#: ui/app.slint:781
+#: ui/app.slint:810
 msgid "Every photo and video in one place"
 msgstr "Tüm fotoğraf ve videolar tek yerde"
 
-#: ui/app.slint:781
+#: ui/app.slint:810
 msgid "The photos and videos in your OneDrive and Nextcloud, by day, month, or year."
 msgstr "OneDrive ve Nextcloud’unuzdaki fotoğraf ve videolar; güne, aya veya yıla göre."
 
-#: ui/app.slint:782
+#: ui/app.slint:811
 msgid "Found by place, date, or name"
 msgstr "Yere, tarihe veya ada göre bulun"
 
-#: ui/app.slint:782
+#: ui/app.slint:811
 msgid "Type a town, a month, a camera, or a tag. If you turn it on, also what's in the picture, like a dog on a beach."
 msgstr "Bir şehir, ay, kamera veya etiket yazın. Açarsanız, sahilde bir köpek gibi resimde ne olduğunu da yazabilirsiniz."
 
-#: ui/app.slint:783
+#: ui/app.slint:812
 msgid "On the map where they were taken"
 msgstr "Çekildikleri yerde, haritada"
 
-#: ui/app.slint:783
+#: ui/app.slint:812
 msgid "All your photos on a map that's drawn on this computer."
 msgstr "Tüm fotoğraflarınız, bu bilgisayarda çizilen bir haritada."
 
-#: ui/app.slint:784
+#: ui/app.slint:813
 msgid "Edited without losing the original"
 msgstr "Aslını kaybetmeden düzenleyin"
 
-#: ui/app.slint:784
+#: ui/app.slint:813
 msgid "Light, crop, and drawing. Take things out, or put in another sky. The original is always kept."
 msgstr "Işık, kırpma ve çizim. Nesneleri kaldırın ya da başka bir gökyüzü koyun. Asıl fotoğraf her zaman saklanır."
 
-#: ui/app.slint:829
+#: ui/app.slint:858
 msgid "New: DriveDeck Photos"
 msgstr "Yeni: DriveDeck Photos"
 
-#: ui/app.slint:836 ui/app.slint:905 ui/app.slint:3808 ui/app.slint:3995
-#: ui/app.slint:5824 ui/app.slint:6058
+#: ui/app.slint:865 ui/app.slint:934 ui/app.slint:3855 ui/app.slint:4042
+#: ui/app.slint:5871 ui/app.slint:6105
 msgid "Close"
 msgstr "Kapat"
 
-#: ui/app.slint:911
+#: ui/app.slint:940
 msgid "Next"
 msgstr "İleri"
 
-#: ui/app.slint:917 ui/app.slint:3370 ui/app.slint:5336
+#: ui/app.slint:946 ui/app.slint:3417 ui/app.slint:5383
 msgid "Open Photos"
 msgstr "Fotoğrafları aç"
 
-#: ui/app.slint:917 ui/app.slint:3376
+#: ui/app.slint:946 ui/app.slint:3423
 msgid "Install"
 msgstr "Yükle"
 
-#: ui/app.slint:930
+#: ui/app.slint:959
 msgid "Nextcloud syncing for DriveDeck itself is being built. We hope to bring it in 2.0, before too long."
 msgstr "DriveDeck’in kendisi için Nextcloud eşitlemesi üzerinde çalışıyoruz. Çok geçmeden 2.0 sürümüyle sunmayı umuyoruz."
 
-#: ui/app.slint:930
+#: ui/app.slint:959
 msgid "This is shown only once."
 msgstr "Bu yalnızca bir kez gösterilir."
 
-#: ui/app.slint:976
+#: ui/app.slint:1005
 msgid "Sign in to Tailscale"
 msgstr "Tailscale'de oturum aç"
 
-#: ui/app.slint:984
+#: ui/app.slint:1013
 msgid "Sign out of Tailscale"
 msgstr "Tailscale oturumunu kapat"
 
-#: ui/app.slint:996
+#: ui/app.slint:1025
 msgid "DriveDeck for OneDrive"
 msgstr "OneDrive için DriveDeck"
 
-#: ui/app.slint:1340
+#: ui/app.slint:1371
 msgid "Nextcloud accounts stop syncing until DriveDeck is installed again. Their sign-in and settings are kept."
 msgstr "Nextcloud hesapları, DriveDeck yeniden yüklenene kadar eşitlenmez. Oturumları ve ayarları korunur."
 
-#: ui/app.slint:1343
+#: ui/app.slint:1374
 msgid "Your Nextcloud accounts stop syncing, are signed out, and are removed from this computer."
 msgstr "Nextcloud hesaplarınız eşitlenmeyi bırakır, oturumları kapatılır ve bu bilgisayardan kaldırılır."
 
-#: ui/app.slint:1399
+#: ui/app.slint:1430
 msgid "Photos"
 msgstr "Fotoğraflar"
 
-#: ui/app.slint:1410 ui/app.slint:5151
+#: ui/app.slint:1441 ui/app.slint:5198
 msgid "Accounts"
 msgstr "Hesaplar"
 
-#: ui/app.slint:1485 ui/app.slint:3117
+#: ui/app.slint:1516 ui/app.slint:3164
 msgid "Add account"
 msgstr "Hesap ekle"
 
-#: ui/app.slint:1497 ui/app.slint:3145
+#: ui/app.slint:1528 ui/app.slint:3192
 msgid "App settings"
 msgstr "Uygulama ayarları"
 
-#: ui/app.slint:1536
+#: ui/app.slint:1567
 msgid "OK"
 msgstr "Tamam"
 
-#: ui/app.slint:1662
+#: ui/app.slint:1693
 msgid "Status"
 msgstr "Durum"
 
-#: ui/app.slint:1662
+#: ui/app.slint:1693
 msgid "Folders"
 msgstr "Klasörler"
 
-#: ui/app.slint:1662
+#: ui/app.slint:1693
 msgid "Options"
 msgstr "Seçenekler"
 
-#: ui/app.slint:1662
+#: ui/app.slint:1693
 msgid "Activity"
 msgstr "Etkinlik"
 
-#: ui/app.slint:1692
+#: ui/app.slint:1723
 msgid "This account isn't signed in"
 msgstr "Bu hesapta oturum açılmamış"
 
-#: ui/app.slint:1695
+#: ui/app.slint:1726
 msgid "Sign in on your server's own page. Your browser will open so you can log in, then you'll come back here automatically."
 msgstr "Sunucunuzun kendi sayfasında oturum açın. Giriş yapmak için tarayıcınız açılacak, ardından otomatik olarak buraya döneceksiniz."
 
-#: ui/app.slint:1695
+#: ui/app.slint:1726
 msgid "Sign in with your Microsoft account. Your browser will open so you can log in, then you'll come back here automatically."
 msgstr "Microsoft hesabınızla oturum açın. Giriş yapmak için tarayıcınız açılacak, ardından otomatik olarak buraya döneceksiniz."
 
-#: ui/app.slint:1700
+#: ui/app.slint:1731
 msgid "Sign in…"
 msgstr "Oturum aç…"
 
-#: ui/app.slint:1717 ui/app.slint:3027
+#: ui/app.slint:1748 ui/app.slint:3074
 msgid "Name"
 msgstr "Ad"
 
-#: ui/app.slint:1722 ui/app.slint:3032
+#: ui/app.slint:1753 ui/app.slint:3079
 msgid "Account name"
 msgstr "Hesap adı"
 
-#: ui/app.slint:1729
+#: ui/app.slint:1760
 msgid "Rename"
 msgstr "Yeniden adlandır"
 
-#: ui/app.slint:1738
+#: ui/app.slint:1769
 msgid "Type"
 msgstr "Tür"
 
-#: ui/app.slint:1750
+#: ui/app.slint:1781
 msgid "Folder"
 msgstr "Klasör"
 
-#: ui/app.slint:1761 ui/app.slint:4750 ui/app.slint:5636
+#: ui/app.slint:1792 ui/app.slint:4797 ui/app.slint:5683
 msgid "Open"
 msgstr "Aç"
 
-#: ui/app.slint:1767 ui/app.slint:4756
+#: ui/app.slint:1798 ui/app.slint:4803
 msgid "Open in Photos"
 msgstr "Fotoğraflar’da aç"
 
-#: ui/app.slint:1773
+#: ui/app.slint:1804
 msgid "Move…"
 msgstr "Taşı…"
 
-#: ui/app.slint:1780
+#: ui/app.slint:1811
 msgid "Online ▾"
 msgstr "Çevrimiçi ▾"
 
-#: ui/app.slint:1790 ui/app.slint:5397
+#: ui/app.slint:1821 ui/app.slint:5444
 msgid "OneDrive website"
 msgstr "OneDrive web sitesi"
 
-#: ui/app.slint:1796 ui/app.slint:5403 ui/app.slint:5424
+#: ui/app.slint:1827 ui/app.slint:5450 ui/app.slint:5471
 msgid "Recycle bin"
 msgstr "Geri dönüşüm kutusu"
 
-#: ui/app.slint:1802
+#: ui/app.slint:1833
 msgid "Back in time…"
 msgstr "Zamanda geri git…"
 
-#: ui/app.slint:1808 ui/app.slint:5409 ui/app.slint:5433
+#: ui/app.slint:1839 ui/app.slint:5456 ui/app.slint:5480
 msgid "Restore your OneDrive"
 msgstr "OneDrive'ınızı geri yükleyin"
 
-#: ui/app.slint:1819
+#: ui/app.slint:1850
 msgid "Last sync"
 msgstr "Son eşitleme"
 
-#: ui/app.slint:1832
+#: ui/app.slint:1863
 msgid "Storage"
 msgstr "Depolama alanı"
 
-#: ui/app.slint:1871
+#: ui/app.slint:1902
 msgid "Use the new location…"
 msgstr "Yeni konumu kullan…"
 
-#: ui/app.slint:1879
+#: ui/app.slint:1910
 msgid "Nothing is moved or copied. OneDrive has to check all your files again there, which can take a while with a lot of files. You see first what it would do."
 msgstr "Hiçbir şey taşınmaz veya kopyalanmaz. OneDrive orada tüm dosyalarınızı yeniden denetlemek zorundadır; çok dosya varsa bu biraz sürebilir. Önce ne yapacağını görürsünüz."
 
-#: ui/app.slint:1885
+#: ui/app.slint:1916
 msgid "Delete them here too…"
 msgstr "Burada da sil…"
 
-#: ui/app.slint:1885
+#: ui/app.slint:1916
 msgid "Delete them online too…"
 msgstr "Çevrimiçi kopyaları da sil…"
 
-#: ui/app.slint:1892
+#: ui/app.slint:1923
 msgid "Put them back online…"
 msgstr "Yeniden çevrimiçi yap…"
 
-#: ui/app.slint:1892
+#: ui/app.slint:1923
 msgid "Download them again…"
 msgstr "Kopyaları yeniden indir…"
 
-#: ui/app.slint:1900
+#: ui/app.slint:1931
 msgid "Putting them back needs a full resync, which is turned off for this account in Options."
 msgstr "Bunları geri getirmek için tam eşitleme gerekir. Bu hesapta tam eşitleme Seçenekler bölümünde kapalı."
 
-#: ui/app.slint:1900
+#: ui/app.slint:1931
 msgid "Downloading them again needs a full resync, which is turned off for this account in Options."
 msgstr "Bunları yeniden indirmek için tam eşitleme gerekir. Bu hesapta tam eşitleme Seçenekler bölümünde kapalı."
 
-#: ui/app.slint:1914 ui/app.slint:1921
+#: ui/app.slint:1945 ui/app.slint:1952
 msgid "Background sync"
 msgstr "Arka planda eşitleme"
 
-#: ui/app.slint:1917
+#: ui/app.slint:1948
 msgid "Keeps this folder in sync all the time, including after you restart."
 msgstr "Bilgisayarınızı yeniden başlattıktan sonra da bu klasörü sürekli eşitler."
 
-#: ui/app.slint:1933 ui/app.slint:5016
+#: ui/app.slint:1964 ui/app.slint:5063
 msgid "Sync now"
 msgstr "Şimdi eşitle"
 
-#: ui/app.slint:1940
+#: ui/app.slint:1971
 msgid "Sign out"
 msgstr "Oturumu kapat"
 
-#: ui/app.slint:1957
+#: ui/app.slint:1988
 msgid "Files changed in two places"
 msgstr "İki yerde değişen dosyalar"
 
-#: ui/app.slint:1968
+#: ui/app.slint:1999
 msgid "These files were changed here and online before they could sync, so both versions were kept. Compare them, then choose which to keep."
 msgstr "Bu dosyalar eşitlenmeden önce hem bilgisayarda hem çevrimiçi olarak değiştirildi. Bu yüzden iki sürüm de korundu. Karşılaştırın, sonra hangisini tutacağınızı seçin."
 
-#: ui/app.slint:2015
+#: ui/app.slint:2046
 msgid "Compare"
 msgstr "Karşılaştır"
 
-#: ui/app.slint:2021
+#: ui/app.slint:2052
 msgid "Keep… ▾"
 msgstr "Tut… ▾"
 
-#: ui/app.slint:2034
+#: ui/app.slint:2065
 msgid "Keep this computer's version"
 msgstr "Bu bilgisayardaki sürümü tut"
 
-#: ui/app.slint:2040
+#: ui/app.slint:2071
 msgid "Keep the OneDrive version"
 msgstr "OneDrive sürümünü tut"
 
-#: ui/app.slint:2046
+#: ui/app.slint:2077
 msgid "Keep both"
 msgstr "İkisini de tut"
 
-#: ui/app.slint:2063
+#: ui/app.slint:2094
 msgid "Back up this computer's folders"
 msgstr "Bu bilgisayardaki klasörleri yedekle"
 
-#: ui/app.slint:2066
+#: ui/app.slint:2097
 msgid "Keep your important folders in OneDrive, so they're backed up and on your other devices. They stay where your apps expect them."
 msgstr "Önemli klasörlerinizi OneDrive'da tutarak yedekleyin ve diğer cihazlarınızda da kullanın. Uygulamalarınızın beklediği yerde kalırlar."
 
-#: ui/app.slint:2102
+#: ui/app.slint:2133
 msgid "✓ Backed up"
 msgstr "✓ Yedeklendi"
 
-#: ui/app.slint:2117
+#: ui/app.slint:2148
 msgid "Back up…"
 msgstr "Yedekle…"
 
-#: ui/app.slint:2124
+#: ui/app.slint:2155
 msgid "Stop…"
 msgstr "Durdur…"
 
-#: ui/app.slint:2135
+#: ui/app.slint:2166
 msgid "Also list the other folders in my home folder"
 msgstr "Ana klasörümdeki diğer klasörleri de listele"
 
-#: ui/app.slint:2143
+#: ui/app.slint:2174
 msgid "Choose a folder…"
 msgstr "Bir klasör seçin…"
 
-#: ui/app.slint:2157
+#: ui/app.slint:2188
 msgid "Remove account from this computer…"
 msgstr "Hesabı bu bilgisayardan kaldır…"
 
-#: ui/app.slint:2181
+#: ui/app.slint:2212
 msgid "Sync everything"
 msgstr "Her şeyi eşitle"
 
-#: ui/app.slint:2188
+#: ui/app.slint:2219
 msgid "Every folder in this account is kept on this computer. Untick to choose specific folders."
 msgstr "Bu hesaptaki her klasör bu bilgisayarda tutulur. Belirli klasörleri seçmek için işareti kaldırın."
 
-#: ui/app.slint:2188
+#: ui/app.slint:2219
 msgid "Only the ticked folders (and everything inside them) are kept on this computer."
 msgstr "Yalnızca işaretli klasörler ve içindekiler bu bilgisayarda tutulur."
 
-#: ui/app.slint:2191
+#: ui/app.slint:2222
 msgid "Storages that your server only connects to, like a network drive, stay out until you tick them."
 msgstr "Sunucunuzun yalnızca bağlandığı depolama alanları, örneğin bir ağ sürücüsü, siz işaretleyene kadar dışarıda kalır."
 
-#: ui/app.slint:2194
+#: ui/app.slint:2225
 msgid "Also sync files that sit at the top level (outside any folder)"
 msgstr "Klasörlerin dışındaki en üst düzey dosyaları da eşitle"
 
-#: ui/app.slint:2212
+#: ui/app.slint:2243
 msgid "Loading subfolders for "
 msgstr "Alt klasörler yükleniyor: "
 
-#: ui/app.slint:2212
+#: ui/app.slint:2243
 msgid "Collapse "
 msgstr "Daralt "
 
-#: ui/app.slint:2212
+#: ui/app.slint:2243
 msgid "Expand "
 msgstr "Genişlet "
 
 #. row.inherited: some folders inside are ticked differently from this one
-#: ui/app.slint:2245
+#: ui/app.slint:2276
 msgid "{} (partly)"
 msgstr "{} (kısmen)"
 
-#: ui/app.slint:2305
+#: ui/app.slint:2336
 msgid "Reload"
 msgstr "Yeniden yükle"
 
-#: ui/app.slint:2311
+#: ui/app.slint:2342
 msgid "Apply changes…"
 msgstr "Değişiklikleri uygula…"
 
-#: ui/app.slint:2346
+#: ui/app.slint:2377
 msgid "When to sync"
 msgstr "Ne zaman eşitlensin"
 
-#: ui/app.slint:2351
+#: ui/app.slint:2382
 msgid "Full check every"
 msgstr "Tam denetim sıklığı"
 
-#: ui/app.slint:2356
+#: ui/app.slint:2387
 msgid "How often to check for changes"
 msgstr "Değişiklikler ne sıklıkla denetlensin"
 
-#: ui/app.slint:2357
+#: ui/app.slint:2388
 msgid "5 minutes"
 msgstr "5 dakika"
 
-#: ui/app.slint:2357
+#: ui/app.slint:2388
 msgid "10 minutes"
 msgstr "10 dakika"
 
-#: ui/app.slint:2357
+#: ui/app.slint:2388
 msgid "15 minutes"
 msgstr "15 dakika"
 
-#: ui/app.slint:2357
+#: ui/app.slint:2388
 msgid "30 minutes"
 msgstr "30 dakika"
 
-#: ui/app.slint:2357 ui/app.slint:5050
+#: ui/app.slint:2388 ui/app.slint:5097
 msgid "1 hour"
 msgstr "1 saat"
 
-#: ui/app.slint:2357
+#: ui/app.slint:2388
 msgid "2 hours"
 msgstr "2 saat"
 
-#: ui/app.slint:2365
+#: ui/app.slint:2396
+msgid "Changes on this computer are sent right away, and changes online arrive right away, too."
+msgstr "Bu bilgisayardaki değişiklikler hemen gönderilir, çevrimiçi değişiklikler de hemen gelir."
+
+#: ui/app.slint:2396
 msgid "Changes on this computer are sent right away, and changes online arrive within a minute."
 msgstr "Bu bilgisayardaki değişiklikler hemen gönderilir, çevrimiçi değişiklikler bir dakika içinde gelir."
 
-#: ui/app.slint:2365
+#: ui/app.slint:2396
 msgid "Changes on this computer are sent right away, and personal accounts also get online changes instantly. This sets how often a full check runs as well."
 msgstr "Bu bilgisayardaki değişiklikler hemen gönderilir; kişisel hesaplarda çevrimiçi değişiklikler de hemen alınır. Bu ayar, tam denetimin ne sıklıkla yapılacağını da belirler."
 
-#: ui/app.slint:2370
+#: ui/app.slint:2401
+msgid "Changes online would arrive right away if your server had Client Push. Whoever looks after the server can set it up."
+msgstr "Sunucunuzda Client Push olsaydı çevrimiçi değişiklikler hemen gelirdi. Sunucuyla ilgilenen kişi kurabilir."
+
+#: ui/app.slint:2406
+msgid "How to set it up"
+msgstr "Nasıl kurulur"
+
+#: ui/app.slint:2412
+msgid "Your server has Client Push, but it isn't answering right now, so changes online arrive within a minute."
+msgstr "Sunucunuzda Client Push var ama şu anda yanıt vermiyor. Çevrimiçi değişiklikler bir dakika içinde gelir."
+
+#: ui/app.slint:2417
 msgid "Only sync between"
 msgstr "Yalnızca şu saatlerde eşitle"
 
-#: ui/app.slint:2374
+#: ui/app.slint:2421
 msgid "Schedule start time"
 msgstr "Başlangıç saati"
 
-#: ui/app.slint:2381
+#: ui/app.slint:2428
 msgid "and"
 msgstr "ile"
 
-#: ui/app.slint:2385
+#: ui/app.slint:2432
 msgid "Schedule end time"
 msgstr "Bitiş saati"
 
-#: ui/app.slint:2396
+#: ui/app.slint:2443
 msgid "Use 24-hour times. The window can cross midnight (for example 23:00 to 07:00 for overnight only). \"Sync now\" still works outside it for an hour. Needs the tray icon running."
 msgstr "24 saatlik saat biçimini kullanın. Saat aralığı gece yarısını aşabilir (ör. yalnızca gece için 23:00–07:00). “Şimdi eşitle” bu saatlerin dışında da bir saat çalışır. Sistem tepsisi simgesi açık olmalıdır."
 
-#: ui/app.slint:2401
+#: ui/app.slint:2448
 msgid "Speed limit"
 msgstr "Hız sınırı"
 
-#: ui/app.slint:2406
+#: ui/app.slint:2453
 msgid "Sync speed limit"
 msgstr "Eşitleme hız sınırı"
 
-#: ui/app.slint:2407
+#: ui/app.slint:2454
 msgid "No limit"
 msgstr "Sınırsız"
 
-#: ui/app.slint:2407
+#: ui/app.slint:2454
 msgid "1 MB/s"
 msgstr "1 MB/sn"
 
-#: ui/app.slint:2407
+#: ui/app.slint:2454
 msgid "2 MB/s"
 msgstr "2 MB/sn"
 
-#: ui/app.slint:2407
+#: ui/app.slint:2454
 msgid "5 MB/s"
 msgstr "5 MB/sn"
 
-#: ui/app.slint:2407
+#: ui/app.slint:2454
 msgid "10 MB/s"
 msgstr "10 MB/sn"
 
-#: ui/app.slint:2407
+#: ui/app.slint:2454
 msgid "25 MB/s"
 msgstr "25 MB/sn"
 
-#: ui/app.slint:2407
+#: ui/app.slint:2454
 msgid "50 MB/s"
 msgstr "50 MB/sn"
 
-#: ui/app.slint:2415
+#: ui/app.slint:2462
 msgid "For all files together."
 msgstr "Tüm dosyalar için toplam."
 
-#: ui/app.slint:2415
+#: ui/app.slint:2462
 msgid "Applies to each file being transferred."
 msgstr "Aktarılan her dosyaya ayrı ayrı uygulanır."
 
-#: ui/app.slint:2418
+#: ui/app.slint:2465
 msgid "Connect over IPv4 only"
 msgstr "Yalnızca IPv4 ile bağlan"
 
-#: ui/app.slint:2422
+#: ui/app.slint:2469
 msgid "Can fix syncing that's slow to start or keeps timing out on some networks."
 msgstr "Bazı ağlarda yavaş başlayan veya sık sık zaman aşımına uğrayan eşitlemeyi düzeltebilir."
 
-#: ui/app.slint:2432
+#: ui/app.slint:2479
 msgid "Direction"
 msgstr "Yön"
 
-#: ui/app.slint:2435
+#: ui/app.slint:2482
 msgid "Sync direction"
 msgstr "Eşitleme yönü"
 
-#: ui/app.slint:2436
+#: ui/app.slint:2483
 msgid "Both ways (normal)"
 msgstr "İki yönlü (normal)"
 
-#: ui/app.slint:2436
+#: ui/app.slint:2483
 msgid "Download only"
 msgstr "Yalnızca indir"
 
-#: ui/app.slint:2436
+#: ui/app.slint:2483
 msgid "Upload only"
 msgstr "Yalnızca yükle"
 
-#: ui/app.slint:2447
+#: ui/app.slint:2494
 msgid "Keeps this computer a copy of what's online. Changes you make here aren't sent to OneDrive."
 msgstr "Bu bilgisayarda çevrimiçi dosyaların bir kopyasını tutar. Burada yaptığınız değişiklikler OneDrive'a gönderilmez."
 
-#: ui/app.slint:2447
+#: ui/app.slint:2494
 msgid "Sends what you change here to OneDrive, but doesn't download changes made online. Good for backing up this computer."
 msgstr "Burada yaptığınız değişiklikleri OneDrive'a gönderir, ancak çevrimiçi değişiklikleri indirmez. Bu bilgisayarı yedeklemek için uygundur."
 
-#: ui/app.slint:2447
+#: ui/app.slint:2494
 msgid "Changes made here go to OneDrive, and changes made online come here."
 msgstr "Burada yapılan değişiklikler OneDrive'a gider, çevrimiçi yapılan değişiklikler de buraya gelir."
 
-#: ui/app.slint:2450
+#: ui/app.slint:2497
 msgid "Also delete files here that aren't online"
 msgstr "Burada olmayan dosyaları da sil"
 
-#: ui/app.slint:2454
+#: ui/app.slint:2501
 msgid "This deletes files you put in this folder yourself, since they aren't online. You'll see exactly what would be deleted before anything happens."
 msgstr "Bu klasöre kendiniz koyduğunuz ve çevrimiçi olmayan dosyalar silinir. Hiçbir şey yapılmadan önce silinecekleri tam olarak görebilirsiniz."
 
-#: ui/app.slint:2460
+#: ui/app.slint:2507
 msgid "Keep files online when I delete them here"
 msgstr "Burada sildiğim dosyaları çevrimiçi tut"
 
-#: ui/app.slint:2464
+#: ui/app.slint:2511
 msgid "Changing the direction is checked first with a dry run, so you can see what would happen."
 msgstr "Eşitleme yönü değiştirilmeden önce bir deneme yapılır; neler olacağını görebilirsiniz."
 
-#: ui/app.slint:2474
+#: ui/app.slint:2521
 msgid "Files"
 msgstr "Dosyalar"
 
-#: ui/app.slint:2477
+#: ui/app.slint:2524
 msgid "Files deleted online go to this computer's Trash. Symbolic links aren't synced."
 msgstr "Çevrimiçi silinen dosyalar bu bilgisayarın çöp kutusuna gider. Sembolik bağlantılar eşitlenmez."
 
-#: ui/app.slint:2480
+#: ui/app.slint:2527
 msgid "When a file is deleted online, move it to this computer's Trash instead of deleting it"
 msgstr "Çevrimiçi silinen dosyaları silmek yerine bu bilgisayarın Çöp Kutusu'na taşı"
 
-#: ui/app.slint:2484
+#: ui/app.slint:2531
 msgid "Show desktop notifications for synced files"
 msgstr "Eşitlenen dosyalar için masaüstü bildirimlerini göster"
 
-#: ui/app.slint:2488
+#: ui/app.slint:2535
 msgid "Don't sync hidden files and folders (names starting with a dot) *"
 msgstr "Gizli dosya ve klasörleri eşitleme (adı noktayla başlayanlar) *"
 
-#: ui/app.slint:2494
+#: ui/app.slint:2541
 msgid "Never sync files named *"
 msgstr "Şu adlara sahip dosyaları eşitleme *"
 
-#: ui/app.slint:2498
+#: ui/app.slint:2545
 msgid "File name patterns to skip"
 msgstr "Atlanacak dosya adı kalıpları"
 
-#: ui/app.slint:2504
+#: ui/app.slint:2551
 msgid "Separate patterns with | — for example  *.tmp|~*|Thumbs.db"
 msgstr "Kalıpları | ile ayırın — örneğin  *.tmp|~*|Thumbs.db"
 
-#: ui/app.slint:2509
+#: ui/app.slint:2556
 msgid "Never sync folders named *"
 msgstr "Şu adlara sahip klasörleri eşitleme *"
 
-#: ui/app.slint:2513
+#: ui/app.slint:2560
 msgid "Folder names or paths to skip"
 msgstr "Atlanacak klasör adları veya yolları"
 
-#: ui/app.slint:2518
+#: ui/app.slint:2565
 msgid "Add developer folders…"
 msgstr "Geliştirici klasörlerini ekle…"
 
-#: ui/app.slint:2525
+#: ui/app.slint:2572
 msgid "A name skips every folder called that; a path like Projects/Old skips that folder."
 msgstr "Bir ad, bu ada sahip tüm klasörleri atlar; Projects/Old gibi bir yol yalnızca o klasörü atlar."
 
-#: ui/app.slint:2528
+#: ui/app.slint:2575
 msgid "Don't sync symbolic links *"
 msgstr "Sembolik bağlantıları eşitleme *"
 
-#: ui/app.slint:2532
+#: ui/app.slint:2579
 msgid "Skip any folder that holds a file named .nosync *"
 msgstr "Adında .nosync olan bir dosya içeren klasörleri eşitleme *"
 
-#: ui/app.slint:2536
+#: ui/app.slint:2583
 msgid "Sync shared folders I've added to My files *"
 msgstr "Dosyalarım'a eklediğim paylaşılan klasörleri eşitle *"
 
-#: ui/app.slint:2547
+#: ui/app.slint:2594
 msgid "Safety"
 msgstr "Güvenlik"
 
-#: ui/app.slint:2550
+#: ui/app.slint:2597
 msgid "Allow full resyncs for this account"
 msgstr "Bu hesap için tam eşitlemeye izin ver"
 
-#: ui/app.slint:2554
+#: ui/app.slint:2601
 msgid "Changing which folders sync, or the settings marked *, makes the sync engine rebuild its view of everything (a full resync). You always get a preview of what would be downloaded, uploaded or deleted before anything happens. Turn this off to lock those settings."
 msgstr "Eşitlenecek klasörleri veya * ile işaretli ayarları değiştirmek, eşitleme motorunun her şeyi yeniden taramasını gerektirir (tam eşitleme). Herhangi bir işlem yapılmadan önce nelerin indirileceğini, yükleneceğini veya silineceğini her zaman görebilirsiniz. Bu ayarları kilitlemek için bunu kapatın."
 
-#: ui/app.slint:2559
+#: ui/app.slint:2606
 msgid "Stop and ask when more than"
 msgstr "Şu sayıdan fazla öğe silinirse dur ve sor"
 
-#: ui/app.slint:2563
+#: ui/app.slint:2610
 msgid "Number of deleted items that stops syncing"
 msgstr "Eşitlemeyi durduran silinen öğe sayısı"
 
-#: ui/app.slint:2570
+#: ui/app.slint:2617
 msgid "items are deleted at once"
 msgstr "öğe bir defada silinir"
 
-#: ui/app.slint:2578
+#: ui/app.slint:2625
 msgid "Protects against deleting a lot online by accident, for example when a folder is moved out of OneDrive or a drive goes missing. Items inside deleted folders count too. The client's default is 1000."
 msgstr "Bir klasör OneDrive dışına taşındığında veya sürücü kaybolduğunda olduğu gibi, çevrimiçi çok sayıda öğenin yanlışlıkla silinmesini önler. Silinen klasörlerin içindeki öğeler de sayılır. İstemcinin varsayılanı 1000'dir."
 
-#: ui/app.slint:2593
+#: ui/app.slint:2640
 msgid "Advanced"
 msgstr "Gelişmiş"
 
-#: ui/app.slint:2596
+#: ui/app.slint:2643
 msgid "Fine-tune the sync engine. Most people never need these."
 msgstr "Eşitleme motorunun ayarlarını ince ayarlayın. Çoğu kişinin bunlara ihtiyacı olmaz."
 
-#: ui/app.slint:2600
+#: ui/app.slint:2647
 msgid "Shown"
 msgstr "Gösterilen"
 
-#: ui/app.slint:2600
+#: ui/app.slint:2647
 msgid "Hidden"
 msgstr "Gizli"
 
-#: ui/app.slint:2601
+#: ui/app.slint:2648
 msgid "Show advanced settings"
 msgstr "Gelişmiş ayarları göster"
 
-#: ui/app.slint:2611
+#: ui/app.slint:2658
 msgid "Search advanced settings"
 msgstr "Gelişmiş ayarlarda ara"
 
-#: ui/app.slint:2612
+#: ui/app.slint:2659
 msgid "Search settings (threads, timeout, log…)"
 msgstr "Ayarları ara (iş parçacıkları, zaman aşımı, günlük…)"
 
-#: ui/app.slint:2679
+#: ui/app.slint:2726
 msgid "⚠ Can lose data"
 msgstr "⚠ Veri kaybı olabilir"
 
-#: ui/app.slint:2683
+#: ui/app.slint:2730
 msgid "Full resync"
 msgstr "Tam eşitleme"
 
-#: ui/app.slint:2687
+#: ui/app.slint:2734
 msgid "Sign in again"
 msgstr "Yeniden oturum aç"
 
-#: ui/app.slint:2696
+#: ui/app.slint:2743
 msgid "Reset "
 msgstr "Sıfırla "
 
-#: ui/app.slint:2696
+#: ui/app.slint:2743
 msgid " to the default"
 msgstr " varsayılana"
 
-#: ui/app.slint:2701
+#: ui/app.slint:2748
 msgid "↺ Reset to default"
 msgstr "↺ Varsayılana sıfırla"
 
-#: ui/app.slint:2760
+#: ui/app.slint:2807
 msgid "No setting matches \""
 msgstr "Şu ayarla eşleşen sonuç yok: \""
 
-#: ui/app.slint:2767
+#: ui/app.slint:2814
 msgid "Show all settings in use"
 msgstr "Kullanılan tüm ayarları göster"
 
-#: ui/app.slint:2773
+#: ui/app.slint:2820
 msgid "Open log folder"
 msgstr "Günlük klasörünü aç"
 
-#: ui/app.slint:2793
+#: ui/app.slint:2840
 msgid "Save"
 msgstr "Kaydet"
 
-#: ui/app.slint:2810
+#: ui/app.slint:2857
 msgid "When"
 msgstr "Ne zaman"
 
-#: ui/app.slint:2810
+#: ui/app.slint:2857
 msgid "What"
 msgstr "Ne"
 
-#: ui/app.slint:2810
+#: ui/app.slint:2857
 msgid "File"
 msgstr "Dosya"
 
-#: ui/app.slint:2817
+#: ui/app.slint:2864
 msgid "Recent uploads, downloads and deletions from the sync log."
 msgstr "Eşitleme günlüğündeki son yüklemeler, indirmeler ve silmeler."
 
-#: ui/app.slint:2822 ui/app.slint:4768
+#: ui/app.slint:2869 ui/app.slint:4815
 msgid "Show in folder"
 msgstr "Klasörde göster"
 
-#: ui/app.slint:2829
+#: ui/app.slint:2876
 msgid "Refresh"
 msgstr "Yenile"
 
-#: ui/app.slint:2846
+#: ui/app.slint:2893
 msgid "Welcome! Let's add your files"
 msgstr "Hoş geldiniz! Dosyalarınızı ekleyelim"
 
-#: ui/app.slint:2846
+#: ui/app.slint:2893
 msgid "Add an account"
 msgstr "Hesap ekle"
 
-#: ui/app.slint:2851
+#: ui/app.slint:2898
 msgid "What would you like to sync?"
 msgstr "Neleri eşitlemek istiyorsunuz?"
 
-#: ui/app.slint:2855 ui/app.slint:4859 ui/app.slint:4988
+#: ui/app.slint:2902 ui/app.slint:4906 ui/app.slint:5035
 msgid "OneDrive"
 msgstr "OneDrive"
 
-#: ui/app.slint:2856
+#: ui/app.slint:2903
 msgid "A personal Microsoft account (Outlook, Hotmail, Live) or a work or school account."
 msgstr "Kişisel Microsoft hesabı (Outlook, Hotmail, Live) veya iş ya da okul hesabı."
 
-#: ui/app.slint:2863
+#: ui/app.slint:2910
 msgid "SharePoint library"
 msgstr "SharePoint kitaplığı"
 
-#: ui/app.slint:2864
+#: ui/app.slint:2911
 msgid "A document library from a SharePoint or Teams site. You'll need a work or school account added first."
 msgstr "SharePoint veya Teams sitesindeki belge kitaplığı. Önce bir iş ya da okul hesabı eklemeniz gerekir."
 
-#: ui/app.slint:2871
+#: ui/app.slint:2918
 msgid "Nextcloud"
 msgstr "Nextcloud"
 
-#: ui/app.slint:2872
+#: ui/app.slint:2919
 msgid "Your own server, or one of a company, a school, or a provider."
 msgstr "Kendi sunucunuz ya da bir şirketin, okulun veya sağlayıcının sunucusu."
 
-#: ui/app.slint:2886
+#: ui/app.slint:2933
 msgid "Your server"
 msgstr "Sunucunuz"
 
-#: ui/app.slint:2891 ui/app.slint:2896 ui/app.slint:5543 ui/app.slint:5547
+#: ui/app.slint:2938 ui/app.slint:2943 ui/app.slint:5590 ui/app.slint:5594
 msgid "Account"
 msgstr "Hesap"
 
-#: ui/app.slint:2904
+#: ui/app.slint:2951
 msgid "Address"
 msgstr "Adres"
 
-#: ui/app.slint:2909
+#: ui/app.slint:2956
 msgid "Address of the server"
 msgstr "Sunucunun adresi"
 
-#: ui/app.slint:2918
+#: ui/app.slint:2965
 msgid "The address you open your files at in a browser. You sign in on the server's own page."
 msgstr "Dosyalarınızı tarayıcıda açtığınız adres. Oturumu sunucunun kendi sayfasında açarsınız."
 
-#: ui/app.slint:2927
+#: ui/app.slint:2974
 msgid "1. Find the library"
 msgstr "1. Kitaplığı bulun"
 
-#: ui/app.slint:2932
+#: ui/app.slint:2979
 msgid "Using account"
 msgstr "Hesap"
 
-#: ui/app.slint:2937
+#: ui/app.slint:2984
 msgid "Work or school account for this library"
 msgstr "Bu kitaplık için iş veya okul hesabı"
 
-#: ui/app.slint:2947
+#: ui/app.slint:2994
 msgid "Site"
 msgstr "Site"
 
-#: ui/app.slint:2952
+#: ui/app.slint:2999
 msgid "SharePoint site address or name"
 msgstr "SharePoint site adresi veya adı"
 
-#: ui/app.slint:2955
+#: ui/app.slint:3002
 msgid "Paste the site's address, or type part of its name"
 msgstr "Sitenin adresini yapıştırın veya adının bir kısmını yazın"
 
-#: ui/app.slint:2961
+#: ui/app.slint:3008
 msgid "Find"
 msgstr "Bul"
 
-#: ui/app.slint:2969
+#: ui/app.slint:3016
 msgid "Copy the address from your browser while viewing the SharePoint site or library. Leave it empty to list the sites you belong to — only sites this account can already open appear."
 msgstr "SharePoint sitesini veya kitaplığını görüntülerken adresi tarayıcınızdan kopyalayın. Boş bırakırsanız üyesi olduğunuz siteler listelenir — yalnızca bu hesabın zaten açabildiği siteler görünür."
 
-#: ui/app.slint:3022
+#: ui/app.slint:3069
 msgid "2. Where to keep it"
 msgstr "2. Saklanacağı yer"
 
-#: ui/app.slint:3022
+#: ui/app.slint:3069
 msgid "Name and folder"
 msgstr "Ad ve klasör"
 
-#: ui/app.slint:3034
+#: ui/app.slint:3081
 msgid "e.g. Personal, Work"
 msgstr "ör. Kişisel, İş"
 
-#: ui/app.slint:3040
+#: ui/app.slint:3087
 msgid "Local folder"
 msgstr "Yerel klasör"
 
-#: ui/app.slint:3045
+#: ui/app.slint:3092
 msgid "Local folder for synced files"
 msgstr "Eşitlenen dosyalar için yerel klasör"
 
-#: ui/app.slint:3049
+#: ui/app.slint:3096
 msgid "Browse…"
 msgstr "Göz at…"
 
-#: ui/app.slint:3056
+#: ui/app.slint:3103
 msgid "Best to pick an empty or new folder. Anything already in it will be uploaded."
 msgstr "Boş veya yeni bir klasör seçmeniz iyi olur. İçinde bulunan her şey yüklenir."
 
-#: ui/app.slint:3061 ui/app.slint:3066
+#: ui/app.slint:3108 ui/app.slint:3113
 msgid "Microsoft cloud"
 msgstr "Microsoft bulutu"
 
-#: ui/app.slint:3067
+#: ui/app.slint:3114
 msgid "Worldwide (normal)"
 msgstr "Dünya geneli (normal)"
 
-#: ui/app.slint:3067
+#: ui/app.slint:3114
 msgid "US Government (GCC High)"
 msgstr "ABD Kamu Kurumu (GCC High)"
 
-#: ui/app.slint:3067
+#: ui/app.slint:3114
 msgid "US Government (DoD)"
 msgstr "ABD Kamu Kurumu (DoD)"
 
-#: ui/app.slint:3067
+#: ui/app.slint:3114
 msgid "Germany"
 msgstr "Almanya"
 
-#: ui/app.slint:3067
+#: ui/app.slint:3114
 msgid "China (21Vianet)"
 msgstr "Çin (21Vianet)"
 
-#: ui/app.slint:3077
+#: ui/app.slint:3124
 msgid "Tenant"
 msgstr "Kiracı"
 
-#: ui/app.slint:3082
+#: ui/app.slint:3129
 msgid "Organization tenant"
 msgstr "Kuruluş kiracısı"
 
-#: ui/app.slint:3088
+#: ui/app.slint:3135
 msgid "Only for government and national cloud accounts. Your IT team can tell you the tenant."
 msgstr "Yalnızca kamu kurumu ve ulusal bulut hesapları içindir. Kiracıyı bilgi işlem ekibinize sorabilirsiniz."
 
-#: ui/app.slint:3098
+#: ui/app.slint:3145
 msgid "Also install DriveDeck Photos"
 msgstr "DriveDeck Photos’u da yükle"
 
-#: ui/app.slint:3103
+#: ui/app.slint:3150
 msgid "A free app for the photos and videos in your OneDrive: look through them, search and edit them, all on this computer. You can also add it later in App settings."
 msgstr "OneDrive’ınızdaki fotoğraf ve videolar için ücretsiz bir uygulama: hepsine bu bilgisayarda göz atın, arayın ve düzenleyin. Daha sonra Uygulama ayarları’ndan da ekleyebilirsiniz."
 
-#: ui/app.slint:3111
+#: ui/app.slint:3158
 msgid "Back"
 msgstr "Geri"
 
-#: ui/app.slint:3117
+#: ui/app.slint:3164
 msgid "Sync it with both"
 msgstr "İkisiyle de eşitle"
 
-#: ui/app.slint:3117
+#: ui/app.slint:3164
 msgid "Add library"
 msgstr "Kitaplık ekle"
 
-#: ui/app.slint:3117
+#: ui/app.slint:3164
 msgid "Continue and sign in…"
 msgstr "Devam et ve oturum aç…"
 
-#: ui/app.slint:3152
+#: ui/app.slint:3199
 msgid "Show the tray icon when I log in"
 msgstr "Oturum açtığımda sistem tepsisi simgesini göster"
 
-#: ui/app.slint:3159
+#: ui/app.slint:3206
 msgid "Syncing itself keeps running in the background either way. The tray icon shows status and runs sync schedules."
 msgstr "Eşitleme her durumda arka planda sürer. Sistem tepsisi simgesi durumu gösterir ve eşitleme zamanlamalarını çalıştırır."
 
-#: ui/app.slint:3162
+#: ui/app.slint:3209
 msgid "Stop syncing when I quit the tray icon"
 msgstr "Sistem tepsisi simgesinden çıkınca eşitlemeyi durdur"
 
-#: ui/app.slint:3169
+#: ui/app.slint:3216
 msgid "\"Quit\" in the tray icon's menu then stops syncing too. It starts again the next time the app opens or you log in."
 msgstr "Sistem tepsisi menüsündeki “Çık” seçeneği eşitlemeyi de durdurur. Uygulama yeniden açıldığında veya oturum açtığınızda tekrar başlar."
 
-#: ui/app.slint:3172
+#: ui/app.slint:3219
 msgid "Pause syncing on a metered network"
 msgstr "Ölçülü ağda eşitlemeyi duraklat"
 
-#: ui/app.slint:3179
+#: ui/app.slint:3226
 msgid "Saves your data allowance on a phone hotspot or a connection you've marked as metered in your network settings."
 msgstr "Telefon erişim noktası veya ağ ayarlarınızda ölçülü olarak işaretlediğiniz bağlantıda veri kotanızı korur."
 
-#: ui/app.slint:3182
+#: ui/app.slint:3229
 msgid "Pause syncing while power saver is on"
 msgstr "Güç tasarrufu açıkken eşitlemeyi duraklat"
 
-#: ui/app.slint:3189
+#: ui/app.slint:3236
 msgid "Syncing carries on by itself afterwards. \"Sync now\" still syncs for an hour if you need it to."
 msgstr "Ardından eşitleme kendiliğinden sürer. Gerekirse “Şimdi eşitle” seçeneği bir saat eşitler."
 
-#: ui/app.slint:3192
+#: ui/app.slint:3239
 msgid "Save screenshots to OneDrive"
 msgstr "Ekran görüntülerini OneDrive'a kaydet"
 
-#: ui/app.slint:3201
+#: ui/app.slint:3248
 msgid "Save screenshots in"
 msgstr "Ekran görüntülerini şuraya kaydet"
 
-#: ui/app.slint:3206
+#: ui/app.slint:3253
 msgid "OneDrive account for screenshots"
 msgstr "Ekran görüntüleri için OneDrive hesabı"
 
-#: ui/app.slint:3215
+#: ui/app.slint:3262
 msgid "Show sync badges on files in Dolphin, Nemo and Caja"
 msgstr "Dolphin, Nemo ve Caja'da dosya eşitleme rozetlerini göster"
 
-#: ui/app.slint:3222
+#: ui/app.slint:3269
 msgid "A small tick, arrows or warning sign on the files in your OneDrive folders. File manager windows that are already open show them once they're reopened."
 msgstr "OneDrive klasörlerinizdeki dosyalarda küçük bir onay işareti, oklar veya uyarı görünür. Açık dosya yöneticisi pencerelerinde görmek için pencereyi yeniden açın."
 
-#: ui/app.slint:3227
+#: ui/app.slint:3274
 msgid "Adding…"
 msgstr "Ekleniyor…"
 
-#: ui/app.slint:3227
+#: ui/app.slint:3274
 msgid "Add badges to Dolphin…"
 msgstr "Dolphin'e ekle…"
 
-#: ui/app.slint:3235
+#: ui/app.slint:3282
 msgid "Dolphin needs a small plugin installed for everyone on this computer, so it asks for your password once."
 msgstr "Dolphin için bu bilgisayardaki herkesin kullanabileceği küçük bir eklenti yüklenmeli. Parolanız bir kez sorulur."
 
-#: ui/app.slint:3241
+#: ui/app.slint:3288
 msgid "Search OneDrive from KRunner (Alt+Space)"
 msgstr "KRunner'dan OneDrive'da ara (Alt+Space)"
 
-#: ui/app.slint:3248
+#: ui/app.slint:3295
 msgid "Finds files by name or content, including ones that aren't on this computer. While this is on, what you type in KRunner (three letters or more) is sent to Microsoft to look for matches."
 msgstr "Bu bilgisayarda olmayanlar da dahil dosyaları ada veya içeriğe göre bulur. Açıkken KRunner'a yazdıklarınız (en az üç harf) eşleşmeleri bulması için Microsoft'a gönderilir."
 
-#: ui/app.slint:3251
+#: ui/app.slint:3298
 msgid "Search OneDrive from the GNOME overview"
 msgstr "GNOME genel bakışından OneDrive'da ara"
 
-#: ui/app.slint:3258
+#: ui/app.slint:3305
 msgid "Typing in the overview searches your OneDrive. What you type is sent to Microsoft."
 msgstr "Genel bakışta yazdıklarınız OneDrive'da aranır. Yazdıklarınız Microsoft'a gönderilir."
 
-#: ui/app.slint:3261
+#: ui/app.slint:3308
 msgid "Tell me when a new version is out"
 msgstr "Yeni bir sürüm çıktığında bana bildir"
 
-#: ui/app.slint:3268
+#: ui/app.slint:3315
 msgid "Looks at this app's page on GitHub once a day. Nothing is downloaded or installed until you press Update now."
 msgstr "Bu uygulamanın GitHub sayfasına günde bir kez bakar. Şimdi güncelle'ye basana kadar hiçbir şey indirilmez veya kurulmaz."
 
-#: ui/app.slint:3274 ui/app.slint:5082
+#: ui/app.slint:3321 ui/app.slint:5129
 msgid "Version "
 msgstr "Sürüm "
 
-#: ui/app.slint:3274
+#: ui/app.slint:3321
 msgid " is out."
 msgstr " yayımlandı."
 
-#: ui/app.slint:3279 ui/app.slint:5088
+#: ui/app.slint:3326 ui/app.slint:5135
 msgid "Update now"
 msgstr "Şimdi güncelle"
 
-#: ui/app.slint:3295
+#: ui/app.slint:3342
 msgid "Details"
 msgstr "Ayrıntılar"
 
-#: ui/app.slint:3321
+#: ui/app.slint:3368
 msgid "Copy details"
 msgstr "Ayrıntıları kopyala"
 
-#: ui/app.slint:3331
+#: ui/app.slint:3378
 msgid "You can also download the new version from the releases page."
 msgstr "Yeni sürümü sürümler sayfasından da indirebilirsiniz."
 
-#: ui/app.slint:3334
+#: ui/app.slint:3381
 msgid "Open releases page"
 msgstr "Sürümler sayfasını aç"
 
-#: ui/app.slint:3345
+#: ui/app.slint:3392
 msgid "Add to my applications menu"
 msgstr "Uygulamalar menüme ekle"
 
-#: ui/app.slint:3364
+#: ui/app.slint:3411
 msgid "All the photos and videos in your OneDrive in one place, to look through, search and edit."
 msgstr "OneDrive’ınızdaki tüm fotoğraf ve videolar tek yerde: göz atın, arayın ve düzenleyin."
 
-#: ui/app.slint:3384
+#: ui/app.slint:3431
 msgid "See what it does"
 msgstr "Neler yapabildiğini gör"
 
-#: ui/app.slint:3391 ui/app.slint:4208
+#: ui/app.slint:3438 ui/app.slint:4255
 msgid "Remove"
 msgstr "Kaldır"
 
-#: ui/app.slint:3407
+#: ui/app.slint:3454
 msgid "Something not right?"
 msgstr "Bir sorun mu var?"
 
-#: ui/app.slint:3410
+#: ui/app.slint:3457
 msgid "Checks the sync engine, the tray icon and every account in one go. The report is for a bug report: it leaves out your file names, email address, user and computer names and sign-in details, and opens so you can read it before sharing."
 msgstr "Eşitleme motorunu, sistem tepsisi simgesini ve tüm hesapları tek seferde denetler. Hata raporu için hazırlanan raporda dosya adlarınız, e-posta adresiniz, kullanıcı ve bilgisayar adlarınız ya da oturum açma bilgileriniz bulunmaz. Paylaşmadan önce okuyabilmeniz için açılır."
 
-#: ui/app.slint:3416
+#: ui/app.slint:3463
 msgid "Check for problems"
 msgstr "Sorunları denetle"
 
-#: ui/app.slint:3423
+#: ui/app.slint:3470
 msgid "Make a problem report"
 msgstr "Sorun raporu oluştur"
 
-#: ui/app.slint:3430
+#: ui/app.slint:3477
 msgid "Report a bug…"
 msgstr "Hata bildir…"
 
-#: ui/app.slint:3445
+#: ui/app.slint:3492
 msgid "Keep my file dates"
 msgstr "Dosya tarihlerimi koru"
 
-#: ui/app.slint:3459
+#: ui/app.slint:3506
 msgid "Report a bug"
 msgstr "Hata bildir"
 
-#: ui/app.slint:3462
+#: ui/app.slint:3509
 msgid "This is what will be put in the bug report. Nothing has been sent. Read it, take out anything you don't want to share, then choose how to send it."
 msgstr "Hata raporuna konulacaklar bunlardır. Hiçbir şey gönderilmedi. Okuyun, paylaşmak istemediklerinizi çıkarın ve nasıl göndereceğinizi seçin."
 
-#: ui/app.slint:3465
+#: ui/app.slint:3512
 msgid "What were you doing, and what went wrong?"
 msgstr "Ne yapıyordunuz ve ne ters gitti?"
 
-#: ui/app.slint:3475
+#: ui/app.slint:3522
 msgid "The report (you can edit or delete anything here)"
 msgstr "Rapor (burada her şeyi düzenleyebilir veya silebilirsiniz)"
 
-#: ui/app.slint:3491
+#: ui/app.slint:3538
 msgid "Open GitHub issue"
 msgstr "GitHub sorununu aç"
 
-#: ui/app.slint:3496
+#: ui/app.slint:3543
 msgid "Copy to clipboard"
 msgstr "Panoya kopyala"
 
-#: ui/app.slint:3501
+#: ui/app.slint:3548
 msgid "Save as a file"
 msgstr "Dosya olarak kaydet"
 
-#: ui/app.slint:3506 ui/app.slint:3808 ui/app.slint:3870 ui/app.slint:3970
-#: ui/app.slint:4104 ui/app.slint:4202 ui/app.slint:4254 ui/app.slint:5859
-#: ui/app.slint:6093
+#: ui/app.slint:3553 ui/app.slint:3855 ui/app.slint:3917 ui/app.slint:4017
+#: ui/app.slint:4151 ui/app.slint:4249 ui/app.slint:4301 ui/app.slint:5906
+#: ui/app.slint:6140
 msgid "Cancel"
 msgstr "Vazgeç"
 
-#: ui/app.slint:3518 ui/app.slint:3524
+#: ui/app.slint:3565 ui/app.slint:3571
 msgid "Feedback"
 msgstr "Geri bildirim"
 
-#: ui/app.slint:3521
+#: ui/app.slint:3568
 msgid "What do you like, and what's missing? This opens a post on GitHub with what you write here, and nothing else. Nothing is posted until you press the button there. After that anyone can read it."
 msgstr "Neleri beğeniyorsunuz, neler eksik? Bu, GitHub'da yalnızca buraya yazdıklarınızı içeren bir gönderi açar. Oradaki düğmeye basana kadar hiçbir şey yayımlanmaz. Sonrasında herkes okuyabilir."
 
-#: ui/app.slint:3535
+#: ui/app.slint:3582
 msgid "Open on GitHub"
 msgstr "GitHub'da aç"
 
-#: ui/app.slint:3547
+#: ui/app.slint:3594
 msgid "Appearance"
 msgstr "Görünüm"
 
-#: ui/app.slint:3550
+#: ui/app.slint:3597
 msgid "Colours, light or dark mode, text size and animations follow your desktop's settings."
 msgstr "Renkler, açık veya koyu görünüm, yazı boyutu ve animasyonlar masaüstü ayarlarınızı izler."
 
-#: ui/app.slint:3555 ui/app.slint:3560
+#: ui/app.slint:3602 ui/app.slint:3607
 msgid "Interface size"
 msgstr "Arayüz boyutu"
 
-#: ui/app.slint:3574 ui/app.slint:3579
+#: ui/app.slint:3621 ui/app.slint:3626
 msgid "Glass effect"
 msgstr "Cam efekti"
 
-#: ui/app.slint:3580
+#: ui/app.slint:3627
 msgid "Automatic"
 msgstr "Otomatik"
 
-#: ui/app.slint:3580
+#: ui/app.slint:3627
 msgid "On"
 msgstr "Açık"
 
-#: ui/app.slint:3580
+#: ui/app.slint:3627
 msgid "Off"
 msgstr "Kapalı"
 
-#: ui/app.slint:3596
+#: ui/app.slint:3643
 msgid "Icon in the app menu"
 msgstr "Uygulamalar menüsündeki simge"
 
-#: ui/app.slint:3603
+#: ui/app.slint:3650
 msgid "Teal"
 msgstr "Camgöbeği"
 
-#: ui/app.slint:3604
+#: ui/app.slint:3651
 msgid "Coral"
 msgstr "Mercan"
 
-#: ui/app.slint:3605
+#: ui/app.slint:3652
 msgid "Grey"
 msgstr "Gri"
 
-#: ui/app.slint:3619
+#: ui/app.slint:3666
 msgid "Your app menu may take a moment to show the new colour."
 msgstr "Uygulamalar menüsünün yeni rengi göstermesi biraz zaman alabilir."
 
-#: ui/app.slint:3628
+#: ui/app.slint:3675
 msgid "About"
 msgstr "Hakkında"
 
-#: ui/app.slint:3631
+#: ui/app.slint:3678
 msgid "DriveDeck for OneDrive "
 msgstr "OneDrive için DriveDeck "
 
-#: ui/app.slint:3635
+#: ui/app.slint:3682
 msgid "The easiest, most complete way to use OneDrive on Linux."
 msgstr "Linux'ta OneDrive kullanmanın en kolay ve eksiksiz yolu."
 
-#: ui/app.slint:3646
+#: ui/app.slint:3693
 msgid "Choose the client…"
 msgstr "İstemciyi seç…"
 
-#: ui/app.slint:3653
+#: ui/app.slint:3700
 msgid "Find it automatically"
 msgstr "Otomatik bul"
 
-#: ui/app.slint:3661
+#: ui/app.slint:3708
 msgid "For a client this app didn't find by itself, for example one installed with Homebrew. Sync services this app set up are switched to the one you choose; the client's own settings aren't changed."
 msgstr "Bu uygulamanın kendi başına bulamadığı bir istemci için; örneğin Homebrew ile kurulmuş bir istemci. Bu uygulamanın kurduğu eşitleme hizmetleri seçtiğiniz istemciye geçirilir; istemcinin kendi ayarları değiştirilmez."
 
-#: ui/app.slint:3667
-msgid "Free software under the GNU GPL v3. Syncing is done by the OneDrive Client for Linux by abraunegg (GPL v3). Not made by or affiliated with Microsoft. OneDrive is a trademark of Microsoft."
-msgstr "GNU GPL v3 lisanslı özgür yazılım. Eşitlemeyi abraunegg tarafından geliştirilen OneDrive Client for Linux (GPL v3) yapar. Microsoft tarafından yapılmamıştır ve Microsoft ile bağlantısı yoktur. OneDrive, Microsoft'un ticari markasıdır."
+#: ui/app.slint:3714
+msgid "Free software under the GNU GPL v3. OneDrive is synced by the OneDrive Client for Linux by abraunegg (GPL v3), and Nextcloud by DriveDeck itself. Not made by or affiliated with Microsoft or Nextcloud. OneDrive is a trademark of Microsoft, and Nextcloud of Nextcloud GmbH."
+msgstr "GNU GPL v3 lisanslı özgür yazılım. OneDrive'ı abraunegg tarafından geliştirilen OneDrive Client for Linux (GPL v3), Nextcloud'u ise DriveDeck'in kendisi eşitler. Microsoft veya Nextcloud tarafından yapılmamıştır ve onlarla bağlantısı yoktur. OneDrive, Microsoft'un; Nextcloud, Nextcloud GmbH'nin ticari markasıdır."
 
-#: ui/app.slint:3673
+#: ui/app.slint:3720
 msgid "Project page"
 msgstr "Proje sayfası"
 
-#: ui/app.slint:3679
+#: ui/app.slint:3726
 msgid "Sync engine (abraunegg/onedrive)"
 msgstr "Eşitleme motoru (abraunegg/onedrive)"
 
-#: ui/app.slint:3692 ui/app.slint:3931 ui/app.slint:3977
+#: ui/app.slint:3739 ui/app.slint:3978 ui/app.slint:4024
 msgid "Uninstall"
 msgstr "Kaldır"
 
-#: ui/app.slint:3695
+#: ui/app.slint:3742
 msgid "Remove this app, and choose whether to keep your OneDrive setup for the command-line client or remove that too. Your synced files always stay on this computer."
 msgstr "Bu uygulamayı kaldırın; komut satırı istemcisi için OneDrive ayarlarınızı tutmayı veya onları da kaldırmayı seçin. Eşitlenen dosyalarınız bu bilgisayarda kalır."
 
-#: ui/app.slint:3700
+#: ui/app.slint:3747
 msgid "Uninstall…"
 msgstr "Kaldır…"
 
-#: ui/app.slint:3756
+#: ui/app.slint:3803
 msgid "The sign-in page as a code for your phone's camera"
 msgstr "Telefonunuzun kamerası için kod olarak oturum açma sayfası"
 
-#: ui/app.slint:3763
+#: ui/app.slint:3810
 msgid "Or use your phone"
 msgstr "Ya da telefonunuzu kullanın"
 
-#: ui/app.slint:3766
+#: ui/app.slint:3813
 msgid "Scan this with a phone that's on your Tailscale, and log in there. This window notices when you're done."
 msgstr "Bunu Tailscale'inizde olan bir telefonla tarayın ve orada giriş yapın. Bitirdiğinizde bu pencere bunu anlar."
 
-#: ui/app.slint:3771
+#: ui/app.slint:3818
 msgid "Address from the blank sign-in page"
 msgstr "Boş oturum açma sayfasındaki adres"
 
-#: ui/app.slint:3782
+#: ui/app.slint:3829
 msgid "Copy link"
 msgstr "Bağlantıyı kopyala"
 
-#: ui/app.slint:3788
+#: ui/app.slint:3835
 msgid "Open sign-in page again"
 msgstr "Oturum açma sayfasını yeniden aç"
 
-#: ui/app.slint:3794
+#: ui/app.slint:3841
 msgid "Connect anyway"
 msgstr "Yine de bağlan"
 
-#: ui/app.slint:3801
+#: ui/app.slint:3848
 msgid "Finish sign-in"
 msgstr "Oturum açmayı tamamla"
 
-#: ui/app.slint:3862
+#: ui/app.slint:3909
 msgid "Cancel isn't available now: your files are being copied to safety and the sync is starting. This closes by itself when that's done."
 msgstr "Şu anda iptal edilemez: dosyalarınız güvenli bir yere kopyalanıyor ve eşitleme başlıyor. Bu iş bitince kendiliğinden kapanır."
 
-#: ui/app.slint:3877
+#: ui/app.slint:3924
 msgid "Apply"
 msgstr "Uygula"
 
-#: ui/app.slint:3937
+#: ui/app.slint:3984
 msgid "What should happen to your OneDrive and Nextcloud setup (sign-ins, chosen folders and options)? Your synced files stay on this computer either way."
 msgstr "OneDrive ve Nextcloud kurulumunuz (oturumlar, seçilen klasörler ve seçenekler) ne olsun? Eşitlenen dosyalarınız her durumda bu bilgisayarda kalır."
 
-#: ui/app.slint:3937
+#: ui/app.slint:3984
 msgid "What should happen to your OneDrive setup (sign-ins, chosen folders and options)? Your synced files stay on this computer either way."
 msgstr "OneDrive ayarlarınızla (oturumlar, seçilen klasörler ve seçenekler) ne yapılsın? Eşitlenen dosyalarınız her durumda bu bilgisayarda kalır."
 
-#: ui/app.slint:3941
+#: ui/app.slint:3988
 msgid "Keep my setup"
 msgstr "Kurulumumu koru"
 
-#: ui/app.slint:3941
+#: ui/app.slint:3988
 msgid "Keep my OneDrive setup"
 msgstr "OneDrive ayarlarımı tut"
 
-#: ui/app.slint:3942
+#: ui/app.slint:3989
 msgid "Only this app is removed. Your accounts keep syncing in the background with the OneDrive Client for Linux, which you can keep using from the command line."
 msgstr "Yalnızca bu uygulama kaldırılır. Hesaplarınız, komut satırından kullanmaya devam edebileceğiniz OneDrive Client for Linux ile arka planda eşitlenir."
 
-#: ui/app.slint:3950
+#: ui/app.slint:3997
 msgid "Remove everything"
 msgstr "Her şeyi kaldır"
 
-#: ui/app.slint:3951
+#: ui/app.slint:3998
 msgid "Also stop all background syncing, sign out, and delete every OneDrive sync configuration on this computer, including ones made with the command-line client."
 msgstr "Arka planda eşitlemeyi de durdur, oturumu kapat ve bu bilgisayardaki komut satırı istemcisiyle oluşturulanlar dahil tüm OneDrive eşitleme ayarlarını sil."
 
-#: ui/app.slint:4022
+#: ui/app.slint:4069
 msgid "Move your OneDrive folder"
 msgstr "OneDrive klasörünüzü taşıyın"
 
-#: ui/app.slint:4026
+#: ui/app.slint:4073
 msgid "This moves the folder that holds this account's files, now "
 msgstr "Bu, bu hesabın dosyalarını tutan klasörü yeni bir yere taşır. Şimdiki konum: "
 
-#: ui/app.slint:4026
+#: ui/app.slint:4073
 msgid ", to a new place — for example another hard drive with more space. Your files stay in OneDrive the whole time, and nothing is downloaded again."
 msgstr ". Örneğin daha fazla alanı olan başka bir diske taşıyabilirsiniz. Dosyalarınız OneDrive'da kalır ve yeniden indirilmez."
 
-#: ui/app.slint:4030
+#: ui/app.slint:4077
 msgid "What happens after you choose the new place:"
 msgstr "Yeni konumu seçtikten sonra şunlar olur:"
 
-#: ui/app.slint:4035
+#: ui/app.slint:4082
 msgid ""
 "1. Syncing for this account pauses.\n"
 "2. The files go to the new place. On the same drive they're simply moved, which is instant. To another drive they're copied, which can take a while for a big folder.\n"
@@ -1342,359 +1358,359 @@ msgstr ""
 "2. Dosyalar yeni konuma gider. Aynı diskteyse anında taşınır. Başka bir diske kopyalanır; büyük bir klasörde bu biraz sürebilir.\n"
 "3. Her şeyin çevrimiçiyle eşleştiği denetlenir (deneme yapılır, hiçbir şey değişmez). Uygula'ya basınca eşitleme yeni konumdan sürer."
 
-#: ui/app.slint:4039
+#: ui/app.slint:4086
 msgid "Moving to another drive leaves your old folder exactly as it was: nothing is ever deleted for you, so no files can be lost if the copy goes wrong. Once you've checked your files are in the new place, delete the old folder yourself to free up the space. Until then, it isn't synced any more and changes made in it won't reach OneDrive."
 msgstr "Başka bir diske taşırken eski klasörünüz aynen kalır: hiçbir şey sizin için silinmez. Böylece kopyalama başarısız olsa bile dosyalarınız kaybolmaz. Dosyalarınızı yeni konumda denetledikten sonra yer açmak için eski klasörü kendiniz silin. O zamana kadar eşitlenmez ve içindeki değişiklikler OneDrive'a gönderilmez."
 
-#: ui/app.slint:4044
+#: ui/app.slint:4091
 msgid "Pick an empty folder to use it as the new OneDrive folder. Pick a folder that already has things in it (like the top of a drive) and a folder named like the current one is made inside it. Make sure the new drive has enough free space and is always connected (mounted automatically)."
 msgstr "Yeni OneDrive klasörü olarak boş bir klasör seçin. İçinde zaten dosyalar olan bir klasör (örneğin diskin en üst klasörü) seçerseniz, içine geçerli klasörünüzle aynı adda bir klasör oluşturulur. Yeni diskte yeterli boş alan olduğundan ve diskin her zaman bağlı (otomatik bağlanır) olduğundan emin olun."
 
-#: ui/app.slint:4056
+#: ui/app.slint:4103
 msgid "Choose new location…"
 msgstr "Yeni konum seç…"
 
-#: ui/app.slint:4138
+#: ui/app.slint:4185
 msgid "All settings in use"
 msgstr "Kullanılan tüm ayarlar"
 
-#: ui/app.slint:4142
+#: ui/app.slint:4189
 msgid "What the sync engine reads from this account's config file, including the defaults for anything not set."
 msgstr "Bu hesabın yapılandırma dosyasında eşitleme motorunun okuduğu ayarlar ve ayarlanmamış seçeneklerin varsayılanları."
 
-#: ui/app.slint:4187
+#: ui/app.slint:4234
 msgid "Remove account"
 msgstr "Hesabı kaldır"
 
-#: ui/app.slint:4195
+#: ui/app.slint:4242
 msgid "Also sign out and delete this account's sync settings"
 msgstr "Ayrıca oturumu kapat ve bu hesabın eşitleme ayarlarını sil"
 
-#: ui/app.slint:4245
+#: ui/app.slint:4292
 msgid "I'll install it myself"
 msgstr "Kendim yükleyeceğim"
 
-#: ui/app.slint:4286
+#: ui/app.slint:4333
 msgid "Skip developer folders"
 msgstr "Geliştirici klasörlerini atla"
 
-#: ui/app.slint:4290
+#: ui/app.slint:4337
 msgid ".git"
 msgstr ".git"
 
-#: ui/app.slint:4294
+#: ui/app.slint:4341
 msgid "node_modules"
 msgstr "node_modules"
 
-#: ui/app.slint:4298
+#: ui/app.slint:4345
 msgid "target"
 msgstr "target"
 
-#: ui/app.slint:4302
+#: ui/app.slint:4349
 msgid "__pycache__"
 msgstr "__pycache__"
 
-#: ui/app.slint:4306
+#: ui/app.slint:4353
 msgid ".venv"
 msgstr ".venv"
 
-#: ui/app.slint:4310
+#: ui/app.slint:4357
 msgid "venv"
 msgstr "venv"
 
-#: ui/app.slint:4314
+#: ui/app.slint:4361
 msgid ".gradle"
 msgstr ".gradle"
 
-#: ui/app.slint:4318
+#: ui/app.slint:4365
 msgid ".idea"
 msgstr ".idea"
 
-#: ui/app.slint:4322
+#: ui/app.slint:4369
 msgid ".cache"
 msgstr ".cache"
 
-#: ui/app.slint:4326
+#: ui/app.slint:4373
 msgid "build"
 msgstr "build"
 
-#: ui/app.slint:4330
+#: ui/app.slint:4377
 msgid "dist"
 msgstr "dist"
 
-#: ui/app.slint:4334
+#: ui/app.slint:4381
 msgid "build and dist are common folder names too, so select them only if you mean to skip them."
 msgstr "build ve dist sık kullanılan klasör adlarıdır; yalnızca atlamak istiyorsanız bunları seçin."
 
-#: ui/app.slint:4346
+#: ui/app.slint:4393
 msgid "Add"
 msgstr "Ekle"
 
-#: ui/app.slint:4762 ui/app.slint:4821 ui/app.slint:5810
+#: ui/app.slint:4809 ui/app.slint:4868 ui/app.slint:5857
 msgid "Try again"
 msgstr "Yeniden dene"
 
-#: ui/app.slint:4838
+#: ui/app.slint:4885
 msgid "Show "
 msgstr "Göster "
 
-#: ui/app.slint:4838
+#: ui/app.slint:4885
 msgid " in its folder"
 msgstr " klasöründe göster"
 
-#: ui/app.slint:5027
+#: ui/app.slint:5074
 msgid "Settings and accounts"
 msgstr "Ayarlar ve hesaplar"
 
-#: ui/app.slint:5039
+#: ui/app.slint:5086
 msgid "Syncing"
 msgstr "Eşitleniyor"
 
-#: ui/app.slint:5057
+#: ui/app.slint:5104
 msgid "4 hours"
 msgstr "4 saat"
 
-#: ui/app.slint:5064
+#: ui/app.slint:5111
 msgid "Tomorrow"
 msgstr "Yarın"
 
-#: ui/app.slint:5082
+#: ui/app.slint:5129
 msgid " of this app is out."
 msgstr "Bu uygulamanın "
 
-#: ui/app.slint:5213
+#: ui/app.slint:5260
 msgid "Full"
 msgstr "Dolu"
 
-#: ui/app.slint:5247
+#: ui/app.slint:5294
 msgid "Uploaded"
 msgstr "Yüklendi"
 
-#: ui/app.slint:5252
+#: ui/app.slint:5299
 msgid "Downloaded"
 msgstr "İndirildi"
 
-#: ui/app.slint:5258
+#: ui/app.slint:5305
 msgid "Failed"
 msgstr "Başarısız"
 
-#: ui/app.slint:5268
+#: ui/app.slint:5315
 msgid "Recent files"
 msgstr "Son dosyalar"
 
-#: ui/app.slint:5276
+#: ui/app.slint:5323
 msgid "Show recent files for account"
 msgstr "Hesabın son dosyalarını göster"
 
-#: ui/app.slint:5310
+#: ui/app.slint:5357
 msgid "Nothing has synced recently."
 msgstr "Yakın zamanda hiçbir şey eşitlenmedi."
 
-#: ui/app.slint:5342
+#: ui/app.slint:5389
 msgid "Open folder"
 msgstr "Klasörü aç"
 
-#: ui/app.slint:5356
+#: ui/app.slint:5403
 msgid "View online"
 msgstr "Çevrimiçi görüntüle"
 
-#: ui/app.slint:5415
+#: ui/app.slint:5462
 msgid "Open the website"
 msgstr "Web sitesini aç"
 
-#: ui/app.slint:5463
+#: ui/app.slint:5510
 msgid "Version history — "
 msgstr "Sürüm geçmişi — "
 
-#: ui/app.slint:5463
+#: ui/app.slint:5510
 msgid "Who has access — "
 msgstr "Kimlerin erişimi var — "
 
-#: ui/app.slint:5463
+#: ui/app.slint:5510
 msgid "Share — "
 msgstr "Paylaş — "
 
-#: ui/app.slint:5528
+#: ui/app.slint:5575
 msgid "Version history"
 msgstr "Sürüm geçmişi"
 
-#: ui/app.slint:5528
+#: ui/app.slint:5575
 msgid "Who has access"
 msgstr "Kimlerin erişimi var"
 
-#: ui/app.slint:5528 ui/app.slint:5666
+#: ui/app.slint:5575 ui/app.slint:5713
 msgid "Share with people"
 msgstr "Kişilerle paylaş"
 
-#: ui/app.slint:5570
+#: ui/app.slint:5617
 msgid "Getting the saved versions…"
 msgstr "Kaydedilen sürümler alınıyor…"
 
-#: ui/app.slint:5619
+#: ui/app.slint:5666
 msgid "Current"
 msgstr "Geçerli"
 
-#: ui/app.slint:5643 ui/app.slint:5865
+#: ui/app.slint:5690 ui/app.slint:5912
 msgid "Restore"
 msgstr "Geri yükle"
 
-#: ui/app.slint:5657
+#: ui/app.slint:5704
 msgid "\"Open\" saves a copy of that version and opens it, without changing anything. \"Restore\" makes it the current version everywhere; the version it replaces is kept here too, so nothing is lost."
 msgstr "“Aç” seçeneği, o sürümün bir kopyasını kaydeder ve hiçbir şeyi değiştirmeden açar. “Geri yükle” seçeneği onu her yerde geçerli sürüm yapar; yerine geçtiği sürüm de burada tutulur, böylece hiçbir şey kaybolmaz."
 
-#: ui/app.slint:5666
+#: ui/app.slint:5713
 msgid "Invite people by email"
 msgstr "E-postayla kişi davet et"
 
-#: ui/app.slint:5670
+#: ui/app.slint:5717
 msgid "People to share with"
 msgstr "Paylaşılacak kişiler"
 
-#: ui/app.slint:5670
+#: ui/app.slint:5717
 msgid "Email addresses to invite"
 msgstr "Davet edilecek e-posta adresleri"
 
-#: ui/app.slint:5672
+#: ui/app.slint:5719
 msgid "anna, name@example.com"
 msgstr "anna, name@example.com"
 
-#: ui/app.slint:5672
+#: ui/app.slint:5719
 msgid "name@example.com, another@example.com"
 msgstr "name@example.com, another@example.com"
 
-#: ui/app.slint:5677
+#: ui/app.slint:5724
 msgid "Names or email addresses of people on your server, separated by commas. Anyone else gets an email with a link, if your server sends email."
 msgstr "Sunucunuzdaki kişilerin adları veya e-posta adresleri, virgülle ayrılmış. Diğer herkes, sunucunuz e-posta gönderiyorsa bağlantı içeren bir e-posta alır."
 
-#: ui/app.slint:5677
+#: ui/app.slint:5724
 msgid "Separate addresses with commas. Each person gets an email and signs in to open it. People outside your organization can only be added if your IT team allows it."
 msgstr "Adresleri virgülle ayırın. Her kişiye bir e-posta gönderilir; açmak için oturum açmaları gerekir. Kuruluş dışındaki kişiler yalnızca bilgi işlem ekibiniz izin veriyorsa eklenebilir."
 
-#: ui/app.slint:5677
+#: ui/app.slint:5724
 msgid "Separate addresses with commas. Each person gets an email and signs in with a Microsoft account to open it."
 msgstr "Adresleri virgülle ayırın. Her kişiye bir e-posta gönderilir; açmak için Microsoft hesabıyla oturum açmaları gerekir."
 
-#: ui/app.slint:5685 ui/app.slint:5695
+#: ui/app.slint:5732 ui/app.slint:5742
 msgid "Can edit"
 msgstr "Düzenleyebilir"
 
-#: ui/app.slint:5689
+#: ui/app.slint:5736
 msgid "They can change it (and add or delete files in a folder)."
 msgstr "Değişiklik yapabilir (klasörde dosya ekleyebilir veya silebilir)."
 
-#: ui/app.slint:5689
+#: ui/app.slint:5736
 msgid "They can view and download it, but not change it."
 msgstr "Görüntüleyip indirebilir, ancak değiştiremez."
 
-#: ui/app.slint:5699
+#: ui/app.slint:5746
 msgid "Message (optional)"
 msgstr "İleti (isteğe bağlı)"
 
-#: ui/app.slint:5703
+#: ui/app.slint:5750
 msgid "Invitation message"
 msgstr "Davet iletisi"
 
-#: ui/app.slint:5724
+#: ui/app.slint:5771
 msgid "It isn't shared: only you can open it."
 msgstr "Paylaşılmıyor: yalnızca siz açabilirsiniz."
 
-#: ui/app.slint:5764
+#: ui/app.slint:5811
 msgid "Keep"
 msgstr "Tut"
 
-#: ui/app.slint:5770
+#: ui/app.slint:5817
 msgid "Stop it"
 msgstr "Durdur"
 
-#: ui/app.slint:5770
+#: ui/app.slint:5817
 msgid "Stop sharing"
 msgstr "Paylaşımı durdur"
 
-#: ui/app.slint:5773
+#: ui/app.slint:5820
 msgid "Stop sharing with "
 msgstr "Şununla paylaşmayı durdur: "
 
-#: ui/app.slint:5791
+#: ui/app.slint:5838
 msgid "Stopping a link makes it stop working for everyone who has it. Stopping a person's access takes the file away from their \"Shared\" list. Access that comes from a folder above can only be changed on that folder."
 msgstr "Bir bağlantıyı durdurmak, bağlantıya sahip herkes için bağlantıyı çalışmaz hâle getirir. Bir kişinin erişimini durdurmak dosyayı o kişinin “Paylaşılanlar” listesinden kaldırır. Üst klasörden gelen erişim yalnızca o klasörde değiştirilebilir."
 
-#: ui/app.slint:5816
+#: ui/app.slint:5863
 msgid "Send invitation"
 msgstr "Davet gönder"
 
-#: ui/app.slint:5848
+#: ui/app.slint:5895
 msgid "Restore this version?"
 msgstr "Bu sürüm geri yüklensin mi?"
 
-#: ui/app.slint:5852
+#: ui/app.slint:5899
 msgid "The version from "
 msgstr "Şu tarihteki sürüm: "
 
-#: ui/app.slint:5852
+#: ui/app.slint:5899
 msgid " becomes the current one, online and on this computer. The current version is kept in the history, so you can switch back."
 msgstr " varsayılan sürüm olur; hem çevrimiçi hem bu bilgisayarda. Geçerli sürüm geçmişte tutulur, böylece ona geri dönebilirsiniz."
 
-#: ui/app.slint:5887 ui/app.slint:5930
+#: ui/app.slint:5934 ui/app.slint:5977
 msgid "Back in time"
 msgstr "Zamanda geri git"
 
-#: ui/app.slint:5941
+#: ui/app.slint:5988
 msgid "Takes your files back to how they were at a time you pick. Nothing is lost: the versions of today are kept, and files that are newer move into a folder of their own. What others share with you stays as it is."
 msgstr "Dosyalarınızı seçtiğiniz andaki hâline döndürür. Hiçbir şey kaybolmaz: bugünkü sürümler saklanır ve daha yeni dosyalar kendi klasörüne taşınır. Başkalarının sizinle paylaştıkları olduğu gibi kalır."
 
-#: ui/app.slint:5950 ui/app.slint:5955
+#: ui/app.slint:5997 ui/app.slint:6002
 msgid "Go back to"
 msgstr "Dönülecek an"
 
-#: ui/app.slint:5956
+#: ui/app.slint:6003
 msgid "An hour ago"
 msgstr "Bir saat önce"
 
-#: ui/app.slint:5956
+#: ui/app.slint:6003
 msgid "Yesterday"
 msgstr "Dün"
 
-#: ui/app.slint:5956
+#: ui/app.slint:6003
 msgid "3 days ago"
 msgstr "3 gün önce"
 
-#: ui/app.slint:5956
+#: ui/app.slint:6003
 msgid "A week ago"
 msgstr "Bir hafta önce"
 
-#: ui/app.slint:5956
+#: ui/app.slint:6003
 msgid "A month ago"
 msgstr "Bir ay önce"
 
-#: ui/app.slint:5965
+#: ui/app.slint:6012
 msgid "Date and time"
 msgstr "Tarih ve saat"
 
-#: ui/app.slint:5979 ui/app.slint:5984
+#: ui/app.slint:6026 ui/app.slint:6031
 msgid "Only this folder"
 msgstr "Yalnızca bu klasör"
 
-#: ui/app.slint:5986
+#: ui/app.slint:6033
 msgid "Empty: everything"
 msgstr "Boş: her şey"
 
-#: ui/app.slint:6038
+#: ui/app.slint:6085
 msgid "Stop"
 msgstr "Durdur"
 
-#: ui/app.slint:6044
+#: ui/app.slint:6091
 msgid "Show what changes"
 msgstr "Nelerin değişeceğini göster"
 
-#: ui/app.slint:6051
+#: ui/app.slint:6098
 msgid "Go back…"
 msgstr "Geri git…"
 
-#: ui/app.slint:6082
+#: ui/app.slint:6129
 msgid "Go back in time?"
 msgstr "Zamanda geri gidilsin mi?"
 
-#: ui/app.slint:6099
+#: ui/app.slint:6146
 msgid "Go back"
 msgstr "Geri git"
 
