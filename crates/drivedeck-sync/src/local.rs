@@ -734,7 +734,8 @@ pub fn hash_of(f: &mut dyn Read, stop: &dyn Fn() -> bool) -> io::Result<Hash> {
     }
 }
 
-fn host() -> String {
+/// This computer's name, as it stands in the name of a kept copy
+pub fn host() -> String {
     let name = fs::read_to_string("/proc/sys/kernel/hostname").unwrap_or_default();
     let name: String = name
         .trim()

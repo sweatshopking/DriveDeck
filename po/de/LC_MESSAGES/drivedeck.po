@@ -2128,6 +2128,12 @@ msgstr "Die OneDrive-Version wurde geändert, seit diese Liste geladen wurde. Ak
 msgid "Couldn't replace it: {}"
 msgstr "Sie konnte nicht ersetzt werden: {}"
 
+msgid "This copy seems to be from another computer. Choose on that computer, or keep both here."
+msgstr "Diese Kopie stammt anscheinend von einem anderen Computer. Wähle auf jenem Computer, oder behalte hier beide."
+
+msgid "The other version isn't there any more, so this copy is the only one."
+msgstr "Die andere Version ist nicht mehr da, diese Kopie ist also die einzige."
+
 msgid "\"{}\" is now this computer's version. The other one is in the Trash."
 msgstr "\"{}\" ist jetzt die Version dieses Computers. Die andere liegt im Papierkorb."
 

@@ -2137,6 +2137,12 @@ msgstr "OneDrive-versionen har ändrats sedan listan lästes in. Uppdatera lista
 msgid "Couldn't replace it: {}"
 msgstr "Det gick inte att ersätta den: {}"
 
+msgid "This copy seems to be from another computer. Choose on that computer, or keep both here."
+msgstr "Den här kopian verkar komma från en annan dator. Välj på den datorn, eller behåll båda här."
+
+msgid "The other version isn't there any more, so this copy is the only one."
+msgstr "Den andra versionen finns inte kvar, så den här kopian är den enda."
+
 msgid "\"{}\" is now this computer's version. The other one is in the Trash."
 msgstr "\"{}\" är nu den här datorns version. Den andra ligger i papperskorgen."
 

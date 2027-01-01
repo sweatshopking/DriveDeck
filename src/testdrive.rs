@@ -936,10 +936,14 @@ fn fill_demo(ui: &AppWindow) {
         ConflictRow {
             name: "Trip budget.xlsx".into(),
             detail: "Documents/Travel  ·  this computer's copy from 22 Oct, 18:40".into(),
+            sure: true,
+            other: true,
         },
         ConflictRow {
             name: "Reading list.docx".into(),
             detail: "Documents/School  ·  this computer's copy from 21 Oct, 09:12".into(),
+            sure: true,
+            other: true,
         },
     ])));
     let backup = |label: &str, detail: &str, state| BackupRow {

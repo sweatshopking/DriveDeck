@@ -2280,6 +2280,12 @@ msgstr ""
 msgid "Couldn't replace it: {}"
 msgstr ""
 
+msgid "This copy seems to be from another computer. Choose on that computer, or keep both here."
+msgstr ""
+
+msgid "The other version isn't there any more, so this copy is the only one."
+msgstr ""
+
 msgid "\"{}\" is now this computer's version. The other one is in the Trash."
 msgstr ""
 

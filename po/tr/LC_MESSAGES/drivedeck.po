@@ -2137,6 +2137,12 @@ msgstr "OneDrive sürümü bu liste yüklenirken değişti. Listeyi yenileyip ye
 msgid "Couldn't replace it: {}"
 msgstr "Değiştirilemedi: {}"
 
+msgid "This copy seems to be from another computer. Choose on that computer, or keep both here."
+msgstr "Bu kopya başka bir bilgisayardan gelmiş gibi görünüyor. O bilgisayarda seçin veya burada ikisini de tutun."
+
+msgid "The other version isn't there any more, so this copy is the only one."
+msgstr "Diğer sürüm artık yok, bu yüzden tek sürüm bu kopya."
+
 msgid "\"{}\" is now this computer's version. The other one is in the Trash."
 msgstr "\"{}\" artık bu bilgisayarın sürümü. Diğeri çöp kutusunda."
 

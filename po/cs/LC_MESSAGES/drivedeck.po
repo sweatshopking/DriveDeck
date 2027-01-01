@@ -2137,6 +2137,12 @@ msgstr "Verze na OneDrive se od načtení seznamu změnila. Obnovte seznam a vyb
 msgid "Couldn't replace it: {}"
 msgstr "Nepodařilo se nahradit soubor: {}"
 
+msgid "This copy seems to be from another computer. Choose on that computer, or keep both here."
+msgstr "Tato kopie je zřejmě z jiného počítače. Vyberte na tom počítači, nebo zde ponechte obě."
+
+msgid "The other version isn't there any more, so this copy is the only one."
+msgstr "Druhá verze už tu není, takže tato kopie je jediná."
+
 msgid "\"{}\" is now this computer's version. The other one is in the Trash."
 msgstr "\"{}\" je teď verze z tohoto počítače. Ta druhá je v koši."
 

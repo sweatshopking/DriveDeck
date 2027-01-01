@@ -42,6 +42,8 @@ export struct BackupRow {
 export struct ConflictRow {
     name: string,
     detail: string, // folder, and when this computer's copy was saved
+    sure: bool, // it's certain which file it belongs to: otherwise both can only be kept
+    other: bool, // and that one is there
 }
 
 // A small coloured label: "Can lose data", "Full resync"…
@@ -2064,12 +2066,14 @@ export component AppWindow inherits Window {
                                                     Menu {
                                                         MenuItem {
                                                             title: @tr("Keep this computer's version");
+                                                            enabled: c.sure;
                                                             activated => {
                                                                 root.c-settle(i, 0);
                                                             }
                                                         }
                                                         MenuItem {
                                                             title: Words.of(@tr("Keep the OneDrive version"), Words.nextcloud);
+                                                            enabled: c.other;
                                                             activated => {
                                                                 root.c-settle(i, 1);
                                                             }

@@ -2137,6 +2137,12 @@ msgstr "一覧を読み込んだ後にOneDriveの版が変更されました。�
 msgid "Couldn't replace it: {}"
 msgstr "置き換えられませんでした：{}"
 
+msgid "This copy seems to be from another computer. Choose on that computer, or keep both here."
+msgstr "このコピーは別のパソコンのもののようです。そのパソコンで選ぶか、ここでは両方残してください。"
+
+msgid "The other version isn't there any more, so this copy is the only one."
+msgstr "もう一方のバージョンはもうないため、残っているのはこのコピーだけです。"
+
 msgid "\"{}\" is now this computer's version. The other one is in the Trash."
 msgstr "\"{}\" はこのパソコンのバージョンになりました。もう一方はごみ箱にあります。"
 

@@ -2137,6 +2137,12 @@ msgstr "OneDrive 版本在加载此列表后发生了更改。请刷新列表并
 msgid "Couldn't replace it: {}"
 msgstr "无法替换：{}"
 
+msgid "This copy seems to be from another computer. Choose on that computer, or keep both here."
+msgstr "此副本似乎来自另一台电脑。请在那台电脑上选择，或在这里两个都保留。"
+
+msgid "The other version isn't there any more, so this copy is the only one."
+msgstr "另一个版本已经不在了，因此这个副本是唯一的。"
+
 msgid "\"{}\" is now this computer's version. The other one is in the Trash."
 msgstr "\"{}\" 现在是这台电脑上的版本。另一个版本在回收站里。"
 

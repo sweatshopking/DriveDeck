@@ -15,6 +15,8 @@ pub struct Conflict {
     pub copy: PathBuf,
     /// The file it clashed with (OneDrive's version); may be gone since
     pub original: PathBuf,
+    /// Whether that's the file for certain: otherwise nothing may be replaced, or taken for the other version
+    pub sure: bool,
     /// The kept copy's last modification time, read during the scan.
     pub modified: Option<SystemTime>,
     copy_identity: Option<FileIdentity>,
@@ -51,12 +53,26 @@ fn identity(path: &Path) -> Option<FileIdentity> {
         .map(identity_from_metadata)
 }
 
+impl Conflict {
+    /// Whether the other version is there, too
+    pub fn has_other(&self) -> bool {
+        self.original_identity.is_some()
+    }
+}
+
 const MARK: &str = "-safeBackup-";
 
-/// The file a kept copy belongs to: "name-host-safeBackup-0001.ext" -> "name.ext". The host
-/// name can hold dashes too, so the longest "name" whose file exists wins; with none existing,
-/// the part before the last dash ahead of the mark is the best guess.
-fn original_of(copy: &Path) -> Option<PathBuf> {
+/// What a kept copy has of the computer that made it: the client takes its name as it is, our own engine without what
+/// doesn't belong in a file name.
+fn hosts() -> [String; 2] {
+    let raw = fs::read_to_string("/proc/sys/kernel/hostname").unwrap_or_default();
+    [raw.trim().to_string(), drivedeck_sync::local::host()]
+}
+
+/// The file a kept copy belongs to: "name-host-safeBackup-0001.ext" -> "name.ext". And whether that's certain, as it is for a
+/// copy made on this computer. One from another computer comes here by way of OneDrive, and that computer's name isn't known
+/// here. It can hold dashes, too, so the file may be this one, or another that is there as well: it's only a guess.
+fn original_of(copy: &Path, hosts: &[String]) -> Option<(PathBuf, bool)> {
     let file = copy.file_name()?.to_string_lossy().to_string();
     // The original filename may itself contain the marker; the client appends its own final one.
     let at = file.rfind(MARK)?;
@@ -70,15 +86,13 @@ fn original_of(copy: &Path) -> Option<PathBuf> {
         return None;
     }
     let dir = copy.parent()?;
-    let splits: Vec<usize> = before.match_indices('-').map(|(i, _)| i).collect();
-    for &i in splits.iter().rev() {
-        let candidate = dir.join(format!("{}{ext}", &before[..i]));
-        if candidate.is_file() {
-            return Some(candidate);
-        }
+    let named = |stem: &str| dir.join(format!("{stem}{ext}"));
+    let ours = hosts.iter().filter(|h| !h.is_empty());
+    let ours = ours.filter_map(|h| before.strip_suffix(&h[..])?.strip_suffix('-'));
+    if let Some(stem) = ours.max_by_key(|s| s.len()) {
+        return Some((named(stem), true));
     }
-    let i = *splits.last()?;
-    Some(dir.join(format!("{}{ext}", &before[..i])))
+    Some((named(&before[..before.rfind('-')?]), false))
 }
 
 /// Finds kept copies under the OneDrive folder, newest first. Stops looking after `limit`
@@ -86,6 +100,7 @@ fn original_of(copy: &Path) -> Option<PathBuf> {
 /// note then says the list may be incomplete. Only an unreadable top folder is an error.
 pub fn find(root: &Path, limit: usize) -> Result<(Vec<Conflict>, Option<String>), String> {
     let mut out: Vec<(SystemTime, Conflict)> = Vec::new();
+    let hosts = hosts();
     let mut stack = vec![root.to_path_buf()];
     let (mut seen, mut unreadable, mut stopped) = (0usize, 0usize, false);
     'walk: while let Some(d) = stack.pop() {
@@ -118,7 +133,7 @@ pub fn find(root: &Path, limit: usize) -> Result<(Vec<Conflict>, Option<String>)
                 stack.push(p);
             } else if ft.is_file()
                 && e.file_name().to_string_lossy().contains(MARK)
-                && let Some(original) = original_of(&p)
+                && let Some((original, sure)) = original_of(&p, &hosts)
             {
                 let metadata = fs::symlink_metadata(&p).ok();
                 let modified = metadata.as_ref().and_then(|m| m.modified().ok());
@@ -130,6 +145,7 @@ pub fn find(root: &Path, limit: usize) -> Result<(Vec<Conflict>, Option<String>)
                         original_identity: identity(&original),
                         copy: p,
                         original,
+                        sure,
                         modified,
                     },
                 ));
@@ -184,6 +200,21 @@ pub fn to_trash(p: &Path) -> Result<(), String> {
     Err(crate::tr!(
         "There's no Trash to move it to on this computer, so it was left as it is. Delete it yourself if you're sure."
     ))
+}
+
+/// Why not every choice is offered for a copy.
+pub fn why_not(c: &Conflict) -> Option<String> {
+    if !c.sure {
+        Some(crate::tr!(
+            "This copy seems to be from another computer. Choose on that computer, or keep both here."
+        ))
+    } else if !c.has_other() {
+        Some(crate::tr!(
+            "The other version isn't there any more, so this copy is the only one."
+        ))
+    } else {
+        None
+    }
 }
 
 /// How to settle a conflict.
@@ -249,6 +280,11 @@ fn settle_with(
         return Err(crate::tr!(
             "The OneDrive version changed since this list was loaded. Refresh the list and choose again."
         ));
+    }
+    if let Some(why) = why_not(c)
+        && (choice == Choice::KeepOnline || choice == Choice::KeepMine && !c.sure)
+    {
+        return Err(why);
     }
     let name = |p: &Path| {
         p.file_name()
@@ -326,25 +362,33 @@ mod tests {
         fs::write(dir.join("my-report.docx"), "online").unwrap();
         let copy = dir.join("my-report-dev-box-safeBackup-0001.docx");
         fs::write(&copy, "mine").unwrap();
-        assert_eq!(original_of(&copy), Some(dir.join("my-report.docx")));
+        let hosts = ["dev-box".to_string(), "devbox".to_string()];
+        let is = |copy: &Path| original_of(copy, &hosts);
+        assert_eq!(is(&copy), Some((dir.join("my-report.docx"), true)));
         let marked_original = dir.join("file-safeBackup-name.docx");
         let marked_copy = dir.join("file-safeBackup-name-pc-safeBackup-0001.docx");
         fs::write(&marked_original, "online").unwrap();
-        assert_eq!(original_of(&marked_copy), Some(marked_original.clone()));
+        assert_eq!(is(&marked_copy), Some((marked_original.clone(), false)));
         // original gone: best guess drops the last dash part
         let lone = dir.join("notes-pc-safeBackup-0002");
-        assert_eq!(original_of(&lone), Some(dir.join("notes")));
-        assert_eq!(original_of(&dir.join("x-safeBackup-abc.txt")), None);
+        assert_eq!(is(&lone), Some((dir.join("notes"), false)));
+        assert_eq!(is(&dir.join("x-safeBackup-abc.txt")), None);
         let (found, note) = find(&dir, 1000).unwrap();
         assert_eq!(note, None);
         assert_eq!(found.len(), 1);
         assert!(found[0].modified.is_some());
+        // (made on another computer, as far as can be told here)
+        assert!(!found[0].sure);
         let msg = settle(&found[0], Choice::KeepBoth, false).unwrap();
-        assert!(msg.contains("my-report (this computer's copy).docx"));
-        assert!(dir.join("my-report (this computer's copy).docx").is_file());
+        assert!(msg.contains("my-report-dev (this computer's copy).docx"));
+        assert!(
+            dir.join("my-report-dev (this computer's copy).docx")
+                .is_file()
+        );
         let long = Conflict {
             copy: dir.join("long-safeBackup-pc-safeBackup-0001.txt"),
             original: dir.join(format!("{}.txt", "x".repeat(245))),
+            sure: true,
             modified: None,
             copy_identity: None,
             original_identity: None,
@@ -352,6 +396,62 @@ mod tests {
         let candidate = clear_name_numbered(&long, 1).unwrap();
         assert!(candidate.file_name().unwrap().to_string_lossy().len() <= 255);
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    fn made(name: &str, files: &[&str]) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("dd-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        for f in files {
+            fs::write(dir.join(f), f).unwrap();
+        }
+        dir
+    }
+
+    /// "report-final.docx" clashed, and was renamed or deleted since. "report.docx" is another document.
+    #[test]
+    fn a_kept_copy_never_goes_over_another_document() {
+        for host in ["pc".to_string(), hosts()[1].clone()] {
+            let copy = format!("report-final-{host}-safeBackup-0001.docx");
+            let dir = made("wrong-original", &["report.docx", &copy]);
+            let (found, _) = find(&dir, 1000).unwrap();
+            assert_eq!(found[0].original, dir.join("report-final.docx"));
+            // (and it's the only version, so it doesn't go to the Trash as if the other one were kept)
+            assert!(settle(&found[0], Choice::KeepOnline, false).is_err());
+            assert!(found[0].copy.is_file());
+            let r = settle(&found[0], Choice::KeepMine, false);
+            // (this computer's own name is known, so the copy takes the name that it had)
+            assert_eq!(r.is_ok(), host != "pc", "{r:?}");
+            let left = fs::read_to_string(dir.join("report.docx")).unwrap();
+            assert_eq!(left, "report.docx");
+            assert_eq!(dir.join("report-final.docx").is_file(), host != "pc");
+            fs::remove_dir_all(&dir).unwrap();
+        }
+    }
+
+    #[test]
+    fn which_file_a_copy_belongs_to() {
+        let hosts = ["my.dev-box".to_string(), "mydev-box".to_string()];
+        let is = |files: &[&str], copy: &str| {
+            let dir = made("whose-copy", files);
+            let (original, sure) =
+                original_of(&dir.join(format!("{copy}-safeBackup-0001.txt")), &hosts).unwrap();
+            fs::remove_dir_all(&dir).unwrap();
+            (
+                original.file_name().unwrap().to_str().unwrap().to_string(),
+                sure,
+            )
+        };
+        let all = ["a.txt", "a-b.txt", "a-b-my.txt", "a-b-my.dev.txt"];
+        for copy in ["a-b-my.dev-box", "a-b-mydev-box"] {
+            for files in [&all[..], &all[..1], &[]] {
+                assert_eq!(is(files, copy), ("a-b.txt".into(), true), "{files:?}");
+            }
+        }
+        // from another computer, perhaps "pc", and perhaps "b-pc"
+        for files in [&all[..], &all[..1], &[]] {
+            assert_eq!(is(files, "a-b-pc"), ("a-b.txt".into(), false), "{files:?}");
+        }
     }
 
     #[test]
@@ -413,7 +513,10 @@ mod reader5 {
         let dir = std::env::temp_dir().join(format!("rd6-conflict-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let none = |_: &Path| Err("no Trash here".to_string());
-        let (orig, copy) = (dir.join("a.txt"), dir.join("a-pc-safeBackup-0001.txt"));
+        let (orig, copy) = (
+            dir.join("a.txt"),
+            dir.join(format!("a-{}-safeBackup-0001.txt", hosts()[1])),
+        );
         fs::write(&orig, "online").unwrap();
         fs::write(&copy, "mine").unwrap();
         let (found, _) = find(&dir, 1000).unwrap();

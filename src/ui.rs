@@ -5775,8 +5775,8 @@ fn load_conflicts(ctx: &Shared, acc: &AccountInfo) {
             let rows: Vec<ConflictRow> = found
                 .iter()
                 .map(|c| {
-                    let name = c
-                        .original
+                    let name = if c.sure { &c.original } else { &c.copy };
+                    let name = name
                         .file_name()
                         .map_or_else(String::new, |n| n.to_string_lossy().to_string());
                     let folder = c
@@ -5796,11 +5796,11 @@ fn load_conflicts(ctx: &Shared, acc: &AccountInfo) {
                         .unwrap_or_default();
                     ConflictRow {
                         name: ss(name),
-                        detail: ss(crate::tr!(
-                            "{}  ·  this computer's copy from {}",
-                            folder,
-                            when
-                        )),
+                        detail: ss(crate::conflict::why_not(c).unwrap_or_else(|| {
+                            crate::tr!("{}  ·  this computer's copy from {}", folder, when)
+                        })),
+                        sure: c.sure,
+                        other: c.sure && c.has_other(),
                     }
                 })
                 .collect();

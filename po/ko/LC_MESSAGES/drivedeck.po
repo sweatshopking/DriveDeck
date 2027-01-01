@@ -2137,6 +2137,12 @@ msgstr "목록을 불러온 후 OneDrive 버전이 변경되었습니다. 목록
 msgid "Couldn't replace it: {}"
 msgstr "바꿀 수 없습니다: {}"
 
+msgid "This copy seems to be from another computer. Choose on that computer, or keep both here."
+msgstr "이 사본은 다른 컴퓨터에서 온 것 같습니다. 그 컴퓨터에서 선택하거나 여기서는 둘 다 보관하세요."
+
+msgid "The other version isn't there any more, so this copy is the only one."
+msgstr "다른 버전이 더 이상 없으므로 이 사본이 유일합니다."
+
 msgid "\"{}\" is now this computer's version. The other one is in the Trash."
 msgstr "이제 \"{}\"은(는) 이 컴퓨터의 버전입니다. 다른 버전은 휴지통에 있습니다."
 

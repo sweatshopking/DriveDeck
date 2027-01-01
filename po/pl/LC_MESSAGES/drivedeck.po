@@ -2137,6 +2137,12 @@ msgstr "Wersja OneDrive zmieniła się od wczytania listy. Odśwież listę i wy
 msgid "Couldn't replace it: {}"
 msgstr "Nie można zastąpić pliku: {}"
 
+msgid "This copy seems to be from another computer. Choose on that computer, or keep both here."
+msgstr "Ta kopia pochodzi chyba z innego komputera. Wybierz na tamtym komputerze albo zachowaj tutaj obie."
+
+msgid "The other version isn't there any more, so this copy is the only one."
+msgstr "Drugiej wersji już nie ma, więc ta kopia jest jedyna."
+
 msgid "\"{}\" is now this computer's version. The other one is in the Trash."
 msgstr "\"{}\" to teraz wersja z tego komputera. Druga jest w koszu."
 
