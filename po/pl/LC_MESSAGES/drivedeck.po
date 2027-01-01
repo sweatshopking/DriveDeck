@@ -2104,6 +2104,12 @@ msgstr "nie zostanie wysłany: ukryte foldery są pomijane"
 msgid "won't upload: it has a .nosync file"
 msgstr "nie zostanie wysłany: zawiera plik .nosync"
 
+msgid "shared, but switched off in Options"
+msgstr "udostępniony, ale wyłączony w Opcjach"
+
+msgid "shared with you"
+msgstr "udostępniony Ci"
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "nie zostanie wysłany: pomijany przez „Nie synchronizuj dowiązań symbolicznych” (Opcje)"
 

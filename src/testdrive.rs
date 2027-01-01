@@ -883,6 +883,10 @@ fn fill_demo(ui: &AppWindow) {
             note: crate::localfolders::Blocked::SkipDir.text().into(),
             ..folder("Scratch", 0, false, false, false, false)
         },
+        FolderRow {
+            note: crate::tr!("shared with you").into(),
+            ..folder("Team photos", 0, false, true, false, false)
+        },
         folder("Videos", 0, false, true, false, false),
     ])));
     ui.set_f_local(

@@ -2172,6 +2172,12 @@ msgstr "non verrà caricata: le cartelle nascoste vengono saltate"
 msgid "won't upload: it has a .nosync file"
 msgstr "non verrà caricata: contiene un file .nosync"
 
+msgid "shared, but switched off in Options"
+msgstr "condivisa, ma disattivata nelle Opzioni"
+
+msgid "shared with you"
+msgstr "condivisa con te"
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "non verrà caricata: esclusa da «Non sincronizzare i collegamenti simbolici» (Opzioni)"
 

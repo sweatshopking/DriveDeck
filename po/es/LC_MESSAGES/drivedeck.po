@@ -2172,6 +2172,12 @@ msgstr "no se subirá: las carpetas ocultas se omiten"
 msgid "won't upload: it has a .nosync file"
 msgstr "no se subirá: contiene un archivo .nosync"
 
+msgid "shared, but switched off in Options"
+msgstr "compartida, pero desactivada en Opciones"
+
+msgid "shared with you"
+msgstr "compartida contigo"
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "no se subirá: excluida por «No sincronizar enlaces simbólicos» (Opciones)"
 

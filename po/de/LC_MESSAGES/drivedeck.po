@@ -2162,6 +2162,12 @@ msgstr "wird nicht hochgeladen: versteckte Ordner werden übersprungen"
 msgid "won't upload: it has a .nosync file"
 msgstr "wird nicht hochgeladen: enthält eine .nosync-Datei"
 
+msgid "shared, but switched off in Options"
+msgstr "freigegeben, aber in den Optionen ausgeschaltet"
+
+msgid "shared with you"
+msgstr "für dich freigegeben"
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "wird nicht hochgeladen: ausgeschlossen durch „Symbolische Verknüpfungen nicht synchronisieren“ (Optionen)"
 

@@ -2174,6 +2174,12 @@ msgstr "не будет загружена: скрытые папки пропу
 msgid "won't upload: it has a .nosync file"
 msgstr "не будет загружена: в ней есть файл .nosync"
 
+msgid "shared, but switched off in Options"
+msgstr "общая, но отключена в Параметрах"
+
+msgid "shared with you"
+msgstr "вам открыт доступ"
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "не будет загружена: исключена параметром «Не синхронизировать символические ссылки» (Параметры)"
 

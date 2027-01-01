@@ -74,6 +74,8 @@ pub enum Blocked {
     NoSync,
     Link,
     BadName,
+    /// Shared by someone else, and the account doesn't sync those (work and school accounts only)
+    SharedOff,
 }
 
 impl Blocked {
@@ -89,6 +91,9 @@ impl Blocked {
                 crate::tr!("won't upload: left out by \"Don't sync symbolic links\" (Options)")
             }
             Blocked::BadName => crate::tr!("won't upload: OneDrive doesn't allow this name"),
+            Blocked::SharedOff => {
+                crate::tr!("shared, but switched off in Options")
+            }
         }
     }
 }
@@ -101,6 +106,8 @@ pub struct Entry {
     pub size: Option<u64>,
     /// On this computer, not in OneDrive (yet)
     pub local_only: bool,
+    /// Shared by someone else
+    pub shared: bool,
     pub blocked: Option<Blocked>,
 }
 
@@ -111,6 +118,7 @@ impl Entry {
             has_children: f.has_children,
             size: f.size,
             local_only: false,
+            shared: f.shared,
             blocked: None,
         }
     }
@@ -184,11 +192,25 @@ pub fn merge(online: &[graph::Folder], local: Vec<LocalDir>) -> Vec<Entry> {
                 has_children: l.has_children,
                 size: None,
                 local_only: true,
+                shared: false,
                 blocked: l.blocked,
             }),
     );
     out.sort_by_key(|e| e.name.to_lowercase());
     out
+}
+
+/// Whether the client leaves out the folders that others shared with this account: it asks for a setting on work and
+/// school accounts, and says nothing about the folders it skips without it.
+pub fn shared_off(kind: &str, confdir: &Path) -> bool {
+    kind == "business" && !ClientConfig::load(confdir).get_bool("sync_business_shared_items")
+}
+
+/// Marks what the client leaves out because it's shared: the shared folders in a list, or all of it `inside` one.
+pub fn leave_out_shared(folders: &mut [Entry], inside: bool) {
+    for f in folders.iter_mut().filter(|f| inside || f.shared) {
+        f.blocked = Some(Blocked::SharedOff);
+    }
 }
 
 /// Why the client would skip the local folder at `rel` ("/A/B"), if it would.
@@ -401,6 +423,7 @@ mod tests {
             name: name.into(),
             has_children: false,
             size: Some(1),
+            shared: false,
         }
     }
 
@@ -510,6 +533,38 @@ mod tests {
             .collect();
         assert_eq!(names, [("Docs", false), ("New", true), ("Zed", false)]);
         assert_eq!(out[1].size, None);
+    }
+
+    #[test]
+    fn shared_folders_need_a_setting_on_work_accounts_only() {
+        let conf = tmp("shared-off");
+        assert!(shared_off("business", &conf));
+        assert!(!shared_off("personal", &conf) && !shared_off("sharepoint", &conf));
+        assert!(!shared_off("", &conf), "not known yet: nothing is claimed");
+        fs::write(
+            conf.join("config"),
+            "sync_business_shared_items = \"true\"\n",
+        )
+        .unwrap();
+        assert!(!shared_off("business", &conf));
+        let _ = fs::remove_dir_all(&conf);
+    }
+
+    #[test]
+    fn a_shared_folder_that_wont_sync_says_so() {
+        let shared = graph::Folder {
+            shared: true,
+            ..online("Team")
+        };
+        let mut top = merge(&[online("Docs"), shared], Vec::new());
+        assert_eq!((top[0].shared, top[1].shared), (false, true));
+        leave_out_shared(&mut top, false);
+        assert_eq!(top[0].blocked, None);
+        assert_eq!(top[1].blocked, Some(Blocked::SharedOff));
+        // what's inside one is ordinary to look at, and left out all the same
+        let mut inside = merge(&[online("Plans")], Vec::new());
+        leave_out_shared(&mut inside, true);
+        assert_eq!(inside[0].blocked, Some(Blocked::SharedOff));
     }
 
     #[test]

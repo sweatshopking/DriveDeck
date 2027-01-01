@@ -2102,6 +2102,12 @@ msgstr "laddas inte upp: dolda mappar hoppas över"
 msgid "won't upload: it has a .nosync file"
 msgstr "laddas inte upp: den har en .nosync-fil"
 
+msgid "shared, but switched off in Options"
+msgstr "delad, men avstängd i Alternativ"
+
+msgid "shared with you"
+msgstr "delad med dig"
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "laddas inte upp: utelämnad av ”Synka inte symboliska länkar” (Alternativ)"
 

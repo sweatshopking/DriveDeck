@@ -2170,6 +2170,12 @@ msgstr "업로드되지 않음: 숨김 폴더는 건너뜁니다"
 msgid "won't upload: it has a .nosync file"
 msgstr "업로드되지 않음: .nosync 파일이 있습니다"
 
+msgid "shared, but switched off in Options"
+msgstr "공유 폴더, 옵션에서 꺼져 있음"
+
+msgid "shared with you"
+msgstr "나와 공유됨"
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "업로드되지 않음: “심볼릭 링크를 동기화하지 않음”으로 제외됨 (옵션)"
 

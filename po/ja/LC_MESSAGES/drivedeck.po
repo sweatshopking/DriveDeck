@@ -2168,6 +2168,12 @@ msgstr "アップロードされません: 隠しフォルダーはスキップ�
 msgid "won't upload: it has a .nosync file"
 msgstr "アップロードされません: .nosync ファイルがあります"
 
+msgid "shared, but switched off in Options"
+msgstr "共有フォルダー、オプションでオフになっています"
+
+msgid "shared with you"
+msgstr "共有されたフォルダー"
+
 msgid "won't upload: left out by \"Don't sync symbolic links\" (Options)"
 msgstr "アップロードされません: 「シンボリックリンクを同期しない」で除外されています (オプション)"
 

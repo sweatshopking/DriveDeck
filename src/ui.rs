@@ -66,7 +66,9 @@ struct Node {
     size: Option<u64>,
     /// On this computer, not in OneDrive yet (ticking it uploads it)
     local_only: bool,
-    /// Why the client wouldn't upload it even when ticked
+    /// Shared by someone else
+    shared: bool,
+    /// Why the client wouldn't sync it even when ticked
     blocked: Option<localfolders::Blocked>,
 }
 
@@ -81,6 +83,7 @@ impl Node {
             loading: false,
             size: e.size,
             local_only: e.local_only,
+            shared: e.shared,
             blocked: e.blocked,
         }
     }
@@ -274,6 +277,12 @@ impl Tree {
             return;
         }
         self.click(path);
+    }
+
+    /// Whether `path` is listed as a shared folder that the client leaves out, or as something inside one.
+    fn in_left_out_share(&self, path: &str) -> bool {
+        let out = Some(localfolders::Blocked::SharedOff);
+        self.rows.iter().any(|n| n.path == path && n.blocked == out)
     }
 
     fn tick(&mut self, path: &str) {
@@ -2483,8 +2492,8 @@ fn load_folders(ctx: &Shared, acc: &AccountInfo, force: bool) {
 /// folders that are only on this computer added.
 fn fetch_children(ctx: &Shared, acc: &AccountInfo, path: String, local_only: bool) {
     let (key, confdir, drive) = (acc.key(), acc.confdir.clone(), acc.drive_id.clone());
-    let sync_dir = acc.sync_dir.clone();
-    let (cached, generation) = {
+    let (sync_dir, kind) = (acc.sync_dir.clone(), acc.kind.clone());
+    let (cached, generation, in_shared) = {
         let mut c = ctx.borrow_mut();
         if c.tree.loaded_for.as_deref() != Some(key.as_str()) {
             return;
@@ -2492,7 +2501,7 @@ fn fetch_children(ctx: &Shared, acc: &AccountInfo, path: String, local_only: boo
         let cached = c.token(&key);
         c.tree.begin_request();
         c.ui().set_f_loading(true);
-        (cached, c.tree.generation)
+        (cached, c.tree.generation, c.tree.in_left_out_share(&path))
     };
     bg(
         {
@@ -2508,7 +2517,11 @@ fn fetch_children(ctx: &Shared, acc: &AccountInfo, path: String, local_only: boo
                 };
                 let rules = localfolders::Rules::load(&confdir);
                 let local = localfolders::list(&sync_dir, &path, &rules);
-                Ok::<_, String>((t, localfolders::merge(&online, local)))
+                let mut all = localfolders::merge(&online, local);
+                if in_shared || localfolders::shared_off(&kind, &confdir) {
+                    localfolders::leave_out_shared(&mut all, in_shared);
+                }
+                Ok::<_, String>((t, all))
             }
         },
         move |ctx, r| {
@@ -2581,6 +2594,7 @@ fn render_tree(ctx: &Shared) {
             note: ss(match n.blocked {
                 Some(b) => b.text(),
                 None if n.local_only => crate::tr!("only on this computer"),
+                None if n.shared => crate::tr!("shared with you"),
                 None => String::new(),
             }),
         })
@@ -3097,6 +3111,10 @@ pub fn add_folder(
     if settings.leaves_out(path) {
         return Err(NotAdded::ByHand);
     }
+    // (asked before "it syncs already": the sync engine leaves these out of "Sync everything" too)
+    if localfolders::shared_off(&acc.kind, &acc.confdir) && shared_online(acc, path)? {
+        return Err(NotAdded::ByHand);
+    }
     let rules = core::read_sync_list(&acc.confdir).map_err(failed)?;
     let Some(mut tree) = with_folder(rules.clone(), path)? else {
         return Ok(false);
@@ -3228,6 +3246,41 @@ fn inside<'a>(
         .iter()
         .filter(move |p| below(p, path) && !folders.iter().any(|q| below(p, q) && below(q, path)))
         .map(String::as_str)
+}
+
+/// Whether an online folder is one that somebody shared, or is inside one.
+fn shared_online(acc: &AccountInfo, path: &str) -> Result<bool, NotAdded> {
+    use drivedeck_core::cloud;
+    let token = graph::token(&acc.confdir).map_err(NotAdded::Unknown)?;
+    let drive = cloud::drive(&token, acc.drive_id.as_deref());
+    in_share(path, |above| {
+        let url = format!("{drive}/root:/{above}?$select=id,remoteItem");
+        cloud::json(&token, &url).map_err(|e| (e.status, e.words))
+    })
+    .map_err(NotAdded::Unknown)
+}
+
+/// Looks at each folder on the way down to `path`, from the top: one that somebody shared is a shortcut there, and what's
+/// inside it isn't.
+fn in_share(
+    path: &str,
+    mut look: impl FnMut(&str) -> Result<serde_json::Value, (u16, String)>,
+) -> Result<bool, String> {
+    let mut above = String::new();
+    for part in path.split('/').filter(|p| !p.is_empty()) {
+        if !above.is_empty() {
+            above.push('/');
+        }
+        above.push_str(&drivedeck_core::cloud::part(part));
+        match look(&above) {
+            Ok(item) if graph::is_shared(&item) => return Ok(true),
+            Ok(_) => {}
+            // (not there yet, and so nothing below it)
+            Err((404, _)) => return Ok(false),
+            Err((_, e)) => return Err(e),
+        }
+    }
+    Ok(false)
 }
 
 /// How much an online folder holds and its path as OneDrive writes it, or the reply's number and why not.
@@ -8812,6 +8865,32 @@ mod tests {
     }
 
     #[test]
+    fn a_folder_inside_a_shared_one_counts_as_shared() {
+        // as Microsoft answers: the shortcut has a remoteItem, what's inside it isn't found by its path
+        let look = |p: &str| match p {
+            "Docs" | "Docs/Work" => Ok(serde_json::json!({"id": "1"})),
+            "Team%20A" => Ok(serde_json::json!({"id": "2", "remoteItem": {"id": "9"}})),
+            "Down" => Err((503, "busy".to_string())),
+            _ => Err((404, "not found".to_string())),
+        };
+        assert_eq!(in_share("/Team A", look), Ok(true));
+        assert_eq!(in_share("/Team A/Plans/2027", look), Ok(true));
+        assert_eq!(in_share("/Docs/Work", look), Ok(false));
+        assert_eq!(in_share("/Docs/New/Newer", look), Ok(false));
+        assert_eq!(in_share("/Down/x", look), Err("busy".to_string()));
+    }
+
+    #[test]
+    fn what_is_inside_a_left_out_share_is_left_out() {
+        let mut t = Tree::default();
+        let off = Some(localfolders::Blocked::SharedOff);
+        t.rows.push(local_node("/Team", off));
+        t.rows.push(local_node("/Docs", None));
+        assert!(t.in_left_out_share("/Team"));
+        assert!(!t.in_left_out_share("/Docs") && !t.in_left_out_share("/"));
+    }
+
+    #[test]
     fn whats_here_already_is_counted_once() {
         let all = ["/P/A", "/P/A/B", "/P/AB", "/Q", "/P"].map(String::from);
         let all = std::collections::BTreeSet::from(all);
@@ -8871,6 +8950,7 @@ mod tests {
             loading: false,
             size,
             local_only: false,
+            shared: false,
             blocked: None,
         };
         let gb = 1 << 30;
@@ -8934,6 +9014,7 @@ mod tests {
                     has_children: true,
                     size: None,
                     local_only: false,
+                    shared: false,
                     blocked: None,
                 })
                 .collect()
@@ -8959,6 +9040,7 @@ mod tests {
             has_children: false,
             size: None,
             local_only: true,
+            shared: false,
             blocked,
         }
     }
