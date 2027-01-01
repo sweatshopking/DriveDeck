@@ -561,8 +561,8 @@ fn log_state(unit: Option<&str>) -> LogState {
                 phase = Phase::Error;
                 if !run_error {
                     err = Some(crate::tr!("Some files didn't sync"));
-                    files_left = Some(when);
                 }
+                files_left = Some(when);
             }
             Some(LogEvent::Error(e)) => {
                 phase = Phase::Error;

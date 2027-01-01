@@ -107,6 +107,7 @@ pub fn report(
     let state = match crate::tray::overall_of(&phases, client_problem) {
         Phase::Error => State::Failed,
         _ if whole.busy => State::Syncing,
+        _ if whole.unsure => State::Checking,
         Phase::Syncing => State::Checking,
         Phase::Offline | Phase::NoDrive => State::Waiting,
         Phase::Off if phases.contains(&Phase::Paused) => State::Paused,
@@ -261,8 +262,8 @@ pub fn serve() {
                     s = WAKE.wait(s).unwrap_or_else(|e| e.into_inner());
                 }
                 s.dirty = false;
-                let now = latest(&s);
                 let at = Local::now().timestamp();
+                let now = latest(&s);
                 s.busy = now.whole.busy || s.tallies.iter().flatten().any(|(_, t)| t.expires(at));
                 now
             };

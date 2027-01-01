@@ -3166,17 +3166,20 @@ fn journal_grep(unit: &str, pattern: &str, extra: &[&str]) -> Option<Vec<String>
 
 /// Whether the newest run left out only files it gave a harmless reason for (see syncrun::LeftOut).
 pub fn only_told_files_left(unit: &str) -> bool {
-    let pattern = "Starting a sync with Microsoft OneDrive|\\.\\.\\. failed|Skipping uploading |Unable to (upload|download) this ";
+    let pattern = "Starting a sync with Microsoft OneDrive|\\.\\.\\. failed|Skipping uploading |Unable to (upload|download) this |File disappeared locally before ";
     let lines = journal_grep(unit, pattern, &["-n", "200", "--reverse"]).unwrap_or_default();
     let mut left = crate::syncrun::LeftOut::default();
+    let mut whole = false;
     for line in oldest_first(lines) {
         if let Some((when, msg)) = split_journal_line(&line)
             && let Some(n) = crate::syncrun::parse(when.timestamp(), msg)
         {
+            whole |= n == crate::syncrun::Note::Start;
             left.note(&n);
         }
     }
-    left.only_told()
+    // (a longer run than that could have had another one before)
+    whole && left.only_told()
 }
 
 /// Escapes text for journalctl's --grep (PCRE2), so a file name matches literally.

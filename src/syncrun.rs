@@ -260,6 +260,8 @@ struct Run {
     ticks: VecDeque<(i64, u64)>,
     batch_at: i64,
     cut: bool,
+    /// It goes on after a silence with announced files never mentioned: they may be online already, or still to come
+    unsure: bool,
 }
 
 impl Run {
@@ -447,19 +449,19 @@ impl Tally {
         if self.run.as_ref().is_some_and(|r| r.cut) {
             self.close();
         }
-        // (with files still announced it may only have been waiting, turned away by Microsoft for a while: the count goes on)
-        if self
-            .run
-            .as_ref()
-            .is_some_and(|r| r.went_quiet(at) && r.waiting == 0)
-        {
+        let mut unsure = false;
+        if let Some(r) = self.run.as_ref().filter(|r| r.went_quiet(at)) {
+            unsure = r.waiting > 0 || r.unsure;
             self.close();
         }
         if self.run.is_none() {
             if !self.whole {
                 return None;
             }
-            self.run = Some(Run::new(at, true));
+            self.run = Some(Run {
+                unsure,
+                ..Run::new(at, true)
+            });
         }
         let run = self.run.as_mut()?;
         run.last = run.last.max(at);
@@ -513,7 +515,12 @@ impl Tally {
                 }
             }
             Note::Batch(n) => {
-                if self.run.as_ref().is_some_and(|r| r.went_quiet(at)) {
+                // what it says now is whole, whatever came before
+                if self
+                    .run
+                    .as_ref()
+                    .is_some_and(|r| r.went_quiet(at) || r.unsure)
+                {
                     self.close();
                 }
                 if let Some(r) = self.current(at) {
@@ -565,7 +572,14 @@ impl Tally {
 
     /// What it has left stops counting with time alone.
     pub fn expires(&self, now: i64) -> bool {
-        self.unfinished(now).is_some_and(|r| r.watching && !r.cut)
+        self.unsure(now) || self.unfinished(now).is_some_and(|r| r.watching && !r.cut)
+    }
+
+    /// Files are going up, and nothing says how many more there are.
+    fn unsure(&self, now: i64) -> bool {
+        self.run
+            .as_ref()
+            .is_some_and(|r| r.unsure && !r.cut && !r.went_quiet(now))
     }
 
     /// Its client said it was stopped, and hasn't started again.
@@ -577,7 +591,7 @@ impl Tally {
     fn unfinished(&self, now: i64) -> Option<&Run> {
         self.run
             .as_ref()
-            .filter(|r| r.left() > 0 && (r.cut || !r.went_quiet(now)))
+            .filter(|r| r.left() > 0 && !r.unsure && (r.cut || !r.went_quiet(now)))
     }
 }
 
@@ -596,6 +610,8 @@ pub struct Whole {
     pub busy: bool,
     /// The counts are of a run still going on (it may be looking for more to do), not of the last one
     pub going: bool,
+    /// Files are moving, but how many are to come can't be told: nothing is said about it
+    pub unsure: bool,
     pub up: u64,
     pub down: u64,
     pub failed: u64,
@@ -716,6 +732,10 @@ impl Whole {
         }
         w.missed.truncate(MAX_NAMED);
         w.secs = secs.filter(|_| w.busy);
+        if parts.iter().any(|p| p.live && p.tally.unsure(now)) {
+            (w.unsure, w.going, w.busy) = (true, true, false);
+            (w.left, w.secs, w.now) = (0, None, None);
+        }
         w
     }
 }
@@ -935,9 +955,25 @@ mod tests {
         ));
         assert_eq!(stopped(&l, 501), (1, 1, 0, false));
         l.pop();
-        // it was only waiting (Microsoft can ask for minutes of quiet): the count goes on
-        l.push((300, "Uploading new file: b ... done"));
-        assert_eq!(counts(&one(&read(&l), 301)), (2, 3, 0, true));
+        // one more file, minutes later: the rest of those (Microsoft can ask for quiet), or a change of its own? Nothing
+        // is said about what's left, nor that it's all done
+        l.push((300, "Uploading modified file: b ... done"));
+        let w = one(&read(&l), 301);
+        assert_eq!((counts(&w), w.unsure), ((1, 1, 0, false), true));
+        l.push((301, "Uploading: v.mp4 ... 50%  |  ETA    00:00:10"));
+        let w = one(&read(&l), 302);
+        assert_eq!((w.unsure, w.secs, w.left), (true, None, 0));
+        l.pop();
+        assert!(read(&l).expires(302) && !read(&l).expires(400));
+        assert!(!one(&read(&l), 400).unsure);
+        // a new announcement, or a whole run, is sure again
+        l.push((302, "New items to upload to Microsoft OneDrive: 2"));
+        let w = one(&read(&l), 303);
+        assert_eq!((w.unsure, w.busy, w.left), (false, true, 2));
+        l.pop();
+        l.push((302, START));
+        assert!(!one(&read(&l), 303).unsure);
+        l.pop();
         l.pop();
         // newly announced changes are a run of their own
         l.push((600, "New items to upload to Microsoft OneDrive: 2"));

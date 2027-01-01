@@ -206,6 +206,7 @@ pub fn summary(d: &Data) -> (String, i32) {
     }
     let phases: Vec<Phase> = d.statuses.iter().map(|s| s.phase).collect();
     if r.whole.busy
+        || r.whole.unsure
         || phases
             .iter()
             .any(|p| matches!(p, Phase::Syncing | Phase::Resyncing | Phase::Unknown))
@@ -746,6 +747,7 @@ pub fn made_up(state: i32) -> Data {
             whole: Whole {
                 busy: state == 1,
                 going: state == 1,
+                unsure: false,
                 up,
                 down,
                 failed,
@@ -945,6 +947,20 @@ mod tests {
         let c = sync(&d);
         assert!(c.before.starts_with("Studio: "), "{}", c.before);
         assert!(!c.bad);
+    }
+
+    #[test]
+    fn what_cannot_be_counted_is_not() {
+        let mut d = made_up(0);
+        let r = d.report.as_mut().unwrap();
+        (r.state, r.whole.unsure) = (State::Checking, true);
+        assert_eq!(summary(&d), ("Syncing".into(), 1));
+        let c = sync(&d);
+        assert!(
+            !c.counting && c.before == "Looking for changes",
+            "{}",
+            c.before
+        );
     }
 
     #[test]
