@@ -176,10 +176,13 @@ const SAFETY_KEEP: usize = 2;
 /// when the drive can't do that (nothing is copied the slow way). `others` are the other
 /// accounts' folders: a copy is never put inside one of them.
 pub fn safety_copy(sync_dir: &Path, others: &[PathBuf]) -> Result<Option<PathBuf>, String> {
+    // (of a folder that's a link only the link would be copied)
+    let real = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    let sync_dir = &real(sync_dir);
     let Some(base) = safety_dir(sync_dir) else {
         return Ok(None);
     };
-    if others.iter().any(|o| base.starts_with(o)) || !sync_dir.is_dir() {
+    if others.iter().any(|o| base.starts_with(real(o))) || !sync_dir.is_dir() {
         return Ok(None);
     }
     let name = sync_dir
@@ -330,6 +333,23 @@ mod tests {
             Ok(None)
         );
         assert!(!d.join("Work/.drivedeck-safety").exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// "~/OneDrive" is a link to another drive: a copy of the link is no copy.
+    #[test]
+    fn a_safety_copy_of_a_link_has_the_files() {
+        let d = tmp("safety-link");
+        std::fs::create_dir_all(d.join("drive/Files")).unwrap();
+        std::fs::write(d.join("drive/Files/a.txt"), "a").unwrap();
+        std::os::unix::fs::symlink(d.join("drive/Files"), d.join("OneDrive")).unwrap();
+        // (a drive that can't do it says so)
+        if let Some(copy) = safety_copy(&d.join("OneDrive"), &[]).unwrap() {
+            std::fs::write(d.join("drive/Files/a.txt"), "b").unwrap();
+            assert_eq!(std::fs::read_to_string(copy.join("a.txt")).unwrap(), "a");
+        }
+        let inside = [d.join("OneDrive"), d.join("drive")];
+        assert_eq!(safety_copy(&inside[0], &inside[1..]), Ok(None));
         let _ = std::fs::remove_dir_all(&d);
     }
 
