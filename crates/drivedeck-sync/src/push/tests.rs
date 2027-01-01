@@ -21,6 +21,12 @@ enum How {
     /// It hangs up at once
     Drops,
     Busy,
+    /// The whole server wants to be left alone
+    AllBusy,
+    /// It says "are you there?", but never that somebody may come in
+    Mute,
+    /// A message that never ends
+    Trickles,
 }
 
 struct Made {
@@ -87,7 +93,9 @@ fn answer(c: TcpStream, how: How, asked: &Words, said: &Words, say: &Words, pong
                 text.len()
             )
         };
-        let text = if path.contains("capabilities") {
+        let text = if how == How::AllBusy {
+            plain("503 No", "Retry-After: 1\r\n", "")
+        } else if path.contains("capabilities") {
             // (another name than the one it's asked by, and no lock on it)
             let push = r#""notify_push":{"type":["files","activities"],"endpoints":{"websocket":"ws://elsewhere.example:81/push/ws","pre_auth":"http://elsewhere.example/index.php/apps/notify_push/pre_auth"}},"#;
             let push = if how == How::Without { "" } else { push };
@@ -134,6 +142,17 @@ fn talk(c: TcpStream, how: How, said: &Words, say: &Words, pongs: &Mutex<u32>) {
             let _ = ws.send(Message::text("authenticated"));
             return;
         }
+        How::Mute => {}
+        How::Trickles => {
+            ws.send(Message::text("authenticated")).unwrap();
+            let c = ws.get_mut();
+            let _ = c.write_all(&[0x81, 0x7e, 0x40, 0x00]);
+            while c.write_all(b"x").is_ok() {
+                std::thread::sleep(Duration::from_millis(30));
+            }
+            *pongs.lock().unwrap() += 1000;
+            return;
+        }
         _ => ws.send(Message::text("authenticated")).unwrap(),
     }
     if how == How::Dies {
@@ -171,7 +190,9 @@ fn listen(m: &Made, name: &str) -> (Push, PathBuf) {
         ureq::Agent::new_with_config(c.build())
     };
     let dav = move || Dav::at(agent(), &at, "Basic c2VjcmV0".into(), "anna");
-    (Push::start(dav, &dir), dir)
+    let p = Push::new(dav, &dir);
+    p.begin();
+    (p, dir)
 }
 
 /// Within a few seconds, or it never will be.
@@ -239,6 +260,7 @@ fn one_that_doesnt_answer_is_told_of_and_tried_again() {
         ("wrong", How::Wrong),
         ("refuses", How::Refuses),
         ("busy", How::Busy),
+        ("mute", How::Mute),
     ] {
         let m = server(how);
         let (p, dir) = listen(&m, name);
@@ -259,6 +281,48 @@ fn one_that_asks_for_time_gets_it() {
     std::thread::sleep(Duration::from_millis(900));
     let n = m.asked.lock().unwrap().len();
     assert_eq!(n, 2, "it asked for a second");
+}
+
+#[test]
+fn a_server_thats_away_and_asks_for_time_gets_it_too() {
+    let m = server(How::AllBusy);
+    let (_p, dir) = listen(&m, "all-busy");
+    std::thread::sleep(Duration::from_millis(900));
+    assert_eq!(m.asked.lock().unwrap().len(), 1, "it asked for a second");
+    // (nobody knows whether it has Client Push)
+    std::thread::sleep(Duration::from_millis(2500));
+    assert_eq!(Is::of(&dir), None);
+}
+
+#[test]
+fn a_message_without_an_end_keeps_nobody() {
+    let m = server(How::Trickles);
+    let (p, _) = listen(&m, "trickles");
+    assert!(comes(|| p.take()));
+    drop(p);
+    assert!(
+        comes(|| *m.pongs.lock().unwrap() == 1000),
+        "it still listens"
+    );
+}
+
+/// (the sign-in is tried by the sync first: a wrong one isn't shown to the server twice)
+#[test]
+fn nothing_is_asked_before_it_begins() {
+    let m = server(How::Well);
+    let at = m.at.clone();
+    let agent = ureq::Agent::new_with_defaults();
+    let dir = std::env::temp_dir();
+    let p = Push::new(
+        move || Dav::at(agent.clone(), &at, "x".into(), "anna"),
+        &dir.join("dd-push-none"),
+    );
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(m.asked.lock().unwrap().is_empty());
+    p.begin();
+    p.begin();
+    assert!(comes(|| p.take()));
+    assert_eq!(m.asked.lock().unwrap().len(), 3);
 }
 
 #[test]

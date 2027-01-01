@@ -239,7 +239,7 @@ fn go(a: &Args, cfg: &ClientConfig, replaced: &dyn Fn() -> bool) -> Result<i32, 
         let out = match a.monitor {
             true => {
                 let who = who.clone();
-                let push = Push::start(move || Dav::of(&who), &a.confdir);
+                let push = Push::new(move || Dav::of(&who), &a.confdir);
                 stay(a, cfg, &mut e, &root, replaced, &mut waited, &push)
             }
             false => once(a, &mut e),
@@ -439,6 +439,7 @@ fn stay(
         }
         let mut wait = if e.more { 0 } else { ask.as_secs() };
         if r.is_ok() {
+            push.begin();
             if away > 0 {
                 say(lines::BACK);
             }

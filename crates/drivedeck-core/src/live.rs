@@ -2,6 +2,7 @@
 //! begins like any other question (with the same certificate, and through the same Tailscale), and then the answer doesn't end.
 
 use std::io::{Error, ErrorKind, Read, Write};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use ureq::Timeout;
@@ -72,6 +73,8 @@ impl Drop for Kept {
 pub struct Live {
     line: Box<dyn Transport>,
     pub wait: Duration,
+    /// When it's set, nothing is read any more, also not the rest of what came half
+    pub over: Arc<AtomicBool>,
 }
 
 /// What the server said to "can this one stay open?", and the line, if it can.
@@ -124,6 +127,7 @@ pub fn open(url: &str, key: &str) -> Result<Answer, ureq::Error> {
         a.line = line.map(|line| Live {
             line,
             wait: Duration::from_secs(1),
+            over: Default::default(),
         });
     }
     Ok(a)
@@ -138,6 +142,9 @@ fn within(t: Duration) -> NextTimeout {
 
 impl Read for Live {
     fn read(&mut self, to: &mut [u8]) -> std::io::Result<usize> {
+        if self.over.load(Ordering::Relaxed) {
+            return Err(Error::from(ErrorKind::ConnectionAborted));
+        }
         if self.line.buffers().input().is_empty() {
             match self.line.await_input(within(self.wait)) {
                 Ok(true) => {}

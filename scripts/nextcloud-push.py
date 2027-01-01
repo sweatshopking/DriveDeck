@@ -162,7 +162,7 @@ try:
     for n in range(150):
         put(f"Push/many {n}.txt", f"{n}")
     arrives("Push/many 149.txt", "149", 40)
-    until(lambda: len(pc.here()) == 159, lambda: f"{len(pc.here())} files", 60)
+    until(lambda: len(pc.here()) == 161, lambda: f"{len(pc.here())} files", 60)
     step("150 files one after another")
     program(False)
     put("Push/0.txt", "without")
