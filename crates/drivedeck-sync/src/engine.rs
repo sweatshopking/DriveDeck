@@ -7,7 +7,7 @@ mod look;
 pub(crate) mod tests;
 mod waits;
 
-use crate::local::{Disk, Hash, Stat};
+use crate::local::{Disk, Found, Hash, Stat, What};
 use crate::names::{composed as nfc, fold};
 use crate::plan::{self, Forest, Id, Node, ROOT, Rules, Seen, Side, Step, TooMany};
 use crate::scope::{In, Scope};
@@ -1148,6 +1148,7 @@ impl<'a> Engine<'a> {
         }
         if self.set.rules.guest {
             self.put_aside(p);
+            self.brought_late(p);
         }
         let mut plan = plan::plan(&p.f, self.set.rules);
         let number = self.disk.number().unwrap_or_default();
@@ -1388,6 +1389,82 @@ impl<'a> Engine<'a> {
         }
         all.iter().for_each(|id| p.is_new(*id));
         Ok(())
+    }
+
+    /// With a `guest`: the OneDrive client finds a version here that it has never heard of, as it came through this service, and
+    /// gives it the name of a kept copy. Then it puts the one in place that's online there, which may be older. Nobody wished
+    /// to go back, or to delete it: as long as it may still come, nothing is done, and then both are kept, the newest with the
+    /// name. But what somebody puts there is followed, however old it is, and so is what comes a second time.
+    fn brought_late(&mut self, p: &mut Pass) {
+        if !self.set.rules.up || !self.set.rules.down || p.dry {
+            return;
+        }
+        // (it may only come with the client's next round, of which there's one every two hours at the least)
+        let (soon, late) = (self.set.patience, self.set.patience * 50);
+        let within = |t: i64, d: Duration| (0..d.as_secs() as i64).contains(&(now() - t));
+        let mut copies: HashMap<PathBuf, Vec<Found>> = HashMap::new();
+        for id in 1..p.f.nodes.len() {
+            let n = &p.f.nodes[id];
+            let (Some(old), false, Seen::Same) = (n.base.clone(), n.dir, &n.there) else {
+                continue;
+            };
+            let is = match &n.here {
+                Seen::Gone => None,
+                Seen::At {
+                    place,
+                    changed: true,
+                } if *place == old => p.stat(id),
+                _ => continue,
+            };
+            let Some(r) = p.facts[id].row.as_ref() else {
+                continue;
+            };
+            // (it gives it its date only after it has read it whole once more)
+            let young = is.is_some_and(|s| within(s.seconds(), soon));
+            if is.is_some_and(|s| !young && s.seconds() >= r.mtime) {
+                continue;
+            }
+            let was = r.stat;
+            let dir = p.disk_path(old.parent);
+            let near = copies.entry(dir.clone()).or_insert_with(|| {
+                let mut all = self.disk.list(&dir).unwrap_or_default();
+                all.retain(|f| {
+                    f.what == What::File && crate::scope::is_copy(&f.name.to_string_lossy())
+                });
+                all
+            });
+            // (the very file that was there, and not only the same in it: somebody may have put an older one there since)
+            let same = |f: &&Found| f.stat.like(&was, false) && f.stat.ino == was.ino;
+            let Some(copy) = near.iter().find(same) else {
+                continue;
+            };
+            let Some(is) = is.filter(|_| !young) else {
+                // (since it got that name)
+                if within(copy.stat.ctime / 1_000_000_000, late) {
+                    if let Some(d) = &mut self.dirty {
+                        d.insert(dir);
+                    }
+                    self.coming
+                        .insert(p.f.path(Side::There, id).unwrap_or_default());
+                    p.f.nodes[id].here = Seen::Unknown;
+                    p.again = true;
+                }
+                continue;
+            };
+            let hash = |rel: &Path| self.disk.hash(rel, &|| self.stopped()).ok().map(|h| h.0);
+            let alike = |f: &&Found| f.stat.size == is.size && !same(f);
+            let mut alike = near.iter().filter(alike).peekable();
+            if alike.peek().is_some() {
+                let is = hash(&p.disk_path(id));
+                if is.is_none() || alike.any(|f| hash(&dir.join(&f.name)) == is) {
+                    continue;
+                }
+            }
+            p.f.nodes[id].there = Seen::At {
+                place: old,
+                changed: true,
+            };
+        }
     }
 
     /// With a `guest`: a file has another name on one side, and on the other there's something else in it. That may be an edit

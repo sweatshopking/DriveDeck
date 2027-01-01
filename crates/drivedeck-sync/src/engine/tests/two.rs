@@ -143,7 +143,8 @@ fn side_by_side(seed: u64) -> bool {
     let copies = sides.iter().flat_map(|s| s.keys()).filter(|p| is_copy(p));
     let copies = copies.count();
     assert!(patient || copies == 0, "{}", tell("a needless copy"));
-    assert!(copies <= 2, "{}", tell("too many copies"));
+    // (one that clashed in both services, where the older version came first: see `brought_late`)
+    assert!(copies <= 3, "{}", tell("too many copies"));
     for t in &dear {
         let there = |s: &BTreeMap<_, Option<Vec<u8>>>| s.values().flatten().any(|x| x == t);
         let lost = format!("lost {:?}", String::from_utf8_lossy(t));
