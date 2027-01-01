@@ -506,6 +506,7 @@ fn set(ui: &AppWindow, k: &str, v: &str) -> bool {
         "add_name" => ui.set_add_name(s),
         "photos_wanted" => ui.set_photos_wanted(b),
         "news_visible" => ui.set_news_visible(b),
+        "photos_here" => ui.set_photos_here(b),
         "photos_offer" => ui.set_photos_offer(b),
         "add_folder" => ui.set_add_folder(s),
         "add_query" => ui.set_add_query(s),
