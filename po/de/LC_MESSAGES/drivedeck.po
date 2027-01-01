@@ -3804,6 +3804,9 @@ msgstr "Die Ordnerliste wurde außerhalb dieses Fensters geändert, deshalb wurd
 msgid "These still point to the old place: {}. Turn each of them off and on again."
 msgstr "Diese zeigen noch auf den alten Speicherort: {}. Schalte sie jeweils aus und wieder ein."
 
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "Auf dem Laufwerk dieses Ordners gibt es keinen funktionierenden Papierkorb, daher werden online gelöschte Dateien auch hier gelöscht."
+
 msgid "Screenshots"
 msgstr "Bildschirmfotos"
 

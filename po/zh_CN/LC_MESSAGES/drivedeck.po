@@ -3773,6 +3773,9 @@ msgstr "文件夹列表已在此窗口之外被更改，因此未应用任何内
 msgid "These still point to the old place: {}. Turn each of them off and on again."
 msgstr "以下项目仍指向旧位置：{}。请将它们逐一关闭后再打开。"
 
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "此文件夹所在的驱动器没有可用的回收站，因此在线删除的文件在这里也会被删除。"
+
 msgid "Screenshots"
 msgstr "屏幕截图"
 

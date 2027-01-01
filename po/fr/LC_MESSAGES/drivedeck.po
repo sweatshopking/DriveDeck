@@ -3799,6 +3799,9 @@ msgstr "La liste des dossiers a été modifiée en dehors de cette fenêtre, rie
 msgid "These still point to the old place: {}. Turn each of them off and on again."
 msgstr "Ces éléments pointent encore vers l'ancien emplacement : {}. Désactivez puis réactivez chacun d'eux."
 
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "Le disque de ce dossier n'a pas de corbeille utilisable : les fichiers supprimés en ligne sont donc aussi supprimés ici."
+
 msgid "Screenshots"
 msgstr "Captures d'écran"
 

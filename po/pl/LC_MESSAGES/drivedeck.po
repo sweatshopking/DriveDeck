@@ -2976,6 +2976,9 @@ msgstr "Zrzuty ekranu"
 msgid "These still point to the old place: {}. Turn each of them off and on again."
 msgstr "Te elementy nadal wskazują stare miejsce: {}. Wyłącz i ponownie włącz każdy z nich."
 
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "Na dysku tego folderu nie ma działającego kosza, więc pliki usunięte online są usuwane także tutaj."
+
 msgid "Checking the folder at its new location…"
 msgstr "Sprawdzanie folderu w nowym miejscu…"
 

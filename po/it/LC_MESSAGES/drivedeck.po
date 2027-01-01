@@ -3800,6 +3800,9 @@ msgstr "L'elenco delle cartelle è stato modificato fuori da questa finestra, qu
 msgid "These still point to the old place: {}. Turn each of them off and on again."
 msgstr "Questi puntano ancora alla vecchia posizione: {}. Disattiva e riattiva ciascuno di essi."
 
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "L'unità di questa cartella non ha un cestino utilizzabile, quindi i file eliminati online vengono eliminati anche qui."
+
 msgid "Screenshots"
 msgstr "Schermate"
 

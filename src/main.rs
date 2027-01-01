@@ -36,6 +36,7 @@ mod syncrun;
 mod syncstatus;
 #[cfg(feature = "test-driver")]
 mod testdrive;
+mod trash;
 mod tray;
 mod ui;
 mod uninstall;

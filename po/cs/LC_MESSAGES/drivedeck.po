@@ -2976,6 +2976,9 @@ msgstr "Snímky obrazovky"
 msgid "These still point to the old place: {}. Turn each of them off and on again."
 msgstr "Tyto položky stále odkazují na staré místo: {}. Každou z nich vypněte a znovu zapněte."
 
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "Na disku této složky není funkční koš, takže soubory smazané online se smažou i tady."
+
 msgid "Checking the folder at its new location…"
 msgstr "Kontroluje se složka v novém umístění…"
 

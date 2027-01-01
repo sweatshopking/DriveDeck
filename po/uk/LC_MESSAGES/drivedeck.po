@@ -2976,6 +2976,9 @@ msgstr "Знімки екрана"
 msgid "These still point to the old place: {}. Turn each of them off and on again."
 msgstr "Ці функції досі вказують на старе місце: {}. Вимкніть кожну з них і ввімкніть знову."
 
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "На диску цієї теки немає робочого кошика, тому файли, видалені онлайн, видаляються й тут."
+
 msgid "Checking the folder at its new location…"
 msgstr "Перевірка теки в новому місці…"
 

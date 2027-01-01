@@ -3786,6 +3786,9 @@ msgstr "폴더 목록이 이 창 밖에서 변경되어 아무것도 적용하�
 msgid "These still point to the old place: {}. Turn each of them off and on again."
 msgstr "다음 항목은 아직 이전 위치를 가리킵니다: {}. 각각 껐다가 다시 켜세요."
 
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "이 폴더의 드라이브에는 사용할 수 있는 휴지통이 없으므로 온라인에서 삭제된 파일은 여기서도 삭제됩니다."
+
 msgid "Screenshots"
 msgstr "스크린샷"
 
