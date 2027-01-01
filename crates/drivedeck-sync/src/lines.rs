@@ -6,6 +6,8 @@ use crate::plan::{Side, Step};
 use std::borrow::Cow;
 
 pub const START: &str = "Starting a sync with Nextcloud";
+/// How many files go up or come down next, both ways together
+pub const TRANSFERS: &str = "Number of items to transfer with Nextcloud: ";
 pub const DONE: &str = "Sync with Nextcloud is complete";
 pub const NO_WAY: &str = "Cannot connect to the Nextcloud Service: ";
 pub const BACK: &str = "Successfully reached the Nextcloud Service";
@@ -158,6 +160,7 @@ pub fn line(e: &Event) -> Vec<String> {
         Event::Settled(p) => format!("{SETTLED}{}", one_line(p)),
         Event::Trouble(t) => one_line(t),
         Event::Starting => START.into(),
+        Event::Transfers(n) => format!("{TRANSFERS}{n}"),
         Event::Would(step, p) => {
             let p = one_line(p);
             match step {

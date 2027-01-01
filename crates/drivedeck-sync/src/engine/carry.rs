@@ -1246,6 +1246,9 @@ impl Engine<'_> {
         if jobs.is_empty() {
             return Ok(());
         }
+        if jobs.len() > 1 {
+            (self.say)(Event::Transfers(jobs.len()));
+        }
         let threads = self.set.threads.clamp(1, 16).min(jobs.len());
         let queue = Mutex::new(jobs);
         let (disk, server, stop, say, reserve) = (

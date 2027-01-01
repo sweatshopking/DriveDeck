@@ -112,7 +112,10 @@ fn eta_secs(eta: &str) -> Option<i64> {
 pub fn parse(at: i64, msg: &str) -> Option<Note> {
     // (a Nextcloud's sync program says the same with its own service's name)
     let msg = &*drivedeck_sync::lines::as_onedrive(msg.trim());
-    for prefix in ANNOUNCED {
+    for prefix in ANNOUNCED
+        .into_iter()
+        .chain([drivedeck_sync::lines::TRANSFERS])
+    {
         if let Some(n) = msg.strip_prefix(prefix) {
             return n.trim().parse().ok().map(Note::Batch);
         }
@@ -833,6 +836,36 @@ mod tests {
         l.push((10, END));
         let w = one(&read(&l), 10);
         assert_eq!((counts(&w), w.going, w.at), ((6, 6, 0, false), false, 10));
+    }
+
+    #[test]
+    fn a_nextcloud_counts_as_well() {
+        use drivedeck_sync::engine::{Block, Event};
+        let new = |p: &str| Event::Uploaded {
+            path: p.into(),
+            new: true,
+        };
+        let all = [
+            Event::Starting,
+            Event::Transfers(4),
+            new("a"),
+            Event::Downloaded("b".into()),
+            Event::Blocked("c".into(), Block::TooBig),
+            Event::Blocked("d".into(), Block::Open),
+        ];
+        let mut lines: Vec<String> = all.iter().flat_map(drivedeck_sync::lines::line).collect();
+        let at = |lines: &[String], n: usize| {
+            let lines: Vec<(i64, &str)> = lines[..n].iter().map(|l| (10, l.as_str())).collect();
+            one(&read(&lines), 11)
+        };
+        let w = at(&lines, 3);
+        assert_eq!((w.busy, w.up, w.left), (true, 1, 3));
+        // (one that waits for a program to close it hasn't failed)
+        let w = at(&lines, 6);
+        assert_eq!((w.up, w.down, w.failed, w.left), (1, 1, 1, 0));
+        assert_eq!(w.missed, [(0, "c".to_string(), Why::TooBig)]);
+        lines.push(drivedeck_sync::lines::DONE.into());
+        assert!(!at(&lines, 7).busy);
     }
 
     #[test]

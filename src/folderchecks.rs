@@ -91,6 +91,33 @@ fn git_repos(root: &Path, max: usize) -> Vec<PathBuf> {
     found
 }
 
+/// How many links are in `root`, which a Nextcloud's sync leaves alone: None when there are none. In a very big folder
+/// not all of it is looked through, so it can be more.
+fn links(root: &Path) -> Option<usize> {
+    let (mut todo, mut seen, mut count) = (vec![root.to_path_buf()], 0, 0);
+    while let Some(dir) = todo.pop().filter(|_| seen < MAX_DIRS) {
+        seen += 1;
+        for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+            match e.file_type() {
+                Ok(t) if t.is_dir() => todo.push(e.path()),
+                Ok(t) if t.is_symlink() => count += 1,
+                _ => {}
+            }
+        }
+    }
+    (count > 0).then_some(count)
+}
+
+/// What a Nextcloud's own sync leaves alone, in a line.
+pub fn links_note(sync_dir: &Path) -> Option<String> {
+    links(sync_dir).map(|n| {
+        crate::tr!(
+            "There's 1 link (a shortcut to something elsewhere) in this folder. Links don't sync, so what it leads to isn't in your Nextcloud."
+                | "There are {n} links (shortcuts to something elsewhere) in this folder. Links don't sync, so what they lead to isn't in your Nextcloud." % n
+        )
+    })
+}
+
 /// Kernel and FUSE names of NTFS mounts (ntfs-3g shows as fuseblk)
 fn is_windows_fs(fstype: &str) -> bool {
     matches!(fstype, "ntfs" | "ntfs3" | "fuseblk")
@@ -299,5 +326,18 @@ mod tests {
         );
         assert!(!d.join("Work/.drivedeck-safety").exists());
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn links_are_counted_wherever_they_are() {
+        let d = std::env::temp_dir().join(format!("dd-links-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("a/b")).unwrap();
+        std::fs::write(d.join("a/file"), "x").unwrap();
+        assert_eq!(links_note(&d), None);
+        std::os::unix::fs::symlink(&d, d.join("a/b/up")).unwrap();
+        std::os::unix::fs::symlink("nowhere", d.join("gone")).unwrap();
+        assert_eq!(links(&d), Some(2));
+        std::fs::remove_dir_all(&d).unwrap();
     }
 }

@@ -5723,12 +5723,20 @@ fn pick_path(
 
 fn load_folder_notes(ctx: &Shared, acc: &AccountInfo) {
     let (key, root, confdir) = (acc.key(), acc.sync_dir.clone(), acc.confdir.clone());
+    let nextcloud = acc.is_nextcloud();
     ctx.borrow().ui().set_s_folder_notes(ss(""));
     bg(
         move || {
             let cfg = ClientConfig::load(&confdir);
             let skip_dirs = cfg.get_joined("skip_dir").unwrap_or_default();
-            crate::folderchecks::notes(&root, &skip_dirs, cfg.get_bool("skip_dotfiles"))
+            let mut notes =
+                crate::folderchecks::notes(&root, &skip_dirs, cfg.get_bool("skip_dotfiles"));
+            notes.extend(
+                nextcloud
+                    .then(|| crate::folderchecks::links_note(&root))
+                    .flatten(),
+            );
+            notes
         },
         move |ctx, notes| {
             if ctx.borrow().current.as_deref() == Some(key.as_str()) {

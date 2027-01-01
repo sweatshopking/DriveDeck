@@ -25,6 +25,8 @@ use std::time::{Duration, Instant};
 pub enum Event {
     /// There's something to do
     Starting,
+    /// So many files go up or come down next
+    Transfers(usize),
     MakingDir(Side, String),
     Moved(Side, String, String),
     Uploaded {
