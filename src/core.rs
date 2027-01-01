@@ -2365,6 +2365,8 @@ pub fn ensure_unit(acc: &AccountInfo) -> std::io::Result<String> {
 pub enum LogEvent {
     Syncing,
     Complete,
+    /// The run finished, but some files didn't make it
+    Partial,
     Error(String),
     /// The client couldn't reach Microsoft (no network yet after a resume, Wi-Fi gone, DNS down). It tries again on
     /// its own; not an error worth an alarm (issue #5). The text is the reason, or empty to keep the one before.
@@ -2782,6 +2784,9 @@ pub fn parse_log(msg: &str) -> Option<LogEvent> {
     if msg.starts_with("Sync with Microsoft OneDrive is complete") {
         return Some(LogEvent::Complete);
     }
+    if msg.starts_with("Sync with Microsoft OneDrive has completed, however") {
+        return Some(LogEvent::Partial);
+    }
     // the client's ways of saying so; its "--resync needed" debug lines and "cannot be used
     // with --resync" errors are not this
     if msg.contains("--resync")
@@ -2951,7 +2956,7 @@ pub fn icon_theme_path() -> Option<PathBuf> {
 /// Falls back to a plain tail on systems whose journalctl lacks --grep.
 pub fn journal_status_lines(unit: &str) -> Vec<String> {
     // (the network lines too: "can't reach Microsoft" and "reached it again", issue #5)
-    let pattern = "Reading configuration file: |Starting a sync|Sync with Microsoft OneDrive is complete|ERROR|Error Message:|Unable to |--resync|--reauth|requires authentication|re-authenticate|re-authorise|invalid_grant|Cannot connect to the Microsoft OneDrive Service|not reachable at this time|Successfully reached the Microsoft OneDrive Service|signal.s. from WebSocket handler";
+    let pattern = "Reading configuration file: |Starting a sync|Sync with Microsoft OneDrive is complete|Sync with Microsoft OneDrive has completed|ERROR|Error Message:|Unable to |--resync|--reauth|requires authentication|re-authenticate|re-authorise|invalid_grant|Cannot connect to the Microsoft OneDrive Service|not reachable at this time|Successfully reached the Microsoft OneDrive Service|signal.s. from WebSocket handler";
     let out = Command::new("journalctl")
         .args([
             "--user",
@@ -3171,6 +3176,36 @@ fn regex_escape(s: &str) -> String {
         out.push(ch);
     }
     out
+}
+
+/// Where to start following a unit's log: its last 400 lines, or the whole of the run under way when that is
+/// longer, so that its files can be counted from the first.
+pub fn follow_from(unit: &str) -> Vec<String> {
+    let tail = vec!["-n".to_string(), "400".into()];
+    let start = journal_grep(
+        unit,
+        "Starting a sync with Microsoft OneDrive|Reading configuration file: ",
+        &["-n", "1", "--reverse"],
+    );
+    let Some(since) = start
+        .as_deref()
+        .and_then(|l| split_journal_line(l.first()?))
+        .map(|(when, _)| format!("@{}", when.timestamp()))
+    else {
+        return tail;
+    };
+    // (well under 400, as more lines can come before the following starts)
+    let long = Command::new("journalctl")
+        .args(["--user", "-u", unit, "-o", "cat", "--no-pager", "-q"])
+        .args(["-n", "300", "--since", &since])
+        .stderr(Stdio::null())
+        .output()
+        .is_ok_and(|o| o.stdout.iter().filter(|b| **b == b'\n').count() >= 300);
+    if long {
+        vec!["--no-tail".into(), "--since".into(), since]
+    } else {
+        tail
+    }
 }
 
 pub fn journal_tail(unit: &str, lines: usize) -> Vec<String> {

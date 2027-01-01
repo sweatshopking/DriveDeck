@@ -126,6 +126,17 @@ pub fn icons_changed() {
     }
 }
 
+/// Asks a service on the session bus for one value, without starting it.
+pub fn ask_session<T>(dest: &str, path: &str, iface: &str, method: &str) -> Option<T>
+where
+    T: serde::de::DeserializeOwned + zbus::zvariant::Type,
+{
+    let m = session()?
+        .call_method(Some(dest), path, Some(iface), method, &())
+        .ok()?;
+    m.body().deserialize().ok()
+}
+
 /// Whether KWin (KDE Plasma's window manager) is on the session bus.
 pub fn kwin_present() -> bool {
     let Some(c) = session() else { return false };

@@ -386,6 +386,11 @@ pub fn serve() {
     }
 }
 
+/// The connection the tray answers on, once it does (the sync status shares it).
+pub fn connection() -> Option<&'static zbus::blocking::Connection> {
+    CONN.get()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

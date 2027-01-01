@@ -551,6 +551,10 @@ fn log_state(unit: Option<&str>) -> LogState {
                 last = Some(when);
                 err = None;
             }
+            Some(LogEvent::Partial) => {
+                phase = Phase::Error;
+                err.get_or_insert_with(|| crate::tr!("Some files didn't sync"));
+            }
             Some(LogEvent::Error(e)) => {
                 phase = Phase::Error;
                 err = Some(e);

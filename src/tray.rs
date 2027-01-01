@@ -265,7 +265,7 @@ fn toggle_popup(at: Option<(i32, i32)>) {
 
 /// The tray icon's one state for all the accounts: a problem first, then work in progress, then waiting for the
 /// network, then off; otherwise up to date.
-fn overall_of(ps: &[Phase], client_problem: bool) -> Phase {
+pub(crate) fn overall_of(ps: &[Phase], client_problem: bool) -> Phase {
     if client_problem
         || ps.iter().any(|p| {
             matches!(
@@ -807,8 +807,21 @@ fn journal_ready(out: &BufReader<std::process::ChildStdout>, control: &FollowCon
     false
 }
 
-/// Hands the file manager badges the accounts' current state.
+/// Hands the file manager badges, and whatever shows the sync's progress, the accounts' current state.
 fn publish_badges(t: &Tray) {
+    crate::syncstatus::publish(
+        t.accs
+            .iter()
+            .map(|a| crate::syncstatus::Account {
+                key: a.info.key(),
+                unit: a.info.unit.clone(),
+                phase: a.status().phase,
+                running: a.unit.active,
+                paused_until: a.prefs.pause_until,
+            })
+            .collect(),
+        t.client_problem.is_some(),
+    );
     if !crate::badges::enabled() {
         // switched off: every file answers "no badge"
         crate::badges::publish(Vec::new());
@@ -1004,6 +1017,13 @@ fn apply_one(a: &mut Acc, when: DateTime<Local>, ev: LogEvent) {
             a.last_complete = Some(when);
             a.last_error = None;
         }
+        // (the client used to be shown as syncing until its next run)
+        LogEvent::Partial => {
+            a.told_big_delete = false;
+            a.log_phase = Phase::Error;
+            a.last_error
+                .get_or_insert_with(|| crate::tr!("Some files didn't sync"));
+        }
         LogEvent::Error(e) => {
             a.log_phase = Phase::Error;
             a.last_error = Some(e);
@@ -1086,13 +1106,12 @@ fn follow(handle: ksni::blocking::Handle<Tray>, unit: String, control: Arc<Follo
                 "-u",
                 &unit,
                 "-f",
-                "-n",
-                "400",
                 "-o",
                 "short-unix",
                 "--no-pager",
                 "-q",
             ])
+            .args(core::follow_from(&unit))
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn();
@@ -1109,6 +1128,8 @@ fn follow(handle: ksni::blocking::Handle<Tray>, unit: String, control: Arc<Follo
         let mut raw = Vec::new();
         let mut batch = Vec::new();
         let mut moving = HashSet::new();
+        let mut notes = Vec::new();
+        crate::syncstatus::restart(&unit);
         // Lines are read as bytes: a file name that isn't valid UTF-8 must not end the follow.
         // While more lines are already waiting (a busy sync), events are collected and applied
         // together, so a flood of file lines doesn't redraw the menu for every one of them.
@@ -1123,13 +1144,21 @@ fn follow(handle: ksni::blocking::Handle<Tray>, unit: String, control: Arc<Follo
             }
             control.heard.store(awake_secs(), Ordering::Relaxed);
             let line = String::from_utf8_lossy(&raw);
-            if let Some((when, msg)) = core::split_journal_line(line.trim_end())
-                && let Some(ev) = core::parse_log(msg)
-                && track_follower_event(&mut moving, &ev)
-            {
-                batch.push((when, ev));
+            if let Some((when, msg)) = core::split_journal_line(line.trim_end()) {
+                if let Some(n) = crate::syncrun::parse(when.timestamp(), msg) {
+                    notes.push((when.timestamp(), n));
+                }
+                if let Some(ev) = core::parse_log(msg)
+                    && track_follower_event(&mut moving, &ev)
+                {
+                    batch.push((when, ev));
+                }
             }
-            if batch.is_empty() || (!out.buffer().is_empty() && batch.len() < 500) {
+            if !out.buffer().is_empty() && batch.len() < 500 {
+                continue;
+            }
+            crate::syncstatus::note(&unit, std::mem::take(&mut notes));
+            if batch.is_empty() {
                 continue;
             }
             if apply_events(&handle, &unit, std::mem::take(&mut batch)) != Some(true) {
@@ -2121,6 +2150,7 @@ pub fn run() {
         }
     };
     crate::badges::serve();
+    crate::syncstatus::serve();
     crate::badges::install_user_files();
     log_panics();
     let h = handle.clone();

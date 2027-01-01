@@ -31,6 +31,8 @@ mod rename;
 mod runner;
 mod scale;
 mod share;
+mod syncrun;
+mod syncstatus;
 #[cfg(feature = "test-driver")]
 mod testdrive;
 mod tray;
