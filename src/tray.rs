@@ -1159,7 +1159,8 @@ fn follow(handle: ksni::blocking::Handle<Tray>, unit: String, control: Arc<Follo
         // together, so a flood of file lines doesn't redraw the menu for every one of them.
         loop {
             if out.buffer().is_empty() {
-                if !caught_up && journal_waiting(&out) == 0 {
+                // (nothing read yet: the journal is only slow to start)
+                if !caught_up && !raw.is_empty() && journal_waiting(&out) == 0 {
                     caught_up = true;
                     crate::syncstatus::note(&unit, std::mem::take(&mut notes));
                 }
