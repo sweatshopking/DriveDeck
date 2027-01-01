@@ -1541,7 +1541,8 @@ export component AppWindow inherits Window {
                     }
                 }
             }
-            if root.client-problem != "" && !(root.current == -1 && root.add-mode == 3): VerticalLayout {
+            // (Nextcloud needs no other program, and somebody new hasn't said yet which of the two it will be)
+            if root.client-problem != "" && !(root.current == -1 && (root.add-mode == 3 || (root.add-mode == 0 && root.accounts.length == 0))): VerticalLayout {
                 padding: 12px;
                 padding-bottom: 0px;
                 ClientBanner {
