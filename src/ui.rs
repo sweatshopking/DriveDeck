@@ -2272,6 +2272,7 @@ fn save_options(ctx: &Shared) {
     resync.retain(|ch| !is_default(ch));
     direction_changes.retain(|ch| !is_default(ch));
 
+    let mut no_trash = None;
     if !plain.is_empty() {
         let mut cfg = ClientConfig::load(&acc.confdir);
         for (k, v) in &plain {
@@ -2282,27 +2283,30 @@ fn save_options(ctx: &Shared) {
             .iter()
             .any(|(k, v)| k == "use_recycle_bin" && v.is_some());
         if ticked && cfg.get("recycle_bin_path").is_none() {
-            crate::trash::follow(&mut cfg, &acc.sync_dir);
+            no_trash = crate::trash::follow(&mut cfg, &acc.sync_dir);
         }
         if let Err(e) = cfg.save() {
             ui.set_o_msg(ss(crate::tr!("Couldn't save: {}", e)));
             return;
         }
         if ticked {
+            ui.set_o_recycle(no_trash.is_none());
             show_trash_folder(&acc, &ui, &cfg);
         }
     }
+    let say =
+        |said: String| ui.set_o_msg(ss(both(Some(said), no_trash.clone()).unwrap_or_default()));
     if resync.is_empty() && direction_changes.is_empty() {
         if !plain.is_empty() {
             restart_if_running(acc.clone());
         }
-        ui.set_o_msg(ss(crate::tr!(if signin_changed {
+        say(crate::tr!(if signin_changed {
             "Saved. Sign out and in again for the settings marked † to take effect."
         } else if plain.is_empty() {
             "Saved."
         } else {
             "Saved. The sync engine restarts to pick up the changes."
-        })));
+        }));
         refresh(ctx);
         return;
     }
@@ -2311,11 +2315,15 @@ fn save_options(ctx: &Shared) {
             if !plain.is_empty() {
                 restart_if_running(acc.clone());
             }
-            ui.set_o_msg(ss(crate::tr!("Saved, except the settings marked * — they need a full resync, which is turned off for this account.")));
+            say(crate::tr!(
+                "Saved, except the settings marked * — they need a full resync, which is turned off for this account."
+            ));
             return;
         }
         // the direction can still change; the * settings stay as they were
-        ui.set_o_msg(ss(crate::tr!("The settings marked * weren't saved: they need a full resync, which is turned off for this account. Check the preview for the new direction.")));
+        say(crate::tr!(
+            "The settings marked * weren't saved: they need a full resync, which is turned off for this account. Check the preview for the new direction."
+        ));
         resync.clear();
     }
     if resync.is_empty() {
@@ -2346,9 +2354,9 @@ fn save_options(ctx: &Shared) {
     }
     // a full resync's dry run covers a new direction too
     resync.extend(direction_changes);
-    ui.set_o_msg(ss(crate::tr!(
+    say(crate::tr!(
         "Saved. The settings marked * need a full resync — check the preview."
-    )));
+    ));
     start_preview(
         ctx,
         &acc,
@@ -3387,9 +3395,7 @@ impl PreviewLog {
             .or_else(|| {
                 line.strip_prefix("Moving this local file to the configured 'Recycle Bin': ")
             })
-            .or_else(|| {
-                line.strip_prefix("Moving this local directory to the configured 'Recycle Bin': ")
-            })
+            .or_else(|| line.strip_prefix(FOLDER_TO_TRASH))
             // "download only" cleaning up what isn't online
             .or_else(|| line.strip_prefix("Attempting removal of local file: "))
             .or_else(|| line.strip_prefix("Attempting removal of local directory: "))
@@ -3405,6 +3411,28 @@ impl PreviewLog {
     }
 }
 
+const FOLDER_TO_TRASH: &str = "Moving this local directory to the configured 'Recycle Bin': ";
+
+/// How many items go to the Trash with the folder `line` is about: the client only names the folder
+/// (without the Trash it names each item). 0 for any other line.
+fn inside_trashed(line: &str, sync_dir: &Path) -> u64 {
+    fn count(dir: &Path) -> u64 {
+        let Ok(items) = fs::read_dir(dir) else {
+            return 0;
+        };
+        items
+            .flatten()
+            .map(|e| match e.file_type() {
+                Ok(t) if t.is_dir() => 1 + count(&e.path()),
+                _ => 1,
+            })
+            .sum()
+    }
+    line.trim()
+        .strip_prefix(FOLDER_TO_TRASH)
+        .map_or(0, |path| count(&sync_dir.join(path)))
+}
+
 fn add_preview_sample(samples: &mut Vec<String>, path: &str) {
     if samples.len() < 8 {
         let path = path.split(" ... ").next().unwrap_or(path).trim();
@@ -3416,6 +3444,7 @@ fn add_preview_sample(samples: &mut Vec<String>, path: &str) {
 /// Captures a dry run as totals and a short tail instead of keeping one line per file.
 fn spawn_preview_capture(
     mut cmd: Command,
+    sync_dir: &Path,
     out: Arc<Mutex<PreviewLog>>,
 ) -> std::io::Result<(Child, Vec<std::thread::JoinHandle<()>>)> {
     let mut child = cmd
@@ -3429,7 +3458,7 @@ fn spawn_preview_capture(
     ];
     let mut readers = Vec::new();
     for mut pipe in pipes.into_iter().flatten() {
-        let out = out.clone();
+        let (out, sync_dir) = (out.clone(), sync_dir.to_path_buf());
         readers.push(std::thread::spawn(move || {
             let mut buf = [0u8; 8192];
             let mut line = Vec::new();
@@ -3447,7 +3476,10 @@ fn spawn_preview_capture(
                     }
                 }
                 if !lines.is_empty() {
+                    // (counted before the lock: the window waits on it)
+                    let inside: u64 = lines.iter().map(|l| inside_trashed(l, &sync_dir)).sum();
                     let mut out = out.lock().unwrap();
+                    out.local_deletions = out.local_deletions.saturating_add(inside);
                     for line in lines.drain(..) {
                         out.observe(&line);
                     }
@@ -3614,6 +3646,7 @@ fn start_preview_ready(
     let out = Arc::new(Mutex::new(PreviewLog::default()));
     let cancelled = Arc::new(AtomicBool::new(false));
     let confdir = acc.confdir.clone();
+    let sync_dir = acc.sync_dir.clone();
     let held = change.busy.take().map(Ok);
     let busy = match held.unwrap_or_else(|| core::BusyMarker::try_new(&confdir)) {
         Ok(marker) => marker,
@@ -3767,7 +3800,7 @@ fn start_preview_ready(
                 .arg(&confdir)
                 .args(change.mode.client_args())
                 .args(["--dry-run", "--verbose"]);
-            let (mut child, readers) = spawn_preview_capture(cmd, out)
+            let (mut child, readers) = spawn_preview_capture(cmd, &sync_dir, out)
                 .map_err(|e| crate::tr!("Couldn't start the sync engine: {}", e))?;
             let child_pid = child.id();
             let raw_fd =
@@ -6034,6 +6067,13 @@ fn follow_folder(acc: &AccountInfo, old: &Path, new: &Path) -> Option<String> {
     })
 }
 
+fn both(a: Option<String>, b: Option<String>) -> Option<String> {
+    match (a, b) {
+        (Some(a), Some(b)) => Some(format!("{a} {b}")),
+        (a, b) => a.or(b),
+    }
+}
+
 fn follow_screenshots(account: &str, old: &Path, new: &Path) -> Result<(), String> {
     let Some(saved) = AppSettings::load().screenshot_save else {
         return Ok(());
@@ -6115,7 +6155,7 @@ fn use_new_location(ctx: &Shared) {
             })?;
             let mut cfg = ClientConfig::load(&acc.confdir);
             cfg.set("sync_dir", Some(&shown.to_string_lossy()));
-            crate::trash::follow(&mut cfg, &shown);
+            let no_trash = crate::trash::follow(&mut cfg, &shown);
             if core::needs_disable_permission_set(&shown)
                 && core::client_knows("disable_permission_set", core::client_numbers())
             {
@@ -6124,7 +6164,8 @@ fn use_new_location(ctx: &Shared) {
             cfg.save()
                 .map_err(|e| crate::tr!("Couldn't save the new folder in the settings: {}", e))?;
             core::repair_managed_units();
-            Ok((follow_folder(&acc, &acc.sync_dir, &shown), busy))
+            let left = follow_folder(&acc, &acc.sync_dir, &shown);
+            Ok((both(left, no_trash), busy))
         },
         move |ctx, r| {
             let ui = ctx.borrow().ui();
@@ -6336,7 +6377,7 @@ fn move_folder_to(ctx: &Shared, acc: &AccountInfo, picked: &Path) {
                 };
                 let mut cfg = ClientConfig::load(&confdir);
                 cfg.set("sync_dir", Some(&dest.to_string_lossy()));
-                crate::trash::follow(&mut cfg, &dest);
+                let no_trash = crate::trash::follow(&mut cfg, &dest);
                 if core::needs_disable_permission_set(&dest)
                     && core::client_knows("disable_permission_set", core::client_numbers())
                 {
@@ -6360,13 +6401,13 @@ fn move_folder_to(ctx: &Shared, acc: &AccountInfo, picked: &Path) {
                         ),
                     });
                 }
-                Ok(how)
+                Ok((how, no_trash))
             })();
             // the folder may now be on another drive (or no longer on one): the units wait for the
             // right one before anything starts again (it is stopped now, so nothing restarts here)
-            let operation = operation.map(|how| {
+            let operation = operation.map(|(how, no_trash)| {
                 core::repair_managed_units();
-                (how, follow_folder(&account, &old, &dest))
+                (how, both(follow_folder(&account, &old, &dest), no_trash))
             });
             let restarted = if was_active {
                 let u = unit.as_deref().unwrap();
@@ -9748,15 +9789,38 @@ mod tests {
 
     #[test]
     fn dry_run_counts_what_goes_to_the_trash() {
-        // (the client says it twice; 2.5.12)
-        let out = "Trying to move this local directory to the configured 'Recycle Bin': Old\nMoving this local directory to the configured 'Recycle Bin': Old\nTrying to move this local file to the configured 'Recycle Bin': Old/notes.txt\nMoving this local file to the configured 'Recycle Bin': Old/notes.txt\n";
+        // (as 2.5.12 says it: each twice, and a folder without what's in it)
+        let out = "Trying to move this local directory to the configured 'Recycle Bin': Old\nMoving this local directory to the configured 'Recycle Bin': Old\nTrying to move this local file to the configured 'Recycle Bin': notes.txt\nMoving this local file to the configured 'Recycle Bin': notes.txt\n";
         let s = summarize(out, true, false);
         assert!(
             s.text.contains("delete 2 item(s) on this computer"),
             "{}",
             s.text
         );
-        assert!(s.warn.contains("  Old/notes.txt"), "{}", s.warn);
+        assert!(s.warn.contains("  notes.txt"), "{}", s.warn);
+    }
+
+    #[test]
+    fn dry_run_counts_everything_in_a_folder_that_goes_to_the_trash() {
+        let d = std::env::temp_dir().join(format!("dd-inside-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(d.join("Old/sub")).unwrap();
+        fs::create_dir_all(d.join("Kept")).unwrap();
+        for f in ["Old/a.txt", "Old/sub/b.txt", "Kept/c.txt", "Kept/d.txt"] {
+            fs::write(d.join(f), "x").unwrap();
+        }
+        std::os::unix::fs::symlink(d.join("Kept"), d.join("Old/link")).unwrap();
+        let mut cmd = Command::new("printf");
+        cmd.arg("Trying to move this local directory to the configured 'Recycle Bin': Old\\nMoving this local directory to the configured 'Recycle Bin': Old\\n");
+        let out = Arc::new(Mutex::new(PreviewLog::default()));
+        let (mut child, readers) = spawn_preview_capture(cmd, &d, out.clone()).unwrap();
+        child.wait().unwrap();
+        for r in readers {
+            r.join().unwrap();
+        }
+        // the folder, a.txt, sub, sub/b.txt, and the link itself
+        assert_eq!(out.lock().unwrap().local_deletions, 5);
+        fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

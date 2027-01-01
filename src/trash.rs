@@ -24,25 +24,39 @@ pub fn turn_on(cfg: &mut ClientConfig, sync_dir: &Path, client: Option<(u32, u32
 }
 
 /// The OneDrive folder is at `sync_dir` now: an account that uses a Trash gets one that works there,
-/// unless its own still does. An account that doesn't is left as it is.
-pub fn follow(cfg: &mut ClientConfig, sync_dir: &Path) {
-    follow_to(cfg, sync_dir, &home_trash(), &mounts());
+/// unless its own still does. An account that doesn't is left as it is. Where none works the option
+/// is switched off, as it would keep or undo the deletions, and the answer is what to tell about it.
+pub fn follow(cfg: &mut ClientConfig, sync_dir: &Path) -> Option<String> {
+    let off = follow_to(cfg, sync_dir, &home_trash(), &mounts());
+    off.then(|| {
+        crate::tr!(
+            "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+        )
+    })
 }
 
-fn follow_to(cfg: &mut ClientConfig, sync_dir: &Path, home: &Path, mounts: &[Mount]) {
-    if !cfg.get_bool("use_recycle_bin") {
-        return;
+/// Whether the option had to be switched off.
+fn follow_to(cfg: &mut ClientConfig, sync_dir: &Path, home: &Path, mounts: &[Mount]) -> bool {
+    // (a folder that isn't there says nothing about its drive)
+    if !cfg.get_bool("use_recycle_bin") || !sync_dir.is_dir() {
+        return false;
     }
     let now = cfg
         .get("recycle_bin_path")
         .filter(|p| !p.trim().is_empty())
         .map_or_else(client_default, |p| crate::advanced::expand_home(&p).into());
     if now.is_dir() && works(&now, sync_dir) {
-        return;
+        return false;
     }
-    if let Some(trash) = place(sync_dir, home, mounts) {
-        set_place(cfg, &trash);
+    let found = place(sync_dir, home, mounts);
+    match &found {
+        Some(trash) => set_place(cfg, trash),
+        None => {
+            cfg.set("use_recycle_bin", None);
+            cfg.set("recycle_bin_path", None);
+        }
     }
+    found.is_none()
 }
 
 /// Where the client puts things when it isn't told.
@@ -71,18 +85,25 @@ fn place(sync_dir: &Path, home: &Path, mounts: &[Mount]) -> Option<PathBuf> {
     let shared = top.join(".Trash");
     let shared_ok = fs::symlink_metadata(&shared)
         .is_ok_and(|m| m.is_dir() && m.permissions().mode() & 0o1000 != 0);
-    let ours = |t: &Path| match fs::symlink_metadata(t) {
-        Ok(m) => m.is_dir() && m.uid() == uid,
-        Err(e) => e.kind() == std::io::ErrorKind::NotFound,
-    };
     [
         shared_ok.then(|| shared.join(uid.to_string())),
         Some(top.join(format!(".Trash-{uid}"))),
     ]
     .into_iter()
     .flatten()
-    // (looked at again once made: a drive can give every file to somebody else)
-    .find(|t| ours(t) && works(t, sync_dir) && ours(t))
+    .find(|t| {
+        if core::paths_overlap(t, sync_dir) {
+            return false;
+        }
+        let made = fs::DirBuilder::new().mode(0o700).create(t).is_ok();
+        // (one just made can still be somebody else's: on some drives every file is)
+        let ours = fs::symlink_metadata(t).is_ok_and(|m| m.is_dir() && m.uid() == uid);
+        let ok = ours && works(t, sync_dir);
+        if made && !ok {
+            let _ = fs::remove_dir(t);
+        }
+        ok
+    })
 }
 
 /// Whether the client can move something from `sync_dir` into `trash`, found out by moving an empty
@@ -266,6 +287,18 @@ mod tests {
         cfg.set("recycle_bin_path", picked.to_str());
         follow_to(&mut cfg, &near, &home, &drive(&here));
         assert_eq!(said(&cfg), Some(picked));
+
+        // none works there (the drive's would be in the OneDrive folder): off, and told so
+        assert!(!follow_to(
+            &mut cfg,
+            &here.join("gone"),
+            &home,
+            &drive(&here)
+        ));
+        assert!(cfg.get_bool("use_recycle_bin"));
+        assert!(follow_to(&mut cfg, &other, &home, &drive(&other)));
+        assert_eq!((cfg.get("use_recycle_bin"), said(&cfg)), (None, None));
+        assert!(!follow_to(&mut cfg, &other, &home, &drive(&other)));
         fs::remove_dir_all(&here).unwrap();
         fs::remove_dir_all(&other).unwrap();
     }

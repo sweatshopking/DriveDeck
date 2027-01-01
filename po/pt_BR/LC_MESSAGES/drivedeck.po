@@ -3737,6 +3737,9 @@ msgstr "A lista de pastas foi alterada fora desta janela, então nada foi aplica
 msgid "These still point to the old place: {}. Turn each of them off and on again."
 msgstr "Estes ainda apontam para o local antigo: {}. Desative e ative cada um de novo."
 
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "A unidade desta pasta não tem uma lixeira que funcione, então os arquivos excluídos online também são excluídos aqui."
+
 msgid "Screenshots"
 msgstr "Capturas de tela"
 

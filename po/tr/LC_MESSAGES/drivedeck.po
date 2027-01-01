@@ -3726,6 +3726,9 @@ msgstr "Klasör listesi bu pencerenin dışında değiştirildi, bu yüzden hiç
 msgid "These still point to the old place: {}. Turn each of them off and on again."
 msgstr "Bunlar hâlâ eski konumu gösteriyor: {}. Her birini kapatıp yeniden açın."
 
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "Bu klasörün sürücüsünde çalışan bir çöp kutusu yok, bu yüzden çevrimiçi silinen dosyalar burada da silinir."
+
 msgid "Screenshots"
 msgstr "Ekran görüntüleri"
 

@@ -3739,6 +3739,9 @@ msgstr "La lista de carpetas se cambió fuera de esta ventana, así que no se ap
 msgid "These still point to the old place: {}. Turn each of them off and on again."
 msgstr "Estos siguen apuntando al lugar anterior: {}. Desactiva y vuelve a activar cada uno."
 
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "La unidad de esta carpeta no tiene una papelera que funcione, así que los archivos eliminados en línea también se eliminan aquí."
+
 msgid "Screenshots"
 msgstr "Capturas de pantalla"
 

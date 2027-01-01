@@ -3725,6 +3725,9 @@ msgstr "フォルダーの一覧がこのウィンドウの外で変更された
 msgid "These still point to the old place: {}. Turn each of them off and on again."
 msgstr "次のものはまだ以前の場所を指しています: {}。それぞれオフにしてから、もう一度オンにしてください。"
 
+msgid "This folder's drive has no Trash that works, so files deleted online are deleted here too."
+msgstr "このフォルダーのドライブには使えるごみ箱がないため、オンラインで削除されたファイルはここでも削除されます。"
+
 msgid "Screenshots"
 msgstr "スクリーンショット"
 
