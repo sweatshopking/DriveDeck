@@ -44,7 +44,7 @@ cp -a %{stage}/. %{buildroot}/
 /usr/share/applications/drivedeck.desktop
 /usr/share/metainfo/io.github.sweatshopking.DriveDeck.metainfo.xml
 /usr/share/icons/hicolor/scalable/apps/drivedeck.svg
-/usr/share/icons/hicolor/256x256/apps/drivedeck.png
+/usr/share/icons/hicolor/scalable/apps/drivedeck-symbolic.svg
 /usr/share/icons/hicolor/scalable/status/drivedeck-*.svg
 /usr/share/kio/servicemenus/drivedeck.desktop
 /usr/share/kio/servicemenus/drivedeck-office.desktop

@@ -954,6 +954,26 @@ msgstr "Colori, modalità chiara o scura, dimensione del testo e animazioni segu
 msgid "Glass effect"
 msgstr "Effetto vetro"
 
+#: ui/app.slint:3378
+msgid "Icon in the app menu"
+msgstr "Icona nel menu delle applicazioni"
+
+#: ui/app.slint:3385
+msgid "Teal"
+msgstr "Verde acqua"
+
+#: ui/app.slint:3386
+msgid "Coral"
+msgstr "Corallo"
+
+#: ui/app.slint:3387
+msgid "Grey"
+msgstr "Grigio"
+
+#: ui/app.slint:3401
+msgid "Your app menu may take a moment to show the new colour."
+msgstr "Il menu delle applicazioni potrebbe metterci un momento a mostrare il nuovo colore."
+
 #: ui/app.slint:2881
 msgid "Automatic"
 msgstr "Automatico"

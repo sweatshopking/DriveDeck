@@ -186,7 +186,7 @@ pub fn run(mode: Mode, path: &Path) {
     let (acc, rel) = match located {
         Ok(found) => found,
         Err(e) => {
-            crate::share::notify("OneDrive", &e);
+            crate::share::notify_problem("OneDrive", &e);
             return;
         }
     };
@@ -204,7 +204,7 @@ pub fn run(mode: Mode, path: &Path) {
         return;
     }
     if mode != Mode::Versions && rel.is_empty() {
-        crate::share::notify(
+        crate::share::notify_problem(
             &crate::tr!("Couldn't share it"),
             &crate::tr!(
                 "That's the whole of \"{}\". Share a file or folder inside it instead.",

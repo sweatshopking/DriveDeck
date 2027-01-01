@@ -954,6 +954,26 @@ msgstr "Les couleurs, le mode clair ou sombre, la taille du texte et les animati
 msgid "Glass effect"
 msgstr "Effet de transparence"
 
+#: ui/app.slint:3378
+msgid "Icon in the app menu"
+msgstr "Icône dans le menu des applications"
+
+#: ui/app.slint:3385
+msgid "Teal"
+msgstr "Bleu-vert"
+
+#: ui/app.slint:3386
+msgid "Coral"
+msgstr "Corail"
+
+#: ui/app.slint:3387
+msgid "Grey"
+msgstr "Gris"
+
+#: ui/app.slint:3401
+msgid "Your app menu may take a moment to show the new colour."
+msgstr "Le menu des applications peut mettre un moment à afficher la nouvelle couleur."
+
 #: ui/app.slint:2881
 msgid "Automatic"
 msgstr "Automatique"

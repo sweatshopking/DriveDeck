@@ -113,6 +113,19 @@ pub fn notify(app_name: &str, icon: &str, summary: &str, body: &str) -> bool {
     .is_ok()
 }
 
+/// Tells KDE's programs that an icon file changed, so they don't go on showing the one they remember.
+pub fn icons_changed() {
+    if let Some(c) = session() {
+        let _ = c.emit_signal(
+            None::<&str>,
+            "/KIconLoader",
+            "org.kde.KIconLoader",
+            "iconChanged",
+            &(0i32,),
+        );
+    }
+}
+
 /// Whether KWin (KDE Plasma's window manager) is on the session bus.
 pub fn kwin_present() -> bool {
     let Some(c) = session() else { return false };

@@ -125,7 +125,8 @@ stage_tree() {
     install -Dm644 "$ROOT/packaging/$APP.desktop" "$dest/usr/share/applications/$APP.desktop"
     install -Dm644 "$ROOT/packaging/$APPSTREAM_ID.metainfo.xml" "$dest/usr/share/metainfo/$APPSTREAM_ID.metainfo.xml"
     install -Dm644 "$ROOT/assets/$APP.svg" "$dest/usr/share/icons/hicolor/scalable/apps/$APP.svg"
-    install -Dm644 "$ROOT/assets/$APP.png" "$dest/usr/share/icons/hicolor/256x256/apps/$APP.png"
+    # (no PNG beside it: at large sizes that would win over the user's own copy in the colour they chose)
+    install -Dm644 "$ROOT/assets/$APP-symbolic.svg" "$dest/usr/share/icons/hicolor/scalable/apps/$APP-symbolic.svg"
     for f in "$ROOT"/assets/icons/hicolor/scalable/status/*.svg; do
         install -Dm644 "$f" "$dest/usr/share/icons/hicolor/scalable/status/$(basename "$f")"
     done

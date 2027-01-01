@@ -947,6 +947,26 @@ msgstr "Farben, heller oder dunkler Modus, Textgröße und Animationen richten s
 msgid "Glass effect"
 msgstr "Glaseffekt"
 
+#: ui/app.slint:3378
+msgid "Icon in the app menu"
+msgstr "Symbol im Anwendungsmenü"
+
+#: ui/app.slint:3385
+msgid "Teal"
+msgstr "Blaugrün"
+
+#: ui/app.slint:3386
+msgid "Coral"
+msgstr "Koralle"
+
+#: ui/app.slint:3387
+msgid "Grey"
+msgstr "Grau"
+
+#: ui/app.slint:3401
+msgid "Your app menu may take a moment to show the new colour."
+msgstr "Es kann einen Moment dauern, bis das Anwendungsmenü die neue Farbe zeigt."
+
 #: ui/app.slint:2881
 msgid "Automatic"
 msgstr "Automatisch"

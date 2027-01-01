@@ -954,6 +954,26 @@ msgstr "颜色、浅色或深色模式、文字大小和动画会遵循桌面设
 msgid "Glass effect"
 msgstr "玻璃效果"
 
+#: ui/app.slint:3378
+msgid "Icon in the app menu"
+msgstr "应用程序菜单中的图标"
+
+#: ui/app.slint:3385
+msgid "Teal"
+msgstr "青绿色"
+
+#: ui/app.slint:3386
+msgid "Coral"
+msgstr "珊瑚色"
+
+#: ui/app.slint:3387
+msgid "Grey"
+msgstr "灰色"
+
+#: ui/app.slint:3401
+msgid "Your app menu may take a moment to show the new colour."
+msgstr "应用程序菜单可能需要片刻才能显示新颜色。"
+
 #: ui/app.slint:2881
 msgid "Automatic"
 msgstr "自动"

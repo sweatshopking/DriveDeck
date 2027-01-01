@@ -1011,6 +1011,26 @@ msgstr "Kolory, jasny lub ciemny motyw, rozmiar tekstu i animacje są zgodne z u
 msgid "Glass effect"
 msgstr "Efekt szkła"
 
+#: ui/app.slint:3378
+msgid "Icon in the app menu"
+msgstr "Ikona w menu aplikacji"
+
+#: ui/app.slint:3385
+msgid "Teal"
+msgstr "Morski"
+
+#: ui/app.slint:3386
+msgid "Coral"
+msgstr "Koralowy"
+
+#: ui/app.slint:3387
+msgid "Grey"
+msgstr "Szary"
+
+#: ui/app.slint:3401
+msgid "Your app menu may take a moment to show the new colour."
+msgstr "Może minąć chwila, zanim menu aplikacji pokaże nowy kolor."
+
 #: ui/app.slint:3048
 msgid "Automatic"
 msgstr "Automatycznie"

@@ -334,7 +334,7 @@ impl Tray {
         a.last_error = None;
         thread::spawn(move || {
             if let Err(e) = core::sync_now(&info) {
-                share::notify(&format!("OneDrive: {}", info.name), &e);
+                share::notify_problem(&format!("OneDrive: {}", info.name), &e);
             }
         });
     }
@@ -348,7 +348,7 @@ impl Tray {
         a.last_error = None;
         thread::spawn(move || {
             if let Err(e) = core::pause(&info, secs) {
-                share::notify(&format!("OneDrive: {}", info.name), &e);
+                share::notify_problem(&format!("OneDrive: {}", info.name), &e);
             }
         });
     }
@@ -1854,7 +1854,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
                     ),
                     _ => crate::tr!("Syncing hit an error. Open the tray menu for details."),
                 };
-                share::notify(&format!("OneDrive: {name}"), &body);
+                share::notify_problem(&format!("OneDrive: {name}"), &body);
             }
         }
         // tell the user about each file that newly couldn't sync (not ones from before the tray started)
@@ -1868,7 +1868,7 @@ fn poll(handle: ksni::blocking::Handle<Tray>) {
             })
             .unwrap_or_default();
         for (name, list) in fresh {
-            share::notify(&format!("OneDrive: {name}"), &core::blocked_text(&list));
+            share::notify_problem(&format!("OneDrive: {name}"), &core::blocked_text(&list));
         }
         // a drive that has a new place (said once, till it's back or put right)
         for (key, name, there) in &looked_moved {
@@ -1987,7 +1987,12 @@ fn check_storage() {
             ),
             _ => continue,
         };
-        share::notify(&format!("OneDrive: {}", info.name), &body);
+        let title = format!("OneDrive: {}", info.name);
+        if level == 100 {
+            share::notify_problem(&title, &body);
+        } else {
+            share::notify(&title, &body);
+        }
     }
 }
 
@@ -2079,7 +2084,7 @@ pub fn run() {
     // going on) but start nothing: recovery keeps that account marked busy meanwhile
     let recovered = crate::ui::recover_interrupted_preview();
     if let Err(e) = &recovered {
-        share::notify(
+        share::notify_problem(
             &crate::tr!("Preview recovery needs attention"),
             &crate::tr!(
                 "Sync services weren't started because preview settings couldn't be put back: {}",
@@ -2666,7 +2671,7 @@ mod tests {
             !needs_attention(Phase::Offline),
             "no \"Syncing hit an error\" for it"
         );
-        assert_eq!(Phase::Offline.icon(), "drivedeck-off");
+        assert_eq!(Phase::Offline.icon(), "drivedeck-off-symbolic");
         assert!(
             a.last_error
                 .as_deref()

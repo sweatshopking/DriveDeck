@@ -954,6 +954,26 @@ msgstr "Kleuren, lichte of donkere weergave, tekstgrootte en animaties volgen de
 msgid "Glass effect"
 msgstr "Glaseffect"
 
+#: ui/app.slint:3378
+msgid "Icon in the app menu"
+msgstr "Pictogram in het toepassingenmenu"
+
+#: ui/app.slint:3385
+msgid "Teal"
+msgstr "Blauwgroen"
+
+#: ui/app.slint:3386
+msgid "Coral"
+msgstr "Koraal"
+
+#: ui/app.slint:3387
+msgid "Grey"
+msgstr "Grijs"
+
+#: ui/app.slint:3401
+msgid "Your app menu may take a moment to show the new colour."
+msgstr "Het kan even duren voordat het toepassingenmenu de nieuwe kleur toont."
+
 #: ui/app.slint:2881
 msgid "Automatic"
 msgstr "Automatisch"

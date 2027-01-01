@@ -1011,6 +1011,26 @@ msgstr "Barvy, světlý či tmavý režim, velikost textu a animace přebírá z
 msgid "Glass effect"
 msgstr "Skleněný efekt"
 
+#: ui/app.slint:3378
+msgid "Icon in the app menu"
+msgstr "Ikona v nabídce aplikací"
+
+#: ui/app.slint:3385
+msgid "Teal"
+msgstr "Modrozelená"
+
+#: ui/app.slint:3386
+msgid "Coral"
+msgstr "Korálová"
+
+#: ui/app.slint:3387
+msgid "Grey"
+msgstr "Šedá"
+
+#: ui/app.slint:3401
+msgid "Your app menu may take a moment to show the new colour."
+msgstr "Může chvíli trvat, než nabídka aplikací ukáže novou barvu."
+
 #: ui/app.slint:3048
 msgid "Automatic"
 msgstr "Automaticky"

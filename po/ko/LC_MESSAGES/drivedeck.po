@@ -954,6 +954,26 @@ msgstr "색상, 밝거나 어두운 모드, 글자 크기 및 애니메이션은
 msgid "Glass effect"
 msgstr "유리 효과"
 
+#: ui/app.slint:3378
+msgid "Icon in the app menu"
+msgstr "애플리케이션 메뉴의 아이콘"
+
+#: ui/app.slint:3385
+msgid "Teal"
+msgstr "청록색"
+
+#: ui/app.slint:3386
+msgid "Coral"
+msgstr "산호색"
+
+#: ui/app.slint:3387
+msgid "Grey"
+msgstr "회색"
+
+#: ui/app.slint:3401
+msgid "Your app menu may take a moment to show the new colour."
+msgstr "애플리케이션 메뉴에 새 색이 표시되기까지 잠시 걸릴 수 있습니다."
+
 #: ui/app.slint:2881
 msgid "Automatic"
 msgstr "자동"

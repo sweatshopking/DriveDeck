@@ -634,6 +634,9 @@ pub struct AppSettings {
     /// The see-through window: None follows the desktop (see ui::glass_wanted).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub glass: Option<bool>,
+    /// The colour of the icon in the app menu (share::MENU_COLOURS). None: the one it comes in
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub menu_colour: Option<String>,
     /// The size of the interface in percent (scale.rs). None follows the desktop
     #[serde(skip_serializing_if = "Option::is_none")]
     pub interface_size: Option<u32>,
@@ -2937,7 +2940,10 @@ pub fn icon_theme_path() -> Option<PathBuf> {
     }
     cands
         .into_iter()
-        .find(|p| p.join("hicolor/scalable/status/drivedeck-ok.svg").exists())
+        .find(|p| {
+            p.join("hicolor/scalable/status/drivedeck-error.svg")
+                .exists()
+        })
         .map(|p| p.canonicalize().unwrap_or(p))
 }
 
@@ -3217,18 +3223,19 @@ pub enum Phase {
 }
 
 impl Phase {
-    /// Our own status icons (assets/icons), so the tray looks the same on every desktop.
+    /// Our own status icons (assets/icons), so the tray looks the same on every desktop. They take the
+    /// colour of the panel's text, and a problem is red.
     pub fn icon(self) -> &'static str {
         match self {
-            Phase::Syncing | Phase::Unknown | Phase::Resyncing => "drivedeck-sync",
-            Phase::UpToDate => "drivedeck-ok",
+            Phase::Syncing | Phase::Unknown | Phase::Resyncing => "drivedeck-sync-symbolic",
+            Phase::UpToDate => "drivedeck-ok-symbolic",
             Phase::Error
             | Phase::NeedsResync
             | Phase::SignedOut
             | Phase::BigDelete
             | Phase::Stalled => "drivedeck-error",
             Phase::Stopped | Phase::Off | Phase::Paused | Phase::Offline | Phase::NoDrive => {
-                "drivedeck-off"
+                "drivedeck-off-symbolic"
             }
         }
     }
