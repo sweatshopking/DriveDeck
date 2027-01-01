@@ -448,7 +448,6 @@ impl Tally {
             Note::Cut => {
                 if let Some(r) = &mut self.run {
                     r.cut = true;
-                    r.moving.clear();
                 }
             }
             Note::Batch(n) => {
@@ -521,7 +520,7 @@ pub struct Whole {
     pub left: u64,
     /// Seconds left, when that can be told fairly
     pub secs: Option<i64>,
-    /// The large file to name as the one it's on, and the part it belongs to
+    /// The large file it's on (with `busy` unset, the one it was stopped on), and the part it belongs to
     pub now: Option<(usize, Moving)>,
     /// The newest failed files, and the part each belongs to
     pub missed: Vec<(usize, String, Why)>,
@@ -629,9 +628,6 @@ impl Whole {
         }
         w.missed.truncate(MAX_NAMED);
         w.secs = secs.filter(|_| w.busy);
-        if !w.busy {
-            w.now = None;
-        }
         w
     }
 }
@@ -847,7 +843,9 @@ mod tests {
             }],
             5,
         );
-        assert_eq!((counts(&w), w.now), ((1, 5, 0, false), None));
+        assert_eq!(counts(&w), (1, 5, 0, false));
+        // the file it was on waits with the rest
+        assert_eq!(w.now.unwrap().1.path, "big");
         // the next run announces afresh what is still to do
         l.extend([
             (90, "Reading configuration file: /x/config"),

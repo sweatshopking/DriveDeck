@@ -490,6 +490,9 @@ pub struct AccountPrefs {
     /// Unix time until which syncing is paused from the tray.
     #[serde(skip_serializing_if = "is_zero")]
     pub pause_until: i64,
+    /// How long that pause was asked to be, as in `pause`: seconds, or -1 until tomorrow.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub pause_secs: i64,
     /// The tray stopped it for a metered network or battery saver, so it starts it again after.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub device_held: bool,
@@ -3764,6 +3767,7 @@ pub fn pause(info: &AccountInfo, secs: i64) -> Result<i64, String> {
     AppSettings::update(|s| {
         let p = s.prefs_mut(&info.confdir);
         p.pause_until = until;
+        p.pause_secs = secs;
         p.drive_held &= !drive_back;
         p.override_until = 0;
         allowed = p.sync_allowed();
