@@ -1978,8 +1978,8 @@ mod tests {
         );
         assert_eq!(http_date("Thu, 01 Jan 1970 00:00:00 GMT"), Some(0));
         assert_eq!(http_date("nonsense"), None);
-        assert_eq!(base64(b"josh:a"), "am9zaDph");
-        assert_eq!(base64(b"josh:ab"), "am9zaDphYg==");
+        assert_eq!(base64(b"anna:a"), "YW5uYTph");
+        assert_eq!(base64(b"anna:ab"), "YW5uYTphYg==");
         let odd = "Beach # 100% é&<x> \u{1f600}.jpg";
         assert_eq!(decoded(&in_address(odd)), odd);
         assert_eq!(decoded("100%"), "100%");
@@ -1990,10 +1990,10 @@ mod tests {
 
     const LIST: &str = r#"<?xml version="1.0"?>
 <d:multistatus xmlns:d="DAV:" xmlns:oc="o" xmlns:nc="n">
- <d:response><d:href>/remote.php/dav/files/josh%40home/A%20%26%20B/</d:href>
+ <d:response><d:href>/remote.php/dav/files/anna%40home/A%20%26%20B/</d:href>
   <d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype><d:getetag>&quot;f1&quot;</d:getetag><oc:fileid>7</oc:fileid><nc:mount-type/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>
   <d:propstat><d:prop><d:getcontentlength/></d:prop><d:status>HTTP/1.1 404 Not Found</d:status></d:propstat></d:response>
- <d:response><d:href>/remote.php/dav/files/josh%40home/A%20%26%20B/x%26y.jpg</d:href>
+ <d:response><d:href>/remote.php/dav/files/anna%40home/A%20%26%20B/x%26y.jpg</d:href>
   <d:propstat><d:prop><d:resourcetype/><d:getetag>&quot;e&quot;</d:getetag><d:getcontentlength>12</d:getcontentlength><oc:fileid>8</oc:fileid><oc:permissions>SRMGDNVW</oc:permissions><nc:mount-type>shared</nc:mount-type>
    <nc:metadata-photos-ifd0><Make>A &amp; B</Make><Model/></nc:metadata-photos-ifd0></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
 </d:multistatus>"#;
@@ -2003,7 +2003,7 @@ mod tests {
         let mut all = Vec::new();
         read_list(LIST.as_bytes(), &mut |s| all.push(s)).unwrap();
         assert_eq!(
-            path_in(&all[1].0, "josh@home").as_deref(),
+            path_in(&all[1].0, "anna@home").as_deref(),
             Some("A & B/x&y.jpg")
         );
         let folder = entry("A & B".into(), &all[0].1).unwrap();
@@ -2038,15 +2038,15 @@ mod tests {
         };
         let cfg = |target: &str| {
             format!(
-                "[Accounts]\n0\\url=https://cloud.example.com\n0\\dav_user=josh\n0\\Folders\\1\\localPath={}/\n0\\Folders\\1\\targetPath={target}\n1\\url=https://other.example.com\n1\\dav_user=josh\n",
+                "[Accounts]\n0\\url=https://cloud.example.com\n0\\dav_user=anna\n0\\Folders\\1\\localPath={}/\n0\\Folders\\1\\targetPath={target}\n1\\url=https://other.example.com\n1\\dav_user=anna\n",
                 d.display()
             )
         };
-        let mine = a("https://cloud.example.com", "josh");
+        let mine = a("https://cloud.example.com", "anna");
         assert_eq!(synced_in(&cfg("/"), &mine), Some(d.join("")));
         assert_eq!(synced_in(&cfg("/Photos"), &mine), None, "only a part of it");
         assert_eq!(
-            synced_in(&cfg("/"), &a("https://other.example.com", "josh")),
+            synced_in(&cfg("/"), &a("https://other.example.com", "anna")),
             None
         );
         assert_eq!(
@@ -2055,7 +2055,7 @@ mod tests {
         );
         std::fs::remove_dir_all(d).unwrap();
         assert!(mine.connection().1.starts_with("Basic "));
-        assert_eq!(mine.id(), "nextcloud:josh@cloud.example.com");
+        assert_eq!(mine.id(), "nextcloud:anna@cloud.example.com");
         assert!(!format!("{mine:?}").contains("password"));
     }
 

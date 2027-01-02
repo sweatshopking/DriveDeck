@@ -222,14 +222,14 @@ fn signing_in_and_out_as_people_do() {
             .args([
                 &grant,
                 &s.page,
-                "josh",
-                "made-up-josh-1",
+                "anna",
+                "made-up-anna-1",
                 at.trim_end_matches("/cloud"),
             ])
             .status();
         assert!(done.unwrap().success());
         let a = s.done().unwrap().unwrap();
-        assert_eq!((a.user.as_str(), a.server.as_str()), ("josh", at.as_str()));
+        assert_eq!((a.user.as_str(), a.server.as_str()), ("anna", at.as_str()));
         a.keep().unwrap();
         let same = nc::account(&a.id()).unwrap();
         assert_eq!(same, a);
