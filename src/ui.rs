@@ -4630,6 +4630,10 @@ fn preview_apply(ctx: &Shared) {
                         "Nothing has started yet: a safety copy of your files couldn't be made ({}). Apply goes on without one.",
                         why
                     );
+                    // (without a dry run the text only says that it starts in a moment)
+                    if p.out.lock().unwrap().last_line.is_empty() {
+                        ui.set_p_text(ss(""));
+                    }
                     // (after what the preview warned of)
                     let warned = ui.get_p_warn();
                     ui.set_p_warn(ss(format!("{warned}\n\n{told}").trim_start()));
@@ -4778,6 +4782,11 @@ fn apply_preview_in_background(p: Preview, account: Option<AccountInfo>) -> Prev
             let title = p.title.clone();
             let mode = p.mode;
             let cleanup = clear_pending_preview().map_err(|e| e.to_string());
+            if mode == PreviewMode::Resync && safety.is_none() {
+                // (whichever page is open, and also where there's no window)
+                let told = crate::tr!("No safety copy of the folder was made.");
+                crate::share::notify(&acc.name, &told);
+            }
             PreviewApplyResult::Started {
                 title,
                 mode,

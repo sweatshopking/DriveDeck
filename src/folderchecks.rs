@@ -200,43 +200,60 @@ pub fn safety_copy(sync_dir: &Path, others: &[PathBuf]) -> Result<Option<PathBuf
     }
     let stamp = chrono::Local::now().format("%Y-%m-%d %H.%M.%S");
     let dest = base.join(format!("{name} {stamp}"));
-    if let Err(why) = reflink(sync_dir, &dest) {
+    // (only a whole copy gets the name of one)
+    let part = base.join(format!("{name} {stamp} (unfinished)"));
+    let copied = Command::new("cp")
+        .env("LC_ALL", "C")
+        .args(["-a", "--reflink=always", "-T", "--"])
+        .arg(sync_dir)
+        .arg(&part)
+        .stdout(std::process::Stdio::null())
+        .output();
+    let wrong = match &copied {
+        Ok(o) if o.status.success() => std::fs::rename(&part, &dest).err().map(|e| e.to_string()),
+        Ok(o) => gone_wrong(&String::from_utf8_lossy(&o.stderr)).map(String::from),
+        Err(e) => Some(format!("cp: {e}")),
+    };
+    if wrong.is_some() || !copied.is_ok_and(|o| o.status.success()) {
         // leave nothing half-made behind
-        let _ = std::fs::remove_dir_all(&dest);
-        let able = can_reflink(&base);
+        remove_copy(&part);
         let _ = std::fs::remove_dir(&base);
-        return if able? { Err(why) } else { Ok(None) };
+        return wrong.map_or(Ok(None), Err);
     }
     prune_safety_copies(&base, &name);
     Ok(Some(dest))
 }
 
-/// Copies a file or a folder with reflinks. The error is the first thing `cp` couldn't do.
-fn reflink(from: &Path, to: &Path) -> Result<(), String> {
-    let out = Command::new("cp")
-        .args(["-a", "--reflink=always", "-T", "--"])
-        .arg(from)
-        .arg(to)
-        .stdout(std::process::Stdio::null())
-        .output()
-        .map_err(|e| format!("cp: {e}"))?;
-    if out.status.success() {
-        return Ok(());
+/// What `cp` couldn't do, if it's more than that files can't be shared here: a drive without reflinks,
+/// another drive mounted in the folder, or files kept out of it (No_COW). None: only that.
+fn gone_wrong(said: &str) -> Option<&str> {
+    const NOT_HERE: [&str; 4] = [
+        ": Operation not supported",
+        ": Invalid cross-device link",
+        ": Invalid argument",
+        ": Inappropriate ioctl for device",
+    ];
+    let not_here = |l: &str| {
+        l.starts_with("cp: failed to clone ") && NOT_HERE.iter().any(|why| l.ends_with(why))
+    };
+    let mut lines = said.lines().filter(|l| !l.is_empty()).peekable();
+    if lines.peek().is_none() {
+        return Some("cp");
     }
-    let said = String::from_utf8_lossy(&out.stderr);
-    Err(said.lines().next().unwrap_or("cp").to_string())
+    lines.find(|l| !not_here(l))
 }
 
-/// Whether files in `dir` can be copied with reflinks, tried with one of our own.
-fn can_reflink(dir: &Path) -> Result<bool, String> {
-    let one = dir.join(format!(".try-{}", std::process::id()));
-    let two = one.with_extension("copy");
-    let able = std::fs::write(&one, "DriveDeck")
-        .map(|()| reflink(&one, &two).is_ok())
-        .map_err(|e| crate::tr!("Couldn't make {}: {}", one.display(), e));
-    let _ = std::fs::remove_file(&one);
-    let _ = std::fs::remove_file(&two);
-    able
+/// Removes a safety copy, also one with folders that may not be written to.
+fn remove_copy(copy: &Path) {
+    if std::fs::remove_dir_all(copy).is_err() && copy.exists() {
+        let _ = Command::new("chmod")
+            .args(["-R", "u+rwX", "--"])
+            .arg(copy)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status();
+        let _ = std::fs::remove_dir_all(copy);
+    }
 }
 
 /// Keeps the newest SAFETY_KEEP copies of `name` (their names sort by date)
@@ -256,7 +273,7 @@ fn prune_safety_copies(base: &Path, name: &str) {
     copies.sort();
     let old = copies.len().saturating_sub(SAFETY_KEEP);
     for p in &copies[..old] {
-        let _ = std::fs::remove_dir_all(p);
+        remove_copy(p);
     }
 }
 
@@ -400,6 +417,49 @@ mod tests {
             assert!(why.contains("locked.txt"), "{why}");
             assert!(!d.join(".drivedeck-safety").exists());
         }
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// A drive that can't share files isn't a copy that went wrong; anything else is, also among those.
+    #[test]
+    fn what_cp_says_is_told_apart() {
+        let other = "cp: failed to clone 'b/x' from 'a/x': Invalid cross-device link";
+        let plain = "cp: failed to clone 'b/y' from 'a/y': Operation not supported";
+        let locked = "cp: cannot open 'a/z' for reading: Permission denied";
+        let full = "cp: failed to clone 'b/x' from 'a/x': No space left on device";
+        assert_eq!(gone_wrong(&format!("{other}\n{plain}\n")), None);
+        assert_eq!(gone_wrong(&format!("{other}\n{locked}\n")), Some(locked));
+        assert_eq!(gone_wrong(full), Some(full));
+        assert_eq!(gone_wrong(""), Some("cp"));
+    }
+
+    /// What's half made goes again, also where a folder in it may not be written to.
+    #[test]
+    fn nothing_half_made_is_left_or_taken_for_a_copy() {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |p: &Path, m| {
+            std::fs::set_permissions(p, std::fs::Permissions::from_mode(m)).unwrap();
+        };
+        let d = tmp("safety-half");
+        let fixed = d.join("Files/fixed");
+        std::fs::create_dir_all(&fixed).unwrap();
+        std::fs::write(fixed.join("a.txt"), "a").unwrap();
+        std::fs::write(d.join("Files/locked.txt"), "b").unwrap();
+        mode(&fixed, 0o555);
+        mode(&d.join("Files/locked.txt"), 0);
+        let made = safety_copy(&d.join("Files"), &[]);
+        if std::fs::read(d.join("Files/locked.txt")).is_err() {
+            assert!(!matches!(made, Ok(Some(_))), "{made:?}");
+            assert!(!d.join(".drivedeck-safety").exists());
+        }
+        // the folder itself is as it was
+        assert_eq!(
+            std::fs::metadata(&fixed).unwrap().permissions().mode() & 0o777,
+            0o555
+        );
+        assert!(fixed.join("a.txt").exists());
+        assert!(!is_stamp("2026-10-30 14.05.09 (unfinished)"));
+        mode(&fixed, 0o755);
         let _ = std::fs::remove_dir_all(&d);
     }
 
