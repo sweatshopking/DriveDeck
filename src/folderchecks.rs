@@ -220,7 +220,7 @@ pub fn safety_copy(sync_dir: &Path, others: &[PathBuf]) -> Result<Option<PathBuf
         let _ = std::fs::remove_dir(&base);
         return wrong.map_or(Ok(None), Err);
     }
-    prune_safety_copies(&base, &name);
+    prune_safety_copies(&base, &name, &dest);
     Ok(Some(dest))
 }
 
@@ -256,8 +256,8 @@ fn remove_copy(copy: &Path) {
     }
 }
 
-/// Keeps the newest SAFETY_KEEP copies of `name` (their names sort by date)
-fn prune_safety_copies(base: &Path, name: &str) {
+/// Keeps SAFETY_KEEP copies of `name`: the one just made, and the newest others (their names sort by date)
+fn prune_safety_copies(base: &Path, name: &str, made: &Path) {
     let prefix = format!("{name} ");
     let Ok(entries) = std::fs::read_dir(base) else {
         return;
@@ -269,9 +269,11 @@ fn prune_safety_copies(base: &Path, name: &str) {
             n.strip_prefix(&prefix).is_some_and(is_stamp) && e.file_type().is_ok_and(|t| t.is_dir())
         })
         .map(|e| e.path())
+        // (the clock may have gone back: by its name the new one could be the oldest)
+        .filter(|p| p != made)
         .collect();
     copies.sort();
-    let old = copies.len().saturating_sub(SAFETY_KEEP);
+    let old = copies.len().saturating_sub(SAFETY_KEEP - 1);
     for p in &copies[..old] {
         remove_copy(p);
     }
@@ -350,7 +352,7 @@ mod tests {
         ] {
             std::fs::create_dir_all(d.join(n)).unwrap();
         }
-        prune_safety_copies(&d, "OneDrive");
+        prune_safety_copies(&d, "OneDrive", &d.join("OneDrive 2026-10-03 10.00.00"));
         let mut left: Vec<String> = std::fs::read_dir(&d)
             .unwrap()
             .flatten()
@@ -475,5 +477,27 @@ mod tests {
         std::os::unix::fs::symlink("nowhere", d.join("gone")).unwrap();
         assert_eq!(links(&d, &all), Some(2));
         std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// The clock went back, or was wrong once: the copy just made isn't the one that goes.
+    #[test]
+    fn the_safety_copy_just_made_stays() {
+        let d = std::env::temp_dir().join(format!("dd-fc-clock-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("Files")).unwrap();
+        std::fs::write(d.join("Files/a.txt"), "a").unwrap();
+        let base = d.join(".drivedeck-safety");
+        for day in ["2099-01-01", "2099-01-02"] {
+            std::fs::create_dir_all(base.join(format!("Files {day} 10.00.00"))).unwrap();
+        }
+        let made = safety_copy(&d.join("Files"), &[]).unwrap();
+        let there = made.as_ref().map(|m| m.join("a.txt").exists());
+        let many = std::fs::read_dir(&base).map(|r| r.count());
+        let _ = std::fs::remove_dir_all(&d);
+        // (None: a drive that can't make one)
+        if let Some(there) = there {
+            assert!(there, "said to be in {made:?}, and it isn't there");
+            assert_eq!(many.unwrap(), SAFETY_KEEP);
+        }
     }
 }
