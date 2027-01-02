@@ -24,7 +24,7 @@ jobs:
           rustup component add rustfmt clippy
           cargo fmt --check
           cargo clippy --locked --workspace --all-targets --features test-driver -- -D warnings
-          cargo test --locked --workspace --exclude drivedeck-sync
+          cargo test --locked --workspace --exclude drivedeck-sync --features test-driver
       # Some of its tests mount a drive, or take away a right that an ordinary user can't give back
       - name: Test the sync engine
         run: |
