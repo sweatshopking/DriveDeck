@@ -123,6 +123,8 @@ fn what_the_server_says_by_itself() {
                 "{all} questions, and {one} in a look"
             );
             busy.store(true, Ordering::Relaxed);
+            // (it has to ask once to hear that, and what was said before may have been looked at already)
+            push.tell();
             secs(4);
             asked();
             for _ in 0..50 {
