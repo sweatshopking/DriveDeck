@@ -974,13 +974,15 @@ msgstr "アプリケーションメニューのアイコン"
 msgid "Teal"
 msgstr "青緑"
 
-#: ui/app.slint:3386
-msgid "Coral"
-msgstr "コーラル"
-
 #: ui/app.slint:3387
 msgid "Grey"
 msgstr "グレー"
+
+msgid "Black"
+msgstr "黒"
+
+msgid "White"
+msgstr "白"
 
 #: ui/app.slint:3401
 msgid "Your app menu may take a moment to show the new colour."

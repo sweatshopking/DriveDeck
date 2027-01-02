@@ -974,13 +974,15 @@ msgstr "Icône dans le menu des applications"
 msgid "Teal"
 msgstr "Bleu-vert"
 
-#: ui/app.slint:3386
-msgid "Coral"
-msgstr "Corail"
-
 #: ui/app.slint:3387
 msgid "Grey"
 msgstr "Gris"
+
+msgid "Black"
+msgstr "Noir"
+
+msgid "White"
+msgstr "Blanc"
 
 #: ui/app.slint:3401
 msgid "Your app menu may take a moment to show the new colour."

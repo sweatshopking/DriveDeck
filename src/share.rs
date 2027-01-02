@@ -215,10 +215,11 @@ const APP_ICON: &str = include_str!("../assets/drivedeck.svg");
 
 /// The colours of the icon in the app menu: the name in the settings file, and the colour. The first is
 /// what the icon comes in.
-pub const MENU_COLOURS: [(&str, &str); 3] = [
+pub const MENU_COLOURS: [(&str, &str); 4] = [
     ("teal", "#12a594"),
-    ("coral", "#e8604c"),
     ("grey", "#7d8590"),
+    ("black", "#000000"),
+    ("white", "#ffffff"),
 ];
 
 /// Where in MENU_COLOURS the chosen colour is (the first for none, or one this version doesn't know).

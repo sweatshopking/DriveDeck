@@ -1031,13 +1031,15 @@ msgstr "Значок у меню програм"
 msgid "Teal"
 msgstr "Бірюзовий"
 
-#: ui/app.slint:3386
-msgid "Coral"
-msgstr "Кораловий"
-
 #: ui/app.slint:3387
 msgid "Grey"
 msgstr "Сірий"
+
+msgid "Black"
+msgstr "Чорний"
+
+msgid "White"
+msgstr "Білий"
 
 #: ui/app.slint:3401
 msgid "Your app menu may take a moment to show the new colour."

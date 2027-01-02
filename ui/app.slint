@@ -463,6 +463,8 @@ component ChoiceCard inherits Card {
 component IconColour inherits Rectangle {
     in property <string> text;
     in property <color> colour;
+    // behind the cloud, for a colour that the light or the dark look would swallow
+    in property <color> behind: Colors.transparent;
     in property <bool> chosen;
     callback clicked();
     height: 36px;
@@ -496,12 +498,20 @@ component IconColour inherits Rectangle {
         padding-left: 10px;
         padding-right: 13px;
         spacing: 7px;
-        Image {
-            width: 22px;
-            height: 22px;
-            y: (parent.height - self.height) / 2;
-            source: @image-url("../assets/ui/cloud-bold.svg");
-            colorize: root.colour;
+        Rectangle {
+            width: 28px;
+            Rectangle {
+                width: 28px;
+                height: 26px;
+                border-radius: 5px;
+                background: root.behind;
+                Image {
+                    width: 22px;
+                    height: 22px;
+                    source: @image-url("../assets/ui/cloud-bold.svg");
+                    colorize: root.colour;
+                }
+            }
         }
         Text {
             text: root.text;
@@ -1186,7 +1196,7 @@ export component AppWindow inherits Window {
     in-out property <int> app-glass;
     in property <string> app-glass-note;
     callback app-glass-changed();
-    // the icon in the app menu: 0 teal, 1 coral, 2 grey
+    // the icon in the app menu: 0 teal, 1 grey, 2 black, 3 white
     in property <int> app-icon-colour;
     callback app-icon-colour-changed(int);
     in property <[string]> app-sizes;
@@ -3412,22 +3422,23 @@ export component AppWindow inherits Window {
                             Hint {
                                 text: root.app-glass-note;
                             }
+                            Text {
+                                text: @tr("Icon in the app menu");
+                                wrap: word-wrap;
+                            }
+                            // (a row of its own: beside the name it's too wide for a small window)
                             HorizontalLayout {
                                 spacing: 8px;
-                                Text {
-                                    text: @tr("Icon in the app menu");
-                                    vertical-alignment: center;
-                                    width: 170px;
-                                    wrap: word-wrap;
-                                }
                                 // (the colours are share::MENU_COLOURS)
                                 for choice[i] in [
-                                    { name: @tr("Teal"), colour: #12a594 },
-                                    { name: @tr("Coral"), colour: #e8604c },
-                                    { name: @tr("Grey"), colour: #7d8590 },
+                                    { name: @tr("Teal"), behind: Colors.transparent, colour: #12a594 },
+                                    { name: @tr("Grey"), behind: Colors.transparent, colour: #7d8590 },
+                                    { name: @tr("Black"), behind: #e4e7eb, colour: #000000 },
+                                    { name: @tr("White"), behind: #30363d, colour: #ffffff },
                                 ]: IconColour {
                                     text: choice.name;
                                     colour: choice.colour;
+                                    behind: choice.behind;
                                     chosen: root.app-icon-colour == i;
                                     clicked => {
                                         root.app-icon-colour-changed(i);

@@ -1031,13 +1031,15 @@ msgstr "Ikona w menu aplikacji"
 msgid "Teal"
 msgstr "Morski"
 
-#: ui/app.slint:3386
-msgid "Coral"
-msgstr "Koralowy"
-
 #: ui/app.slint:3387
 msgid "Grey"
 msgstr "Szary"
+
+msgid "Black"
+msgstr "Czarny"
+
+msgid "White"
+msgstr "Biały"
 
 #: ui/app.slint:3401
 msgid "Your app menu may take a moment to show the new colour."

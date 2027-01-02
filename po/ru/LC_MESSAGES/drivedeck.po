@@ -974,13 +974,15 @@ msgstr "Значок в меню приложений"
 msgid "Teal"
 msgstr "Бирюзовый"
 
-#: ui/app.slint:3386
-msgid "Coral"
-msgstr "Коралловый"
-
 #: ui/app.slint:3387
 msgid "Grey"
 msgstr "Серый"
+
+msgid "Black"
+msgstr "Чёрный"
+
+msgid "White"
+msgstr "Белый"
 
 #: ui/app.slint:3401
 msgid "Your app menu may take a moment to show the new colour."

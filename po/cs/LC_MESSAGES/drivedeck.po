@@ -1031,13 +1031,15 @@ msgstr "Ikona v nabídce aplikací"
 msgid "Teal"
 msgstr "Modrozelená"
 
-#: ui/app.slint:3386
-msgid "Coral"
-msgstr "Korálová"
-
 #: ui/app.slint:3387
 msgid "Grey"
 msgstr "Šedá"
+
+msgid "Black"
+msgstr "Černá"
+
+msgid "White"
+msgstr "Bílá"
 
 #: ui/app.slint:3401
 msgid "Your app menu may take a moment to show the new colour."

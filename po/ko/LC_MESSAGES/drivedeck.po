@@ -974,13 +974,15 @@ msgstr "애플리케이션 메뉴의 아이콘"
 msgid "Teal"
 msgstr "청록색"
 
-#: ui/app.slint:3386
-msgid "Coral"
-msgstr "산호색"
-
 #: ui/app.slint:3387
 msgid "Grey"
 msgstr "회색"
+
+msgid "Black"
+msgstr "검은색"
+
+msgid "White"
+msgstr "흰색"
 
 #: ui/app.slint:3401
 msgid "Your app menu may take a moment to show the new colour."

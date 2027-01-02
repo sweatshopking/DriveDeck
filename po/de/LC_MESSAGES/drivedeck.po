@@ -967,13 +967,15 @@ msgstr "Symbol im Anwendungsmenü"
 msgid "Teal"
 msgstr "Blaugrün"
 
-#: ui/app.slint:3386
-msgid "Coral"
-msgstr "Koralle"
-
 #: ui/app.slint:3387
 msgid "Grey"
 msgstr "Grau"
+
+msgid "Black"
+msgstr "Schwarz"
+
+msgid "White"
+msgstr "Weiß"
 
 #: ui/app.slint:3401
 msgid "Your app menu may take a moment to show the new colour."

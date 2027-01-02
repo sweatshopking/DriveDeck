@@ -1031,13 +1031,15 @@ msgstr "Ikon i programmenyn"
 msgid "Teal"
 msgstr "Blågrön"
 
-#: ui/app.slint:3386
-msgid "Coral"
-msgstr "Korall"
-
 #: ui/app.slint:3387
 msgid "Grey"
 msgstr "Grå"
+
+msgid "Black"
+msgstr "Svart"
+
+msgid "White"
+msgstr "Vit"
 
 #: ui/app.slint:3401
 msgid "Your app menu may take a moment to show the new colour."

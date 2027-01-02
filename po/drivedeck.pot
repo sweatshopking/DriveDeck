@@ -1184,12 +1184,14 @@ msgstr ""
 msgid "Teal"
 msgstr ""
 
-#: ui/app.slint:3386
-msgid "Coral"
-msgstr ""
-
 #: ui/app.slint:3387
 msgid "Grey"
+msgstr ""
+
+msgid "Black"
+msgstr ""
+
+msgid "White"
 msgstr ""
 
 #: ui/app.slint:3401
