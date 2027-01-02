@@ -18,7 +18,8 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libfontconfig1-dev libfreetype-dev libxkbcommon-dev libwayland-dev
+          sudo apt-get install -y -qq libfontconfig1-dev libfreetype-dev libxkbcommon-dev libwayland-dev \
+            libxkbcommon-x11-0 xvfb
       - name: Format, lint and test
         run: |
           rustup component add rustfmt clippy
@@ -27,6 +28,7 @@ jobs:
           cargo test --locked --workspace --exclude drivedeck-sync --features test-driver
       # Some of its tests mount a drive, or take away a right that an ordinary user can't give back
       - name: Test the sync engine
+        if: ${{ !cancelled() }}
         run: |
           cargo test --locked -p drivedeck-sync --no-run
           sudo env "PATH=$PATH" "HOME=$HOME" unshare --mount "$(command -v cargo)" test --locked -p drivedeck-sync
