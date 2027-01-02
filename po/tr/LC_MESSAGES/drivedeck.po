@@ -1204,13 +1204,15 @@ msgstr "Uygulamalar menüsündeki simge"
 msgid "Teal"
 msgstr "Camgöbeği"
 
-#: ui/app.slint:3651
-msgid "Coral"
-msgstr "Mercan"
-
 #: ui/app.slint:3652
 msgid "Grey"
 msgstr "Gri"
+
+msgid "Black"
+msgstr "Siyah"
+
+msgid "White"
+msgstr "Beyaz"
 
 #: ui/app.slint:3666
 msgid "Your app menu may take a moment to show the new colour."

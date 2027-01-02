@@ -1204,13 +1204,15 @@ msgstr "Pictogram in het toepassingenmenu"
 msgid "Teal"
 msgstr "Blauwgroen"
 
-#: ui/app.slint:3651
-msgid "Coral"
-msgstr "Koraal"
-
 #: ui/app.slint:3652
 msgid "Grey"
 msgstr "Grijs"
+
+msgid "Black"
+msgstr "Zwart"
+
+msgid "White"
+msgstr "Wit"
 
 #: ui/app.slint:3666
 msgid "Your app menu may take a moment to show the new colour."
