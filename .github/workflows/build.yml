@@ -24,7 +24,12 @@ jobs:
           rustup component add rustfmt clippy
           cargo fmt --check
           cargo clippy --locked --workspace --all-targets --features test-driver -- -D warnings
-          cargo test --locked --workspace
+          cargo test --locked --workspace --exclude drivedeck-sync
+      # Some of its tests mount a drive, or take away a right that an ordinary user can't give back
+      - name: Test the sync engine
+        run: |
+          cargo test --locked -p drivedeck-sync --no-run
+          sudo env "PATH=$PATH" "HOME=$HOME" unshare --mount "$(command -v cargo)" test --locked -p drivedeck-sync
 
   # Every package is built natively on x86_64 and arm64 runners, then installed and opened on
   # a fresh system before anything is released.

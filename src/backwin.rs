@@ -841,6 +841,7 @@ mod reader10 {
 
     /// Two files that got other names an hour ago. Each move takes the server a while. (names: now, then, id)
     /// `late`: once the first list of what was done is given, somebody renames a third one.
+    #[allow(clippy::type_complexity)]
     fn server(user: String, late: bool) -> (String, Arc<Mutex<Vec<(String, &'static str)>>>) {
         let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let at = format!("http://{}", l.local_addr().unwrap());

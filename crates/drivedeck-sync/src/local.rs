@@ -203,9 +203,9 @@ impl Disk {
             _ => [0, 0],
         };
         let mut of = format!("{:x}{:08x}", of[0], of[1]);
-        // (where there's no such number: when the folder was made)
+        // (where there's no such number: when the folder was made. Not the link that may lead to it)
         if of.bytes().all(|b| b == b'0')
-            && let Ok(born) = fs::symlink_metadata(self.full(rel))?.created()
+            && let Ok(born) = fs::metadata(self.full(rel))?.created()
             && let Ok(t) = born.duration_since(std::time::UNIX_EPOCH)
         {
             of = format!("{:x}", t.as_nanos());

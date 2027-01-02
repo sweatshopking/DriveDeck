@@ -1,6 +1,5 @@
 //! What a look at the newest fixes tried to break.
 use super::*;
-use crate::scope::PART;
 use std::fs::File;
 
 type Said = Mutex<Vec<Event>>;

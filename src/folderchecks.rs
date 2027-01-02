@@ -412,7 +412,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(d.join(".drivedeck-safety"));
         let locked = d.join("Files/locked.txt");
         std::fs::write(&locked, "b").unwrap();
-        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0)).unwrap();
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();
         // (an administrator can read it all the same)
         if able && std::fs::read(&locked).is_err() {
             let why = safety_copy(&d.join("Files"), &[]).unwrap_err();

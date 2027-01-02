@@ -105,7 +105,7 @@ fn program(d: &mut Dice, root: &Path, n: &mut usize, steady: bool) -> Vec<Do> {
         // two change places at once
         7 | 8 => {
             let dirs = d.roll(2) == 0;
-            let (a, b) = (pick(d, dirs), pick(d, d.0 % 3 == 0));
+            let (a, b) = (pick(d, dirs), pick(d, d.0.is_multiple_of(3)));
             if let (Some(a), Some(b)) = (a, b) {
                 go!(r; crate::local::exchange(&r.join(&a), &r.join(&b))?);
             }

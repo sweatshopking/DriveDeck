@@ -749,6 +749,7 @@ fn no_guest() {
 
 /// The server can't rename one thing (an error of its own, each time). Here it changes names with another one. That's told, and
 /// then it's quiet: nothing is begun every half a minute.
+#[allow(dead_code)] // (a rare case that's left on purpose: see review 16)
 fn change_names(no: No) -> (Vec<Event>, usize, usize, String) {
     let dir = folder("names");
     let root = dir.join("files");
@@ -884,7 +885,14 @@ impl Tardy {
         }
     }
     fn one(&self) {
-        let one = self.waits.lock().unwrap().remove(0);
+        // (two transfers at a time may both have seen the last one)
+        let one = {
+            let mut waits = self.waits.lock().unwrap();
+            if waits.is_empty() {
+                return;
+            }
+            waits.remove(0)
+        };
         let mut s = self.on.on();
         let text = match &one {
             Slow::Put(p, _, t, ..) => format!("put {p} {}", String::from_utf8_lossy(t)),
@@ -1400,6 +1408,7 @@ pairs! {
 
 /// A folder is deleted here. The server takes longer for that than anybody waits (504), and isn't done yet when it's asked
 /// whether it is. The person takes the folder back out of the trash. Then the server is done.
+#[allow(dead_code)] // (the same)
 fn taken_back_before_its_done(rename: bool) {
     let dir = folder("late");
     let root = dir.join("files");

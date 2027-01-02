@@ -919,10 +919,8 @@ fn moved_into_a_storage_online_and_stopped_right_then() {
     off.store(true, Ordering::Relaxed);
     assert_eq!(later(&mut e), Err(No::Stopped));
     drop(e);
-    (
-        off.store(false, Ordering::Relaxed),
-        stop.store(false, Ordering::Relaxed),
-    );
+    off.store(false, Ordering::Relaxed);
+    stop.store(false, Ordering::Relaxed);
     let mut e = engine(&dir, &s, &stop, &say);
     e.scope = ticked();
     for _ in 0..6 {

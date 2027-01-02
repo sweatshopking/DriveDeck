@@ -156,10 +156,8 @@ fn and_it_stays_after_the_newest_was_put_back() {
         in_the_end(e);
         both_are(root, s, "version 5");
         let mine = fs::read_dir(root).unwrap().map(|f| f.unwrap().path());
-        let mine = mine
-            .filter(|f| fs::read(f).unwrap() == b"version 4")
-            .next()
-            .unwrap();
+        let mut mine = mine.filter(|f| fs::read(f).unwrap() == b"version 4");
+        let mine = mine.next().unwrap();
         fs::rename(mine, &at).unwrap();
         in_the_end(e);
         both_are(root, s, "version 4");

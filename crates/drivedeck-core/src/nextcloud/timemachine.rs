@@ -2355,8 +2355,8 @@ mod reader5 {
                     .copied()
                     .filter(|i| w.path(*i).is_some())
                     .collect();
-            let mut dirs: Vec<u64> = live.iter().copied().filter(|i| w.n[i].dir).collect();
-            dirs.push(0);
+            let dirs = live.iter().copied().filter(|i| w.n[i].dir);
+            let dirs: Vec<u64> = dirs.chain([0]).collect();
             let up = dirs[r.n(dirs.len())];
             let name = ["a", "b", "c", "d"][r.n(4)];
             match r.n(if std::env::var("COPY").is_ok() {
@@ -2981,8 +2981,8 @@ mod reader6 {
                     .copied()
                     .filter(|i| w.path(*i).is_some())
                     .collect();
-            let mut dirs: Vec<u64> = live.iter().copied().filter(|i| w.n[i].dir).collect();
-            dirs.push(0);
+            let dirs = live.iter().copied().filter(|i| w.n[i].dir);
+            let dirs: Vec<u64> = dirs.chain([0]).collect();
             let up = dirs[r.n(dirs.len())];
             let name = ["a", "b", "c", "d"][r.n(4)];
             match r.n(if std::env::var("COPY").is_ok() {
@@ -3059,10 +3059,6 @@ mod reader6 {
         }
         out
     }
-
-    /// A folder is copied in the browser, and one file in the copy is worked on: then nobody is told of the rest.
-
-    /// A team's folder that whoever looks after the server put into one of this person's own (or of the same name).
 
     /// "Budget.xlsx" went into "Archive", and a new one was begun. Only "Archive" is taken back: the new one isn't in it.
     #[test]

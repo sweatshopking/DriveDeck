@@ -3,7 +3,9 @@
 
 mod carry;
 mod look;
+// (the newest Rust calls `fetch_update` something else, which older ones don't know)
 #[cfg(test)]
+#[allow(deprecated, clippy::type_complexity, clippy::redundant_closure_call)]
 pub(crate) mod tests;
 mod waits;
 
