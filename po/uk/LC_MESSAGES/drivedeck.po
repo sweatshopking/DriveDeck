@@ -3451,6 +3451,12 @@ msgstr "Скасування…"
 msgid "Making a safety copy, then starting…"
 msgstr "Створення резервної копії, а потім запуск…"
 
+msgid "No safety copy of the folder was made."
+msgstr "Резервну копію папки не створено."
+
+msgid "Nothing has started yet: a safety copy of your files couldn't be made ({}). Apply goes on without one."
+msgstr "Ще нічого не запущено: не вдалося створити резервну копію ваших файлів ({}). «Застосувати» продовжить без неї."
+
 msgid "Starting sync…"
 msgstr "Запуск синхронізації…"
 

@@ -173,8 +173,9 @@ const SAFETY_KEEP: usize = 2;
 
 /// Before a full resync: a copy of `sync_dir` made with reflinks (btrfs, XFS), which share the
 /// files' data with the originals, so it's quick and takes no space until files change. Ok(None)
-/// when the drive can't do that (nothing is copied the slow way). `others` are the other
-/// accounts' folders: a copy is never put inside one of them.
+/// when that can't be done here at all (nothing is copied the slow way), and what went wrong when
+/// it can, but there's no whole copy. `others` are the other accounts' folders: a copy is never
+/// put inside one of them.
 pub fn safety_copy(sync_dir: &Path, others: &[PathBuf]) -> Result<Option<PathBuf>, String> {
     // (of a folder that's a link only the link would be copied)
     let real = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
@@ -189,26 +190,53 @@ pub fn safety_copy(sync_dir: &Path, others: &[PathBuf]) -> Result<Option<PathBuf
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| "OneDrive".into());
-    std::fs::create_dir_all(&base)
-        .map_err(|e| crate::tr!("Couldn't make {}: {}", base.display(), e))?;
+    if let Err(e) = std::fs::create_dir_all(&base) {
+        use std::io::ErrorKind::{PermissionDenied, ReadOnlyFilesystem};
+        // (the folder is a whole drive, say: there's no place beside it)
+        if matches!(e.kind(), PermissionDenied | ReadOnlyFilesystem) {
+            return Ok(None);
+        }
+        return Err(crate::tr!("Couldn't make {}: {}", base.display(), e));
+    }
     let stamp = chrono::Local::now().format("%Y-%m-%d %H.%M.%S");
     let dest = base.join(format!("{name} {stamp}"));
-    let ok = Command::new("cp")
-        .args(["-a", "--reflink=always", "-T", "--"])
-        .arg(sync_dir)
-        .arg(&dest)
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success());
-    if !ok {
-        // no reflinks here (or it went wrong part way): leave nothing half-made behind
+    if let Err(why) = reflink(sync_dir, &dest) {
+        // leave nothing half-made behind
         let _ = std::fs::remove_dir_all(&dest);
+        let able = can_reflink(&base);
         let _ = std::fs::remove_dir(&base);
-        return Ok(None);
+        return if able? { Err(why) } else { Ok(None) };
     }
     prune_safety_copies(&base, &name);
     Ok(Some(dest))
+}
+
+/// Copies a file or a folder with reflinks. The error is the first thing `cp` couldn't do.
+fn reflink(from: &Path, to: &Path) -> Result<(), String> {
+    let out = Command::new("cp")
+        .args(["-a", "--reflink=always", "-T", "--"])
+        .arg(from)
+        .arg(to)
+        .stdout(std::process::Stdio::null())
+        .output()
+        .map_err(|e| format!("cp: {e}"))?;
+    if out.status.success() {
+        return Ok(());
+    }
+    let said = String::from_utf8_lossy(&out.stderr);
+    Err(said.lines().next().unwrap_or("cp").to_string())
+}
+
+/// Whether files in `dir` can be copied with reflinks, tried with one of our own.
+fn can_reflink(dir: &Path) -> Result<bool, String> {
+    let one = dir.join(format!(".try-{}", std::process::id()));
+    let two = one.with_extension("copy");
+    let able = std::fs::write(&one, "DriveDeck")
+        .map(|()| reflink(&one, &two).is_ok())
+        .map_err(|e| crate::tr!("Couldn't make {}: {}", one.display(), e));
+    let _ = std::fs::remove_file(&one);
+    let _ = std::fs::remove_file(&two);
+    able
 }
 
 /// Keeps the newest SAFETY_KEEP copies of `name` (their names sort by date)
@@ -350,6 +378,28 @@ mod tests {
         }
         let inside = [d.join("OneDrive"), d.join("drive")];
         assert_eq!(safety_copy(&inside[0], &inside[1..]), Ok(None));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// One file that can't be read, and there is no copy: that's told, and not taken for a drive that can't do it.
+    #[test]
+    fn a_safety_copy_that_went_wrong_is_told() {
+        use std::os::unix::fs::PermissionsExt;
+        let d = tmp("safety-wrong");
+        std::fs::create_dir_all(d.join("Files")).unwrap();
+        std::fs::write(d.join("Files/a.txt"), "a").unwrap();
+        // (a drive that can't do it at all: nothing to see here)
+        let able = safety_copy(&d.join("Files"), &[]).unwrap().is_some();
+        let _ = std::fs::remove_dir_all(d.join(".drivedeck-safety"));
+        let locked = d.join("Files/locked.txt");
+        std::fs::write(&locked, "b").unwrap();
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0)).unwrap();
+        // (an administrator can read it all the same)
+        if able && std::fs::read(&locked).is_err() {
+            let why = safety_copy(&d.join("Files"), &[]).unwrap_err();
+            assert!(why.contains("locked.txt"), "{why}");
+            assert!(!d.join(".drivedeck-safety").exists());
+        }
         let _ = std::fs::remove_dir_all(&d);
     }
 

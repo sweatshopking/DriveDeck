@@ -3438,6 +3438,12 @@ msgstr "Avbryter…"
 msgid "Making a safety copy, then starting…"
 msgstr "Gör en säkerhetskopia och startar sedan…"
 
+msgid "No safety copy of the folder was made."
+msgstr "Ingen säkerhetskopia av mappen gjordes."
+
+msgid "Nothing has started yet: a safety copy of your files couldn't be made ({}). Apply goes on without one."
+msgstr "Inget har startat än: det gick inte att göra en säkerhetskopia av dina filer ({}). ”Verkställ” fortsätter utan den."
+
 msgid "Starting sync…"
 msgstr "Startar synkroniseringen…"
 

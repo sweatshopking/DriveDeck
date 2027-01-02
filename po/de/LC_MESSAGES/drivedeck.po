@@ -3429,6 +3429,12 @@ msgstr "Wird abgebrochen…"
 msgid "Making a safety copy, then starting…"
 msgstr "Sicherheitskopie wird erstellt, dann geht es los…"
 
+msgid "No safety copy of the folder was made."
+msgstr "Vom Ordner wurde keine Sicherheitskopie erstellt."
+
+msgid "Nothing has started yet: a safety copy of your files couldn't be made ({}). Apply goes on without one."
+msgstr "Es wurde noch nichts gestartet: Von deinen Dateien konnte keine Sicherheitskopie erstellt werden ({}). „Übernehmen“ macht ohne sie weiter."
+
 msgid "Starting sync…"
 msgstr "Synchronisierung wird gestartet…"
 

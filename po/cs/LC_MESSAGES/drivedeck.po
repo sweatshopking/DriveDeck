@@ -3451,6 +3451,12 @@ msgstr "Probíhá rušení…"
 msgid "Making a safety copy, then starting…"
 msgstr "Vytváří se bezpečnostní kopie, pak se začne…"
 
+msgid "No safety copy of the folder was made."
+msgstr "Bezpečnostní kopie složky nebyla vytvořena."
+
+msgid "Nothing has started yet: a safety copy of your files couldn't be made ({}). Apply goes on without one."
+msgstr "Zatím se nic nespustilo: bezpečnostní kopii vašich souborů se nepodařilo vytvořit ({}). „Použít“ bude pokračovat bez ní."
+
 msgid "Starting sync…"
 msgstr "Spouští se synchronizace…"
 

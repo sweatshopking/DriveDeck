@@ -406,6 +406,8 @@ struct Preview {
     folders_changed: bool,
     mode: PreviewMode,
     note: String,
+    /// Told that there's no safety copy, and why: applied again, it goes on without one
+    without_copy: bool,
     _busy: core::BusyMarker,
 }
 
@@ -3331,6 +3333,7 @@ pub fn add_folder(
         folders_changed: true,
         mode: PreviewMode::Resync,
         note: String::new(),
+        without_copy: false,
         _busy: busy,
     };
     save_pending_preview(&p).map_err(NotAdded::Failed)?;
@@ -3359,14 +3362,16 @@ pub fn add_folder(
         PreviewApplyResult::Failed(e) => Err(NotAdded::Failed(e)),
         // (nobody has a preview open here: back to how it was. If even that fails, its record stays, and
         // the tray or the window puts it right)
-        PreviewApplyResult::KeepPreview(p, e) => match rollback_preview_apply(p, e) {
-            PreviewApplyResult::KeepPreview(_, e) => Err(NotAdded::Failed(e)),
-            PreviewApplyResult::Failed(e) => {
-                let _ = clear_pending_preview();
-                Err(NotAdded::Failed(e))
+        PreviewApplyResult::KeepPreview(p, e) | PreviewApplyResult::NoCopy(p, e) => {
+            match rollback_preview_apply(p, e) {
+                PreviewApplyResult::KeepPreview(_, e) => Err(NotAdded::Failed(e)),
+                PreviewApplyResult::Failed(e) => {
+                    let _ = clear_pending_preview();
+                    Err(NotAdded::Failed(e))
+                }
+                _ => Err(NotAdded::Failed(String::new())),
             }
-            _ => Err(NotAdded::Failed(String::new())),
-        },
+        }
         PreviewApplyResult::Restored => Err(NotAdded::Failed(String::new())),
     }
 }
@@ -3880,6 +3885,7 @@ fn start_preview_ready(
         folders_changed: change.sync_list.is_some(),
         mode: change.mode,
         note: change.note.clone(),
+        without_copy: false,
         _busy: busy,
     });
     let save_result = ctx
@@ -4588,6 +4594,9 @@ fn preview_apply(ctx: &Shared) {
                             " A safety copy of the folder as it was is in {} (it takes no extra space until files change; delete it once you're happy).",
                             copy.display()
                         ));
+                    } else if mode == PreviewMode::Resync {
+                        msg.push(' ');
+                        msg.push_str(&crate::tr!("No safety copy of the folder was made."));
                     }
                     ui.set_s_msg(ss(msg));
                     ui.set_o_msg(ss(""));
@@ -4613,6 +4622,19 @@ fn preview_apply(ctx: &Shared) {
                     ui.set_p_text(ss(message));
                     ctx.borrow_mut().preview = Some(p);
                 }
+                PreviewApplyResult::NoCopy(mut p, why) => {
+                    p.without_copy = true;
+                    ui.set_p_can_apply(true);
+                    ui.set_p_live(ss(""));
+                    let told = crate::tr!(
+                        "Nothing has started yet: a safety copy of your files couldn't be made ({}). Apply goes on without one.",
+                        why
+                    );
+                    // (after what the preview warned of)
+                    let warned = ui.get_p_warn();
+                    ui.set_p_warn(ss(format!("{warned}\n\n{told}").trim_start()));
+                    ctx.borrow_mut().preview = Some(p);
+                }
             }
         },
     );
@@ -4630,6 +4652,8 @@ enum PreviewApplyResult {
     Failed(String),
     Restored,
     KeepPreview(Preview, String),
+    /// Nothing was started, as the safety copy went wrong
+    NoCopy(Preview, String),
 }
 
 fn apply_preview_in_background(p: Preview, account: Option<AccountInfo>) -> PreviewApplyResult {
@@ -4676,7 +4700,11 @@ fn apply_preview_in_background(p: Preview, account: Option<AccountInfo>) -> Prev
             .filter(|a| a.confdir != acc.confdir)
             .map(|a| a.sync_dir)
             .collect();
-        crate::folderchecks::safety_copy(&acc.sync_dir, &others).unwrap_or(None)
+        match crate::folderchecks::safety_copy(&acc.sync_dir, &others) {
+            Ok(copy) => copy,
+            Err(_) if p.without_copy => None,
+            Err(why) => return PreviewApplyResult::NoCopy(p, why),
+        }
     } else {
         None
     };

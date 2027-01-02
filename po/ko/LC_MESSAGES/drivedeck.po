@@ -3425,6 +3425,12 @@ msgstr "취소 중…"
 msgid "Making a safety copy, then starting…"
 msgstr "안전 사본을 만든 다음 시작합니다…"
 
+msgid "No safety copy of the folder was made."
+msgstr "폴더의 안전 사본을 만들지 않았습니다."
+
+msgid "Nothing has started yet: a safety copy of your files couldn't be made ({}). Apply goes on without one."
+msgstr "아직 아무것도 시작하지 않았습니다. 파일의 안전 사본을 만들 수 없었습니다({}). '적용'을 누르면 사본 없이 계속합니다."
+
 msgid "Starting sync…"
 msgstr "동기화를 시작하는 중…"
 

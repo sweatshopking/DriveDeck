@@ -3451,6 +3451,12 @@ msgstr "Отмена…"
 msgid "Making a safety copy, then starting…"
 msgstr "Создаётся страховочная копия, затем запуск…"
 
+msgid "No safety copy of the folder was made."
+msgstr "Резервная копия папки не создана."
+
+msgid "Nothing has started yet: a safety copy of your files couldn't be made ({}). Apply goes on without one."
+msgstr "Пока ничего не запущено: не удалось создать резервную копию ваших файлов ({}). «Применить» продолжит без неё."
+
 msgid "Starting sync…"
 msgstr "Запуск синхронизации…"
 

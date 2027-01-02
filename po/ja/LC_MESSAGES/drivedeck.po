@@ -3423,6 +3423,12 @@ msgstr "キャンセル中…"
 msgid "Making a safety copy, then starting…"
 msgstr "安全のためのコピーを作成してから開始します…"
 
+msgid "No safety copy of the folder was made."
+msgstr "フォルダーの安全のためのコピーは作成されませんでした。"
+
+msgid "Nothing has started yet: a safety copy of your files couldn't be made ({}). Apply goes on without one."
+msgstr "まだ何も開始していません。ファイルの安全のためのコピーを作成できませんでした ({})。「適用」を押すと、コピーなしで続行します。"
+
 msgid "Starting sync…"
 msgstr "同期を開始しています…"
 

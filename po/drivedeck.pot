@@ -3545,6 +3545,12 @@ msgstr ""
 msgid "Making a safety copy, then starting…"
 msgstr ""
 
+msgid "No safety copy of the folder was made."
+msgstr ""
+
+msgid "Nothing has started yet: a safety copy of your files couldn't be made ({}). Apply goes on without one."
+msgstr ""
+
 msgid "Starting sync…"
 msgstr ""
 

@@ -3420,6 +3420,12 @@ msgstr "正在取消…"
 msgid "Making a safety copy, then starting…"
 msgstr "正在创建安全副本，然后开始…"
 
+msgid "No safety copy of the folder was made."
+msgstr "没有为该文件夹创建安全副本。"
+
+msgid "Nothing has started yet: a safety copy of your files couldn't be made ({}). Apply goes on without one."
+msgstr "尚未开始任何操作：无法为你的文件创建安全副本（{}）。点“应用”将在没有副本的情况下继续。"
+
 msgid "Starting sync…"
 msgstr "正在开始同步…"
 

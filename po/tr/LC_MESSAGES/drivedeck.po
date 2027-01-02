@@ -3431,6 +3431,12 @@ msgstr "İptal ediliyor…"
 msgid "Making a safety copy, then starting…"
 msgstr "Güvenlik kopyası oluşturuluyor, ardından başlatılıyor…"
 
+msgid "No safety copy of the folder was made."
+msgstr "Klasörün güvenlik kopyası oluşturulmadı."
+
+msgid "Nothing has started yet: a safety copy of your files couldn't be made ({}). Apply goes on without one."
+msgstr "Henüz hiçbir şey başlamadı: dosyalarınızın güvenlik kopyası oluşturulamadı ({}). “Uygula” kopya olmadan devam eder."
+
 msgid "Starting sync…"
 msgstr "Eşitleme başlatılıyor…"
 

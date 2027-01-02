@@ -3436,6 +3436,12 @@ msgstr "Cancelando…"
 msgid "Making a safety copy, then starting…"
 msgstr "Fazendo uma cópia de segurança e depois começando…"
 
+msgid "No safety copy of the folder was made."
+msgstr "Nenhuma cópia de segurança da pasta foi feita."
+
+msgid "Nothing has started yet: a safety copy of your files couldn't be made ({}). Apply goes on without one."
+msgstr "Nada foi iniciado ainda: não foi possível fazer uma cópia de segurança dos seus arquivos ({}). “Aplicar” continua sem ela."
+
 msgid "Starting sync…"
 msgstr "Iniciando a sincronização…"
 
