@@ -4,6 +4,9 @@
 //! `plan` decides and touches nothing; `local`, `dav`, and `store` know this computer, the server, and what was
 //! last the same on both; `engine` puts them together.
 
+// (the things' numbers are what these loops are about)
+#![allow(clippy::needless_range_loop)]
+
 pub mod dav;
 pub mod engine;
 pub mod gate;
