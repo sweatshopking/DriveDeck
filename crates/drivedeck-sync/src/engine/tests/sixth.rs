@@ -136,6 +136,8 @@ fn moved_here_while_the_folders_are_looked_at() {
     let say = |e: Event| {
         // (said right after "b" was listed)
         if matches!(e, Event::Blocked(_, Block::BadName)) && on.swap(false, Ordering::Relaxed) {
+            // (before Linux 6.13 a drive's clock only moves every few milliseconds: within that, nobody can see a change)
+            std::thread::sleep(Duration::from_millis(20));
             fs::rename(r.join("z/deep/x.txt"), r.join("b/x.txt")).unwrap();
         }
         said.lock().unwrap().push(e);

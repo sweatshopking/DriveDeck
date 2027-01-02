@@ -57,6 +57,8 @@ fn a_quiet_edit_of_a_replaced_open_file_is_kept_beside_it() {
         let id = s.on().find("vault").unwrap();
         s.on().write(id, b"other pc".to_vec(), 2_000_000_000, true);
         assert!(super::settle(e));
+        // (before Linux 6.13 a drive's clock only moves every few milliseconds: within that, nobody can see a change)
+        std::thread::sleep(Duration::from_millis(20));
         open.write_all(b"secret 2").unwrap();
         open.set_modified(t).unwrap();
         drop(open);
